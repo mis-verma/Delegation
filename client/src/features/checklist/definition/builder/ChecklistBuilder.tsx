@@ -39,6 +39,7 @@ import { BuilderReviewStep } from './wizard/BuilderReviewStep';
 import { BuilderFooter } from './wizard/BuilderFooter';
 import { EmbeddedBuilderContext } from './embeddedBuilder';
 import { BuilderHeader } from './BuilderHeader';
+import { rangeProblem, summariseRange } from './exhibitionRange';
 import { BuilderSkeleton } from './BuilderSkeleton';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 import {
@@ -403,7 +404,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const timed = isTimedRecurrence(recurrence);
   const lateWindowOn = canOfferLateWindow(recurrence, opensTime, cutoffTime) && !!lateUntilTime;
   const pickedValid = !pickerOf(recurrence) || occurrenceDays.length === PICKER_SIZE;
-  const endValid = recurrence !== 'DAILY' || !endDate || endDate >= startDate;
+  const endProblem = recurrence === 'DAILY' && endDate ? rangeProblem(summariseRange(startDate, endDate, activeWeekdays)) : null;
+  const endValid = endProblem === null;
   const scheduleValid = storeIds.length > 0 && !!startDate && pickedValid && endValid
     && (!timed || (!hasScheduleTimeMismatch(opensTime, cutoffTime) && lateWindowProblem(recurrence, opensTime, cutoffTime, lateUntilTime) === null));
   const itemProblem = firstItemProblem(itemDrafts, storePersonIds);
@@ -434,7 +436,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     const problems = [
       storeIds.length === 0 ? 'Pick at least one store' : null,
       startDate ? null : recurrence === 'ONE_TIME' ? 'Pick a due date' : 'Pick a start date',
-      !endValid ? 'The last day can’t be before the start date.' : pickedValid ? null : `Pick exactly ${PICKER_SIZE} ${pickerOf(recurrence) === 'weekdays' ? 'weekdays' : 'dates'}`,
+      endProblem ?? (pickedValid ? null : `Pick exactly ${PICKER_SIZE} ${pickerOf(recurrence) === 'weekdays' ? 'weekdays' : 'dates'}`),
       timed && hasScheduleTimeMismatch(opensTime, cutoffTime) ? "Opening and closing can't be the same time" : null,
       timed ? lateWindowProblem(recurrence, opensTime, cutoffTime, lateUntilTime) : null,
     ];

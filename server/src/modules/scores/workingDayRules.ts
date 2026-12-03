@@ -2,6 +2,24 @@ export type ExtraDayScope = "ALL" | "DEPARTMENT" | "STORE" | "PEOPLE"
 export type ExtraDayRule = { scope: ExtraDayScope; targetIds: readonly string[] }
 export type WorkingPerson = { id: string; departmentId: string | null; storeId: string | null }
 
+export const MAX_EVENT_DAYS = 366
+const EVENT_DAY_MS = 24 * 60 * 60 * 1000
+const utcDay = (d: Date): number => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+
+/** Calendar days from start to end inclusive, or 0 when end is before start. */
+export const eventSpanDays = (start: Date, end: Date): number => Math.max(0, Math.floor((utcDay(end) - utcDay(start)) / EVENT_DAY_MS) + 1)
+
+/** How many days of the span fall on a picked weekday. One pass, never more than MAX_EVENT_DAYS steps. */
+export const countEventRunDays = (start: Date, end: Date, weekdays: readonly number[] | null): number => {
+    const span = Math.min(eventSpanDays(start, end), MAX_EVENT_DAYS)
+    if (!weekdays) return span
+    const picked = new Set(weekdays)
+    const first = utcDay(start)
+    let runs = 0
+    for (let i = 0; i < span; i++) if (picked.has(new Date(first + i * EVENT_DAY_MS).getUTCDay())) runs++
+    return runs
+}
+
 /** A dated run is past an exhibition's last day when its day sorts after that day. */
 export const isPastEndDate = (periodStart: Date, endDate: Date | null): boolean =>
     !!endDate && periodStart.toISOString().slice(0, 10) > endDate.toISOString().slice(0, 10)

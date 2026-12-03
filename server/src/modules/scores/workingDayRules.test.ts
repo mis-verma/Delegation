@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { extraDayCovers, firstWorkingDate, holidayApplies, isPastEndDate, isIdleHolidayRunFor, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExtraDayRule } from "./workingDayRules.js"
+import { extraDayCovers, firstWorkingDate, countEventRunDays, eventSpanDays, holidayApplies, isPastEndDate, MAX_EVENT_DAYS, isIdleHolidayRunFor, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExtraDayRule } from "./workingDayRules.js"
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`)
 
 const SUNDAY = 0
@@ -159,5 +159,27 @@ describe("isPastEndDate", () => {
     })
     it("never ends without a last day", () => {
         expect(isPastEndDate(new Date("2030-01-01T00:00:00.000Z"), null)).toBe(false)
+    })
+})
+
+describe("exhibition range", () => {
+    it("counts days inclusively across a month and a year boundary", () => {
+        expect(eventSpanDays(d("2026-12-29"), d("2027-01-02"))).toBe(5)
+        expect(eventSpanDays(d("2026-12-05"), d("2026-12-05"))).toBe(1)
+    })
+    it("is empty when the last day is before the start", () => {
+        expect(eventSpanDays(d("2026-12-09"), d("2026-12-05"))).toBe(0)
+    })
+    it("ignores the time of day", () => {
+        expect(eventSpanDays(new Date("2026-12-05T23:59:59.000Z"), new Date("2026-12-06T00:00:01.000Z"))).toBe(2)
+    })
+    it("counts only picked weekdays", () => {
+        // 2026-12-05 is a Saturday: Sat, Sun, Mon, Tue, Wed.
+        expect(countEventRunDays(d("2026-12-05"), d("2026-12-09"), [6, 0])).toBe(2)
+        expect(countEventRunDays(d("2026-12-05"), d("2026-12-09"), null)).toBe(5)
+        expect(countEventRunDays(d("2026-12-05"), d("2026-12-09"), [4])).toBe(0)
+    })
+    it("stays bounded for a huge range", () => {
+        expect(countEventRunDays(d("2000-01-01"), d("2100-01-01"), null)).toBe(MAX_EVENT_DAYS)
     })
 })

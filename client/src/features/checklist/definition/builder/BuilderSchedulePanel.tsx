@@ -9,6 +9,7 @@ import { PICKER_SIZE, RECURRENCE_ORDER, RECURRENCE_REGISTRY } from '../../recurr
 import { cn } from '@/lib/utils';
 import { useStoresQuery } from '../../hook';
 import { WindowTimeline } from './WindowTimeline';
+import { rangeProblem, summariseRange } from './exhibitionRange';
 import { BuilderField as Field, BuilderSection as Section } from './BuilderSection';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 
@@ -137,6 +138,8 @@ export const BuilderSchedulePanel = ({
   const timed = isTimedRecurrence(recurrence);
   const early = earlySentence(recurrence);
   const picker = RECURRENCE_REGISTRY[recurrence].picker;
+  const range = useMemo(() => summariseRange(startDate, endDate, activeWeekdays), [startDate, endDate, activeWeekdays]);
+  const rangeError = rangeProblem(range);
 
   const [storeQuery, setStoreQuery] = useState('');
   const showStoreSearch = chipStores.length > 6;
@@ -355,7 +358,23 @@ export const BuilderSchedulePanel = ({
                   : 'People on approved leave are skipped on those days.'}
               </Note>
             </div>
-            {endDate && startDate && endDate < startDate && <Note tone="danger" icon={AlertCircle}>The last day can’t be before the start date.</Note>}
+            {rangeError && <Note tone="danger" icon={AlertCircle}>{rangeError}</Note>}
+            {range.status === 'ok' && (
+              <div aria-label="Exhibition run days" className="flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/40 p-3">
+                <span className="t-meta font-display font-semibold text-text">
+                  {range.runDays} {range.runDays === 1 ? 'run day' : 'run days'}
+                  <span className="font-medium text-text-muted"> across {range.span} {range.span === 1 ? 'day' : 'days'}</span>
+                </span>
+                {range.months.map((month) => (
+                  <div key={month.key} className="flex flex-wrap items-center gap-1.5">
+                    <span className="w-20 shrink-0 t-meta font-display font-semibold text-text-secondary">{month.label}</span>
+                    {month.days.map((day) => (
+                      <span key={day} className="inline-flex min-w-8 items-center justify-center rounded-md border border-border/60 bg-surface px-1.5 py-0.5 t-meta font-display font-semibold tabular-nums text-text">{day}</span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
         </>
       )}

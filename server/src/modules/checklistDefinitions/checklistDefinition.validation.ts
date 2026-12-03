@@ -1,3 +1,4 @@
+import { MAX_EVENT_DAYS, countEventRunDays, eventSpanDays } from "../scores/workingDayRules.js"
 import { z } from "zod"
 import { lateWindowProblem, sameOpenAndCloseProblem, type LateWindowInput } from "./lateWindow.js"
 import {
@@ -223,10 +224,16 @@ const refineOccurrence = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[nu
     if (!valid) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["occurrenceDays"], message: range.message })
 }
 
-const refineEndDate = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[number]; startDate: string; endDate?: string | null }, ctx: z.RefinementCtx) => {
+const refineEndDate = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[number]; startDate: string; endDate?: string | null; activeWeekdays?: number[] | null }, ctx: z.RefinementCtx) => {
     if (!value.endDate) return
-    if (value.recurrence !== "DAILY") ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endDate"], message: "Only a daily checklist can have a last day" })
-    else if (new Date(value.endDate).getTime() < new Date(value.startDate).getTime()) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endDate"], message: "The last day can't be before the start date" })
+    const fail = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endDate"], message })
+    if (value.recurrence !== "DAILY") return fail("Only a daily checklist can have a last day")
+    const start = new Date(value.startDate)
+    const end = new Date(value.endDate)
+    const span = eventSpanDays(start, end)
+    if (span === 0) return fail("The last day can't be before the start date")
+    if (span > MAX_EVENT_DAYS) return fail(`An exhibition can run at most ${MAX_EVENT_DAYS} days. Pick an earlier last day`)
+    if (value.activeWeekdays && countEventRunDays(start, end, value.activeWeekdays) === 0) fail("None of the picked weekdays fall between the start date and the last day")
 }
 
 export const createChecklistDefinitionSchema = z.object(checklistDefinitionFields).superRefine(refineLateWindow).superRefine(refineOccurrence).superRefine(refineEndDate)
