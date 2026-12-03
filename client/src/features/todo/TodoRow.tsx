@@ -1,12 +1,9 @@
-import { CalendarDays, Check, Clock3, Trash2 } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import { SwipeRow } from '../../components/swipeRow/SwipeRow';
-import { PriorityChip, StatusBadge } from '../../components';
 import { activateOnKey } from '../../components/dataTable';
 import { cn } from '@/lib/utils';
-import { PRIORITY_MAP } from '../tasks/taskDisplay';
-import { addedLabel, dueLabel } from './todoDate';
-import { TODO_STATUS_META, todoStatusOf, type TodoStatusKey } from './todoStatus';
-import { TodoCheck, TodoRowActions } from './TodoParts';
+import { TODO_STRIPE, todoStatusOf, type TodoStatusKey } from './todoStatus';
+import { TodoCheck, TodoMeta, TodoRowActions } from './TodoParts';
 import type { TodoActions, TodoBodyProps } from './todoActions';
 import type { Todo } from '../../api/todos';
 
@@ -25,7 +22,6 @@ interface TodoRowProps {
 
 const TodoRow = ({ todo, index, actions }: TodoRowProps) => {
   const status = todoStatusOf(todo);
-  const meta = TODO_STATUS_META[status];
 
   return (
     <SwipeRow
@@ -39,11 +35,12 @@ const TodoRow = ({ todo, index, actions }: TodoRowProps) => {
         onKeyDown={activateOnKey(() => actions.onEdit(todo))}
         aria-label={`Edit "${todo.text}"`}
         className={cn(
-          'group flex items-start gap-3 rounded-xl border p-3.5 transition-all duration-200 ease-in-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 active:bg-surface-hover/50 [-webkit-tap-highlight-color:transparent] animate-in fade-in slide-in-from-bottom-1 motion-reduce:animate-none',
+          'group relative flex items-start gap-3 overflow-hidden rounded-xl border py-3.5 pl-4 pr-3.5 transition-all duration-200 ease-in-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 active:bg-surface-hover/50 [-webkit-tap-highlight-color:transparent] animate-in fade-in slide-in-from-bottom-1 motion-reduce:animate-none',
           ROW_BORDER[status],
         )}
         style={{ animationFillMode: 'backwards', animationDelay: `${Math.min(index, 8) * 40}ms` }}
       >
+        <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-1', TODO_STRIPE[status])} />
         <TodoCheck todo={todo} onToggle={actions.onToggle} className="-m-2.5" />
 
         <div className="flex-1 min-w-0 flex flex-col gap-2 pt-0.5">
@@ -57,25 +54,7 @@ const TodoRow = ({ todo, index, actions }: TodoRowProps) => {
             {todo.text}
           </p>
 
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {todo.completed ? (
-              <StatusBadge variant={meta.variant} icon={meta.icon} label={meta.label} />
-            ) : (
-              <PriorityChip meta={PRIORITY_MAP[todo.priority]} />
-            )}
-            {!todo.completed && todo.dueDate && (
-              <StatusBadge
-                variant={meta.variant}
-                icon={CalendarDays}
-                label={status === 'overdue' ? `Overdue, ${dueLabel(todo.dueDate)}` : dueLabel(todo.dueDate)}
-                title={status === 'open' ? 'Due' : meta.label}
-              />
-            )}
-            <span className={cn('items-center gap-1 t-meta font-medium text-text-muted', !todo.completed && todo.dueDate ? 'hidden sm:inline-flex' : 'inline-flex')} title={new Date(todo.createdAt).toLocaleString()}>
-              <Clock3 size={12} aria-hidden="true" />
-              {addedLabel(todo.createdAt)}
-            </span>
-          </div>
+          <TodoMeta todo={todo} status={status} />
         </div>
 
         <TodoRowActions todo={todo} actions={actions} className="-my-1 -mr-1.5" />

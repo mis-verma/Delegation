@@ -37,6 +37,8 @@ interface StatusFigureStatsProps<K extends string> {
   total?: number;
   /** Phones get a tighter card: smaller icon, less padding, and the note only from 640px up. */
   phoneDense?: boolean;
+  /** Phones get one row of icon, number and a short label stacked in each tile, instead of two rows of wide cards. */
+  phoneCompact?: boolean;
   active?: K | null;
   onToggle?: (key: K) => void;
   isLoading?: boolean;
@@ -61,6 +63,8 @@ const CARD = cn(
   'transition-[background-color,border-color] duration-150 ease-out sm:gap-3 sm:p-3.5',
 );
 
+const PHONE_CARD = 'max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:px-1 max-sm:py-2 max-sm:text-center';
+
 const CARD_ACTION = 'cursor-pointer touch-manipulation outline-none hover:border-border-hover hover:bg-surface-hover active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40';
 
 
@@ -73,16 +77,20 @@ const GRID: Readonly<Record<number, string>> = {
   5: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 [&>:last-child]:max-sm:col-span-2',
 };
 
-const gridClass = (count: number): string => GRID[count] ?? 'grid-cols-2 sm:grid-cols-4';
+/** Compact tiles share one row on a phone. For two to four cards that is also the layout from 640px up. */
+const COMPACT_GRID: Readonly<Record<number, string>> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' };
+
+const gridClass = (count: number, phoneCompact: boolean): string =>
+  (phoneCompact ? COMPACT_GRID[count] : undefined) ?? GRID[count] ?? 'grid-cols-2 sm:grid-cols-4';
 
 export const StatusFigureStats = <K extends string>({
-  items, counts, display, alerts, active, onToggle, isLoading = false, error = false, onRetry, label, phoneDense = false,
+  items, counts, display, alerts, active, onToggle, isLoading = false, error = false, onRetry, label, phoneDense = false, phoneCompact = false,
 }: StatusFigureStatsProps<K>) => {
   const failed = error && !isLoading;
   const formatCount = useStatCountFormat();
 
   return (
-    <div className={cn('grid w-full gap-2', gridClass(items.length))} role="group" aria-label={label}>
+    <div className={cn('grid w-full gap-2', phoneCompact && 'max-sm:gap-1.5', gridClass(items.length, phoneCompact))} role="group" aria-label={label}>
       {items.map((item) => {
         const look = item.tone ?? LOOK[item.kind];
         const Icon = look.icon;
@@ -94,10 +102,10 @@ export const StatusFigureStats = <K extends string>({
 
         const body = (
           <>
-            <span className={cn('flex shrink-0 items-center justify-center rounded-lg text-white', phoneDense ? 'size-7 sm:size-9' : 'size-8 sm:size-9', look.tile, alert && 'live-dot')} aria-hidden="true">
+            <span className={cn('flex shrink-0 items-center justify-center rounded-lg text-white', phoneDense || phoneCompact ? 'size-7 sm:size-9' : 'size-8 sm:size-9', look.tile, alert && 'live-dot')} aria-hidden="true">
               <Icon size={15} strokeWidth={2.5} />
             </span>
-            <span className="flex min-w-0 flex-col gap-0.5">
+            <span className={cn('flex min-w-0 flex-col gap-0.5', phoneCompact && 'max-sm:flex-col-reverse max-sm:items-center max-sm:gap-0')}>
               <span className="min-w-0 truncate t-meta font-display font-semibold text-text-secondary">
                 <span className="sm:hidden">{item.short ?? item.label}</span>
                 <span className="hidden sm:inline">{item.label}</span>
@@ -109,14 +117,14 @@ export const StatusFigureStats = <K extends string>({
                   {failed ? '-' : shown}
                 </span>
               )}
-              {item.note && <span className={cn('truncate t-meta text-text-light', (item.noteOnPhone === false || phoneDense) && 'hidden sm:block')}>{item.note}</span>}
+              {item.note && <span className={cn('truncate t-meta text-text-light', (item.noteOnPhone === false || phoneDense || phoneCompact) && 'hidden sm:block')}>{item.note}</span>}
             </span>
           </>
         );
 
         if (!retry && !onToggle) {
           return (
-            <div key={item.key} title={item.help} className={CARD}>
+            <div key={item.key} title={item.help} className={cn(CARD, phoneCompact && PHONE_CARD)}>
               <span className="sr-only">{isLoading ? item.label : `${item.label}, ${shown}`}</span>
               <span aria-hidden="true" className="contents">{body}</span>
             </div>
@@ -131,7 +139,7 @@ export const StatusFigureStats = <K extends string>({
             aria-pressed={retry ? undefined : selected}
             aria-label={failed ? `${item.label}, couldn't load. Tap to try again` : isLoading ? item.label : `${item.label}, ${shown}`}
             title={failed ? "Couldn't load. Tap to try again." : item.help}
-            className={cn(CARD, phoneDense && 'p-2 sm:p-3.5', CARD_ACTION, selected && look.selected)}
+            className={cn(CARD, phoneDense && 'p-2 sm:p-3.5', phoneCompact && PHONE_CARD, CARD_ACTION, selected && look.selected)}
           >
             {body}
           </button>

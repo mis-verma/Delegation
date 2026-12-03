@@ -1,7 +1,11 @@
-import { Check, CalendarClock, MoreVertical, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { AlarmClock, CalendarClock, CalendarDays, Check, CheckCircle2, Clock3, MoreVertical, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { IconChip, PriorityChip } from '../../components';
+import { PRIORITY_MAP } from '../tasks/taskDisplay';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { TodoDueMenu } from './TodoMenus';
+import { addedLabel, dueLabel } from './todoDate';
+import type { TodoStatusKey } from './todoStatus';
 import type { TodoActions } from './todoActions';
 import type { Todo, TodoPriority } from '../../api/todos';
 
@@ -102,3 +106,41 @@ export const TodoRowActions = ({ todo, actions, className }: TodoRowActionsProps
     </DropdownMenu>
   </>
 );
+
+interface TodoMetaProps {
+  todo: Todo;
+  status: TodoStatusKey;
+  /** Hide the "added" time on phones when a due date already fills the line. */
+  className?: string;
+}
+
+/** Priority, due date and time, and when it was added: the same chips Tickets and Delegation use. */
+export const TodoMeta = ({ todo, status, className }: TodoMetaProps) => {
+  const due = !todo.completed && todo.dueDate ? todo.dueDate : null;
+  const overdue = status === 'overdue';
+  return (
+    <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
+      {todo.completed ? (
+        <IconChip icon={CheckCircle2} tone="bg-success" label="Done" labelClassName="text-success" />
+      ) : (
+        <PriorityChip meta={PRIORITY_MAP[todo.priority]} />
+      )}
+      {due && (
+        <IconChip
+          icon={overdue ? AlarmClock : CalendarDays}
+          tone={overdue ? 'bg-danger' : status === 'today' ? 'bg-warning' : 'bg-text-muted'}
+          label={dueLabel(due)}
+          labelClassName={overdue ? 'text-danger' : status === 'today' ? 'text-warning' : undefined}
+          title={overdue ? 'Overdue' : status === 'today' ? 'Due today' : 'Due'}
+        />
+      )}
+      <span
+        className={cn('inline-flex shrink-0 items-center gap-1 t-meta font-medium tabular-nums text-text-light', due && 'max-sm:hidden')}
+        title={`Added ${new Date(todo.createdAt).toLocaleString()}`}
+      >
+        <Clock3 className="size-3" aria-hidden="true" />
+        {addedLabel(todo.createdAt)}
+      </span>
+    </div>
+  );
+};

@@ -21,7 +21,7 @@ export const SearchField = ({ value, onChange, label, placeholder = 'Search', cl
   return (
     <label className={cn('relative flex-1 min-w-0 sm:max-w-xs', className)}>
       <span className="sr-only">{label}</span>
-      <Search size={15} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-text-light pointer-events-none" />
+      <Search size={16} strokeWidth={2.25} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
       <input
         type="search"
         value={value}
@@ -31,7 +31,7 @@ export const SearchField = ({ value, onChange, label, placeholder = 'Search', cl
         enterKeyHint="search"
         autoComplete="off"
         className={cn(
-          'w-full h-11 sm:h-9 pointer-coarse:h-11 pl-9 pr-11 sm:pr-9 rounded-lg border border-border bg-surface-hover text-sm font-display text-text placeholder:text-text-light',
+          'w-full h-11 sm:h-9 pointer-coarse:h-11 pl-10 pr-11 sm:pr-9 rounded-lg border border-border bg-surface-hover text-sm font-display text-text placeholder:text-text-light',
           'transition-colors duration-200 ease-out outline-none hover:border-border-hover focus:bg-surface focus:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/30',
           '[&::-webkit-search-cancel-button]:appearance-none',
         )}

@@ -10,10 +10,10 @@ export interface TodoQuickFilterCounts {
 }
 
 const ITEMS: readonly StatusFigureItem<TodoQuickFilterKey>[] = [
-  { key: 'pending', kind: 'pending', label: 'Pending', help: 'To-dos still open. Tap to show only these, tap again to show all.' },
+  { key: 'pending', kind: 'pending', label: 'Pending', short: 'Pend', help: 'To-dos still open. Tap to show only these, tap again to show all.' },
   { key: 'completed', kind: 'completed', label: 'Completed', short: 'Done', help: 'To-dos that are finished. Tap to show only these, tap again to show all.' },
   { key: 'due', kind: 'due', label: 'Due', help: 'To-dos coming due. Tap to show only these, tap again to show all.' },
-  { key: 'delayed', kind: 'late', label: 'Delayed', help: 'To-dos past their due date. Tap to show only these, tap again to show all.' },
+  { key: 'delayed', kind: 'late', label: 'Delayed', short: 'Late', help: 'To-dos past their due date. Tap to show only these, tap again to show all.' },
 ];
 
 interface TodoQuickStatsProps {
@@ -28,5 +28,5 @@ interface TodoQuickStatsProps {
 }
 
 export const TodoQuickStats = ({ counts, total, active, onToggle, isLoading, error, onRetry }: TodoQuickStatsProps) => (
-  <StatusFigureStats items={ITEMS} counts={counts} total={total} active={active} onToggle={onToggle} isLoading={isLoading} error={error} onRetry={onRetry} label="To-do figures" />
+  <StatusFigureStats items={ITEMS} counts={counts} total={total} active={active} onToggle={onToggle} isLoading={isLoading} error={error} onRetry={onRetry} label="To-do figures" phoneCompact />
 );

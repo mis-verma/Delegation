@@ -156,7 +156,7 @@ export const OptionsSheet = ({
             size="sm"
             title={triggerLabel ?? 'Options'}
             aria-label={activeCount > 0 ? `${triggerLabel ?? 'Options'}, ${activeCount} active` : (triggerLabel ?? 'Options')}
-            className={`group shrink-0 rounded-xl border transition-colors duration-150 ${shownLabel ? 'h-9 pointer-coarse:h-11 gap-1.5 px-3 font-display font-semibold' : 'size-10 pointer-coarse:size-12 p-0'} ${activeCount > 0 ? 'border-primary-500/40 bg-primary-500/10 text-primary-700 hover:bg-primary-500/15 dark:text-primary-300' : 'border-border bg-surface text-text-secondary hover:border-border-hover hover:bg-surface hover:text-text'}`}
+            className={`group shrink-0 rounded-xl border transition-colors duration-150 ${shownLabel ? 'h-9 pointer-coarse:h-11 gap-1.5 px-3 font-display font-semibold' : 'size-11 sm:size-9 pointer-coarse:size-11 p-0'} ${activeCount > 0 ? 'border-primary-500/40 bg-primary-500/10 text-primary-700 hover:bg-primary-500/15 dark:text-primary-300' : 'border-border bg-surface text-text-secondary hover:border-border-hover hover:bg-surface hover:text-text'}`}
           >
             <ListFilter size={shownLabel ? 16 : 18} strokeWidth={2.25} aria-hidden="true" />
             {shownLabel}
@@ -169,7 +169,7 @@ export const OptionsSheet = ({
           <CountBadge
             count={activeCount}
             label={`${activeCount} ${activeCount === 1 ? 'option' : 'options'} on`}
-            className="pointer-events-none absolute right-0 top-0"
+            className="pointer-events-none absolute -right-0.5 -top-0.5 h-4 min-w-4"
           />
         )}
       </span>
