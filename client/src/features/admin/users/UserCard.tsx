@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Link } from 'react-router';
-import { Building2, Clock, Mail, Phone, Smartphone, Store } from 'lucide-react';
+import { Clock, Mail, Phone, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ENTITY_CARD_CLASS, Avatar, Skeleton, RoleChip, PresenceChip } from '../../../components';
 import type { AdminUser } from '../../../api/admin';
@@ -100,10 +100,10 @@ const UserCardComponent = ({
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <RoleChip role={user.role} label={user.customRoleId ? customRoleNames.get(user.customRoleId) : undefined} />
+          <RoleChip compact role={user.role} label={user.customRoleId ? customRoleNames.get(user.customRoleId) : undefined} />
           {isDepartmentHead(user.role) && <DepartmentHeadChip />}
         </div>
-        <PresenceChip online={online} text={presenceText} deactivated={!user.isActive} deactivatedLabel={deactivatedLabel(user)} />
+        <PresenceChip compact online={online} text={presenceText} deactivated={!user.isActive} deactivatedLabel={deactivatedLabel(user)} />
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -114,12 +114,12 @@ const UserCardComponent = ({
             aria-label={`Open ${departmentName}'s scores`}
             className="relative z-10 max-w-full min-w-0 rounded-md outline-none transition-opacity duration-150 hover:opacity-80 focus-visible:ring-2 focus-visible:ring-primary-500/40"
           >
-            <CardChip icon={Building2} tone="primary" label={departmentName} />
+            <CardChip icon={false} tone="primary" label={departmentName} />
           </Link>
         ) : (
-          <CardChip icon={Building2} label="No department" />
+          <CardChip icon={false} label="No department" />
         )}
-        <CardChip icon={Store} tone={storeName ? 'coral' : 'neutral'} label={storeName ?? 'No store'} />
+        <CardChip icon={false} tone={storeName ? 'coral' : 'neutral'} label={storeName ?? 'No store'} />
       </div>
 
       <ScoreStrip kind="person" id={user.id} name={name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />

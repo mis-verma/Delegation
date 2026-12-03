@@ -19,6 +19,7 @@ import { UserRows } from './UserRows';
 import { UserDepartmentGroups } from './UserDepartmentGroups';
 
 import { UserToolbar } from './UserToolbar';
+import { UserImportModal } from './UserImportModal';
 import { BulkBar } from './BulkBar';
 import { OffboardDialog } from './OffboardDialog';
 import { ResetPasswordDialog } from './ResetPasswordDialog';
@@ -61,6 +62,7 @@ const UserTableSkeleton = () => <TableSkeleton label="Loading people" />;
 export const UserList = () => {
   useEffect(() => preloadWhenIdle(loadUserForm), []);
   const [showForm, setShowForm] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [offboarding, setOffboarding] = useState<AdminUser | null>(null);
   const [resetting, setResetting] = useState<AdminUser | null>(null);
@@ -331,10 +333,10 @@ export const UserList = () => {
         totalPeople={users.length}
         resultText={resultText}
         onNew={isPc ? undefined : () => setShowForm(true)}
+        onImport={me?.role === 'ADMIN' ? () => setImporting(true) : undefined}
         onPreloadForm={preloadForm}
         exportMenu={
           <ExportMenu
-            iconOnly
             disabled={filtered.length === 0}
             aria-label="Export the people in this list"
             filename="people-by-department"
@@ -354,6 +356,8 @@ export const UserList = () => {
       />
 
       {renderContent()}
+
+      {importing && <UserImportModal onClose={() => setImporting(false)} />}
 
       {view !== 'group' && (
         <PageNav page={list.page} totalPages={list.totalPages} onPageChange={list.setPage} className="pt-1" />

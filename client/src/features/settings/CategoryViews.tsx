@@ -1,7 +1,7 @@
 import { memo } from 'react';
-import { Check, CircleOff, CirclePower, Tag, Users } from 'lucide-react';
+import { Check, CircleOff, CirclePower, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ColorIconTile, EntityCardActions, PriorityChip, StateChip } from '../../components';
+import { EntityCardActions, PriorityChip, StateChip } from '../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS, activateOnKey } from '../../components/dataTable';
 import type { Category, CategoryTatRow } from '../../api/categories';
 import { PRIORITY_CONFIG } from '../tickets/ticketDisplay';
@@ -102,7 +102,6 @@ export const CategoryTable = memo(({ items, selection, usageById, busyId, onEdit
             <td className={cn(TD_CLASS, TD_STICKY_CLASS, FIRST_COL_WIDTH_CLASS)}>
               <div className="flex min-w-0 items-center gap-2">
                 {selection?.active && <SelectMark selected={selection.ids.has(c.id)} label={`Select ${c.name}`} />}
-                <ColorIconTile icon={Tag} name={c.name} size="sm" />
                 <span className={cn('min-w-0 break-words text-sm font-display font-bold leading-snug line-clamp-2', c.isActive ? 'text-text' : 'text-text-secondary')} title={c.name}>{c.name}</span>
               </div>
             </td>
@@ -134,7 +133,6 @@ export const CategoryRows = memo(({ items, selection, usageById, busyId, onEdit,
         className={cn('flex items-center gap-3 rounded-lg border border-border/60 bg-surface p-2.5 sm:px-3', !c.isActive && 'bg-surface-hover/30', selection?.ids.has(c.id) && 'border-primary-500 bg-primary-500/5', busyId === c.id && 'pointer-events-none opacity-50')}
       >
         {selection?.active && <SelectMark selected={selection.ids.has(c.id)} label={`Select ${c.name}`} />}
-        <ColorIconTile icon={Tag} name={c.name} size="sm" />
         <button type="button" onClick={() => (selection?.active ? selection.toggle(c.id) : onEdit(c))} aria-label={`Edit ${c.name}`} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40">
           <span className={cn('truncate t-card font-display font-bold', c.isActive ? 'text-text' : 'text-text-secondary')}>{c.name}</span>
           <span className="flex min-w-0 items-center gap-1.5 truncate t-meta font-display text-text-muted">

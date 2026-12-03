@@ -1,16 +1,13 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router';
-import { CircleAlert, CircleCheck, Contact, Users, Building2, Store, Network, Radio, Upload, Tag, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { Contact, Users, Building2, Store, Network, Radio, Tag, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Button, IconChip, PageHeader, Skeleton } from '../../../components';
+import { PageHeader, Skeleton } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
-import { UserImportModal, UserList } from '../users';
+import { UserList } from '../users';
 import { DirectoryStats } from './DirectoryStats';
-import { countOrg } from './orgCounts';
 import { DepartmentList } from '../department';
 import { StoreList } from '../store';
-import { useUsersQuery, useDepartmentsQuery } from '../hook';
-import { useStoresQuery } from '../../tickets/hook';
 
 const PresenceOverview = lazy(() => import('../presence').then((m) => ({ default: m.PresenceOverview })));
 const RolesPage = lazy(() => import('../customRoles/RolesPage').then((m) => ({ default: m.RolesPage })));
@@ -37,12 +34,6 @@ const TAB_ROLES: Partial<Record<TabValue, readonly string[]>> = {
   settings: ['ADMIN'],
 };
 
-const summarize = (rows: { isActive: boolean }[] | undefined, offWord: string) => {
-  if (!rows) return null;
-  const off = rows.filter((r) => !r.isActive).length;
-  return off > 0 ? `${rows.length - off} active, ${off} ${offWord}` : 'All active';
-};
-
 export const DirectoryPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
@@ -51,64 +42,26 @@ export const DirectoryPage = () => {
   const tab: TabValue = visibleTabs.find((t) => t.value === tabParam)?.value ?? 'users';
   const setTab = (next: TabValue) => setSearchParams(new URLSearchParams({ tab: next }), { replace: true });
 
-  const [importing, setImporting] = useState(false);
-  const { data: users } = useUsersQuery();
-  const { data: departments } = useDepartmentsQuery();
-  const { data: stores } = useStoresQuery();
-
-  const org = countOrg(users, departments, stores);
-  const counts: Record<TabValue, number | undefined> = {
-    users: users ? org.activePeople : undefined,
-    departments: departments ? org.activeDepartments : undefined,
-    stores: stores ? org.activeStores : undefined,
-    structure: undefined,
-    online: undefined,
-    categories: undefined,
-    roles: undefined,
-    settings: undefined,
-  };
-
-  const summary = tab === 'users' ? summarize(users, 'deactivated')
-    : tab === 'departments' ? summarize(departments, 'inactive')
-      : tab === 'stores' ? summarize(stores, 'inactive')
-        : null;
-
   return (
     <div className="flex flex-col gap-5 w-full">
-      <PageHeader
-        icon={Contact}
-        title="People & Teams"
-        subtitle="Add people, place them in departments and stores, and choose what each person can see."
-        actions={user?.role === 'ADMIN' ? (
-          <Button variant="outline" size="sm" onClick={() => setImporting(true)} className="gap-1.5 max-sm:h-11">
-            <Upload size={15} aria-hidden="true" />
-            Import people
-          </Button>
-        ) : undefined}
-      />
+      <PageHeader icon={Contact} title="People & Teams" />
 
       <DirectoryStats />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)} className="gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <TabsList className="grid w-full grid-cols-4 gap-1 h-auto rounded-xl p-1 sm:flex sm:w-fit sm:flex-wrap sm:rounded-full">
-            {visibleTabs.map(({ value, label, short, icon: Icon }) => (
-              <TabsTrigger
-                key={value}
-                value={value}
-                className="flex-col gap-0.5 min-h-12 px-1 py-1.5 rounded-lg t-meta font-display font-semibold sm:flex-row sm:gap-1.5 sm:min-h-8 sm:px-3.5 sm:rounded-full sm:text-sm"
-              >
-                <Icon className="size-4 sm:size-3.5" aria-hidden />
-                <span className="sm:hidden">{short}</span>
-                <span className="hidden sm:inline">{label}</span>
-                {counts[value] !== undefined && (
-                  <span className="hidden sm:inline-flex min-w-5 items-center justify-center rounded-full bg-text/8 px-1.5 t-meta font-display font-bold tabular-nums">{counts[value]}</span>
-                )}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          {summary && <IconChip className="hidden sm:inline-flex" icon={summary === 'All active' ? CircleCheck : CircleAlert} tone={summary === 'All active' ? 'bg-success' : 'bg-warning'} label={summary} soft />}
-        </div>
+        <TabsList className="grid w-full grid-cols-4 gap-1 h-auto rounded-xl p-1 sm:flex sm:w-full sm:flex-wrap sm:gap-0 sm:rounded-none sm:border-b sm:border-border sm:bg-transparent sm:p-0 sm:ring-0 sm:overflow-visible sm:[&>span[aria-hidden=true]]:hidden">
+          {visibleTabs.map(({ value, label, short, icon: Icon }) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              className="flex-col gap-0.5 min-h-12 px-1 py-1.5 rounded-lg t-meta font-display font-semibold sm:flex-row sm:gap-1.5 sm:min-h-11 sm:flex-[0_0_auto] sm:px-4 sm:rounded-none sm:border-b-2 sm:border-transparent sm:-mb-px sm:text-sm sm:data-[state=active]:border-primary-600 sm:dark:data-[state=active]:border-primary-400 sm:hover:border-border-hover sm:data-[state=active]:hover:border-primary-600"
+            >
+              <Icon className="size-4 sm:size-3.5" aria-hidden />
+              <span className="sm:hidden">{short}</span>
+              <span className="hidden sm:inline">{label}</span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
         <TabsContent value="users">
           <UserList />
@@ -146,7 +99,6 @@ export const DirectoryPage = () => {
         </TabsContent>
       </Tabs>
 
-      {importing && <UserImportModal onClose={() => setImporting(false)} />}
     </div>
   );
 };

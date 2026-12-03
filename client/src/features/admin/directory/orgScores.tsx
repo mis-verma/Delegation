@@ -44,7 +44,7 @@ const CHIP_TONE = {
   danger: { dot: 'bg-danger', text: 'text-danger' },
 } as const;
 
-export const CardChip = ({ icon, label, tone = 'neutral', title }: { icon: LucideIcon; label: string; tone?: keyof typeof CHIP_TONE; title?: string }) => (
+export const CardChip = ({ icon, label, tone = 'neutral', title }: { icon?: LucideIcon | false; label: string; tone?: keyof typeof CHIP_TONE; title?: string }) => (
   <IconChip icon={icon} label={label} tone={CHIP_TONE[tone].dot} labelClassName={CHIP_TONE[tone].text} title={title ?? label} soft={tone !== 'neutral'} />
 );
 

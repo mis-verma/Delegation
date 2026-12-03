@@ -5,5 +5,5 @@ export const presenceLabel = (presence: UserPresence | undefined): string => {
   if (!presence) return '';
   if (presence.online) return 'Active now';
   if (!presence.lastActiveAt) return 'Never active';
-  return `Active ${formatRelativeTime(presence.lastActiveAt)}`;
+  return `Last seen ${formatRelativeTime(presence.lastActiveAt)}`;
 };

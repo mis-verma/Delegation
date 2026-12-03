@@ -62,7 +62,7 @@ export const Avatar = ({ name, src, size = 'md', className, online }: AvatarProp
         className={cn(
           'absolute bottom-0 right-0 rounded-full ring-2 ring-surface',
           DOT_SIZE_CLASS[size],
-          online ? 'bg-success' : 'bg-transparent border border-text-light/50',
+          online ? 'bg-success' : 'bg-text-light/70',
         )}
       />
     </span>

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { CreateButton } from '../../../components/createButton';
 import {
   ArrowDownAZ, ArrowUpDown, Building2, Clock, Crown, LayoutGrid, MapPinOff, ShieldCheck, Store, Table2,
-  UserCheck, UserX, Users, X, Activity, Layers, MailCheck, List as ListIcon, type LucideIcon,
+  UserCheck, X, Activity, Upload, Layers, MailCheck, List as ListIcon, type LucideIcon,
 } from 'lucide-react';
 import {
   Button,
@@ -38,6 +38,7 @@ interface UserToolbarProps {
   totalPeople: number;
   resultText: string | null;
   onNew?: () => void;
+  onImport?: () => void;
   exportMenu?: ReactNode;
   onPreloadForm: () => void;
 }
@@ -71,12 +72,12 @@ const SORT_ICON: Record<UserSortKey, LucideIcon> = {
 
 export const UserToolbar = ({
   searchText, onSearchText, filters, onFilters, counts, sort, onSort, view, onView, hasFilters, onClear,
-  departmentOptions, storeOptions, shownCount, totalPeople, resultText, onNew, onPreloadForm, exportMenu,
+  departmentOptions, storeOptions, shownCount, totalPeople, resultText, onNew, onImport, onPreloadForm, exportMenu,
 }: UserToolbarProps) => {
   const [showOptions, setShowOptions] = useState(false);
 
   const activeCount =
-    Number(filters.status !== 'all') + Number(!!filters.role) + Number(!!filters.department) + Number(!!filters.store) +
+    Number(!!filters.role) + Number(!!filters.department) + Number(!!filters.store) +
     Number(filters.noDepartment) + Number(filters.noStore) + Number(filters.heads) + Number(filters.invited);
 
   const departments = departmentOptions.filter((o) => o.value !== '');
@@ -98,10 +99,10 @@ export const UserToolbar = ({
     onSort('name');
   };
 
-  const statusTabs: { value: EntityStatusFilterValue; label: string; icon: LucideIcon; count: number }[] = [
-    { value: 'all', label: 'All', icon: Users, count: counts.all },
-    { value: 'active', label: 'Active', icon: UserCheck, count: counts.active },
-    { value: 'inactive', label: 'Deactivated', icon: UserX, count: counts.inactive },
+  const statusTabs: { value: EntityStatusFilterValue; label: string; count: number }[] = [
+    { value: 'all', label: 'All', count: counts.all },
+    { value: 'active', label: 'Active', count: counts.active },
+    { value: 'inactive', label: 'Deactivated', count: counts.inactive },
   ];
 
   return (
@@ -127,6 +128,7 @@ export const UserToolbar = ({
           onReset={resetOptions}
           canReset={hasFilters || sort !== 'name'}
           showLabel={`Show ${shownCount} ${shownCount === 1 ? 'person' : 'people'}`}
+          triggerLabel="Filter"
         >
           <OptionSection icon={ArrowUpDown} label="Sort by">
             <OptionSelect labels={SORT_LABEL} icons={SORT_ICON} value={sort} onChange={onSort} />
@@ -217,13 +219,20 @@ export const UserToolbar = ({
 
         {exportMenu}
 
+        {onImport && (
+          <Button variant="outline" size="sm" onClick={onImport} className="gap-1.5 max-sm:h-11 sm:pointer-coarse:h-11">
+            <Upload size={15} aria-hidden="true" />
+            <span className="max-sm:sr-only">Import</span>
+          </Button>
+        )}
+
         {onNew && <CreateButton label="New user" onClick={onNew} onPreload={onPreloadForm} />}
       </div>
 
       <span className="sr-only" aria-live="polite">{resultText ?? ''}</span>
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label="Show people" className="grid w-full grid-cols-3 gap-0.5 rounded-full border border-border/60 bg-surface-hover/50 p-0.5 sm:inline-flex sm:w-auto sm:items-center">
-          {statusTabs.map(({ value, label, icon: Icon, count }) => {
+          {statusTabs.map(({ value, label, count }) => {
             const active = filters.status === value;
             return (
               <button
@@ -234,12 +243,11 @@ export const UserToolbar = ({
                 onClick={() => onFilters({ status: value })}
                 className={cn(
                   'inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-full px-2 sm:px-3 t-meta font-display font-semibold outline-none transition-colors duration-200 ease-out cursor-pointer active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:min-h-8 sm:pointer-coarse:min-h-11',
-                  active ? 'bg-primary-600 text-white' : 'text-text-secondary hover:bg-surface hover:text-text',
+                  active ? 'bg-surface text-text ring-1 ring-border/60' : 'text-text-muted hover:text-text',
                 )}
               >
-                <Icon className="size-3.5 shrink-0 max-[360px]:hidden" aria-hidden />
                 <span className="truncate">{label}</span>
-                <span className={cn('min-w-5 rounded-full px-1.5 text-center tabular-nums', active ? 'bg-white/20' : 'bg-text/8')}>{count}</span>
+                <span className={cn('min-w-5 rounded-full px-1.5 text-center tabular-nums', active ? 'bg-primary-500/10 text-primary-700 dark:text-primary-300' : 'bg-text/8')}>{count}</span>
               </button>
             );
           })}

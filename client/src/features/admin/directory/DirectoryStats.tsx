@@ -10,7 +10,7 @@ import { useOrgToday } from '../../checklist/useOrgToday';
 import { buildOrgSnapshot, type OrgSnapshot, type SnapshotRow } from './orgSnapshot';
 
 type TileKey = 'people' | 'online' | 'departments' | 'stores' | 'toPlace';
-type PartTone = 'neutral' | 'warning' | 'live';
+type PartTone = 'neutral' | 'live';
 
 interface Part {
   key: string;
@@ -23,11 +23,9 @@ interface Part {
 interface TileSchema {
   label: string;
   icon: LucideIcon;
-  tile: string;
   to: string;
   total: (s: OrgSnapshot) => number | null;
   parts: (s: OrgSnapshot) => Part[];
-  alert?: (s: OrgSnapshot) => boolean;
 }
 
 const href = (tab: string, filters: Record<string, string> = {}): string => `?${new URLSearchParams({ tab, ...filters }).toString()}`;
@@ -39,7 +37,6 @@ const TILES: Record<TileKey, TileSchema> = {
   people: {
     label: 'People',
     icon: Users,
-    tile: 'bg-primary-800',
     to: href('users', { status: 'active' }),
     total: (s) => s.counts.activePeople,
     parts: (s) => [
@@ -51,7 +48,6 @@ const TILES: Record<TileKey, TileSchema> = {
   online: {
     label: 'Online now',
     icon: Radio,
-    tile: 'bg-success',
     to: href('online'),
     total: (s) => s.online,
     parts: (s) => rowParts(s.onlineByStore, (row) => href('online', { store: row.id }), 'live'),
@@ -59,7 +55,6 @@ const TILES: Record<TileKey, TileSchema> = {
   departments: {
     label: 'Departments',
     icon: Building2,
-    tile: 'bg-coral-500',
     to: href('departments', { status: 'active' }),
     total: (s) => s.counts.activeDepartments,
     parts: (s) => rowParts(s.topDepartments, (row) => href('users', { dept: row.id, status: 'active' })),
@@ -67,22 +62,18 @@ const TILES: Record<TileKey, TileSchema> = {
   stores: {
     label: 'Stores',
     icon: Store,
-    tile: 'bg-info',
     to: href('stores', { status: 'active' }),
     total: (s) => s.counts.activeStores,
     parts: (s) => rowParts(s.storeHeadcounts, (row) => href('users', { store: row.id, status: 'active' })),
   },
   toPlace: {
-    label: 'To place',
+    label: 'Needs placing',
     icon: MapPinOff,
-    tile: 'bg-success',
     to: href('users', { status: 'active' }),
     total: (s) => s.counts.unplaced,
-    alert: (s) => s.counts.unplaced > 0,
     parts: (s) => [
-      { key: 'nostore', label: 'No store', value: s.counts.noStore, to: href('users', { status: 'active', nostore: '1' }), tone: s.counts.noStore > 0 ? 'warning' : 'neutral' },
-      { key: 'nodept', label: 'No department', value: s.counts.noDepartment, to: href('users', { status: 'active', nodept: '1' }), tone: s.counts.noDepartment > 0 ? 'warning' : 'neutral' },
-      { key: 'invited', label: 'Not signed in yet', value: s.notSignedIn, to: href('users', { status: 'active', invited: '1' }), tone: (s.notSignedIn ?? 0) > 0 ? 'warning' : 'neutral' },
+      { key: 'nostore', label: 'No store', value: s.counts.noStore, to: href('users', { status: 'active', nostore: '1' }), tone: 'neutral' },
+      { key: 'nodept', label: 'No department', value: s.counts.noDepartment, to: href('users', { status: 'active', nodept: '1' }), tone: 'neutral' },
     ],
   },
 };
@@ -93,7 +84,6 @@ const ROW_CLASS = 'relative z-10 -mx-1 flex min-h-8 min-w-0 items-center justify
 
 const COUNT_TONE: Record<PartTone, string> = {
   neutral: 'text-text',
-  warning: 'rounded-md bg-warning/15 px-1.5 text-warning',
   live: 'text-success',
 };
 
@@ -119,12 +109,11 @@ interface StatTileProps {
 const StatTile = memo(({ schema, snapshot, loading, index }: StatTileProps) => {
   const Icon = schema.icon;
   const total = schema.total(snapshot);
-  const alert = schema.alert?.(snapshot) ?? false;
   const parts = schema.parts(snapshot);
   return (
     <div
       style={{ '--stat-delay': `${index * 60}ms` } as CSSProperties}
-      className={cn(PANEL_CLASS, 'stat-rise relative flex min-h-44 min-w-0 flex-col justify-between gap-3 p-3 transition-colors duration-150 ease-out hover:border-border-hover sm:p-4')}
+      className={cn(PANEL_CLASS, 'stat-rise relative flex min-w-0 flex-col gap-2 p-3 transition-colors duration-150 ease-out hover:border-border-hover')}
     >
       <Link
         to={schema.to}
@@ -134,20 +123,20 @@ const StatTile = memo(({ schema, snapshot, loading, index }: StatTileProps) => {
       />
       <span className="pointer-events-none flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
-          <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl text-white', alert ? 'bg-warning' : schema.tile)} aria-hidden="true">
-            <Icon className="size-[1.125rem]" strokeWidth={2.25} />
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-500/10 text-primary-700 dark:text-primary-300" aria-hidden="true">
+            <Icon className="size-4" strokeWidth={2.25} />
           </span>
-          <span className="min-w-0 truncate t-card font-display font-bold text-text">{schema.label}</span>
+          <span className="min-w-0 truncate t-meta font-display font-semibold text-text-secondary">{schema.label}</span>
         </span>
         {loading ? (
           <Skeleton className="h-7 w-10" />
         ) : (
-          <span className={cn('t-figure font-display font-extrabold leading-none tabular-nums', alert ? 'rounded-lg bg-warning/15 px-2 py-1 text-warning' : 'text-text')}>
+          <span className="t-stat font-display leading-none tabular-nums text-text">
             {total === null ? '-' : <CountUp value={total} fromZero />}
           </span>
         )}
       </span>
-      <span className="flex min-w-0 flex-col gap-0.5 border-t border-border/50 pt-2">
+      <span className="hidden min-w-0 flex-col gap-0.5 border-t border-border/50 pt-2 sm:flex">
         {parts.length === 0 && !loading
           ? <span className="t-meta text-text-muted">Nothing yet</span>
           : parts.map((part) => <PartRow key={part.key} part={part} loading={loading} />)}
@@ -172,7 +161,7 @@ export const DirectoryStats = () => {
   const loading = users.isPending || departments.isPending || stores.isPending;
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1" aria-label="Overview">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1" aria-label="Overview">
       {TILE_ORDER.map((key, index) => (
         <StatTile key={key} schema={TILES[key]} snapshot={snapshot} loading={loading} index={index} />
       ))}

@@ -98,7 +98,7 @@ export const AdminHeader = ({ onToggleSidebar, pageLabel }: AdminHeaderProps) =>
             <span className="t-card font-display font-bold text-text truncate">
               {greeting(now)}{firstName ? `, ${firstName}` : null}
             </span>
-            <span className="t-meta font-medium text-text-muted truncate">{pageLabel}</span>
+            <span className="t-meta font-medium text-text-muted truncate">{currentDate}</span>
           </div>
         </div>
 
