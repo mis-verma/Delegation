@@ -2,6 +2,10 @@ export type ExtraDayScope = "ALL" | "DEPARTMENT" | "STORE" | "PEOPLE"
 export type ExtraDayRule = { scope: ExtraDayScope; targetIds: readonly string[] }
 export type WorkingPerson = { id: string; departmentId: string | null; storeId: string | null }
 
+/** A dated run is past an exhibition's last day when its day sorts after that day. */
+export const isPastEndDate = (periodStart: Date, endDate: Date | null): boolean =>
+    !!endDate && periodStart.toISOString().slice(0, 10) > endDate.toISOString().slice(0, 10)
+
 export const holidayApplies = (recurrence: string): boolean => recurrence !== "ONE_TIME"
 
 const dayStr = (ms: number): string => new Date(ms).toISOString().slice(0, 10)

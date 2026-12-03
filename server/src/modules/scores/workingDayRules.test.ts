@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { extraDayCovers, firstWorkingDate, holidayApplies, isIdleHolidayRunFor, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExtraDayRule } from "./workingDayRules.js"
+import { extraDayCovers, firstWorkingDate, holidayApplies, isPastEndDate, isIdleHolidayRunFor, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExtraDayRule } from "./workingDayRules.js"
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`)
 
 const SUNDAY = 0
@@ -145,5 +145,19 @@ describe("firstWorkingDate", () => {
 
     it("never looks past the period's own end date", () => {
         expect(firstWorkingDate(d("2026-11-16"), d("2026-11-16"), new Set(["2026-11-16"]))).toBeNull()
+    })
+})
+
+describe("isPastEndDate", () => {
+    const end = new Date("2026-12-09T00:00:00.000Z")
+    it("keeps running through the last day", () => {
+        expect(isPastEndDate(new Date("2026-12-09T00:00:00.000Z"), end)).toBe(false)
+        expect(isPastEndDate(new Date("2026-12-05T00:00:00.000Z"), end)).toBe(false)
+    })
+    it("stops the day after the last day", () => {
+        expect(isPastEndDate(new Date("2026-12-10T00:00:00.000Z"), end)).toBe(true)
+    })
+    it("never ends without a last day", () => {
+        expect(isPastEndDate(new Date("2030-01-01T00:00:00.000Z"), null)).toBe(false)
     })
 })

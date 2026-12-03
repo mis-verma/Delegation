@@ -827,6 +827,13 @@
       "when": 1794042000000,
       "tag": "0117_department_checklist_media",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "5",
+      "when": 1794128400000,
+      "tag": "0118_exhibition_schedule",
+      "breakpoints": true
     }
   ]
 }

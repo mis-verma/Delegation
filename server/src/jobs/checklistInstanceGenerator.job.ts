@@ -33,7 +33,7 @@ import { env } from "../config/env.js"
 import { emitChecklistEvent } from "../sockets/checklistEvent.js"
 import { syncVerificationStatus, dropChecklistSummaries, deadlineExpr, localNowExpr } from "../modules/checklistInstances/checklistInstance.service.js"
 import { leaveUserIdsOn } from "../modules/leave/leaveLookup.js"
-import { firstWorkingDate, holidayApplies, isScheduledDay, storesWithoutAssigneesOn, workingPeople } from "../modules/scores/workingDayRules.js"
+import { firstWorkingDate, holidayApplies, isPastEndDate, isScheduledDay, storesWithoutAssigneesOn, workingPeople } from "../modules/scores/workingDayRules.js"
 import { isOvernightWindow, windowTimesFor } from "../modules/checklistDefinitions/lateWindow.js"
 import { runDeadlineMs } from "../modules/checklistInstances/checklistRunEnd.js"
 
@@ -93,6 +93,8 @@ export type GenerationDefinition = {
     lateUntilTime: string | null
     activeWeekdays: number[] | null
     occurrenceDays: number[] | null
+    endDate: Date | null
+    includeOnLeave: boolean
     responseMode: ChecklistResponseMode
     storeIds: string[]
     assigneeIds: string[]
@@ -160,6 +162,8 @@ export const loadDefinitionsForGeneration = async (definitionIds: string[]): Pro
             lateUntilTime: row.lateUntilTime,
             activeWeekdays: row.activeWeekdays ?? null,
             occurrenceDays: row.occurrenceDays ?? null,
+            endDate: row.endDate ?? null,
+            includeOnLeave: row.includeOnLeave,
             responseMode: row.responseMode,
             storeIds: (storesByDef.get(row.id) ?? []).map((l) => l.storeId),
             assigneeIds: (assigneesByDef.get(row.id) ?? []).map((l) => l.userId),
@@ -444,6 +448,7 @@ const firstWorkingDateInPeriod = async (periodStart: Date, periodEnd: Date): Pro
 // periodEnd stay the same, so scores and reports still treat it as that week's/month's run); if every
 // day of the period is a holiday it falls back to the old fully-blocked behaviour below.
 const applyWorkingDayRules = async (definition: GenerationDefinition, period: Period): Promise<GenerationDefinition | null> => {
+    if (isPastEndDate(period.periodStart, definition.endDate)) return null
     if (!holidayApplies(definition.recurrence)) return definition
     const daily = definition.recurrence === "DAILY"
     const periodStartStr = period.periodStart.toISOString().slice(0, 10)
@@ -473,7 +478,7 @@ const applyWorkingDayRules = async (definition: GenerationDefinition, period: Pe
     ])
     const departmentDays = new Map(departmentOff.map((d) => [d.id, d.days]))
     const storeDays = new Map(storeOff.map((s) => [s.id, s.days]))
-    const onLeave = await leaveUserIdsOn(dateStr, people.map((p) => p.id))
+    const onLeave = definition.includeOnLeave ? new Set<string>() : await leaveUserIdsOn(dateStr, people.map((p) => p.id))
     const working = workingPeople(people, {
         ...day,
         extras,
@@ -916,9 +921,11 @@ export const dropRunsOfPeopleOnLeaveOn = async (dateStr: string, userIds: string
     const dayStart = new Date(`${dateStr}T00:00:00.000Z`)
     const candidates = await db.selectDistinct({ id: checklistInstances.id, storeId: checklistInstances.storeId }).from(checklistInstances)
         .innerJoin(checklistInstanceAssignees, eq(checklistInstanceAssignees.instanceId, checklistInstances.id))
+        .innerJoin(checklistDefinitions, eq(checklistDefinitions.id, checklistInstances.definitionId))
         .where(and(
             eq(checklistInstances.recurrence, "DAILY"),
             eq(checklistInstances.periodStart, dayStart),
+            eq(checklistDefinitions.includeOnLeave, false),
             inArray(checklistInstanceAssignees.userId, userIds),
         ))
 

@@ -29,6 +29,8 @@ interface BuilderReviewStepProps {
   lateUntilTime: string;
   activeWeekdays: number[];
   occurrenceDays: number[];
+  endDate?: string;
+  includeOnLeave?: boolean;
   responseMode: ChecklistResponseMode;
   itemDrafts: ItemDraft[];
   assigneeIds: string[];
@@ -119,7 +121,7 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 export const BuilderReviewStep = ({
-  name, description, storeIds, recurrence, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays, responseMode,
+  name, description, storeIds, recurrence, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays, endDate = '', includeOnLeave = false, responseMode,
   itemDrafts, assigneeIds, reviewerIds, sectionValidity, hasPeople, hideSubmit = false, onEditSection, canSubmit, isSubmitting,
   isEditing, isActive, onSubmit, submitError, onReloadLatest,
 }: BuilderReviewStepProps) => {
@@ -274,6 +276,8 @@ export const BuilderReviewStep = ({
             <ul className="flex flex-wrap gap-1.5" aria-label="When it runs">
               <li><IconChip icon={Repeat} tone="bg-primary-600" label={`${RECURRENCE_LABEL[recurrence] ?? recurrence}${recurrence === 'DAILY' ? ` · ${formatWeekdays(activeWeekdays)}` : ''}${RECURRENCE_REGISTRY[recurrence].picker ? ` · ${pickedLabel(recurrence, occurrenceDays)}` : ''}`} /></li>
               <li><IconChip icon={CalendarDays} tone="bg-primary-600" label={`${recurrence === 'ONE_TIME' ? 'Due' : 'Starts'} ${formatStart(startDate)}`} /></li>
+              {recurrence === 'DAILY' && endDate && <li><IconChip icon={CalendarClock} tone="bg-primary-600" label={`Ends ${formatStart(endDate)}`} /></li>}
+              {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-600" label="Leave and travel still fill" /></li>}
               {overnight && <li><IconChip icon={Info} tone="bg-text-muted" label="Closes next morning" /></li>}
             </ul>
             <WindowTimeline opensTime={opensTime} cutoffTime={cutoffTime} lateUntilTime={lateUntilTime} />

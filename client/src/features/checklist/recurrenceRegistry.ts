@@ -14,7 +14,7 @@ const EARLY_DAYS = 3;
 const TRAIL_DAYS = 3;
 
 export const RECURRENCE_REGISTRY: Record<ChecklistRecurrence, RecurrenceSchema> = {
-  DAILY: { label: 'Daily', description: 'Every day, or the days you pick', leadDays: 0, trailDays: 0 },
+  DAILY: { label: 'Daily', description: 'Every day, or only the weekdays you pick', leadDays: 0, trailDays: 0 },
   TWICE_WEEKLY: { label: 'Twice a week', description: 'Two weekdays every week, like Mon and Thu', leadDays: EARLY_DAYS, trailDays: TRAIL_DAYS, picker: 'weekdays' },
   WEEKLY: { label: 'Weekly', description: 'Same weekday every week', leadDays: EARLY_DAYS, trailDays: TRAIL_DAYS },
   TWICE_MONTHLY: { label: 'Twice a month', description: 'Two dates every month, like the 1st and 15th', leadDays: EARLY_DAYS, trailDays: TRAIL_DAYS, picker: 'monthDays' },

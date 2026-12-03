@@ -106,6 +106,8 @@ export const checklistDefinitions = mysqlTable(
     responseMode: mysqlEnum('responseMode', CHECKLIST_RESPONSE_MODES).notNull().default('SHARED'),
     activeWeekdays: json('activeWeekdays').$type<number[]>(),
     occurrenceDays: json('occurrenceDays').$type<number[]>(),
+    endDate: datetime('endDate', { mode: 'date' }),
+    includeOnLeave: boolean('includeOnLeave').notNull().default(false),
     version: int('version').notNull().default(1),
     createdBy: varchar('createdBy', { length: 191 }).notNull().references(() => users.id),
     deletedAt: datetime('deletedAt', { mode: 'date' }),

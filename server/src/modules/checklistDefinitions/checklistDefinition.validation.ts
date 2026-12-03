@@ -198,6 +198,8 @@ const checklistDefinitionFields = {
     occurrenceDays: z.array(z.number().int().min(0).max(31)).max(2).nullable().optional(),
     activeWeekdays: z.array(z.number().int().min(0).max(6)).min(1, "Pick at least one working day").max(7)
         .transform((d) => [...new Set(d)].sort()).nullable().optional(),
+    endDate: z.string().refine((v) => !Number.isNaN(new Date(v).getTime()), "Last day isn't a valid date").nullable().optional(),
+    includeOnLeave: z.boolean().optional(),
     items: z.array(definitionItemShape).min(1, "At least one checklist item is required").max(200, "A checklist can have at most 200 items"),
 }
 
@@ -221,12 +223,18 @@ const refineOccurrence = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[nu
     if (!valid) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["occurrenceDays"], message: range.message })
 }
 
-export const createChecklistDefinitionSchema = z.object(checklistDefinitionFields).superRefine(refineLateWindow).superRefine(refineOccurrence)
+const refineEndDate = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[number]; startDate: string; endDate?: string | null }, ctx: z.RefinementCtx) => {
+    if (!value.endDate) return
+    if (value.recurrence !== "DAILY") ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endDate"], message: "Only a daily checklist can have a last day" })
+    else if (new Date(value.endDate).getTime() < new Date(value.startDate).getTime()) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endDate"], message: "The last day can't be before the start date" })
+}
+
+export const createChecklistDefinitionSchema = z.object(checklistDefinitionFields).superRefine(refineLateWindow).superRefine(refineOccurrence).superRefine(refineEndDate)
 
 export const updateChecklistDefinitionSchema = z.object({
     ...checklistDefinitionFields,
     version: z.number().int().min(1),
-}).superRefine(refineLateWindow).superRefine(refineOccurrence)
+}).superRefine(refineLateWindow).superRefine(refineOccurrence).superRefine(refineEndDate)
 
 export const setChecklistDefinitionActiveSchema = z.object({
     isActive: z.boolean(),

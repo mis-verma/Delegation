@@ -7,7 +7,7 @@ const PICKED_FORMAT: Record<PickerKind, (n: number) => string> = {
   monthDays: ordinalDay,
 };
 
-type Schedule = Pick<ChecklistDefinition, 'recurrence' | 'activeWeekdays' | 'occurrenceDays'>;
+type Schedule = Pick<ChecklistDefinition, 'recurrence' | 'activeWeekdays' | 'occurrenceDays'> & { endDate?: string | null };
 
 const detailOf = (d: Schedule): string | null => {
   const { picker } = RECURRENCE_REGISTRY[d.recurrence];
@@ -17,7 +17,13 @@ const detailOf = (d: Schedule): string | null => {
 
 export const scheduleDetail = detailOf;
 
-export const scheduleLabel = (d: Schedule): string => [RECURRENCE_REGISTRY[d.recurrence].label, detailOf(d)].filter(Boolean).join(' · ');
+const endNote = (d: Schedule): string | null => {
+  if (d.recurrence !== 'DAILY' || !d.endDate) return null;
+  const day = new Date(d.endDate);
+  return Number.isNaN(day.getTime()) ? null : `until ${day.toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
+};
+
+export const scheduleLabel = (d: Schedule): string => [RECURRENCE_REGISTRY[d.recurrence].label, detailOf(d), endNote(d)].filter(Boolean).join(' · ');
 
 const FULL_WEEKDAY: Record<number, string> = { 0: 'Sunday', 1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday' };
 // Monday first, the order a working week reads in, so a run of days reads as "Monday to Saturday".
@@ -37,5 +43,5 @@ const longWeekdays = (days: number[] | null | undefined): string | null => {
 export const longScheduleLabel = (d: Schedule): string => {
   const { label, picker } = RECURRENCE_REGISTRY[d.recurrence];
   const detail = picker ? detailOf(d) : d.recurrence === 'DAILY' ? longWeekdays(d.activeWeekdays) : null;
-  return [label, detail].filter(Boolean).join(' · ');
+  return [label, detail, endNote(d)].filter(Boolean).join(' · ');
 };

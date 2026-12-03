@@ -82,6 +82,8 @@ export type ChecklistDefinition = {
   icon: ChecklistIcon;
   activeWeekdays: number[] | null;
   occurrenceDays: number[] | null;
+  endDate?: string | null;
+  includeOnLeave?: boolean;
   responseMode: ChecklistResponseMode;
   departmentNames: string[];
   version: number;
@@ -154,6 +156,8 @@ export type CreateChecklistDefinitionPayload = {
   icon?: ChecklistIcon;
   activeWeekdays?: number[] | null;
   occurrenceDays?: number[] | null;
+  endDate?: string | null;
+  includeOnLeave?: boolean;
   responseMode?: ChecklistResponseMode;
   items: CreateChecklistDefinitionItemPayload[];
 };

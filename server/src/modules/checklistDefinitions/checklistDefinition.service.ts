@@ -143,6 +143,8 @@ export const checklistDefinitionService = {
                 responseMode: input.responseMode ?? "SHARED",
                 activeWeekdays: input.recurrence === "DAILY" ? (input.activeWeekdays === undefined ? DEFAULT_WORKING_WEEKDAYS : input.activeWeekdays) : null,
                 occurrenceDays: pickedDaysFor(input.recurrence, input.occurrenceDays),
+                endDate: input.recurrence === "DAILY" && input.endDate ? new Date(input.endDate) : null,
+                includeOnLeave: input.includeOnLeave ?? false,
                 isActive: hasActivePeople,
                 createdBy: user.sub,
             })
@@ -286,6 +288,8 @@ export const checklistDefinitionService = {
                 icon: input.icon,
                 ...(input.responseMode ? { responseMode: input.responseMode } : {}),
                 occurrenceDays: pickedDaysFor(input.recurrence, input.occurrenceDays),
+                endDate: input.recurrence === "DAILY" && input.endDate ? new Date(input.endDate) : null,
+                ...(input.includeOnLeave !== undefined ? { includeOnLeave: input.includeOnLeave } : {}),
                 ...(input.recurrence !== "DAILY" ? { activeWeekdays: null } : input.activeWeekdays !== undefined ? { activeWeekdays: input.activeWeekdays } : {}),
                 isActive: nextActive,
                 version: existing.version + 1,

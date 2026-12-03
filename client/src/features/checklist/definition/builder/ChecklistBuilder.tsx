@@ -100,6 +100,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const [lateUntilTime, setLateUntilTime] = useState(DEFAULT_LATE_UNTIL_TIME);
   const [activeWeekdays, setActiveWeekdays] = useState<number[]>(DEFAULT_WORKING_WEEKDAYS);
   const [occurrenceDays, setOccurrenceDays] = useState<number[]>([]);
+  const [endDate, setEndDate] = useState('');
+  const [includeOnLeave, setIncludeOnLeave] = useState(false);
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [responseMode, setResponseMode] = useState<ChecklistResponseMode>('SHARED');
   const [reviewerIds, setReviewerIds] = useState<string[]>([]);
@@ -170,6 +172,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     setLateUntilTime(def.lateUntilTime ?? '');
     setActiveWeekdays(weekdays);
     setOccurrenceDays(picked);
+    setEndDate(def.endDate?.slice(0, 10) ?? '');
+    setIncludeOnLeave(def.includeOnLeave ?? false);
     setAssigneeIds(def.assigneeIds);
     setResponseMode(def.responseMode ?? 'SHARED');
     setReviewerIds(def.reviewerIds);
@@ -191,6 +195,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
       lateUntilTime: def.lateUntilTime ?? '',
       activeWeekdays: weekdays,
       occurrenceDays: picked,
+      endDate: def.endDate?.slice(0, 10) ?? '',
+      includeOnLeave: def.includeOnLeave ?? false,
       responseMode: def.responseMode ?? 'SHARED',
       assigneeIds: def.assigneeIds,
       reviewerIds: def.reviewerIds,
@@ -216,6 +222,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     setLateUntilTime(restored.lateUntilTime);
     setActiveWeekdays(restored.activeWeekdays);
     setOccurrenceDays(restored.occurrenceDays);
+    setEndDate(restored.endDate);
+    setIncludeOnLeave(restored.includeOnLeave);
     setAssigneeIds(restored.assigneeIds);
     setResponseMode(restored.responseMode);
     setReviewerIds(restored.reviewerIds);
@@ -255,7 +263,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   useEffect(() => {
     liveRef.current = {
       snapshot: {
-        name, description, icon, storeIds, recurrence, scoringMode, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays,
+        name, description, icon, storeIds, recurrence, scoringMode, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays, endDate, includeOnLeave,
         responseMode, assigneeIds, reviewerIds, itemDrafts, sections,
       },
       baseline,
@@ -270,13 +278,13 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const markClean = () => {
     justSavedRef.current = true;
     setBaseline(snapshotKey({
-      name, description, icon, storeIds, recurrence, scoringMode, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays,
+      name, description, icon, storeIds, recurrence, scoringMode, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays, endDate, includeOnLeave,
       responseMode, assigneeIds, reviewerIds, itemDrafts, sections,
     }));
   };
 
   const isDirty = snapshotKey({
-    name, description, icon, storeIds, recurrence, scoringMode, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays,
+    name, description, icon, storeIds, recurrence, scoringMode, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays, endDate, includeOnLeave,
     responseMode, assigneeIds, reviewerIds, itemDrafts, sections,
   }) !== baseline;
 
@@ -395,7 +403,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const timed = isTimedRecurrence(recurrence);
   const lateWindowOn = canOfferLateWindow(recurrence, opensTime, cutoffTime) && !!lateUntilTime;
   const pickedValid = !pickerOf(recurrence) || occurrenceDays.length === PICKER_SIZE;
-  const scheduleValid = storeIds.length > 0 && !!startDate && pickedValid
+  const endValid = recurrence !== 'DAILY' || !endDate || endDate >= startDate;
+  const scheduleValid = storeIds.length > 0 && !!startDate && pickedValid && endValid
     && (!timed || (!hasScheduleTimeMismatch(opensTime, cutoffTime) && lateWindowProblem(recurrence, opensTime, cutoffTime, lateUntilTime) === null));
   const itemProblem = firstItemProblem(itemDrafts, storePersonIds);
   const itemsValid = itemProblem === null;
@@ -425,7 +434,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     const problems = [
       storeIds.length === 0 ? 'Pick at least one store' : null,
       startDate ? null : recurrence === 'ONE_TIME' ? 'Pick a due date' : 'Pick a start date',
-      pickedValid ? null : `Pick exactly ${PICKER_SIZE} ${pickerOf(recurrence) === 'weekdays' ? 'weekdays' : 'dates'}`,
+      !endValid ? 'The last day can’t be before the start date.' : pickedValid ? null : `Pick exactly ${PICKER_SIZE} ${pickerOf(recurrence) === 'weekdays' ? 'weekdays' : 'dates'}`,
       timed && hasScheduleTimeMismatch(opensTime, cutoffTime) ? "Opening and closing can't be the same time" : null,
       timed ? lateWindowProblem(recurrence, opensTime, cutoffTime, lateUntilTime) : null,
     ];
@@ -479,7 +488,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
 
   const saveAsDraft = () => {
     const payload: Record<string, unknown> = {
-      name, description, icon, storeIds, recurrence, scoringMode, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays,
+      name, description, icon, storeIds, recurrence, scoringMode, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays, endDate, includeOnLeave,
       responseMode, assigneeIds, reviewerIds, itemDrafts, sections, step,
     };
     saveDraftMutation.mutate({ id: savedDraftId, title: name.trim() || 'Untitled checklist', payload }, {
@@ -516,6 +525,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
       lateUntilTime: lateWindowOn ? lateUntilTime : undefined,
       activeWeekdays: recurrence === 'DAILY' ? activeWeekdays : null,
       occurrenceDays: pickerOf(recurrence) ? occurrenceDays : null,
+      endDate: recurrence === 'DAILY' && endDate ? new Date(endDate).toISOString() : null,
+      includeOnLeave,
       responseMode,
       assigneeIds: splitByVisible(assigneeIds, storePersonIds).shown,
       reviewerIds: reviewersToSave.length ? reviewersToSave : undefined,
@@ -610,6 +621,10 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
               onActiveWeekdaysChange={setActiveWeekdays}
               occurrenceDays={occurrenceDays}
               onOccurrenceDaysChange={setOccurrenceDays}
+              endDate={endDate}
+              onEndDateChange={setEndDate}
+              includeOnLeave={includeOnLeave}
+              onIncludeOnLeaveChange={setIncludeOnLeave}
             />
             <div className="mt-4">
               <BuilderQuickAdd kinds={['store']} onStoreCreated={(store) => setStoreIds((prev) => (prev.includes(store.id) ? prev : [...prev, store.id]))} />
@@ -738,6 +753,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
               lateUntilTime={lateWindowOn ? lateUntilTime : ''}
               activeWeekdays={activeWeekdays}
               occurrenceDays={occurrenceDays}
+              endDate={endDate}
+              includeOnLeave={includeOnLeave}
               responseMode={responseMode}
               itemDrafts={itemDrafts}
               assigneeIds={assigneeIds}

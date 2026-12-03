@@ -2,7 +2,7 @@ import { canOfferLateWindow, hasScheduleTimeMismatch, isOvernightWindow, isTimed
 import { earlySentence, repeatSentence, startDateHint, windowSentence } from './scheduleSummary';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
-  Store, Repeat, CalendarDays, CalendarRange, CalendarClock, CalendarCheck, Target, Sun, Clock, AlertCircle, Moon, Check, Sunrise, Sunset, Hourglass, Eye, Info, Search, type LucideIcon,
+  Store, Repeat, CalendarDays, Plane, CalendarRange, CalendarClock, CalendarCheck, Target, Sun, Clock, AlertCircle, Moon, Check, Sunrise, Sunset, Hourglass, Eye, Info, Search, type LucideIcon,
 } from 'lucide-react';
 import { Button, DatePicker, InlineError, Input, MonthDayPicker, Skeleton, TimePicker, ToggleChip, WeekdayPicker, formatWeekdays, ordinalDay, weekdayShortName } from '../../../../components';
 import { PICKER_SIZE, RECURRENCE_ORDER, RECURRENCE_REGISTRY } from '../../recurrenceRegistry';
@@ -34,6 +34,22 @@ const pickedChip = (recurrence: ChecklistRecurrence, picked: number[]): string =
     ? `0 of ${PICKER_SIZE}`
     : [...picked].sort((a, b) => a - b).map((n) => (recurrence === 'TWICE_WEEKLY' ? weekdayShortName(n) : ordinalDay(n))).join(' and ');
 
+const WEEKDAY_PRESETS: { label: string; days: number[] }[] = [
+  { label: 'Mon to Fri', days: [1, 2, 3, 4, 5] },
+  { label: 'Mon to Sat', days: [1, 2, 3, 4, 5, 6] },
+  { label: 'Fri to Mon', days: [5, 6, 0, 1] },
+  { label: 'Every day', days: [0, 1, 2, 3, 4, 5, 6] },
+];
+
+const sameDays = (a: number[], b: number[]) => a.length === b.length && b.every((d) => a.includes(d));
+
+const addDays = (value: string, n: number): string => {
+  const d = parseDateStr(value);
+  if (!d) return '';
+  d.setDate(d.getDate() + n);
+  return toDateStr(d);
+};
+
 const QUICK_WINDOWS: { label: string; opens: string; closes: string; late: string; icon: LucideIcon }[] = [
   { label: 'All day', opens: '', closes: '', late: '', icon: Sun },
   { label: 'Morning 9 AM to 1 PM', opens: '09:00', closes: '13:00', late: '', icon: Sunrise },
@@ -59,6 +75,10 @@ interface BuilderSchedulePanelProps {
   onActiveWeekdaysChange: (days: number[]) => void;
   occurrenceDays: number[];
   onOccurrenceDaysChange: (days: number[]) => void;
+  endDate: string;
+  onEndDateChange: (value: string) => void;
+  includeOnLeave: boolean;
+  onIncludeOnLeaveChange: (value: boolean) => void;
   className?: string;
 }
 
@@ -91,6 +111,10 @@ export const BuilderSchedulePanel = ({
   onActiveWeekdaysChange,
   occurrenceDays,
   onOccurrenceDaysChange,
+  endDate,
+  onEndDateChange,
+  includeOnLeave,
+  onIncludeOnLeaveChange,
   className = '',
 }: BuilderSchedulePanelProps) => {
   const { data: stores, isPending: storesPending, isError: storesError, refetch: refetchStores } = useStoresQuery();
@@ -267,17 +291,73 @@ export const BuilderSchedulePanel = ({
       </Section>
 
       {recurrence === 'DAILY' && (
-        <Section
-          icon={CalendarDays}
-          title="Runs on"
-          hint="Leave a weekday off and no checklist is created that day."
-          aside={<span className="shrink-0 rounded-full border border-border/60 bg-surface px-2.5 py-1 t-meta font-display font-semibold text-text-secondary">{formatWeekdays(activeWeekdays)}</span>}
-        >
-          <WeekdayPicker value={activeWeekdays} onChange={onActiveWeekdaysChange} minSelected={1} aria-label="Days this checklist runs" />
-          <p className="hidden sm:block t-meta font-display text-text-muted">
-            People’s own week-off days are skipped too.
-          </p>
-        </Section>
+        <>
+          <Section
+            icon={CalendarDays}
+            title="Days it runs each week"
+            hint="Leave a weekday off and no checklist is created that day."
+            aside={<span className="shrink-0 rounded-full border border-border/60 bg-surface px-2.5 py-1 t-meta font-display font-semibold text-text-secondary">{formatWeekdays(activeWeekdays)}</span>}
+          >
+            <div role="group" aria-label="Quick day sets" className="flex flex-wrap gap-1.5">
+              {WEEKDAY_PRESETS.map((preset) => (
+                <ToggleChip key={preset.label} on={sameDays(activeWeekdays, preset.days)} onClick={() => onActiveWeekdaysChange(preset.days)}>
+                  {preset.label}
+                </ToggleChip>
+              ))}
+            </div>
+            <WeekdayPicker value={activeWeekdays} onChange={onActiveWeekdaysChange} minSelected={1} aria-label="Days this checklist runs" />
+            <p className="hidden sm:block t-meta font-display text-text-muted">
+              People’s own week-off days are skipped too.
+            </p>
+          </Section>
+
+          <Section
+            icon={Plane}
+            title="Exhibition or event"
+            hint="Optional. Set a last day and it stops by itself. Nothing to switch off afterwards."
+          >
+            <div className="grid grid-cols-1 gap-3 sm:max-w-sm">
+              <Field label="Last day">
+                <div>
+                  <DatePicker
+                    value={parseDateStr(endDate)}
+                    onChange={(d) => onEndDateChange(d ? toDateStr(d) : '')}
+                    minDate={parseDateStr(startDate) ?? undefined}
+                    placeholder="No last day, keeps repeating"
+                    className="w-full"
+                    triggerClassName="w-full"
+                  />
+                </div>
+              </Field>
+            </div>
+            <div role="group" aria-label="Exhibition quick setup" className="flex flex-wrap gap-1.5">
+              {[3, 4, 5].map((n) => (
+                <ToggleChip
+                  key={n}
+                  on={!!startDate && endDate === addDays(startDate, n - 1)}
+                  disabled={!startDate}
+                  onClick={() => { onEndDateChange(addDays(startDate, n - 1)); onActiveWeekdaysChange([0, 1, 2, 3, 4, 5, 6]); onIncludeOnLeaveChange(true); }}
+                >
+                  {n}-day exhibition
+                </ToggleChip>
+              ))}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="w-fit">
+                <ToggleChip tone="info" on={includeOnLeave} onClick={() => onIncludeOnLeaveChange(!includeOnLeave)}>
+                  {includeOnLeave ? <Check size={13} strokeWidth={2.75} /> : <Plane size={13} />}
+                  Staff on leave or travel still fill it
+                </ToggleChip>
+              </div>
+              <Note tone="muted">
+                {includeOnLeave
+                  ? 'People on approved leave, including travel, still get this checklist. Use it for staff away at the exhibition.'
+                  : 'People on approved leave are skipped on those days.'}
+              </Note>
+            </div>
+            {endDate && startDate && endDate < startDate && <Note tone="danger" icon={AlertCircle}>The last day can’t be before the start date.</Note>}
+          </Section>
+        </>
       )}
 
       {picker && (
@@ -388,6 +468,12 @@ export const BuilderSchedulePanel = ({
             <Repeat size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
             {repeatSentence(recurrence, startDate, formatWeekdays(activeWeekdays))}
           </li>
+          {recurrence === 'DAILY' && endDate && (
+            <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
+              <CalendarRange size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
+              Stops after {parseDateStr(endDate)?.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+            </li>
+          )}
           <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
             <Clock size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
             {timed ? windowSentence(opensTime, cutoffTime, isOvernight) : 'Due at the end of the day'}
@@ -396,6 +482,12 @@ export const BuilderSchedulePanel = ({
             <Store size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
             {storeIds.length === 0 ? 'No store picked yet' : `${storeIds.length} ${storeIds.length === 1 ? 'store' : 'stores'}, one run each`}
           </li>
+          {includeOnLeave && (
+            <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
+              <Plane size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
+              People on leave or travel still fill it
+            </li>
+          )}
           {early && (
             <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
               <Eye size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
