@@ -414,10 +414,10 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
 
   const pickerOf = (value: ChecklistRecurrence) => RECURRENCE_REGISTRY[value].picker;
   const basicsValid = !!name.trim();
-  const timed = isTimedRecurrence(recurrence);
+  const hasRoster = recurrence === 'DAILY' && exhibitions.length > 0;
+  const timed = isTimedRecurrence(recurrence) && !hasRoster;
   const lateWindowOn = canOfferLateWindow(recurrence, opensTime, cutoffTime) && !!lateUntilTime;
   const pickedValid = !pickerOf(recurrence) || occurrenceDays.length === PICKER_SIZE;
-  const hasRoster = recurrence === 'DAILY' && exhibitions.length > 0;
   const endProblem = hasRoster ? rosterProblem(exhibitions) : recurrence === 'DAILY' && endDate ? rangeProblem(summariseRange(startDate, endDate, activeWeekdays)) : null;
   const endValid = endProblem === null;
   const scheduleValid = storeIds.length > 0 && !!startDate && pickedValid && endValid

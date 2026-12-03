@@ -138,12 +138,12 @@ export const BuilderSchedulePanel = ({
   const offerLate = canOfferLateWindow(recurrence, opensTime, cutoffTime);
   const lateProblem = lateWindowProblem(recurrence, opensTime, cutoffTime, lateUntilTime);
   const isOneTime = recurrence === 'ONE_TIME';
-  const timed = isTimedRecurrence(recurrence);
+  const hasRoster = exhibitions.length > 0;
+  const timed = isTimedRecurrence(recurrence) && !hasRoster;
   const early = earlySentence(recurrence);
   const picker = RECURRENCE_REGISTRY[recurrence].picker;
   const range = useMemo(() => summariseRange(startDate, endDate, activeWeekdays), [startDate, endDate, activeWeekdays]);
   const rangeError = rangeProblem(range);
-  const hasRoster = exhibitions.length > 0;
   const startRoster = () => {
     onActiveWeekdaysChange([0, 1, 2, 3, 4, 5, 6]);
     onIncludeOnLeaveChange(true);
@@ -330,6 +330,9 @@ export const BuilderSchedulePanel = ({
           >
             {hasRoster ? (
               <>
+                <Note tone="muted" icon={Info}>
+                  Staff get one checklist for each exhibition, open from its first to its last day. Answers stay as they are across the run. The next exhibition starts a fresh one, and earlier ones stay in history.
+                </Note>
                 <ExhibitionRoster rows={exhibitions} onChange={onExhibitionsChange} activeWeekdays={activeWeekdays} />
                 <div className="w-fit">
                   <Button variant="ghost" size="sm" onClick={() => onExhibitionsChange([])}>
@@ -480,7 +483,7 @@ export const BuilderSchedulePanel = ({
           )}
         </div>
 
-        {!timed && (
+        {!timed && !hasRoster && (
           <Note tone="muted" icon={Info}>
             A {RECURRENCE_REGISTRY[recurrence].label.toLowerCase()} checklist shows to staff {RECURRENCE_REGISTRY[recurrence].leadDays} days before its date and is due at the end of that day, so it has no opening hours and no late window. Hours are only for daily and one-time checklists.
           </Note>
@@ -531,7 +534,7 @@ export const BuilderSchedulePanel = ({
           )}
           <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
             <Clock size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
-            {timed ? windowSentence(opensTime, cutoffTime, isOvernight) : 'Due at the end of the day'}
+            {hasRoster ? 'Open from the first to the last day of each exhibition' : timed ? windowSentence(opensTime, cutoffTime, isOvernight) : 'Due at the end of the day'}
           </li>
           <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
             <Store size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />

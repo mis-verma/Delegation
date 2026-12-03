@@ -83,3 +83,40 @@ describe("twice a week and twice a month", () => {
     expect(getCurrentPeriod("TWICE_WEEKLY", mon, at("2026-10-12T06:00:00.000Z"), 330, null)).toBeNull()
   })
 })
+
+describe("an exhibition roster", () => {
+  const roster = [{ start: "2026-12-02", end: "2026-12-05" }, { start: "2026-12-08", end: "2026-12-11" }]
+  const anchor = new Date("2026-12-02T00:00:00.000Z")
+  const on = (iso: string) => getCurrentPeriod("DAILY", anchor, at(iso), 330, null, roster)
+
+  it("is one run for the whole exhibition, keyed by its first day", () => {
+    const first = on("2026-12-02T06:00:00.000Z")
+    expect(first?.periodKey).toBe("2026-12-02")
+    expect(first?.periodStart.toISOString()).toBe("2026-12-02T00:00:00.000Z")
+    expect(first?.periodEnd.toISOString()).toBe("2026-12-06T00:00:00.000Z")
+    expect(on("2026-12-04T06:00:00.000Z")?.periodKey).toBe("2026-12-02")
+    expect(on("2026-12-05T06:00:00.000Z")?.periodKey).toBe("2026-12-02")
+  })
+
+  it("has no run between exhibitions or after the last one", () => {
+    expect(on("2026-12-06T06:00:00.000Z")).toBeNull()
+    expect(on("2026-12-07T06:00:00.000Z")).toBeNull()
+    expect(on("2026-12-12T06:00:00.000Z")).toBeNull()
+  })
+
+  it("starts a fresh run for the next exhibition", () => {
+    const next = on("2026-12-08T06:00:00.000Z")
+    expect(next?.periodKey).toBe("2026-12-08")
+    expect(next?.periodEnd.toISOString()).toBe("2026-12-12T00:00:00.000Z")
+  })
+
+  it("follows the organisation's local day, not UTC", () => {
+    expect(on("2026-12-01T19:00:00.000Z")?.periodKey).toBe("2026-12-02")
+    expect(on("2026-12-05T19:00:00.000Z")).toBeNull()
+  })
+
+  it("leaves an ordinary daily checklist as one run per day", () => {
+    expect(getCurrentPeriod("DAILY", anchor, at("2026-12-04T06:00:00.000Z"), 330)?.periodKey).toBe("2026-12-04")
+    expect(getCurrentPeriod("DAILY", anchor, at("2026-12-04T06:00:00.000Z"), 330, null, [])?.periodKey).toBe("2026-12-04")
+  })
+})

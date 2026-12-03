@@ -65,15 +65,38 @@ const occurrenceOn = (recurrence: ChecklistRecurrence, anchor: Date, day: Date, 
     return addMonthsClamped(anchor, months).getTime() === day.getTime() ? dayPeriod(day) : null
 }
 
+/** One exhibition of a roster, as inclusive YYYY-MM-DD days. */
+export type ExhibitionSpan = { start: string; end: string }
+
+/**
+ * The run of the exhibition that covers `today`, or null on a day between exhibitions. The whole exhibition is one
+ * period: it is keyed by its first day and ends when its last day does, so staff fill one checklist across the run
+ * and the next exhibition starts a new one.
+ */
+export const exhibitionPeriodOn = (ranges: readonly ExhibitionSpan[], today: Date): Period | null => {
+    const day = formatDateKey(today)
+    const hit = ranges.find((r) => day >= r.start && day <= r.end)
+    if (!hit) return null
+    const periodStart = new Date(`${hit.start}T00:00:00.000Z`)
+    return { periodKey: hit.start, periodStart, periodEnd: addDaysUTC(new Date(`${hit.end}T00:00:00.000Z`), 1) }
+}
+
 const ONE_TIME_KEY = "ONE_TIME"
 
-export const getCurrentPeriod = (recurrence: ChecklistRecurrence, startDate: Date, now: Date, offsetMinutes: number, picked: PickedDays = null): Period | null => {
+export const getCurrentPeriod = (
+    recurrence: ChecklistRecurrence,
+    startDate: Date,
+    now: Date,
+    offsetMinutes: number,
+    picked: PickedDays = null,
+    exhibitions: readonly ExhibitionSpan[] | null = null,
+): Period | null => {
     const anchor = toDateOnlyUTC(startDate, offsetMinutes)
     const today = toDateOnlyUTC(now, offsetMinutes)
 
     switch (recurrence) {
         case "DAILY":
-            return steppedDayPeriod(anchor, today, 1)
+            return exhibitions?.length ? exhibitionPeriodOn(exhibitions, today) : steppedDayPeriod(anchor, today, 1)
         case "WEEKLY":
         case "TWICE_WEEKLY":
         case "MONTHLY":
