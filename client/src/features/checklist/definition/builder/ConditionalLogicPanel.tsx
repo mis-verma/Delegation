@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Zap, Camera, MessageSquareText, TicketPlus, BellRing, Check, Plus, X, Info, TriangleAlert, ShieldAlert, type LucideIcon } from 'lucide-react';
-import { Button, IconChip } from '../../../../components';
+import { Button } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { PhotoSourceChips } from './PhotoRulesPanel';
 import type { ChecklistConditionalAction } from '../../../../api/checklistDefinitions';
@@ -10,11 +10,11 @@ const TRIGGER_LABELS: Record<'YES_NO' | 'PASS_FAIL', { yes: string; no: string }
   PASS_FAIL: { yes: 'Pass', no: 'Fail' },
 };
 
-const ACTIONS: { value: ChecklistConditionalAction; label: string; hint: string; staff: string; icon: LucideIcon; tone: string }[] = [
-  { value: 'REQUIRE_PHOTO', label: 'Needs a photo', hint: 'Staff must attach a photo', staff: 'Photo', icon: Camera, tone: 'bg-primary-600' },
-  { value: 'ASK_REASON', label: 'Ask why', hint: 'Staff type a short reason', staff: 'Reason', icon: MessageSquareText, tone: 'bg-coral-500' },
-  { value: 'CREATE_ISSUE', label: 'Raise a ticket', hint: 'A ticket is created for you', staff: 'Ticket', icon: TicketPlus, tone: 'bg-warning' },
-  { value: 'NOTIFY_AREA_MANAGER', label: 'Alert area manager', hint: 'They are told straight away', staff: 'Alert', icon: BellRing, tone: 'bg-danger' },
+const ACTIONS: { value: ChecklistConditionalAction; label: string; hint: string; icon: LucideIcon }[] = [
+  { value: 'REQUIRE_PHOTO', label: 'Needs a photo', hint: 'Staff must attach a photo', icon: Camera },
+  { value: 'ASK_REASON', label: 'Ask why', hint: 'Staff type a short reason', icon: MessageSquareText },
+  { value: 'CREATE_ISSUE', label: 'Raise a ticket', hint: 'A ticket is created for you', icon: TicketPlus },
+  { value: 'NOTIFY_AREA_MANAGER', label: 'Alert area manager', hint: 'They are told straight away', icon: BellRing },
 ];
 
 interface ConditionalLogicPanelProps {
@@ -34,30 +34,28 @@ const AnswerCard = ({
   answer,
   tone,
   actions,
-  liveOnly,
   onChange,
 }: {
   answer: string;
   tone: 'good' | 'bad';
   actions: ChecklistConditionalAction[];
-  liveOnly: boolean;
   onChange: (actions: ChecklistConditionalAction[]) => void;
 }) => {
   const good = tone === 'good';
   const toggle = (value: ChecklistConditionalAction) => onChange(actions.includes(value) ? actions.filter((a) => a !== value) : [...actions, value]);
   return (
     <div className={cn('flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface', good ? 'border-success/40' : 'border-danger/40')}>
-      <div className={cn('flex items-center gap-3 border-b px-3 py-2.5', good ? 'border-success/25 bg-success/10' : 'border-danger/25 bg-danger/10')}>
-        <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl text-white', good ? 'bg-success' : 'bg-danger')} aria-hidden="true">
-          {good ? <Check size={17} strokeWidth={3} /> : <X size={17} strokeWidth={3} />}
+      <div className={cn('flex items-center gap-2.5 border-b px-3 py-2', good ? 'border-success/25 bg-success/10' : 'border-danger/25 bg-danger/10')}>
+        <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-lg text-white', good ? 'bg-success-strong' : 'bg-danger')} aria-hidden="true">
+          {good ? <Check size={15} strokeWidth={3} /> : <X size={15} strokeWidth={3} />}
         </span>
         <span className="flex min-w-0 flex-col">
-          <span className="t-card font-display font-bold text-text">If the answer is {answer}</span>
+          <span className="t-card font-display font-bold text-text">If {answer}</span>
           <span className="t-meta font-display text-text-muted">{followUps(actions.length)}</span>
         </span>
       </div>
 
-      <div role="group" aria-label={`When the answer is ${answer}`} className="flex flex-col gap-1.5 p-2.5">
+      <div role="group" aria-label={`When the answer is ${answer}`} className="flex flex-wrap gap-1.5 p-2.5">
         {ACTIONS.map((action) => {
           const on = actions.includes(action.value);
           const Icon = action.icon;
@@ -67,38 +65,19 @@ const AnswerCard = ({
               type="button"
               role="checkbox"
               aria-checked={on}
+              title={action.hint}
               onClick={() => toggle(action.value)}
               className={cn(
-                'flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-2.5 py-1.5 text-left outline-none transition-colors duration-150 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40',
-                on ? (good ? 'border-success/50 bg-success/8' : 'border-danger/50 bg-danger/8') : 'border-border/60 bg-surface hover:border-border-hover',
+                'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 t-meta font-display font-semibold outline-none transition-colors duration-150 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:min-h-9',
+                on ? (good ? 'border-success/50 bg-success/10 text-success-strong dark:text-success' : 'border-danger/50 bg-danger/10 text-danger') : 'border-border/60 bg-surface text-text-secondary hover:border-border-hover hover:text-text',
               )}
             >
-              <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', on ? `${action.tone} text-white` : 'bg-surface-hover text-text-secondary')} aria-hidden="true">
-                <Icon size={15} strokeWidth={2.25} />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="t-meta font-display font-semibold text-text">{action.label}</span>
-                <span className="t-meta text-text-muted">{action.hint}</span>
-              </span>
-              <span
-                className={cn('flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors', on ? 'border-primary-600 bg-primary-600 text-white' : 'border-border-hover')}
-                aria-hidden="true"
-              >
-                {on && <Check size={11} strokeWidth={3.5} />}
-              </span>
+              {on ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : <Icon size={13} strokeWidth={2.25} aria-hidden="true" />}
+              {action.label}
             </button>
           );
         })}
       </div>
-
-      {actions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 bg-surface-hover/40 px-3 py-2">
-          <span className="t-meta font-display font-semibold text-text-muted">Staff will see</span>
-          {ACTIONS.filter((a) => actions.includes(a.value)).map((a) => (
-            <IconChip key={a.value} icon={a.icon} tone={a.tone} label={a.value === 'REQUIRE_PHOTO' && liveOnly ? 'Live photo' : a.staff} />
-          ))}
-        </div>
-      )}
     </div>
   );
 };
@@ -151,16 +130,15 @@ export const ConditionalLogicPanel = ({
     >
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning text-white" aria-hidden="true">
-            <Zap size={17} strokeWidth={2.25} />
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-500/10 text-primary-700 dark:text-primary-300" aria-hidden="true">
+            <Zap size={16} strokeWidth={2.25} />
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="t-card font-display font-bold text-text">Follow-up rules</span>
-            <span className="t-meta text-text-muted">Pick what happens after each answer.</span>
+            <span className="t-meta text-text-muted">What happens after each answer.</span>
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          {activeCount > 0 && <IconChip icon={Check} tone="bg-primary-600" label={`${activeCount} on`} labelClassName="tabular-nums" />}
           {activeCount === 0 && (
             <Button variant="ghost" size="sm" onClick={() => setOpen(false)} className="size-9 px-0 pointer-coarse:size-11 rounded-full" aria-label="Hide rules">
               <X size={15} />
@@ -170,8 +148,8 @@ export const ConditionalLogicPanel = ({
       </div>
 
       <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
-        <AnswerCard answer={labels.yes} tone="good" actions={yesActions} liveOnly={liveOnly} onChange={onYesActionsChange} />
-        <AnswerCard answer={labels.no} tone="bad" actions={noActions} liveOnly={liveOnly} onChange={onNoActionsChange} />
+        <AnswerCard answer={labels.yes} tone="good" actions={yesActions} onChange={onYesActionsChange} />
+        <AnswerCard answer={labels.no} tone="bad" actions={noActions} onChange={onNoActionsChange} />
       </div>
 
       {onLiveOnlyChange && needsPhoto && (
@@ -187,7 +165,7 @@ export const ConditionalLogicPanel = ({
       <div className="flex flex-col gap-1.5">
         {flaggedLabel && (
           <p className="flex items-start gap-1.5 t-meta font-display text-text-secondary">
-            <ShieldAlert size={14} className="mt-px shrink-0 text-danger" aria-hidden="true" />
+            <ShieldAlert size={14} className="mt-px shrink-0 text-text-muted" aria-hidden="true" />
             Answering {flaggedLabel} counts against compliance, even with a reason or photo.
           </p>
         )}

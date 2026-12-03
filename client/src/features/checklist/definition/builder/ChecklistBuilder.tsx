@@ -667,9 +667,6 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
                       )}
                     </h3>
                     <div className="flex items-center gap-3">
-                      {itemDrafts.length > 1 && (
-                        <span className="hidden sm:inline t-meta font-display text-text-muted">Drag to reorder</span>
-                      )}
                       <button
                         type="button"
                         onClick={() => setPreviewingAll(true)}

@@ -89,14 +89,9 @@ export const UserMultiSelect = ({ departmentId, storeId, storeIds, selected, onC
     : null;
 
   return (
-    <div className="flex flex-col gap-1 max-h-64 overflow-y-auto custom-scrollbar p-1.5 bg-surface border border-border rounded-lg">
-      {isLoading && (
-        <p className="flex items-center gap-2 t-meta font-display text-text-muted px-2 py-2">
-          <Loader2 size={13} className="animate-spin" /> Loading users…
-        </p>
-      )}
+    <div className="flex max-h-72 flex-col overflow-hidden rounded-lg border border-border bg-surface">
       {showSearch && (
-        <div className="sticky top-0 z-10 -mt-1.5 -mx-1.5 px-1.5 pt-1.5 pb-1 bg-surface">
+        <div className="shrink-0 border-b border-border/60 p-1.5">
           <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-light pointer-events-none" aria-hidden />
             <input
@@ -109,6 +104,12 @@ export const UserMultiSelect = ({ departmentId, storeId, storeIds, selected, onC
             />
           </div>
         </div>
+      )}
+      <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto custom-scrollbar p-1.5">
+      {isLoading && (
+        <p className="flex items-center gap-2 t-meta font-display text-text-muted px-2 py-2">
+          <Loader2 size={13} className="animate-spin" /> Loading users…
+        </p>
       )}
       {!isLoading && !allUsers?.length && (
         emptyHint ?? <p className="t-meta font-display text-text-muted px-2 py-2">No assignable users in this scope.</p>
@@ -126,6 +127,7 @@ export const UserMultiSelect = ({ departmentId, storeId, storeIds, selected, onC
             </div>
           ))
         : users?.map(renderUserRow)}
+      </div>
     </div>
   );
 };

@@ -166,7 +166,7 @@ const ChecklistDefinitionItemDraftRowImpl = ({
             <span className="w-5 shrink-0 t-meta font-display font-bold tabular-nums text-text-light">{index + 1}</span>
             <span
               className={cn(
-                'flex size-7 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 ease-out group-hover/q:scale-105',
+                'flex size-7 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 ease-out group-hover/q:scale-105 sm:hidden',
                 GROUP_TILE[type.group],
               )}
               aria-hidden="true"

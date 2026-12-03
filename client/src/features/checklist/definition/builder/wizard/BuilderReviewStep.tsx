@@ -85,10 +85,10 @@ const ReviewCard = ({ label, icon: Icon, valid, onEdit, aside, children }: {
     >
       <span className="flex min-w-0 items-center gap-3">
         <span
-          className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl text-white', valid ? 'bg-primary-800' : 'bg-warning')}
+          className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', valid ? 'bg-primary-500/10 text-primary-700 dark:text-primary-300' : 'bg-warning text-white')}
           aria-hidden="true"
         >
-          <Icon size={18} strokeWidth={2.25} />
+          <Icon size={16} strokeWidth={2.25} />
         </span>
         <h3 className="t-card font-display font-bold text-text">{label}</h3>
         {aside}
@@ -173,11 +173,11 @@ export const BuilderReviewStep = ({
   const Outcome = outcome.icon;
 
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className="flex w-full flex-col gap-4">
       <section
         aria-label="Readiness"
         className={cn(
-          'flex flex-col gap-4 rounded-2xl border p-4 sm:p-5',
+          'flex flex-col gap-3 rounded-2xl border p-4',
           outcome.tone === 'warning' && 'border-warning/50 bg-warning/5',
           outcome.tone === 'success' && 'border-success/40 bg-success/5',
           outcome.tone === 'neutral' && 'border-border/60 bg-surface',
@@ -186,12 +186,12 @@ export const BuilderReviewStep = ({
         <div className="flex items-start gap-3.5">
           <span
             className={cn(
-              'flex size-11 shrink-0 items-center justify-center rounded-xl text-white',
-              outcome.tone === 'warning' ? 'bg-warning' : outcome.tone === 'success' ? 'bg-success' : 'bg-primary-800',
+              'flex size-9 shrink-0 items-center justify-center rounded-lg text-white',
+              outcome.tone === 'warning' ? 'bg-warning' : outcome.tone === 'success' ? 'bg-success-strong' : 'bg-primary-600',
             )}
             aria-hidden="true"
           >
-            <Outcome size={20} strokeWidth={2.25} />
+            <Outcome size={18} strokeWidth={2.25} />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <h3 className="t-section font-display font-bold text-text">{outcome.title}</h3>
@@ -199,51 +199,33 @@ export const BuilderReviewStep = ({
           </div>
         </div>
 
-        <ol aria-label="Steps" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {SECTIONS.map((section, index) => {
-            const valid = sectionValidity[index];
-            const Icon = section.icon;
-            return (
-              <li key={section.label}>
+        {!ready && (
+          <ol aria-label="Steps to fix" className="flex flex-wrap gap-2">
+            {problems.map((index) => (
+              <li key={SECTIONS[index].label}>
                 <button
                   type="button"
                   onClick={() => onEditSection(index)}
-                  className={cn(
-                    'flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left min-h-11 cursor-pointer transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40',
-                    valid ? 'border-border/60 bg-surface hover:border-border-hover' : 'border-warning/50 bg-warning/10 hover:border-warning',
-                  )}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-warning/50 bg-warning/10 px-3 t-meta font-display font-semibold text-warning outline-none transition-colors duration-150 hover:border-warning focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:min-h-8"
                 >
-                  <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-white', valid ? 'bg-success' : 'bg-warning')} aria-hidden="true">
-                    {valid ? <Check size={13} strokeWidth={3.5} /> : <AlertTriangle size={12} strokeWidth={3} />}
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="t-meta font-display font-bold text-text">{section.label}</span>
-                    <span className={cn('flex items-center gap-1 text-[11px] font-display font-medium leading-4', valid ? 'text-text-muted' : 'text-warning')}>
-                      <Icon size={10} aria-hidden="true" />
-                      {valid ? 'Done' : 'Fix this'}
-                    </span>
-                  </span>
+                  <AlertTriangle size={13} aria-hidden="true" />
+                  Fix {SECTIONS[index].label}
                 </button>
               </li>
-            );
-          })}
-        </ol>
+            ))}
+          </ol>
+        )}
 
-        <ul aria-label="At a glance" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <ul aria-label="At a glance" className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border/60 pt-3">
           {[
-            { label: unitLabel(named.length, 'Question', 'Questions'), value: named.length, icon: ListChecks },
-            { label: unitLabel(storeIds.length, 'Store', 'Stores'), value: storeIds.length, icon: Store },
-            { label: unitLabel(keptAssignees.length, 'Person', 'People'), value: keptAssignees.length, icon: Users },
-            { label: unitLabel(activeReviewers.length, 'Reviewer', 'Reviewers'), value: activeReviewers.length, icon: ShieldCheck },
+            { label: unitLabel(named.length, 'question', 'questions'), value: named.length },
+            { label: unitLabel(storeIds.length, 'store', 'stores'), value: storeIds.length },
+            { label: unitLabel(keptAssignees.length, 'person', 'people'), value: keptAssignees.length },
+            { label: unitLabel(activeReviewers.length, 'reviewer', 'reviewers'), value: activeReviewers.length },
           ].map((tile) => (
-            <li key={tile.label} className="flex items-center gap-3 rounded-xl border border-border/60 bg-surface p-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300" aria-hidden="true">
-                <tile.icon size={17} strokeWidth={2.25} />
-              </span>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="t-stat font-display font-extrabold leading-none tabular-nums text-text">{tile.value}</span>
-                <span className="t-meta font-display font-medium text-text-muted">{tile.label}</span>
-              </span>
+            <li key={tile.label} className="flex items-baseline gap-1.5">
+              <span className="t-stat font-display leading-none tabular-nums text-text">{tile.value}</span>
+              <span className="t-meta font-display font-medium text-text-muted">{tile.label}</span>
             </li>
           ))}
         </ul>

@@ -342,7 +342,6 @@ const AcceptableFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
     <div className="flex flex-col gap-2 pt-3 border-t border-border/50">
       <span className={LABEL}>Good answer (for the compliance %)</span>
       {body}
-      <Note>Not applicable answers are never scored. Leave it unscored if any answer is fine.</Note>
     </div>
   );
 };
@@ -370,39 +369,26 @@ const FIELDS_BY_TYPE: Record<ChecklistItemType, FieldRenderer> = {
   DATE_TIME: note('Staff pick a date and time.'),
 };
 
-const CriticalField = ({ draft, onChange }: ItemTypeFieldsProps) => (
+const FlagsField = ({ draft, onChange }: ItemTypeFieldsProps) => (
   <div className="flex flex-col gap-1.5">
-    <div className="w-fit">
+    <div className="flex flex-wrap gap-2">
       <ToggleChip tone="danger" on={draft.isCritical} onClick={() => onChange({ isCritical: !draft.isCritical })}>
         {draft.isCritical ? <Check size={13} strokeWidth={2.75} /> : <Flag size={13} />}
-        Critical question
+        Critical
       </ToggleChip>
-    </div>
-    <span className="t-meta font-display text-text-muted">
-      {isScorableType(draft.itemType)
-        ? 'A bad answer counts double against compliance and is flagged to the reviewer'
-        : 'Counts double if a reviewer sends it back'}
-    </span>
-  </div>
-);
-
-const NotApplicableField = ({ draft, onChange }: ItemTypeFieldsProps) => (
-  <div className="flex flex-col gap-1.5">
-    <div className="w-fit">
       <ToggleChip tone="info" on={draft.allowNotApplicable} onClick={() => onChange({ allowNotApplicable: !draft.allowNotApplicable })}>
         {draft.allowNotApplicable ? <Check size={13} strokeWidth={2.75} /> : <Ban size={13} />}
-        Allow not applicable
+        Not applicable
       </ToggleChip>
     </div>
     <span className="t-meta font-display text-text-muted">
-      {draft.allowNotApplicable
-        ? 'Staff can mark this question not applicable, with a reason'
-        : 'Staff must answer this question. There is no N/A button'}
+      {isScorableType(draft.itemType) ? 'Critical: a bad answer counts double.' : 'Critical: counts double if sent back.'}{' '}
+      {draft.allowNotApplicable ? 'Staff can mark N/A with a reason.' : 'Staff must answer; there is no N/A button.'}
     </span>
   </div>
 );
 
 export const ItemTypeConfigFields = (props: ItemTypeFieldsProps) => {
   const Renderer = FIELDS_BY_TYPE[props.draft.itemType];
-  return <>{Renderer(props)}<AcceptableFields {...props} /><CriticalField {...props} /><NotApplicableField {...props} /></>;
+  return <>{Renderer(props)}<AcceptableFields {...props} /><FlagsField {...props} /></>;
 };

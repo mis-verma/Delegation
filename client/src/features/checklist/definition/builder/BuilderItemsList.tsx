@@ -567,16 +567,19 @@ export const BuilderItemsList = ({
   ), [indexByKey, onUpdateDraft, onRemoveItem, handleDuplicateItem, storeIds, validPersonIds, openKeys, toggleOpen, enteringKeys]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {itemDrafts.length > 1 && (
-        <button
-          type="button"
-          onClick={() => setOpenKeys(allOpen ? new Set() : new Set(itemDrafts.map((d) => d.key)))}
-          className="inline-flex min-h-9 pointer-coarse:min-h-11 w-fit items-center gap-1.5 self-end rounded-full border border-border/70 bg-surface px-3 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-colors duration-150 hover:border-primary-400 hover:text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
-        >
-          {allOpen ? <ChevronUp size={13} aria-hidden /> : <ChevronDown size={13} aria-hidden />}
-          {allOpen ? 'Close all' : 'Open all'}
-        </button>
+        <div className="flex items-center justify-between gap-3">
+          <span className="hidden t-meta font-display text-text-muted sm:inline">Drag to reorder</span>
+          <button
+            type="button"
+            onClick={() => setOpenKeys(allOpen ? new Set() : new Set(itemDrafts.map((d) => d.key)))}
+            className="inline-flex min-h-9 pointer-coarse:min-h-11 w-fit items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 t-meta font-display font-semibold text-text-secondary cursor-pointer transition-colors duration-150 hover:border-primary-400 hover:text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 max-sm:ml-auto"
+          >
+            {allOpen ? <ChevronUp size={13} aria-hidden /> : <ChevronDown size={13} aria-hidden />}
+            {allOpen ? 'Close all' : 'Open all'}
+          </button>
+        </div>
       )}
       <DndContext
         sensors={sensors}

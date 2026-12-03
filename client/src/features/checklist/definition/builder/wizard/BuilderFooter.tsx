@@ -27,9 +27,9 @@ interface Props {
   onReloadLatest: () => void;
 }
 
-/** One quiet pill for the edit state. The editor saves on request, so it says so rather than claiming auto-save. */
+/** Plain status text for the edit state, so it never reads as a button. The editor saves on request, so it says so rather than claiming auto-save. */
 const SaveStatus = ({ saving, dirty }: { saving: boolean; dirty: boolean }) => (
-  <span role="status" className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-surface-hover px-2.5 py-1 t-meta font-display font-medium text-text-secondary">
+  <span role="status" className="inline-flex items-center gap-1.5 px-1 t-meta font-display font-medium text-text-muted">
     <span
       aria-hidden="true"
       className={cn('size-1.5 rounded-full', saving ? 'animate-pulse bg-primary-500' : dirty ? 'bg-warning' : 'bg-success')}

@@ -21,12 +21,12 @@ export const QuestionBadge = ({ icon: Icon, label, tone, className }: BadgeProps
   </span>
 );
 
-/** Critical and N/A only: shown on a collapsed question so its state is visible without opening it. */
+/** Critical, or N/A turned off: the exceptions only, so a plain question shows no flag. */
 export const QuestionFlagBadges = ({ draft, className }: { draft: Pick<ItemDraft, 'isCritical' | 'allowNotApplicable'>; className?: string }) => {
-  if (!draft.isCritical && !draft.allowNotApplicable) return null;
+  if (!draft.isCritical && draft.allowNotApplicable) return null;
   return (
     <span className={cn('flex shrink-0 items-center gap-1.5', className)}>
-      {draft.allowNotApplicable && <QuestionBadge tone="na" label="N/A" />}
+      {!draft.allowNotApplicable && <QuestionBadge tone="soft" icon={Ban} label="No N/A" />}
       {draft.isCritical && <QuestionBadge tone="critical" icon={Flag} label="Critical" />}
     </span>
   );

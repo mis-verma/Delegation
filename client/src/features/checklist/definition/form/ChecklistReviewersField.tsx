@@ -80,9 +80,7 @@ export const ChecklistReviewersField = ({
       </div>
 
       <p className="t-meta font-display text-text-muted">
-        {isNew && 'Starts with PC pre-selected. '}Anyone you add here can approve or reject this checklist's
-        runs, on top of PC/Admin and the department head of anyone assigned. Look for the
-        "HOD" badge to add a department head directly.
+        {isNew && 'PC is pre-selected. '}Anyone you add can approve or send back runs, as can PC, Admin and each assignee’s department head.
       </p>
     </div>
   );
