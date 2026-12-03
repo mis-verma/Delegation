@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { extraDayCovers, firstWorkingDate, countEventRunDays, eventSpanDays, holidayApplies, isPastEndDate, MAX_EVENT_DAYS, isIdleHolidayRunFor, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExtraDayRule } from "./workingDayRules.js"
+import { exhibitionEnvelope, exhibitionRosterProblem, isInExhibitions, MAX_EXHIBITIONS, sortExhibitions, type ExhibitionRange, extraDayCovers, firstWorkingDate, countEventRunDays, eventSpanDays, holidayApplies, isPastEndDate, MAX_EVENT_DAYS, isIdleHolidayRunFor, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExtraDayRule } from "./workingDayRules.js"
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`)
 
 const SUNDAY = 0
@@ -181,5 +181,58 @@ describe("exhibition range", () => {
     })
     it("stays bounded for a huge range", () => {
         expect(countEventRunDays(d("2000-01-01"), d("2100-01-01"), null)).toBe(MAX_EVENT_DAYS)
+    })
+})
+
+describe("exhibition roster", () => {
+    const december: ExhibitionRange[] = [
+        { start: "2026-12-25", end: "2026-12-28", location: "Nahan", venue: "Hotel Kabira", venueClass: "C" },
+        { start: "2026-12-02", end: "2026-12-05", location: "Ghumarwin", venue: "Jagan Palace", venueClass: "C" },
+        { start: "2026-12-08", end: "2026-12-11", location: "Manali", venueClass: "A" },
+    ]
+
+    it("accepts a sound roster in any order", () => {
+        expect(exhibitionRosterProblem(december)).toBeNull()
+    })
+
+    it("sorts by start day without touching the original", () => {
+        expect(sortExhibitions(december).map((r) => r.location)).toEqual(["Ghumarwin", "Manali", "Nahan"])
+        expect(december[0]?.location).toBe("Nahan")
+    })
+
+    it("takes the first start and the latest end as the envelope", () => {
+        expect(exhibitionEnvelope(december)).toEqual({ start: "2026-12-02", end: "2026-12-28" })
+        expect(exhibitionEnvelope([{ start: "2026-12-01", end: "2026-12-30" }, { start: "2026-12-05", end: "2026-12-06" }]).end).toBe("2026-12-30")
+    })
+
+    it("rejects backwards, unreal, too long and overlapping ranges", () => {
+        expect(exhibitionRosterProblem([{ start: "2026-12-05", end: "2026-12-02" }])).toMatch(/before its start/)
+        expect(exhibitionRosterProblem([{ start: "2026-02-30", end: "2026-03-02" }])).toMatch(/real start/)
+        expect(exhibitionRosterProblem([{ start: "2026-01-01", end: "2027-01-02" }])).toMatch(/at most/)
+        expect(exhibitionRosterProblem([{ start: "2026-12-02", end: "2026-12-05" }, { start: "2026-12-05", end: "2026-12-08" }])).toMatch(/share a day/)
+        expect(exhibitionRosterProblem([{ start: "2026-12-02", end: "2026-12-05" }, { start: "2026-12-06", end: "2026-12-08" }])).toBeNull()
+    })
+
+    it("caps the number of exhibitions", () => {
+        const many = Array.from({ length: MAX_EXHIBITIONS + 1 }, (_, i) => {
+            const day = new Date(Date.UTC(2026, 0, 1 + i * 3))
+            const key = day.toISOString().slice(0, 10)
+            return { start: key, end: key }
+        })
+        expect(exhibitionRosterProblem(many)).toMatch(/at most 60/)
+    })
+
+    it("runs only on the roster's days", () => {
+        expect(isInExhibitions(d("2026-12-02"), december)).toBe(true)
+        expect(isInExhibitions(d("2026-12-05"), december)).toBe(true)
+        expect(isInExhibitions(d("2026-12-06"), december)).toBe(false)
+        expect(isInExhibitions(d("2026-12-12"), december)).toBe(false)
+        expect(isInExhibitions(d("2026-12-28"), december)).toBe(true)
+        expect(isInExhibitions(d("2026-12-29"), december)).toBe(false)
+    })
+
+    it("treats no roster as every day", () => {
+        expect(isInExhibitions(d("2026-12-06"), null)).toBe(true)
+        expect(isInExhibitions(d("2026-12-06"), [])).toBe(true)
     })
 })

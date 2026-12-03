@@ -1,3 +1,4 @@
+import { exhibitionEnvelope, sortExhibitions, type ExhibitionRange } from "../scores/workingDayRules.js"
 import { groupBy } from "../../utils/groupBy.js"
 import { asRows } from "../../utils/dbErrors.js"
 import { db } from "../../config/db.js"
@@ -35,6 +36,31 @@ const PICKED_DAY_RECURRENCES: readonly string[] = ["TWICE_WEEKLY", "TWICE_MONTHL
 
 export const pickedDaysFor = (recurrence: string, days: number[] | null | undefined): number[] | null =>
     PICKED_DAY_RECURRENCES.includes(recurrence) ? [...new Set(days ?? [])].sort((a, b) => a - b) : null
+
+type ScheduleBoundsInput = {
+    recurrence: string
+    startDate: string
+    endDate?: string | null
+    exhibitionRanges?: ExhibitionRange[] | null
+}
+
+/**
+ * The start and last day a definition is stored with, and its roster. A roster is the source of truth: the first
+ * day of the first exhibition and the last day of the last one become the definition's own start and last day, so
+ * every other reader of those two columns keeps working. Only a daily checklist can end or have a roster.
+ */
+export const scheduleBounds = (input: ScheduleBoundsInput): { startDate: Date; endDate: Date | null; exhibitionRanges: ExhibitionRange[] | null } => {
+    const roster = input.recurrence === "DAILY" && input.exhibitionRanges?.length ? sortExhibitions(input.exhibitionRanges) : null
+    if (roster) {
+        const { start, end } = exhibitionEnvelope(roster)
+        return { startDate: new Date(start), endDate: new Date(end), exhibitionRanges: roster }
+    }
+    return {
+        startDate: new Date(input.startDate),
+        endDate: input.recurrence === "DAILY" && input.endDate ? new Date(input.endDate) : null,
+        exhibitionRanges: null,
+    }
+}
 
 export type ChecklistRecurrence = (typeof CHECKLIST_RECURRENCES)[number]
 

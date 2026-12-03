@@ -83,6 +83,7 @@ export type ChecklistDefinition = {
   activeWeekdays: number[] | null;
   occurrenceDays: number[] | null;
   endDate?: string | null;
+  exhibitionRanges?: ExhibitionRange[] | null;
   includeOnLeave?: boolean;
   responseMode: ChecklistResponseMode;
   departmentNames: string[];
@@ -140,6 +141,9 @@ export type CreateChecklistDefinitionItemPayload = {
   noActions?: ChecklistConditionalAction[];
 };
 
+/** One exhibition of a roster: inclusive YYYY-MM-DD days and where it is held. */
+export type ExhibitionRange = { start: string; end: string; location?: string; venue?: string; venueClass?: string };
+
 export type CreateChecklistDefinitionPayload = {
   name: string;
   description?: string;
@@ -157,6 +161,7 @@ export type CreateChecklistDefinitionPayload = {
   activeWeekdays?: number[] | null;
   occurrenceDays?: number[] | null;
   endDate?: string | null;
+  exhibitionRanges?: ExhibitionRange[] | null;
   includeOnLeave?: boolean;
   responseMode?: ChecklistResponseMode;
   items: CreateChecklistDefinitionItemPayload[];

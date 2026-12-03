@@ -13,6 +13,7 @@ import { questionTypeOf } from '../questionTypes';
 import { WindowTimeline } from '../WindowTimeline';
 import { isOvernightWindow } from '../scheduleWindow';
 import { pickedLabel } from '../scheduleSummary';
+import { formatRangeDays, type ExhibitionDraft } from '../exhibitionRange';
 import { ChecklistPreviewSheet } from '../ChecklistPhonePreview';
 import { RECURRENCE_REGISTRY } from '../../../recurrenceRegistry';
 import type { ItemDraft } from '../../ChecklistDefinitionItemDraftRow';
@@ -30,6 +31,7 @@ interface BuilderReviewStepProps {
   activeWeekdays: number[];
   occurrenceDays: number[];
   endDate?: string;
+  exhibitions?: ExhibitionDraft[];
   includeOnLeave?: boolean;
   responseMode: ChecklistResponseMode;
   itemDrafts: ItemDraft[];
@@ -121,7 +123,7 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 export const BuilderReviewStep = ({
-  name, description, storeIds, recurrence, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays, endDate = '', includeOnLeave = false, responseMode,
+  name, description, storeIds, recurrence, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays, endDate = '', exhibitions = [], includeOnLeave = false, responseMode,
   itemDrafts, assigneeIds, reviewerIds, sectionValidity, hasPeople, hideSubmit = false, onEditSection, canSubmit, isSubmitting,
   isEditing, isActive, onSubmit, submitError, onReloadLatest,
 }: BuilderReviewStepProps) => {
@@ -276,7 +278,17 @@ export const BuilderReviewStep = ({
             <ul className="flex flex-wrap gap-1.5" aria-label="When it runs">
               <li><IconChip icon={Repeat} tone="bg-primary-600" label={`${RECURRENCE_LABEL[recurrence] ?? recurrence}${recurrence === 'DAILY' ? ` · ${formatWeekdays(activeWeekdays)}` : ''}${RECURRENCE_REGISTRY[recurrence].picker ? ` · ${pickedLabel(recurrence, occurrenceDays)}` : ''}`} /></li>
               <li><IconChip icon={CalendarDays} tone="bg-primary-600" label={`${recurrence === 'ONE_TIME' ? 'Due' : 'Starts'} ${formatStart(startDate)}`} /></li>
-              {recurrence === 'DAILY' && endDate && <li><IconChip icon={CalendarClock} tone="bg-primary-600" label={`Ends ${formatStart(endDate)}`} /></li>}
+              {recurrence === 'DAILY' && exhibitions.length === 0 && endDate && <li><IconChip icon={CalendarClock} tone="bg-primary-600" label={`Ends ${formatStart(endDate)}`} /></li>}
+              {recurrence === 'DAILY' && exhibitions.map((e, i) => (
+                <li key={i} className="max-w-full">
+                  <IconChip
+                    icon={CalendarClock}
+                    tone="bg-primary-600"
+                    label={[e.location.trim() || `Exhibition ${i + 1}`, formatRangeDays(e.start, e.end), e.venueClass.trim() && `Class ${e.venueClass.trim()}`].filter(Boolean).join(' · ')}
+                    title={e.venue.trim() || undefined}
+                  />
+                </li>
+              ))}
               {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-600" label="Leave and travel still fill" /></li>}
               {overnight && <li><IconChip icon={Info} tone="bg-text-muted" label="Closes next morning" /></li>}
             </ul>

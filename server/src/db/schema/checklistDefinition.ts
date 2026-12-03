@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm/mysql-core';
 import { createId } from '@paralleldrive/cuid2';
 import { users, stores } from './core.js';
+import type { ExhibitionRange } from '../../modules/scores/workingDayRules.js';
 
 /**
  * RULE judges each answer against its acceptable values: good or bad, nothing in between.
@@ -107,6 +108,7 @@ export const checklistDefinitions = mysqlTable(
     activeWeekdays: json('activeWeekdays').$type<number[]>(),
     occurrenceDays: json('occurrenceDays').$type<number[]>(),
     endDate: datetime('endDate', { mode: 'date' }),
+    exhibitionRanges: json('exhibitionRanges').$type<ExhibitionRange[]>(),
     includeOnLeave: boolean('includeOnLeave').notNull().default(false),
     version: int('version').notNull().default(1),
     createdBy: varchar('createdBy', { length: 191 }).notNull().references(() => users.id),

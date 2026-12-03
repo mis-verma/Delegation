@@ -1,4 +1,4 @@
-import { MAX_EVENT_DAYS, countEventRunDays, eventSpanDays } from "../scores/workingDayRules.js"
+import { MAX_EVENT_DAYS, MAX_EXHIBITIONS, countEventRunDays, eventSpanDays, exhibitionRosterProblem, dayKeyMs, type ExhibitionRange } from "../scores/workingDayRules.js"
 import { z } from "zod"
 import { lateWindowProblem, sameOpenAndCloseProblem, type LateWindowInput } from "./lateWindow.js"
 import {
@@ -72,6 +72,17 @@ const REFERENCE_IMAGE_PATH = /^\/uploads\/checklist-references\/[a-f0-9]{32}\.(j
 const referenceImageUrl = z.string().max(2048).nullable().optional()
     .transform((v) => (v ? v.split("?")[0]! : v))
     .refine((v) => !v || REFERENCE_IMAGE_PATH.test(v), { message: "That example photo was not uploaded here." })
+
+const dayKeyShape = z.string().refine((v) => dayKeyMs(v) !== null, "Pick a real date")
+const placeShape = (max: number) => z.string().trim().max(max, `Keep it to ${max} characters or fewer`).optional().transform((v) => v || undefined)
+
+const exhibitionRangeShape = z.object({
+    start: dayKeyShape,
+    end: dayKeyShape,
+    location: placeShape(80),
+    venue: placeShape(120),
+    venueClass: placeShape(10),
+})
 
 const definitionItemShape = z.object({
     id: z.string().min(1).max(191).optional(),
@@ -201,6 +212,7 @@ const checklistDefinitionFields = {
         .transform((d) => [...new Set(d)].sort()).nullable().optional(),
     endDate: z.string().refine((v) => !Number.isNaN(new Date(v).getTime()), "Last day isn't a valid date").nullable().optional(),
     includeOnLeave: z.boolean().optional(),
+    exhibitionRanges: z.array(exhibitionRangeShape).min(1, "Add at least one exhibition or clear the roster").max(MAX_EXHIBITIONS, `A roster can hold at most ${MAX_EXHIBITIONS} exhibitions`).nullable().optional(),
     items: z.array(definitionItemShape).min(1, "At least one checklist item is required").max(200, "A checklist can have at most 200 items"),
 }
 
@@ -224,8 +236,19 @@ const refineOccurrence = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[nu
     if (!valid) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["occurrenceDays"], message: range.message })
 }
 
-const refineEndDate = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[number]; startDate: string; endDate?: string | null; activeWeekdays?: number[] | null }, ctx: z.RefinementCtx) => {
-    if (!value.endDate) return
+const refineRoster = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[number]; exhibitionRanges?: ExhibitionRange[] | null; activeWeekdays?: number[] | null }, ctx: z.RefinementCtx) => {
+    const ranges = value.exhibitionRanges
+    if (!ranges?.length) return
+    const fail = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["exhibitionRanges"], message })
+    if (value.recurrence !== "DAILY") return fail("Only a daily checklist can have an exhibition roster")
+    const problem = exhibitionRosterProblem(ranges)
+    if (problem) return fail(problem)
+    const weekdays = value.activeWeekdays ?? null
+    if (weekdays && ranges.every((r) => countEventRunDays(new Date(r.start), new Date(r.end), weekdays) === 0)) fail("None of the picked weekdays fall inside the exhibitions")
+}
+
+const refineEndDate = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[number]; startDate: string; endDate?: string | null; activeWeekdays?: number[] | null; exhibitionRanges?: ExhibitionRange[] | null }, ctx: z.RefinementCtx) => {
+    if (!value.endDate || value.exhibitionRanges?.length) return
     const fail = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endDate"], message })
     if (value.recurrence !== "DAILY") return fail("Only a daily checklist can have a last day")
     const start = new Date(value.startDate)
@@ -236,12 +259,12 @@ const refineEndDate = (value: { recurrence: (typeof CHECKLIST_RECURRENCES)[numbe
     if (value.activeWeekdays && countEventRunDays(start, end, value.activeWeekdays) === 0) fail("None of the picked weekdays fall between the start date and the last day")
 }
 
-export const createChecklistDefinitionSchema = z.object(checklistDefinitionFields).superRefine(refineLateWindow).superRefine(refineOccurrence).superRefine(refineEndDate)
+export const createChecklistDefinitionSchema = z.object(checklistDefinitionFields).superRefine(refineLateWindow).superRefine(refineOccurrence).superRefine(refineEndDate).superRefine(refineRoster)
 
 export const updateChecklistDefinitionSchema = z.object({
     ...checklistDefinitionFields,
     version: z.number().int().min(1),
-}).superRefine(refineLateWindow).superRefine(refineOccurrence).superRefine(refineEndDate)
+}).superRefine(refineLateWindow).superRefine(refineOccurrence).superRefine(refineEndDate).superRefine(refineRoster)
 
 export const setChecklistDefinitionActiveSchema = z.object({
     isActive: z.boolean(),

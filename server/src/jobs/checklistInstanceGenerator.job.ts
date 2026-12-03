@@ -33,7 +33,7 @@ import { env } from "../config/env.js"
 import { emitChecklistEvent } from "../sockets/checklistEvent.js"
 import { syncVerificationStatus, dropChecklistSummaries, deadlineExpr, localNowExpr } from "../modules/checklistInstances/checklistInstance.service.js"
 import { leaveUserIdsOn } from "../modules/leave/leaveLookup.js"
-import { firstWorkingDate, holidayApplies, isPastEndDate, isScheduledDay, storesWithoutAssigneesOn, workingPeople } from "../modules/scores/workingDayRules.js"
+import { firstWorkingDate, holidayApplies, isInExhibitions, isPastEndDate, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExhibitionRange } from "../modules/scores/workingDayRules.js"
 import { isOvernightWindow, windowTimesFor } from "../modules/checklistDefinitions/lateWindow.js"
 import { runDeadlineMs } from "../modules/checklistInstances/checklistRunEnd.js"
 
@@ -94,6 +94,7 @@ export type GenerationDefinition = {
     activeWeekdays: number[] | null
     occurrenceDays: number[] | null
     endDate: Date | null
+    exhibitionRanges: ExhibitionRange[] | null
     includeOnLeave: boolean
     responseMode: ChecklistResponseMode
     storeIds: string[]
@@ -163,6 +164,7 @@ export const loadDefinitionsForGeneration = async (definitionIds: string[]): Pro
             activeWeekdays: row.activeWeekdays ?? null,
             occurrenceDays: row.occurrenceDays ?? null,
             endDate: row.endDate ?? null,
+            exhibitionRanges: row.exhibitionRanges?.length ? row.exhibitionRanges : null,
             includeOnLeave: row.includeOnLeave,
             responseMode: row.responseMode,
             storeIds: (storesByDef.get(row.id) ?? []).map((l) => l.storeId),
@@ -449,6 +451,7 @@ const firstWorkingDateInPeriod = async (periodStart: Date, periodEnd: Date): Pro
 // day of the period is a holiday it falls back to the old fully-blocked behaviour below.
 const applyWorkingDayRules = async (definition: GenerationDefinition, period: Period): Promise<GenerationDefinition | null> => {
     if (isPastEndDate(period.periodStart, definition.endDate)) return null
+    if (!isInExhibitions(period.periodStart, definition.exhibitionRanges)) return null
     if (!holidayApplies(definition.recurrence)) return definition
     const daily = definition.recurrence === "DAILY"
     const periodStartStr = period.periodStart.toISOString().slice(0, 10)

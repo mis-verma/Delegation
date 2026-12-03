@@ -24,6 +24,60 @@ export const countEventRunDays = (start: Date, end: Date, weekdays: readonly num
 export const isPastEndDate = (periodStart: Date, endDate: Date | null): boolean =>
     !!endDate && periodStart.toISOString().slice(0, 10) > endDate.toISOString().slice(0, 10)
 
+export const MAX_EXHIBITIONS = 60
+
+/** One exhibition of a roster: inclusive YYYY-MM-DD days, plus where it is held. */
+export type ExhibitionRange = { start: string; end: string; location?: string; venue?: string; venueClass?: string }
+
+const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/
+
+/** A YYYY-MM-DD key as UTC midnight, or null for anything that is not a real calendar day. */
+export const dayKeyMs = (key: string): number | null => {
+    const m = DAY_KEY.exec(key)
+    if (!m) return null
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+    const ms = Date.UTC(y, mo - 1, d)
+    const back = new Date(ms)
+    return back.getUTCFullYear() === y && back.getUTCMonth() === mo - 1 && back.getUTCDate() === d ? ms : null
+}
+
+/** The roster in date order. A copy, so the caller's array is never reordered. */
+export const sortExhibitions = (ranges: readonly ExhibitionRange[]): ExhibitionRange[] =>
+    [...ranges].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0))
+
+/**
+ * What is wrong with a roster, or null when it is sound: every range is a real, forward, bounded stretch of days
+ * and no two ranges share a day. One sort and one pass, O(n log n) for at most MAX_EXHIBITIONS ranges.
+ */
+export const exhibitionRosterProblem = (ranges: readonly ExhibitionRange[]): string | null => {
+    if (ranges.length > MAX_EXHIBITIONS) return `A roster can hold at most ${MAX_EXHIBITIONS} exhibitions`
+    let previousEnd = -Infinity
+    for (const range of sortExhibitions(ranges)) {
+        const start = dayKeyMs(range.start)
+        const end = dayKeyMs(range.end)
+        if (start === null || end === null) return "Every exhibition needs a real start and last day"
+        if (end < start) return "An exhibition's last day can't be before its start"
+        if ((end - start) / EVENT_DAY_MS + 1 > MAX_EVENT_DAYS) return `An exhibition can run at most ${MAX_EVENT_DAYS} days`
+        if (start <= previousEnd) return "Two exhibitions share a day. Each day can belong to one exhibition only"
+        previousEnd = end
+    }
+    return null
+}
+
+/** The first and last day a roster covers, taken as the checklist's own start and last day. */
+export const exhibitionEnvelope = (ranges: readonly ExhibitionRange[]): { start: string; end: string } => {
+    const [first, ...rest] = sortExhibitions(ranges)
+    if (!first) throw new Error("A roster has no exhibitions")
+    return { start: first.start, end: rest.reduce((last, r) => (r.end > last ? r.end : last), first.end) }
+}
+
+/** True when a run's day falls inside one of the roster's ranges. No roster means every day counts. */
+export const isInExhibitions = (periodStart: Date, ranges: readonly ExhibitionRange[] | null): boolean => {
+    if (!ranges?.length) return true
+    const day = periodStart.toISOString().slice(0, 10)
+    return ranges.some((r) => day >= r.start && day <= r.end)
+}
+
 export const holidayApplies = (recurrence: string): boolean => recurrence !== "ONE_TIME"
 
 const dayStr = (ms: number): string => new Date(ms).toISOString().slice(0, 10)

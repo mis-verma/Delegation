@@ -20,7 +20,7 @@ import { clearSummariesForDefinition, dropUntouchedCurrentRunsFor, generateInsta
 import { env } from "../../config/env.js"
 import { isBeforeToday, sameLocalDate, windowTimesFor } from "./lateWindow.js"
 import { auditService } from "../audit/audit.service.js";
-import { definitionOrder, emitToStores, NOT_DELETED, DEFAULT_WORKING_WEEKDAYS, pickedDaysFor, type ListChecklistDefinitionsFilter, type DefinitionScopeFilter, paginateDefinitions, buildDefinitionsMeta, hydrateDefinitions, assertUsersBelongToStores, closedForToday, countActiveUsers, assertReviewersValid, scopeConditionsFor, noAssigneesExpr } from "./checklistDefinitionSupport.js"
+import { definitionOrder, emitToStores, NOT_DELETED, DEFAULT_WORKING_WEEKDAYS, pickedDaysFor, scheduleBounds, type ListChecklistDefinitionsFilter, type DefinitionScopeFilter, paginateDefinitions, buildDefinitionsMeta, hydrateDefinitions, assertUsersBelongToStores, closedForToday, countActiveUsers, assertReviewersValid, scopeConditionsFor, noAssigneesExpr } from "./checklistDefinitionSupport.js"
 import { cached, cacheKey } from "../../config/queryCache.js"
 
 const SCORABLE_TYPES = new Set(["YES_NO", "PASS_FAIL", "MULTIPLE_CHOICE", "DROPDOWN", "NUMBER_ENTRY", "RATING"])
@@ -136,14 +136,13 @@ export const checklistDefinitionService = {
                 description: input.description ?? null,
                 recurrence: input.recurrence,
                 scoringMode: input.scoringMode ?? 'RULE',
-                startDate: new Date(input.startDate),
+                ...scheduleBounds(input),
                 ...windowTimesFor(input.recurrence, input),
                 assigneeRoles: input.assigneeRoles ?? [],
                 icon: input.icon,
                 responseMode: input.responseMode ?? "SHARED",
                 activeWeekdays: input.recurrence === "DAILY" ? (input.activeWeekdays === undefined ? DEFAULT_WORKING_WEEKDAYS : input.activeWeekdays) : null,
                 occurrenceDays: pickedDaysFor(input.recurrence, input.occurrenceDays),
-                endDate: input.recurrence === "DAILY" && input.endDate ? new Date(input.endDate) : null,
                 includeOnLeave: input.includeOnLeave ?? false,
                 isActive: hasActivePeople,
                 createdBy: user.sub,
@@ -282,13 +281,12 @@ export const checklistDefinitionService = {
                 description: input.description ?? null,
                 recurrence: input.recurrence,
                 scoringMode: input.scoringMode ?? 'RULE',
-                startDate: new Date(input.startDate),
+                ...scheduleBounds(input),
                 ...windowTimesFor(input.recurrence, input),
                 assigneeRoles: input.assigneeRoles ?? [],
                 icon: input.icon,
                 ...(input.responseMode ? { responseMode: input.responseMode } : {}),
                 occurrenceDays: pickedDaysFor(input.recurrence, input.occurrenceDays),
-                endDate: input.recurrence === "DAILY" && input.endDate ? new Date(input.endDate) : null,
                 ...(input.includeOnLeave !== undefined ? { includeOnLeave: input.includeOnLeave } : {}),
                 ...(input.recurrence !== "DAILY" ? { activeWeekdays: null } : input.activeWeekdays !== undefined ? { activeWeekdays: input.activeWeekdays } : {}),
                 isActive: nextActive,
