@@ -19,8 +19,8 @@ const HeatSkeleton = () => (
   <div className="flex flex-col gap-1.5 rounded-xl border border-border/60 p-2" role="status" aria-label="Loading the team week">
     {[0, 1, 2, 3].map((r) => (
       <div key={r} className="flex items-center gap-1">
-        <Skeleton className="h-9 w-28 shrink-0 rounded-md sm:w-44" />
-        {Array.from({ length: 7 }, (_, c) => <Skeleton key={c} className="h-9 min-w-6 flex-1 rounded-md" />)}
+        <Skeleton className="h-8 w-28 shrink-0 rounded-md sm:h-9 sm:w-44" />
+        {Array.from({ length: 7 }, (_, c) => <Skeleton key={c} className="h-8 min-w-6 flex-1 rounded-md sm:h-9" />)}
       </div>
     ))}
   </div>
@@ -60,11 +60,11 @@ export const TeamWeekHeat = () => {
       <DashCardHeader
         id="team-week-heading"
         title="Team this week"
-        subtitle={`Score by day for your ${subject}. Tap a name or a box for details.`}
+        subtitle={`Daily score for your ${subject}. Tap a name or box for details.`}
         action={<DashCardLink to={scoresHref} label="All scores, last 7 days">All scores</DashCardLink>}
       />
 
-      <div className="flex flex-col gap-3 p-4 sm:p-5">
+      <div className="flex flex-col gap-2 p-2 pt-1 sm:p-5 sm:pt-2">
         {query.isError && !matrix ? (
           <InlineError message="Couldn't load the team week." onRetry={() => void query.refetch()} />
         ) : !matrix ? (

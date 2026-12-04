@@ -27,6 +27,7 @@ interface HeatGridProps {
 
 const WHOLE = 'whole';
 const WEEKDAY_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEKDAY_ABBR = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEKDAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ARROWS = new Set(['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']);
 
@@ -63,23 +64,24 @@ const HeatRowView = memo(function HeatRowView({ row, r, module, measure, period,
   const rule = isTotal ? 'border-b-2 border-b-border/70' : 'border-b border-b-border/30';
   return (
     <tr className={cn('group/row', isTotal && 'bg-surface-hover/40')}>
-      <th scope="row" className={cn('sticky left-0 z-10 w-36 min-w-32 px-1 py-0.5 text-left sm:w-52 sm:min-w-44', rule, isTotal ? 'bg-surface-hover' : 'bg-surface')}>
+      <th scope="row" className={cn('sticky left-0 z-10 w-[4.5rem] min-w-[4.5rem] px-0.5 py-px text-left sm:w-44 sm:min-w-36 sm:px-1', rule, isTotal ? 'bg-surface-hover' : 'bg-surface')}>
         <button
           type="button"
           data-r={r}
           data-c={WHOLE}
           aria-haspopup="dialog"
           aria-label={`${row.name}: open the details`}
-          className="flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left outline-none transition-colors duration-150 group-hover/row:bg-primary-500/[0.06] hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/50 pointer-coarse:min-h-11"
+          title={row.name}
+          className="flex min-h-8 w-full cursor-pointer items-center gap-1 rounded-md px-1 text-left sm:gap-1.5 sm:min-h-9 sm:px-2 outline-none transition-colors duration-150 group-hover/row:bg-primary-500/[0.06] hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/50 pointer-coarse:min-h-10"
         >
-          <span className={cn('line-clamp-2 min-w-0 flex-1 t-meta font-display leading-snug text-text', isTotal ? 'font-extrabold' : 'font-semibold')}>{row.name}</span>
+          <span className={cn('line-clamp-2 min-w-0 flex-1 break-words t-meta font-display leading-tight text-text', isTotal ? 'font-extrabold' : 'font-semibold')}>{row.name}</span>
           {row.left && <span className="shrink-0 rounded-full bg-surface-hover px-1.5 t-meta font-medium text-text-muted">Left</span>}
         </button>
       </th>
       {row.cells.map((cell, c) => {
         const value = cellValue(cell, module, measure);
         return (
-          <td key={c} className={cn('p-1', rule, c === todayIndex && 'bg-primary-500/[0.04]')}>
+          <td key={c} className={cn('p-px sm:p-0.5', rule, c === todayIndex && 'bg-primary-500/[0.04]')}>
             <button
               type="button"
               data-r={r}
@@ -88,7 +90,7 @@ const HeatRowView = memo(function HeatRowView({ row, r, module, measure, period,
               aria-label={`${row.name}, ${whenText(period, buckets[c])}: ${value === null ? 'nothing due' : heatExact(value)}. Open the details.`}
               style={value === null ? undefined : heatLook(value)}
               className={cn(
-                'flex h-9 w-full min-w-8 cursor-pointer items-center justify-center rounded-md t-meta font-display font-semibold tabular-nums outline-none sm:h-10 pointer-coarse:h-11 pointer-coarse:min-w-10',
+                'flex h-8 w-full min-w-6 cursor-pointer items-center justify-center rounded-md t-meta font-display font-semibold tabular-nums outline-none sm:h-9 sm:min-w-9 pointer-coarse:h-10',
                 'transition-[box-shadow,transform] duration-150 ease-out hover:ring-2 hover:ring-primary-500/55 hover:ring-offset-1 hover:ring-offset-surface active:scale-[0.94]',
                 'focus-visible:ring-2 focus-visible:ring-primary-500/70 focus-visible:ring-offset-1 focus-visible:ring-offset-surface',
                 value === null && 'bg-surface-hover/40 text-text-light',
@@ -99,7 +101,7 @@ const HeatRowView = memo(function HeatRowView({ row, r, module, measure, period,
           </td>
         );
       })}
-      <td className={cn('border-l border-l-border/40 px-2 py-1', rule)}>
+      <td className={cn('border-l border-l-border/40 px-0.5 py-px sm:px-2 sm:py-0.5', rule)}>
         <button
           type="button"
           data-r={r}
@@ -108,7 +110,7 @@ const HeatRowView = memo(function HeatRowView({ row, r, module, measure, period,
           aria-label={`${row.name}, whole period: ${overall === null ? 'nothing due' : heatExact(overall)}. Open the details.`}
           style={overall === null ? undefined : heatLook(overall)}
           className={cn(
-            'flex h-9 w-full min-w-12 cursor-pointer items-center justify-center rounded-full px-2 t-meta font-display font-bold tabular-nums outline-none transition-[box-shadow] duration-150 sm:h-10',
+            'flex h-8 w-full min-w-10 cursor-pointer items-center justify-center rounded-full px-1 t-meta font-display font-bold tabular-nums outline-none transition-[box-shadow] duration-150 sm:h-9 sm:min-w-14 pointer-coarse:h-10',
             'hover:ring-2 hover:ring-primary-500/55 hover:ring-offset-1 hover:ring-offset-surface focus-visible:ring-2 focus-visible:ring-primary-500/70',
             overall === null && 'text-text-light',
           )}
@@ -233,7 +235,7 @@ export const HeatGrid = ({ matrix, module, measure, lowestFirst, totalLabel, max
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <div className="no-scrollbar overflow-x-auto overscroll-x-contain rounded-2xl ring-1 ring-inset ring-border/50">
         <table
           onClick={onClick}
@@ -247,7 +249,7 @@ export const HeatGrid = ({ matrix, module, measure, lowestFirst, totalLabel, max
           <caption className="sr-only">{moduleTitle(module)} {measureText.toLowerCase()} by {noun}, one row per name. Pick a name or a box to open its details. Use the arrow keys to move between boxes.</caption>
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 z-10 w-36 min-w-32 border-b border-border/40 bg-surface px-3 py-2 text-left t-meta font-display font-semibold text-text-muted sm:w-52 sm:min-w-44">Name</th>
+              <th scope="col" className="sticky left-0 z-10 w-[4.5rem] min-w-[4.5rem] border-b border-border/40 bg-surface px-1.5 py-1.5 text-left t-meta font-display font-semibold text-text-muted sm:w-44 sm:min-w-36 sm:px-3">Name</th>
               {buckets.map((b, i) => {
                 const isToday = i === todayIndex;
                 return (
@@ -257,14 +259,16 @@ export const HeatGrid = ({ matrix, module, measure, lowestFirst, totalLabel, max
                     scope="col"
                     title={bucketTitle(period, b)}
                     className={cn(
-                      'border-b border-border/40 px-0.5 py-2 text-center transition-colors duration-100 data-[active=true]:bg-primary-500/[0.08]',
+                      'border-b border-border/40 px-px py-1.5 text-center transition-colors duration-100 data-[active=true]:bg-primary-500/[0.08]',
                       isToday && 'bg-primary-500/[0.04]',
                     )}
                   >
                     <span className="flex flex-col items-center gap-0.5 leading-none">
                       {period === 'day' && (
                         <span className={cn('t-meta font-display font-medium', isToday ? 'text-primary-700 dark:text-primary-300' : 'text-text-light')}>
-                          {WEEKDAY_SHORT[weekdayIndex(b.from)] ?? ''}
+                          <span className="sm:hidden" aria-hidden="true">{WEEKDAY_SHORT[weekdayIndex(b.from)] ?? ''}</span>
+                          <span className="max-sm:hidden" aria-hidden="true">{WEEKDAY_ABBR[weekdayIndex(b.from)] ?? ''}</span>
+                          <span className="sr-only">{WEEKDAY_LONG[weekdayIndex(b.from)] ?? ''}</span>
                         </span>
                       )}
                       <span className={cn('t-meta font-display font-semibold tabular-nums', isToday ? 'text-primary-700 dark:text-primary-300' : 'text-text-secondary')}>
@@ -280,7 +284,7 @@ export const HeatGrid = ({ matrix, module, measure, lowestFirst, totalLabel, max
                   </th>
                 );
               })}
-              <th scope="col" className="border-b border-l border-border/40 px-2 py-2 text-center t-meta font-display font-semibold text-text-secondary">Overall</th>
+              <th scope="col" title="Whole period" className="border-b border-l border-border/40 px-1 py-1.5 text-center t-meta font-display font-semibold text-text-secondary sm:px-2"><span className="sm:hidden" aria-hidden="true">Ovr</span><span className="max-sm:hidden">Overall</span><span className="sr-only sm:hidden">Overall</span></th>
             </tr>
           </thead>
           <tbody>
@@ -291,23 +295,28 @@ export const HeatGrid = ({ matrix, module, measure, lowestFirst, totalLabel, max
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 t-meta font-medium text-text-muted" aria-label="Colour key">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 t-meta font-medium text-text-muted" aria-label="Colour key">
         <span className="font-display font-semibold text-text-secondary">{measureText}</span>
         {HEAT_KEY.map(({ level, label }) => (
-          <span key={level} className="inline-flex items-center gap-1.5">
-            <span className="size-3.5 rounded-md" style={{ background: heatFill(level) }} aria-hidden="true" />
-            {label}
+          <span key={level} className="inline-flex items-center gap-1" title={label}>
+            <span className="size-3 rounded-sm" style={{ background: heatFill(level) }} aria-hidden="true" />
+            <span className="sm:hidden" aria-hidden="true">{label.replace('Under ', '<').replace(' to ', '-')}</span>
+            <span className="max-sm:sr-only">{label}</span>
           </span>
         ))}
-        <span className="inline-flex items-center gap-1.5">
-          <span className="flex size-3.5 items-center justify-center rounded-md bg-surface-hover/60 text-text-light" aria-hidden="true"><span className="size-1 rounded-full bg-current" /></span>
-          Nothing due
+        <span className="inline-flex items-center gap-1" title="Nothing due">
+          <span className="flex size-3 items-center justify-center rounded-sm bg-surface-hover/60 text-text-light" aria-hidden="true"><span className="size-1 rounded-full bg-current" /></span>
+          <span className="sm:hidden" aria-hidden="true">None</span>
+          <span className="max-sm:sr-only">Nothing due</span>
         </span>
-        {matrix.truncated && <span>Showing the 30 busiest rows.</span>}
+        {matrix.truncated && <span>Top 30 rows.</span>}
         <span className="basis-full">
-          Each box is one {noun}, shown to one decimal.
-          <span className="pointer-coarse:hidden"> Hover it for the exact figure, click it for details.</span>
-          <span className="pointer-fine:hidden"> Tap it for details.</span>
+          <span className="sm:hidden">1 box = 1 {noun}. Tap for details.</span>
+          <span className="max-sm:hidden">
+            Each box is one {noun}, shown to one decimal.
+            <span className="pointer-coarse:hidden"> Hover it for the exact figure, click it for details.</span>
+            <span className="pointer-fine:hidden"> Tap it for details.</span>
+          </span>
         </span>
       </div>
 
