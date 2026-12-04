@@ -110,9 +110,10 @@ export const TaskCard = ({ task, assigneeNames = [], raisedByName, departmentNam
     >
 
       {isNewlyAssigned && raisedByName && (
-        <div className="flex items-center gap-1.5 -mt-1 -mx-1 px-2.5 py-1.5 rounded-lg bg-info/10 t-meta font-semibold text-info">
+        <div className="flex items-center gap-1.5 -mt-1 -mx-1 px-2 py-1 rounded-lg bg-success/10 t-meta font-semibold text-success">
+          <span className="inline-flex h-5 shrink-0 items-center rounded-md bg-success px-1.5 font-display font-bold uppercase leading-none tracking-wide text-white">New</span>
           <UserCog size={12} strokeWidth={2.5} className="shrink-0" />
-          <span className="truncate">New from {raisedByName}. Please take a look.</span>
+          <span className="truncate">from {raisedByName}</span>
         </div>
       )}
 

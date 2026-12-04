@@ -30,8 +30,8 @@ const dueLabel = (iso: string, overdue: boolean) => {
   const days = Math.round((startOfDay(new Date(iso)) - startOfDay(new Date())) / 86_400_000);
   if (overdue && days < 0) return `${Math.abs(days)}d overdue`;
   if (days === 0) return 'Today';
-  if (days === 1) return 'Tomorrow';
-  if (days === -1) return 'Yesterday';
+  if (days === 1) return 'Tmrw';
+  if (days === -1) return 'Yday';
   return formatShortDate(iso);
 };
 
@@ -43,8 +43,8 @@ const TaskListViewComponent = ({
   fields,
   newlyAssignedTaskIds,
 }: TaskListViewProps) => (
-  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-    {tasks.map((task) => {
+  <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20.5rem),20.5rem))] justify-center gap-2 sm:justify-start">
+    {tasks.map((task, index) => {
       const priority = PRIORITY_MAP[task.priority];
       const overdue = isOverdueTask(task);
       const progress = subtaskProgress(task);
@@ -67,46 +67,48 @@ const TaskListViewComponent = ({
                 onOpen(task);
               }
             }}
-            className="h-full flex flex-col gap-2 sm:gap-2 p-3 sm:p-3.5 rounded-2xl border border-border/60 dark:border-white/[0.06] bg-surface hover:border-primary-500/50 focus-visible:border-primary-500/50 focus-visible:outline-none active:bg-surface-hover/50 transition-all duration-200 ease-in-out cursor-pointer [-webkit-tap-highlight-color:transparent]"
+            className="h-full flex flex-col gap-1.5 p-2.5 rounded-2xl border border-border/60 dark:border-white/[0.06] bg-surface hover:border-primary-500/50 focus-visible:border-primary-500/50 focus-visible:outline-none active:scale-[0.985] active:bg-surface-hover/50 transition-all duration-200 ease-out cursor-pointer [-webkit-tap-highlight-color:transparent]"
           >
             <div className="flex flex-col gap-1 min-w-0">
-              <div className="flex items-start gap-2 min-w-0">
-                {isNew && (
-                  <span
-                    className="mt-1.5 size-2 rounded-full bg-primary-500 shrink-0"
-                    title="Newly assigned to you"
-                  />
-                )}
-                <span className="flex-1 min-w-0 t-card font-display font-semibold text-text tracking-tight leading-snug line-clamp-2 break-words">
-                  {task.title}
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="shrink-0 t-meta font-display font-bold tabular-nums text-success" title={`Number ${index + 1}`}>
+                  {String(index + 1).padStart(2, '0')}
                 </span>
+                {isNew && (
+                  <span className="inline-flex h-5 shrink-0 items-center rounded-md bg-success px-1.5 t-meta font-display font-bold uppercase leading-none tracking-wide text-white" title="Newly assigned to you">
+                    New
+                  </span>
+                )}
                 {fields.assignee && (
-                  <span className="flex items-center -space-x-1.5 shrink-0" title={owners.length ? owners.join(', ') : 'Unassigned'}>
+                  <span className="ml-auto flex items-center -space-x-1.5 shrink-0" title={owners.length ? owners.join(', ') : 'Unassigned'}>
                     {owners.length ? (
                       <>
                         {owners.slice(0, 3).map((name, i) => (
-                          <span key={name + i} className={`flex items-center justify-center size-7 rounded-full ring-2 ring-surface text-white t-meta font-bold ${avatarColorClass(name)}`}>
+                          <span key={name + i} className={`flex items-center justify-center size-6 rounded-full ring-2 ring-surface text-white t-meta font-bold ${avatarColorClass(name)}`}>
                             {getInitials(name)}
                           </span>
                         ))}
                         {owners.length > 3 && (
-                          <span className="flex items-center justify-center size-7 rounded-full ring-2 ring-surface bg-surface-hover text-text-secondary t-meta font-bold">
+                          <span className="flex items-center justify-center size-6 rounded-full ring-2 ring-surface bg-surface-hover text-text-secondary t-meta font-bold">
                             +{owners.length - 3}
                           </span>
                         )}
                       </>
                     ) : (
-                      <span className="flex items-center justify-center size-7 rounded-full border border-border-hover text-text-light t-meta font-bold">?</span>
+                      <span className="flex items-center justify-center size-6 rounded-full border border-border-hover text-text-light t-meta font-bold">?</span>
                     )}
                   </span>
                 )}
               </div>
+              <span className="min-w-0 t-card font-display font-semibold text-text tracking-tight leading-snug line-clamp-2 break-words">
+                {task.title}
+              </span>
               {(task.category !== 'delegation' || progress || (fields.department && department)) && (
                 <div className="flex items-center min-w-0 whitespace-nowrap t-meta font-medium text-text-muted">
                   {task.category !== 'delegation' && <span className="shrink-0">{CATEGORY_CONFIG[task.category].label}</span>}
                   {progress && (
                     <span className="tabular-nums shrink-0">
-                      {task.category !== 'delegation' && ', '}Checklist {progress.done}/{progress.total}
+                      {task.category !== 'delegation' && ', '}Chk {progress.done}/{progress.total}
                     </span>
                   )}
                   {fields.department && department && (

@@ -573,10 +573,10 @@ const TaskEditLayout = ({
   const propertiesBlock = (
     <aside
       aria-label="Delegation properties"
-      className="flex flex-col gap-4 min-w-0 max-lg:rounded-xl max-lg:border max-lg:border-border/60 max-lg:bg-surface-hover/30 max-lg:p-3 sm:max-lg:p-4 lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-0 lg:rounded-xl lg:border lg:border-border lg:bg-surface lg:p-5"
+      className="flex flex-col gap-3 min-w-0 max-lg:rounded-xl max-lg:border max-lg:border-border/60 max-lg:bg-surface-hover/30 max-lg:p-2.5 lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-0 lg:rounded-xl lg:border lg:border-border lg:bg-surface lg:p-5"
     >
       <div className="flex flex-col gap-2">
-        <dl className="grid grid-cols-2 gap-2 lg:flex lg:flex-col lg:gap-0 lg:divide-y lg:divide-border/60">
+        <dl className="grid grid-cols-2 gap-1.5 lg:flex lg:flex-col lg:gap-0 lg:divide-y lg:divide-border/60">
           <TicketPropertyRow wide label="Assigned to" icon={UserRound} tone="bg-primary-800">
             <AssigneeField
               hideLabel
@@ -643,8 +643,8 @@ const TaskEditLayout = ({
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-x-8 lg:gap-y-5">
-        <div className="flex flex-col gap-4 sm:gap-5 min-w-0 lg:col-start-1">
+      <div className="flex flex-col gap-3 sm:gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-x-8 lg:gap-y-4">
+        <div className="flex flex-col gap-3 sm:gap-4 min-w-0 lg:col-start-1">
           <div className="flex flex-col gap-2">
             <TitleEditor
               value={task.title}
@@ -686,7 +686,7 @@ const TaskEditLayout = ({
 
         {propertiesBlock}
 
-        <div className="flex flex-col gap-4 sm:gap-5 min-w-0 lg:col-start-1">
+        <div className="flex flex-col gap-3 sm:gap-4 min-w-0 lg:col-start-1">
           <TaskAttachments
             taskId={task.id}
             attachments={task.attachments ?? []}
