@@ -518,7 +518,7 @@ export const BuilderSchedulePanel = ({
         <ul className="mt-3 flex flex-col gap-2">
           <li className="flex items-start gap-2 t-card font-display font-semibold text-text">
             <Repeat size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
-            {repeatSentence(recurrence, startDate, formatWeekdays(activeWeekdays))}
+            {hasRoster ? 'One run per exhibition' : repeatSentence(recurrence, startDate, formatWeekdays(activeWeekdays))}
           </li>
           {recurrence === 'DAILY' && hasRoster && (
             <li className="flex items-start gap-2 t-card font-display font-medium text-text-secondary">
