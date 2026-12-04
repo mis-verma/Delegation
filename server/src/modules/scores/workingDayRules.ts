@@ -142,3 +142,11 @@ export const isIdleHolidayRunFor = (
         : storesWithoutAssigneesOn([run.storeId], extras).length > 0
     return !covered
 }
+
+/** The run's title for the exhibition that covers a day: "Name · Location, Venue". The name alone when none covers it or no place is set. */
+export const exhibitionTitle = (name: string, periodStart: Date, ranges: readonly ExhibitionRange[] | null): string => {
+    const day = periodStart.toISOString().slice(0, 10)
+    const hit = ranges?.find((r) => day >= r.start && day <= r.end)
+    const place = [hit?.location?.trim(), hit?.venue?.trim()].filter(Boolean).join(", ")
+    return place ? `${name} · ${place}`.slice(0, 191) : name
+}

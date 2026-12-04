@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { exhibitionEnvelope, exhibitionRosterProblem, isInExhibitions, MAX_EXHIBITIONS, sortExhibitions, type ExhibitionRange, extraDayCovers, firstWorkingDate, countEventRunDays, eventSpanDays, holidayApplies, isPastEndDate, MAX_EVENT_DAYS, isIdleHolidayRunFor, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExtraDayRule } from "./workingDayRules.js"
+import { exhibitionEnvelope, exhibitionTitle, exhibitionRosterProblem, isInExhibitions, MAX_EXHIBITIONS, sortExhibitions, type ExhibitionRange, extraDayCovers, firstWorkingDate, countEventRunDays, eventSpanDays, holidayApplies, isPastEndDate, MAX_EVENT_DAYS, isIdleHolidayRunFor, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExtraDayRule } from "./workingDayRules.js"
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`)
 
 const SUNDAY = 0
@@ -234,5 +234,21 @@ describe("exhibition roster", () => {
     it("treats no roster as every day", () => {
         expect(isInExhibitions(d("2026-12-06"), null)).toBe(true)
         expect(isInExhibitions(d("2026-12-06"), [])).toBe(true)
+    })
+})
+
+describe("exhibitionTitle", () => {
+    const d = (day: string) => new Date(`${day}T00:00:00.000Z`)
+    const roster: ExhibitionRange[] = [
+        { start: "2026-12-02", end: "2026-12-05", location: "Ghumarwin", venue: "Jagan Palace" },
+        { start: "2026-12-08", end: "2026-12-11" },
+    ]
+    it("names the run after the exhibition's place", () => {
+        expect(exhibitionTitle("Security", d("2026-12-02"), roster)).toBe("Security · Ghumarwin, Jagan Palace")
+    })
+    it("keeps the plain name when no place is set or no exhibition covers the day", () => {
+        expect(exhibitionTitle("Security", d("2026-12-09"), roster)).toBe("Security")
+        expect(exhibitionTitle("Security", d("2026-12-06"), roster)).toBe("Security")
+        expect(exhibitionTitle("Security", d("2026-12-02"), null)).toBe("Security")
     })
 })

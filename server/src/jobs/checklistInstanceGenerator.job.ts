@@ -33,7 +33,7 @@ import { env } from "../config/env.js"
 import { emitChecklistEvent } from "../sockets/checklistEvent.js"
 import { syncVerificationStatus, dropChecklistSummaries, deadlineExpr, localNowExpr } from "../modules/checklistInstances/checklistInstance.service.js"
 import { leaveUserIdsOn } from "../modules/leave/leaveLookup.js"
-import { firstWorkingDate, holidayApplies, isInExhibitions, isPastEndDate, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExhibitionRange } from "../modules/scores/workingDayRules.js"
+import { exhibitionTitle, firstWorkingDate, holidayApplies, isInExhibitions, isPastEndDate, isScheduledDay, storesWithoutAssigneesOn, workingPeople, type ExhibitionRange } from "../modules/scores/workingDayRules.js"
 import { isOvernightWindow, windowTimesFor } from "../modules/checklistDefinitions/lateWindow.js"
 import { runDeadlineMs } from "../modules/checklistInstances/checklistRunEnd.js"
 
@@ -454,7 +454,7 @@ const applyWorkingDayRules = async (definition: GenerationDefinition, period: Pe
     if (isPastEndDate(period.periodStart, definition.endDate)) return null
     if (!isInExhibitions(period.periodStart, definition.exhibitionRanges)) return null
     // An exhibition runs through holidays, weekly offs and each person's own days off: its one run goes to everyone assigned.
-    if (definition.exhibitionRanges?.length) return definition
+    if (definition.exhibitionRanges?.length) return { ...definition, name: exhibitionTitle(definition.name, period.periodStart, definition.exhibitionRanges) }
     if (!holidayApplies(definition.recurrence)) return definition
     const daily = definition.recurrence === "DAILY"
     const periodStartStr = period.periodStart.toISOString().slice(0, 10)
