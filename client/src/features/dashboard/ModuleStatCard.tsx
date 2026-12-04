@@ -5,6 +5,7 @@ import { Skeleton } from '../../components/skeleton';
 import { STAT_FIGURE } from '../../components/statSurface';
 import { ApprovalPills } from './ApprovalPills';
 import { StatLink } from './StatLink';
+import { useNewGivenCounts } from './newGiven';
 import { TONE } from './boardLook';
 import type { RowTone } from './work/statsRegistry';
 import type { BoardColumn, BoardRow } from './boardTypes';
@@ -34,6 +35,7 @@ const ModuleStatCardComponent = ({ column, className }: ModuleStatCardProps) => 
   const formatCount = useStatCountFormat();
   const Icon = column.icon;
   const tone = TONE[column.tone];
+  const fresh = useNewGivenCounts()[column.key] ?? 0;
 
   return (
     // Each module is its own rounded card, so the grid needs no hairline dividers.
@@ -45,7 +47,7 @@ const ModuleStatCardComponent = ({ column, className }: ModuleStatCardProps) => 
     >
       <StatLink
         to={column.href}
-        aria-label={`${column.label}: ${column.failed ? 'could not load' : column.loading ? 'loading' : column.total}. ${column.totalLabel}`}
+        aria-label={`${column.label}: ${column.failed ? 'could not load' : column.loading ? 'loading' : column.total}. ${column.totalLabel}${fresh ? `. ${fresh} new for you` : ''}`}
         className="absolute inset-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/50"
       />
 
@@ -57,11 +59,22 @@ const ModuleStatCardComponent = ({ column, className }: ModuleStatCardProps) => 
       </span>
 
       {/* The headline number sits right under the title so it is read first. */}
-      <span className="pointer-events-none flex min-w-0 max-w-full flex-col gap-0.5">
-        {column.loading
-          ? <Skeleton className="h-7 w-10" />
-          : <span className={cn('t-stat', STAT_FIGURE, column.total > 0 ? tone.value : 'text-text-light')}>{column.failed ? '-' : formatCount(column.total)}</span>}
-        <span className="t-meta text-text-muted line-clamp-2">{column.totalLabel}</span>
+      <span className="pointer-events-none flex min-w-0 max-w-full items-start justify-between gap-2">
+        <span className="flex min-w-0 flex-col gap-0.5">
+          {column.loading
+            ? <Skeleton className="h-7 w-10" />
+            : <span className={cn('t-stat', STAT_FIGURE, column.total > 0 ? tone.value : 'text-text-light')}>{column.failed ? '-' : formatCount(column.total)}</span>}
+          <span className="t-meta text-text-muted line-clamp-2">{column.totalLabel}</span>
+        </span>
+        {fresh > 0 && (
+          <span
+            title={`${fresh} new for you`}
+            className="inline-flex h-5 shrink-0 animate-in items-center gap-1 rounded-full bg-success px-1.5 t-meta font-display font-bold uppercase leading-none tracking-wide text-white duration-200 ease-out fade-in zoom-in-95 motion-reduce:animate-none"
+          >
+            <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+            New {fresh}
+          </span>
+        )}
       </span>
 
       <span className="flex min-w-0 flex-col gap-0.5">
