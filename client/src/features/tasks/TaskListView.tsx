@@ -2,6 +2,9 @@ import { memo } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { DepartmentChip, TagChip, PriorityChip, IconChip } from '../../components';
 import { TaskStatusChip } from './TaskStatusChip';
+import { TatChip } from '../../components/tatChip';
+import { useSharedNow } from '../../lib/useSharedNow';
+import { taskTat } from './taskTat';
 import { avatarColorClass } from '../../lib/avatarColors';
 import { getInitials } from '../../lib/getInitials';
 import { PRIORITY_MAP } from './taskDisplay';
@@ -34,6 +37,8 @@ const dueLabel = (iso: string, overdue: boolean) => {
   if (days === -1) return 'Yday';
   return formatShortDate(iso);
 };
+
+const TaskTat = ({ task }: { task: Task }) => <TatChip tat={taskTat(task, useSharedNow())} compact hideNone />;
 
 const TaskListViewComponent = ({
   tasks,
@@ -137,6 +142,8 @@ const TaskListViewComponent = ({
                   className={overdue ? 'border-danger/30 text-danger' : undefined}
                 />
               )}
+
+              {fields.dueDate && <TaskTat task={task} />}
 
               {task.tags?.slice(0, 2).map((tag) => <TagChip key={tag.id} tag={tag} className="hidden sm:inline-flex" />)}
               {(task.tags?.length ?? 0) > 2 && (

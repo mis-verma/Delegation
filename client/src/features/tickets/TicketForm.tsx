@@ -739,7 +739,7 @@ Who is affected: `;
       size="xl"
       icon={<TicketIcon className="w-5 h-5" />}
       title={draft ? 'Finish draft ticket' : 'New ticket'}
-      description={<span className="hidden sm:inline">Pick Auto or Manual, then describe the problem.</span>}
+      description={<span className="hidden sm:inline">Choose Auto (the category sets the team, person and due time) or Manual (you choose), then describe the problem.</span>}
       footer={footer}
       bodyClassName="p-0 sm:p-0 overflow-y-auto"
       headerClassName="border-b-0"
@@ -754,7 +754,7 @@ Who is affected: `;
         noValidate
       >
         <section className="flex flex-col gap-3" aria-label="How to send it">
-          <StepHeading step={1} title="How it is sent" subtitle="Auto uses a category. Manual lets you choose the team and person." />
+          <StepHeading step={1} title="How to route it" subtitle="Auto uses a category to pick the team, person and due time. Manual lets you choose them." />
           {modeToggle}
         </section>
 
@@ -767,7 +767,7 @@ Who is affected: `;
               <StepHeading
                 step={assignmentMode === 'AUTO' ? 3 : 2}
                 title="What happened"
-                subtitle={assignmentMode === 'AUTO' ? 'Filled in from the category. Add the details and change anything you like.' : 'Tell us the problem. Photos help a lot.'}
+                subtitle={assignmentMode === 'AUTO' ? 'Filled in from the category. Add the details and change anything you like.' : 'Describe the problem clearly. Photos help.'}
               />
 
             <div data-field="title">
@@ -797,7 +797,7 @@ Who is affected: `;
                 icon={<AlignLeft size={14} className="text-text-light" />}
                 required={assignmentMode === 'MANUAL'}
                 optional={assignmentMode !== 'MANUAL'}
-                hint="What happened, when it started, and who it affects. Tap the camera to add a photo."
+                hint="What went wrong, when it started and who it affects. Tap the camera to add a photo."
                 error={errors.description?.message}
               >
                 <Controller
@@ -832,7 +832,7 @@ Who is affected: `;
                 <FormField
                   label="Priority"
                   icon={<Flag size={14} className="text-text-light" />}
-                  hint="Critical is for work that has stopped. Most tickets are Medium."
+                  hint="Critical means work has stopped. Medium is the usual choice."
                 >
                   <TicketPriorityChipPicker fullWidth value={priority} onChange={v => setValue('priority', v, { shouldDirty: true })} />
                 </FormField>

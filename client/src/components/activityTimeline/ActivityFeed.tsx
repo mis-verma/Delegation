@@ -14,7 +14,7 @@ import { type ActivityEntity, type ActivityEvent, type ActivityKind } from '../.
 import { Skeleton } from '../skeleton';
 import { activityQueryOptions } from './activityQuery';
 import { ChangeCompare } from './ChangeCompare';
-import { ENTRY_CLASS, HEADING_TILE_CLASS, NODE_CLASS, TONE, type ActivityTone } from './activityTones';
+import { ACCENT, ENTRY_CLASS, HEADING_TILE_CLASS, NODE_CLASS, TONE, type ActivityTone } from './activityTones';
 
 const PAGE = 8;
 
@@ -33,6 +33,12 @@ const KIND: Record<ActivityKind, { icon: LucideIcon; tone: ActivityTone }> = {
   head_claimed: { icon: Hand, tone: 'primary' },
   declined: { icon: Ban, tone: 'danger' },
   reopened: { icon: RotateCcw, tone: 'info' },
+};
+
+const KIND_LABEL: Record<ActivityKind, string> = {
+  created: 'Created', status: 'Status', approved: 'Approved', sent_back: 'Sent back', due_changed: 'Due date', priority_changed: 'Priority',
+  reassigned: 'Assigned', edited: 'Edited', progress: 'Work update', head_approved: 'Head approval', claimed: 'Claimed', head_claimed: 'Head pickup',
+  declined: 'Declined', reopened: 'Reopened',
 };
 
 const DAY = 86_400_000;
@@ -182,17 +188,18 @@ const Row = ({ e, thing, entityType }: { e: ActivityEvent; thing: string; entity
         <Icon size={14} strokeWidth={2.5} />
       </span>
 
-      <article className={ENTRY_CLASS}>
-        <header className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-display leading-snug text-text-secondary">
-            <span className="font-bold text-text">{e.actor?.name ?? 'System'}</span>
-            {e.actor?.role && <RoleChip role={e.actor.role as Role} />}
-            <span>{sentence(e, thing)}</span>
-          </div>
-          <time dateTime={e.at} title={date.toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'medium' })} className="shrink-0 pt-0.5 t-meta font-display font-medium tabular-nums text-text-muted">
+      <article className={cn(ENTRY_CLASS, 'border-l-[3px]', ACCENT[tone])}>
+        <header className="flex items-center justify-between gap-3">
+          <span className="t-meta font-display font-bold uppercase tracking-wide text-text-muted">{KIND_LABEL[e.kind]}</span>
+          <time dateTime={e.at} title={date.toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'medium' })} className="shrink-0 t-meta font-display font-medium tabular-nums text-text-muted">
             {timeLabel(date)}
           </time>
         </header>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-display leading-snug text-text-secondary">
+          <span className="font-bold text-text">{e.actor?.name ?? 'System'}</span>
+          {e.actor?.role && <RoleChip role={e.actor.role as Role} />}
+          <span>{sentence(e, thing)}</span>
+        </div>
         <Detail e={e} entityType={entityType} />
       </article>
     </li>

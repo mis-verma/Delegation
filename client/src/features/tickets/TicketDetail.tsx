@@ -34,7 +34,9 @@ import { getInitials } from '../../lib/getInitials';
 import { avatarColorClass } from '../../lib/avatarColors';
 import { errorMessage } from '../../lib/queryHelpers';
 import { STATUS_OPTIONS, STATUS_UPDATE_OPTIONS, HAND_IN_LABEL } from './detail/detailConstants';
-import { PRIORITY_CONFIG, formatDueLabel } from './ticketDisplay';
+import { PRIORITY_CONFIG, formatDueLabel, ticketTat } from './ticketDisplay';
+import { TatChip } from '../../components/tatChip';
+import { useSharedNow } from '../../lib/useSharedNow';
 import { TicketDetailHeader } from './detail/TicketDetailHeader';
 import { TicketPropertyRow } from './detail/TicketPropertyRow';
 import { PROPERTY_TRIGGER_CLASS, dueTone } from './detail/propertyStyles';
@@ -200,6 +202,7 @@ export const TicketDetail = ({ ticket: initialTicket, onClose }: TicketDetailPro
   };
 
   const due = formatDueLabel(ticket);
+  const tat = ticketTat(ticket, useSharedNow());
 
   const [quickStatusPick, setQuickStatusPick] = useState<RestrictedStatus | null>(null);
   const [sendingAgain, setSendingAgain] = useState(false);
@@ -362,13 +365,16 @@ export const TicketDetail = ({ ticket: initialTicket, onClose }: TicketDetailPro
 
                   {due ? (
                     <TicketPropertyRow label="Due" wide>
-                      <IconChip
-                        icon={due.overdue ? AlarmClock : CalendarDays}
-                        tone={dueTone(due.overdue)}
-                        label={due.text.replace(/^Due\s+/i, '').replace(/^./, (c) => c.toUpperCase())}
-                        className={`h-8 sm:h-8 pr-3 ${due.overdue ? 'border-danger/30 bg-danger/10' : ''}`}
-                        labelClassName={`text-sm ${due.overdue ? 'text-danger' : ''}`}
-                      />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <IconChip
+                          icon={due.overdue ? AlarmClock : CalendarDays}
+                          tone={dueTone(due.overdue)}
+                          label={due.text.replace(/^Due\s+/i, '').replace(/^./, (c) => c.toUpperCase())}
+                          className={`h-8 sm:h-8 pr-3 ${due.overdue ? 'border-danger/30 bg-danger/10' : ''}`}
+                          labelClassName={`text-sm ${due.overdue ? 'text-danger' : ''}`}
+                        />
+                        <TatChip tat={tat} className="h-8 px-2" />
+                      </div>
                     </TicketPropertyRow>
                   ) : null}
 

@@ -11,7 +11,9 @@ import { cn } from '@/lib/utils';
 import { usePrefetchTicket } from './hook';
 import { isAwaitingAssigneeClaim, isClaimable, tatText } from './claim/ticketClaim';
 import { CardClaimAction } from './claim/CardClaimAction';
-import { PRIORITY_CONFIG, formatDueLabel, formatAge } from './ticketDisplay';
+import { PRIORITY_CONFIG, formatDueLabel, formatAge, ticketTat } from './ticketDisplay';
+import { TatChip } from '../../components/tatChip';
+import { useSharedNow } from '../../lib/useSharedNow';
 import { StatusChip, type StatusChipStatus } from '../../components/statusChip';
 import { PriorityChip } from '../../components/priorityChip';
 import { DepartmentChip } from '../../components/departmentChip';
@@ -30,6 +32,7 @@ interface TicketCardProps {
 const TicketCardComponent = ({ ticket, onClick, departmentName, variant = 'list', hideAssignee = false }: TicketCardProps) => {
   const { totalItems, doneItems, progress } = getChecklistProgress(ticket.checklists);
   const due = formatDueLabel(ticket);
+  const tat = ticketTat(ticket, useSharedNow());
   const isOverdue = !!due?.overdue;
   const isBoard = variant === 'board';
   const claimable = isClaimable(ticket);
@@ -120,6 +123,7 @@ const TicketCardComponent = ({ ticket, onClick, departmentName, variant = 'list'
             labelClassName={isOverdue ? 'text-danger' : due.today ? 'text-warning' : undefined}
           />
         )}
+        <TatChip tat={tat} compact hideNone />
       </div>
 
       <div className="mt-auto flex min-w-0 items-center gap-2 border-t border-border/50 pt-3 dark:border-white/[0.06]">

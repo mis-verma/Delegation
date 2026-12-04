@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import { PRIORITY_CHIP_META } from '../../components/priorityChip';
 import type { Ticket, TicketStatus } from '../../api/ticket';
 import { TICKET_STATUS_LABEL } from '../../lib/ticketStatusLabel';
+import { tatState, type TatResult } from '../../lib/tat';
 
 export const formatAge = (iso: string): string => {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -100,4 +101,14 @@ export const formatDueLabel = (
     : `Due ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : day}, ${formatClockShort(due)}`;
   const today = !overdue && days === 0 && ticket.status !== 'CLOSED' && ticket.status !== 'PENDING_APPROVAL';
   return { text, label: text, overdue, today };
+};
+
+/** Work counts as finished when it is closed, or handed in for approval (the assignee's clock stops there). */
+export const ticketTat = (
+  ticket: Pick<Ticket, 'tatDueAt' | 'status' | 'closedAt' | 'submittedAt' | 'verifiedAt'>,
+  now: number,
+): TatResult => {
+  const finished = ticket.status === 'CLOSED' || ticket.status === 'PENDING_APPROVAL';
+  const doneAt = finished ? ticket.submittedAt ?? ticket.closedAt ?? ticket.verifiedAt ?? null : null;
+  return tatState({ dueAt: ticket.tatDueAt, doneAt, done: finished, now });
 };

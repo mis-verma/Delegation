@@ -5,7 +5,7 @@ import { Skeleton } from '../../components/skeleton';
 import { STAT_FIGURE } from '../../components/statSurface';
 import { ApprovalPills } from './ApprovalPills';
 import { StatLink } from './StatLink';
-import { useNewGivenCounts } from './newGiven';
+import { useNewGiven } from './newGiven';
 import { TONE } from './boardLook';
 import type { RowTone } from './work/statsRegistry';
 import type { BoardColumn, BoardRow } from './boardTypes';
@@ -35,7 +35,7 @@ const ModuleStatCardComponent = ({ column, className }: ModuleStatCardProps) => 
   const formatCount = useStatCountFormat();
   const Icon = column.icon;
   const tone = TONE[column.tone];
-  const fresh = useNewGivenCounts()[column.key] ?? 0;
+  const fresh = useNewGiven(column.key);
 
   return (
     // Each module is its own rounded card, so the grid needs no hairline dividers.

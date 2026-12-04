@@ -5,7 +5,7 @@ import { TaskTeamStrip } from './TaskTeamStrip';
 import { useSearchParams } from "react-router";
 import { readKept, writeKept } from "../../lib/keptForm";
 import { toast } from "sonner";
-import { Wand2, Save, Inbox, X, Plus, Upload, UserCheck, PenLine } from "lucide-react";
+import { Wand2, Save, Inbox, X, Plus, Upload, UserCheck, PenLine, Layers } from "lucide-react";
 import { Skeleton, Fab, ViewToggle, EmptyState, InlineError, Button, SearchField, type ViewTab } from "../../components";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import { TableSkeleton } from "../../components/dataTable";
@@ -673,7 +673,7 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
         
           {scope && (
             <PhoneScopeSwitch
-              options={[{ value: 'mine', label: 'Assigned to me', shortLabel: 'Mine', icon: UserCheck }, { value: 'byMe', label: 'Created by me', shortLabel: 'By me', icon: PenLine }]}
+              options={[user && (user.role === 'ADMIN' || user.role === 'PC') ? { value: 'all', label: 'Overall', shortLabel: 'Ovr', icon: Layers } : { value: 'all', label: 'All', shortLabel: 'All', icon: Layers }, { value: 'mine', label: 'Assigned to me', shortLabel: 'Mine', icon: UserCheck }, { value: 'byMe', label: 'Created by me', shortLabel: 'By me', icon: PenLine }]}
               value={scope.value}
               allValue="all"
               onChange={scope.onChange}

@@ -8,6 +8,16 @@ export const TONE = {
   muted: 'bg-linear-to-br from-text-muted to-text-light',
 } as const;
 
+export const ACCENT: Record<keyof typeof TONE, string> = {
+  primary: 'border-l-primary-500',
+  success: 'border-l-success',
+  info: 'border-l-info',
+  warning: 'border-l-warning',
+  danger: 'border-l-danger',
+  coral: 'border-l-coral-500',
+  muted: 'border-l-text-muted',
+};
+
 export type ActivityTone = keyof typeof TONE;
 
 export const NODE_CLASS = 'absolute -left-11 top-2 z-10 flex size-8 items-center justify-center rounded-full text-white ring-4 ring-surface';

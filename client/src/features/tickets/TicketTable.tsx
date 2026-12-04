@@ -2,7 +2,9 @@ import { memo } from 'react';
 import { AlarmClock, CalendarDays } from 'lucide-react';
 import { getTicketStatusLabel } from '../../lib/ticketStatusLabel';
 import { Avatar, StatusChip, PriorityChip, DepartmentChip, IconChip, TagChip } from '../../components';
-import { PRIORITY_CONFIG, formatDueLabel, formatShortDateTime } from './ticketDisplay';
+import { PRIORITY_CONFIG, formatDueLabel, formatShortDateTime, ticketTat } from './ticketDisplay';
+import { TatChip } from '../../components/tatChip';
+import { useSharedNow } from '../../lib/useSharedNow';
 import { TicketFlowChips } from './TicketFlowChips';
 import type { StatusChipStatus } from '../../components/statusChip';
 import type { Ticket } from '../../api/ticket';
@@ -26,6 +28,7 @@ const FROM_XL = 'hidden xl:table-cell';
 const FROM_2XL = 'hidden 2xl:table-cell';
 
 const TicketTableComponent = ({ tickets, departmentNames, storeNames, categoryNames, assigneeNames, onOpen }: TicketTableProps) => {
+  const now = useSharedNow();
 
   return (
     <div className={TABLE_FRAME_CLASS}>
@@ -114,11 +117,14 @@ const TicketTableComponent = ({ tickets, departmentNames, storeNames, categoryNa
                 </td>
 
                 <td className={`${CELL_CLASS} whitespace-nowrap tabular-nums`}>
-                  {due ? (
-                    <IconChip icon={due.overdue ? AlarmClock : CalendarDays} tone={due.overdue ? 'bg-danger' : 'bg-text-muted'} label={due.label} labelClassName={cn('tabular-nums', due.overdue && 'text-danger')} />
-                  ) : (
-                    <span className="t-meta text-text-light">Not set</span>
-                  )}
+                  <div className="flex flex-col items-start gap-1">
+                    {due ? (
+                      <IconChip icon={due.overdue ? AlarmClock : CalendarDays} tone={due.overdue ? 'bg-danger' : 'bg-text-muted'} label={due.label} labelClassName={cn('tabular-nums', due.overdue && 'text-danger')} />
+                    ) : (
+                      <span className="t-meta text-text-light">Not set</span>
+                    )}
+                    <TatChip tat={ticketTat(ticket, now)} compact hideNone />
+                  </div>
                 </td>
 
                 <td className={`${CELL_CLASS} ${FROM_XL} whitespace-nowrap tabular-nums text-text-muted`}>

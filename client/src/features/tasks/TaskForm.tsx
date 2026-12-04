@@ -287,7 +287,7 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
       size="2xl"
       icon={<CheckSquare className="w-5 h-5" />}
       title="New delegation"
-      description={<span className="hidden sm:inline">Describe the work on the left, then choose who does it and when it is due on the right.</span>}
+      description={<span className="hidden sm:inline">Say what needs doing, then choose the team, the person and the due day. The person sees it in their Delegation list.</span>}
       bodyClassName="p-0 sm:p-0 overflow-y-auto"
       headerClassName="border-b-0"
       footerClassName="border-t-0"
@@ -347,7 +347,7 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
             htmlFor="title"
             icon={<Type size={14} className="text-text-light" />}
             required
-            hint="One line that says the job, so it is clear in a list."
+            hint="A short line that names the job, so it is easy to spot in a list."
             error={errors.title?.message}
           >
             <Input
@@ -364,7 +364,7 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
             label="Description"
             icon={<AlignLeft size={14} className="text-text-light" />}
             optional
-            hint="Context, steps, links and what done looks like. Add files or photos below the text."
+            hint="What to do, any steps or links, and what done looks like. You can add files or photos below."
           >
             <Controller
               control={control}
@@ -459,7 +459,7 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
             label="Due"
             icon={<CalendarDays size={14} className="text-text-light" />}
             optional
-            hint="Pick a quick due day, or open the calendar."
+            hint="Pick a quick day or choose a date. Without a due date, the delegation does not count in the scores."
           >
             <TaskQuickDue value={dateRange} onChange={setDateRange} />
             <DateRangePicker
@@ -477,7 +477,7 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
           <FormField
             label="Priority"
             icon={<Flag size={14} className="text-text-light" />}
-            hint="High is for work that cannot wait. Most delegations are Medium."
+            hint="High is for work that cannot wait. Medium is the usual choice."
           >
             <Controller
               control={control}

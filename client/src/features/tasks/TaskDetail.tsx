@@ -1,3 +1,6 @@
+import { TatChip } from '../../components/tatChip';
+import { useSharedNow } from '../../lib/useSharedNow';
+import { taskTat } from './taskTat';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { UPLOADS_BASE } from '../../lib/uploadsBase';
 import { toast } from 'sonner';
@@ -425,6 +428,7 @@ const TaskStatusStepper = ({ task, nameOf }: { task: Task; nameOf: (id: string |
 
 const TaskDueRow = ({ task, onUpdate, isViewOnly }: { task: Task; onUpdate: (payload: UpdateTaskPayload) => void; isViewOnly: boolean }) => {
   const late = taskIsLate(task);
+  const tat = taskTat(task, useSharedNow());
   return (
     <TicketPropertyRow
       wide
@@ -432,6 +436,7 @@ const TaskDueRow = ({ task, onUpdate, isViewOnly }: { task: Task; onUpdate: (pay
       icon={CalendarDays}
       tone={dueTone(late)}
     >
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       {isViewOnly ? (
         task.dueDate ? (
           <span className={cn(PROPERTY_VALUE_CLASS, late && 'text-danger')}>
@@ -441,6 +446,8 @@ const TaskDueRow = ({ task, onUpdate, isViewOnly }: { task: Task; onUpdate: (pay
       ) : (
         <TaskTimelineField task={task} onUpdate={onUpdate} />
       )}
+      <TatChip tat={tat} hideNone />
+      </div>
     </TicketPropertyRow>
   );
 };

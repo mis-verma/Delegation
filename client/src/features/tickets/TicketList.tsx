@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CreateButton } from '../../components/createButton';
 import { useSearchParams } from 'react-router';
-import { Plus, Upload, AlertCircle, Inbox, LayoutList, Kanban, Table2, GanttChartSquare, UserCheck, PenLine, FileClock, Hand } from 'lucide-react';
+import { Plus, Upload, AlertCircle, Inbox, LayoutList, Kanban, Table2, GanttChartSquare, UserCheck, PenLine, FileClock, Hand, Layers } from 'lucide-react';
 import { PageNav, Fab, ViewToggle, EmptyState, InlineError, Button, SearchField, type ViewTab, PageBackButton } from '../../components';
 import { CreatedRangeBanner, CreatedRangePicker, ScoreDrillBanner } from '../../components/createdRangeBanner';
 import { useCreatedRange } from '../../lib/createdRange';
@@ -227,6 +227,7 @@ export const TicketList = () => {
           />
           <PhoneScopeSwitch
             options={[
+              user && (user.role === 'ADMIN' || user.role === 'PC') ? { value: 'ALL', label: 'Overall', shortLabel: 'Ovr', icon: Layers } : { value: 'ALL', label: 'All', shortLabel: 'All', icon: Layers },
               { value: 'ASSIGNED_TO_ME', label: 'Assigned to me', shortLabel: 'Mine', icon: UserCheck },
               { value: 'CREATED_BY_ME', label: 'Created by me', shortLabel: 'By me', icon: PenLine },
               { value: 'TO_CLAIM', label: 'To claim', shortLabel: 'Claim', icon: Hand },

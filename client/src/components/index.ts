@@ -86,6 +86,7 @@ export type { AppliedFilter } from './appliedFilters';
 export { StateChip, StatePill, type StatePillTone } from './stateChip';
 export { CountBadge } from './countBadge';
 export { DueChip, WaitChip } from './dueChip';
+export { TatChip, TAT_LOOK } from './tatChip';
 export { StatusBadge } from './statusBadge';
 export type { StatusVariant } from './statusBadge';
 export { SavedViewsMenu, useSavedViews, type SavedView } from './savedViews';
