@@ -104,7 +104,7 @@ const ReviewCard = ({ label, icon: Icon, valid, onEdit, aside, children }: {
           size="sm"
           onClick={onEdit}
           aria-label={`Edit ${label}`}
-          className="gap-1.5 border-primary-500/30 text-primary-700 hover:border-primary-500/50 hover:bg-primary-500/10 dark:text-primary-300 pointer-coarse:h-11"
+          className="gap-1.5 border-primary-300/60 text-primary-400 transition-colors duration-200 hover:border-primary-300 hover:bg-primary-300/15 dark:text-primary-300 pointer-coarse:h-11"
         >
           <Pencil size={12} aria-hidden />
           Edit
@@ -272,7 +272,7 @@ export const BuilderReviewStep = ({
                 <Skeleton className="h-7 w-40 rounded-full" />
               ) : (
                 <ul className="flex flex-wrap gap-1.5">
-                  {storeNames.map((storeName, i) => <li key={`${storeName}-${i}`}><IconChip icon={Store} tone="bg-primary-600" label={storeName} /></li>)}
+                  {storeNames.map((storeName, i) => <li key={`${storeName}-${i}`}><IconChip icon={Store} tone="bg-primary-300" label={storeName} /></li>)}
                 </ul>
               )}
             </Field>
@@ -280,9 +280,9 @@ export const BuilderReviewStep = ({
               <>
                 <Field label="Runs">
                   <ul className="flex flex-wrap gap-1.5" aria-label="When it runs">
-                    <li><IconChip icon={Repeat} tone="bg-primary-600" label="One run per exhibition" /></li>
-                    <li><IconChip icon={CalendarRange} tone="bg-primary-600" label={`${plural(rosterRunDays(exhibitions, activeWeekdays), 'run day', 'run days')}`} labelClassName="tabular-nums" /></li>
-                    {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-600" label="Leave and travel still fill" /></li>}
+                    <li><IconChip icon={Repeat} tone="bg-primary-300" label="One run per exhibition" /></li>
+                    <li><IconChip icon={CalendarRange} tone="bg-primary-300" label={`${plural(rosterRunDays(exhibitions, activeWeekdays), 'run day', 'run days')}`} labelClassName="tabular-nums" /></li>
+                    {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-300" label="Leave and travel still fill" /></li>}
                   </ul>
                 </Field>
                 <Field label={`Exhibitions (${exhibitions.length})`}>
@@ -291,7 +291,7 @@ export const BuilderReviewStep = ({
                       <li key={i} className="min-w-0">
                         <IconChip
                           icon={CalendarClock}
-                          tone="bg-primary-600"
+                          tone="bg-primary-300"
                           className="w-full"
                           label={[e.location.trim() || `Exhibition ${i + 1}`, formatRangeDays(e.start, e.end), e.venueClass.trim() && `Class ${e.venueClass.trim()}`].filter(Boolean).join(' · ')}
                           title={e.venue.trim() || undefined}
