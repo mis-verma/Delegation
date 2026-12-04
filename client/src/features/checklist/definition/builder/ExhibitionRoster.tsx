@@ -14,7 +14,7 @@ interface ExhibitionRosterProps {
 
 // One line per exhibition from sm up, three short lines on a phone. Column titles sit above the list, not in every row.
 const ROW_GRID = 'grid grid-cols-[1.75rem_minmax(0,1fr)_4rem_2rem] items-center gap-x-2 gap-y-2 sm:grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1.4fr)_4rem_9rem_9rem_2rem]';
-const FIELD = 'h-9 w-full min-w-0 rounded-lg border border-border/70 bg-surface px-2.5 text-sm font-medium text-text outline-none transition-colors duration-150 placeholder:text-text-light hover:border-border-hover focus:border-primary-500 pointer-coarse:h-11';
+const FIELD = 'h-9 w-full min-w-0 rounded-lg border border-border/70 bg-surface px-2.5 text-sm font-medium text-text outline-none transition-[border-color,box-shadow] duration-200 ease-out placeholder:text-text-light hover:border-border-hover focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:h-11';
 const DATE_TRIGGER = 'h-9 rounded-lg px-2 pointer-coarse:h-11';
 
 const Heading = ({ children, className }: { children: string; className?: string }) => (
@@ -56,9 +56,9 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
             {rows.map((row, index) => {
               const problem = problems[index];
               return (
-                <li key={index} className="flex flex-col gap-1.5 px-3 py-2.5 sm:py-2">
+                <li key={index} className="flex animate-in flex-col gap-1.5 px-3 py-2.5 duration-200 ease-out fade-in slide-in-from-bottom-1 motion-reduce:animate-none transition-colors hover:bg-surface-hover/40 sm:py-2">
                   <div className={ROW_GRID}>
-                    <span className="order-1 flex size-7 items-center justify-center rounded-lg bg-primary-800 t-meta font-display font-bold tabular-nums text-white" aria-hidden="true">{index + 1}</span>
+                    <span className="order-1 flex size-7 items-center justify-center rounded-lg bg-primary-500/10 ring-1 ring-primary-500/20 t-meta font-display font-bold tabular-nums text-primary-800 dark:text-primary-200" aria-hidden="true">{index + 1}</span>
                     <input aria-label={`Exhibition ${index + 1} location`} className={cn(FIELD, 'order-2')} value={row.location} maxLength={80} placeholder="Location" onChange={(e) => patch(index, { location: e.target.value })} />
                     <input aria-label={`Exhibition ${index + 1} venue`} className={cn(FIELD, 'order-5 col-span-full sm:order-3 sm:col-span-1')} value={row.venue} maxLength={120} placeholder="Venue" onChange={(e) => patch(index, { venue: e.target.value })} />
                     <input aria-label={`Exhibition ${index + 1} class`} className={cn(FIELD, 'order-3 text-center sm:order-4')} value={row.venueClass} maxLength={10} placeholder="Class" onChange={(e) => patch(index, { venueClass: e.target.value })} />
@@ -93,7 +93,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
                       size="sm"
                       aria-label={`Remove exhibition ${index + 1}`}
                       onClick={() => onChange(rows.filter((_, i) => i !== index))}
-                      className="order-4 size-8 shrink-0 p-0 pointer-coarse:size-11 sm:order-7"
+                      className="order-4 size-8 shrink-0 p-0 text-text-muted transition-colors duration-200 hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-danger/30 pointer-coarse:size-11 sm:order-7"
                     >
                       <Trash2 size={15} aria-hidden="true" />
                     </Button>
@@ -112,7 +112,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
       )}
 
       {pasting && (
-        <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/40 p-3">
+        <div className="flex animate-in flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/40 p-3 duration-200 ease-out fade-in slide-in-from-bottom-1 motion-reduce:animate-none">
           <label htmlFor="roster-paste" className="t-meta font-display font-semibold text-text-secondary">
             Paste the roster: Location, Venue, Class and Dates (like 2-5 Dec), one exhibition per line
           </label>
@@ -122,7 +122,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
             onChange={(e) => setPasted(e.target.value)}
             rows={4}
             placeholder={'Manali\tHotel Kunzum Hptdc\tA\t8-11 Dec'}
-            className="w-full resize-y rounded-lg border border-border/70 bg-surface p-2.5 text-sm font-medium text-text outline-none transition-colors duration-150 placeholder:text-text-light hover:border-border-hover focus:border-primary-500"
+            className="w-full resize-y rounded-lg border border-border/70 bg-surface p-2.5 text-sm font-medium text-text outline-none transition-colors duration-150 placeholder:text-text-light hover:border-border-hover focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
           />
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <label className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
@@ -167,7 +167,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
             Paste roster
           </Button>
         </div>
-        <span className="t-meta font-display font-semibold text-text-secondary">
+        <span className="rounded-lg border border-border/60 bg-surface-hover/50 px-2.5 py-1 t-meta font-display font-semibold tabular-nums text-text-secondary">
           {rows.length} {rows.length === 1 ? 'exhibition' : 'exhibitions'}
           <span className="font-medium text-text-muted"> · {runDays} run {runDays === 1 ? 'day' : 'days'}</span>
         </span>
