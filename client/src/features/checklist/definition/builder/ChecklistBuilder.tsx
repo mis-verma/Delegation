@@ -433,7 +433,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     ...st,
     summary: {
       basics: name.trim(),
-      schedule: [countOf(storeIds.length, 'store', 'stores'), RECURRENCE_LABEL[recurrence] ?? recurrence].filter(Boolean).join(' · '),
+      schedule: [countOf(storeIds.length, 'store', 'stores'), exhibitions.length > 0 ? countOf(exhibitions.length, 'exhibition', 'exhibitions') : RECURRENCE_LABEL[recurrence] ?? recurrence].filter(Boolean).join(' · '),
       items: countOf(namedItemCount, 'question', 'questions'),
       reviewers: countOf(reviewerIds.length, 'reviewer', 'reviewers'),
       assign: countOf(visibleAssigneeCount, 'person', 'people'),

@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle, Camera, Check, CalendarDays, CheckCircle2, Copy, Flag, Info, Layers, ListChecks, type LucideIcon,
-  Pencil, PauseCircle, Repeat, ShieldCheck, Smartphone, Store, Type, Users, Zap, CalendarClock,
+  Pencil, PauseCircle, Repeat, ShieldCheck, Smartphone, Store, Type, Users, Zap, CalendarClock, CalendarRange,
 } from 'lucide-react';
 import { Button, IconChip, InlineError, NoticeBanner, Skeleton, formatWeekdays } from '../../../../../components';
 import { cn } from '@/lib/utils';
@@ -13,7 +13,7 @@ import { questionTypeOf } from '../questionTypes';
 import { WindowTimeline } from '../WindowTimeline';
 import { isOvernightWindow } from '../scheduleWindow';
 import { pickedLabel } from '../scheduleSummary';
-import { formatRangeDays, type ExhibitionDraft } from '../exhibitionRange';
+import { formatRangeDays, rosterRunDays, type ExhibitionDraft } from '../exhibitionRange';
 import { ChecklistPreviewSheet } from '../ChecklistPhonePreview';
 import { RECURRENCE_REGISTRY } from '../../../recurrenceRegistry';
 import type { ItemDraft } from '../../ChecklistDefinitionItemDraftRow';
@@ -162,6 +162,7 @@ export const BuilderReviewStep = ({
 
   const copies = keptAssignees.length === 0 ? 0 : responseMode === 'PER_USER' ? keptAssignees.length : responseMode === 'SHARED' ? Math.max(1, storeIds.length) : null;
   const overnight = isOvernightWindow(opensTime, cutoffTime);
+  const hasRoster = recurrence === 'DAILY' && exhibitions.length > 0;
 
   const effects: { icon: LucideIcon; text: string }[] = [];
   if (isEditing && isActive !== undefined) {
@@ -275,24 +276,47 @@ export const BuilderReviewStep = ({
                 </ul>
               )}
             </Field>
-            <ul className="flex flex-wrap gap-1.5" aria-label="When it runs">
-              <li><IconChip icon={Repeat} tone="bg-primary-600" label={`${RECURRENCE_LABEL[recurrence] ?? recurrence}${recurrence === 'DAILY' ? ` · ${formatWeekdays(activeWeekdays)}` : ''}${RECURRENCE_REGISTRY[recurrence].picker ? ` · ${pickedLabel(recurrence, occurrenceDays)}` : ''}`} /></li>
-              <li><IconChip icon={CalendarDays} tone="bg-primary-600" label={`${recurrence === 'ONE_TIME' ? 'Due' : 'Starts'} ${formatStart(startDate)}`} /></li>
-              {recurrence === 'DAILY' && exhibitions.length === 0 && endDate && <li><IconChip icon={CalendarClock} tone="bg-primary-600" label={`Ends ${formatStart(endDate)}`} /></li>}
-              {recurrence === 'DAILY' && exhibitions.map((e, i) => (
-                <li key={i} className="max-w-full">
-                  <IconChip
-                    icon={CalendarClock}
-                    tone="bg-primary-600"
-                    label={[e.location.trim() || `Exhibition ${i + 1}`, formatRangeDays(e.start, e.end), e.venueClass.trim() && `Class ${e.venueClass.trim()}`].filter(Boolean).join(' · ')}
-                    title={e.venue.trim() || undefined}
-                  />
-                </li>
-              ))}
-              {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-600" label="Leave and travel still fill" /></li>}
-              {overnight && <li><IconChip icon={Info} tone="bg-text-muted" label="Closes next morning" /></li>}
-            </ul>
-            <WindowTimeline opensTime={opensTime} cutoffTime={cutoffTime} lateUntilTime={lateUntilTime} />
+            {hasRoster ? (
+              <>
+                <Field label="Runs">
+                  <ul className="flex flex-wrap gap-1.5" aria-label="When it runs">
+                    <li><IconChip icon={Repeat} tone="bg-primary-600" label="One run per exhibition" /></li>
+                    <li><IconChip icon={CalendarRange} tone="bg-primary-600" label={`${plural(rosterRunDays(exhibitions, activeWeekdays), 'run day', 'run days')}`} labelClassName="tabular-nums" /></li>
+                    {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-600" label="Leave and travel still fill" /></li>}
+                  </ul>
+                </Field>
+                <Field label={`Exhibitions (${exhibitions.length})`}>
+                  <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2" aria-label="Exhibitions">
+                    {exhibitions.map((e, i) => (
+                      <li key={i} className="min-w-0">
+                        <IconChip
+                          icon={CalendarClock}
+                          tone="bg-primary-600"
+                          className="w-full"
+                          label={[e.location.trim() || `Exhibition ${i + 1}`, formatRangeDays(e.start, e.end), e.venueClass.trim() && `Class ${e.venueClass.trim()}`].filter(Boolean).join(' · ')}
+                          title={e.venue.trim() || undefined}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </Field>
+                <p className="flex items-center gap-1.5 t-meta font-display font-medium text-text-secondary">
+                  <Info size={14} className="shrink-0 text-text-light" aria-hidden="true" />
+                  Open from the first to the last day of each exhibition
+                </p>
+              </>
+            ) : (
+              <>
+                <ul className="flex flex-wrap gap-1.5" aria-label="When it runs">
+                  <li><IconChip icon={Repeat} tone="bg-primary-600" label={`${RECURRENCE_LABEL[recurrence] ?? recurrence}${recurrence === 'DAILY' ? ` · ${formatWeekdays(activeWeekdays)}` : ''}${RECURRENCE_REGISTRY[recurrence].picker ? ` · ${pickedLabel(recurrence, occurrenceDays)}` : ''}`} /></li>
+                  <li><IconChip icon={CalendarDays} tone="bg-primary-600" label={`${recurrence === 'ONE_TIME' ? 'Due' : 'Starts'} ${formatStart(startDate)}`} /></li>
+                  {recurrence === 'DAILY' && endDate && <li><IconChip icon={CalendarClock} tone="bg-primary-600" label={`Ends ${formatStart(endDate)}`} /></li>}
+                  {includeOnLeave && <li><IconChip icon={Info} tone="bg-primary-600" label="Leave and travel still fill" /></li>}
+                  {overnight && <li><IconChip icon={Info} tone="bg-text-muted" label="Closes next morning" /></li>}
+                </ul>
+                <WindowTimeline opensTime={opensTime} cutoffTime={cutoffTime} lateUntilTime={lateUntilTime} />
+              </>
+            )}
           </ReviewCard>
         </div>
 
