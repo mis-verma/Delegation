@@ -124,9 +124,15 @@ export interface ChecklistPeriodReport {
 
 export type SubmissionStatusFilter = 'submitted' | 'approved' | 'pending' | 'sent_back' | 'not_submitted' | 'all';
 
+export type SubmissionPersonRole = 'fills' | 'reviews';
+
 export interface ChecklistSubmissionsParams {
   definitionId?: string;
   storeIds?: string[];
+  /** One person's runs across every checklist; `personRole` narrows to what they fill or review. */
+  personId?: string;
+  personRole?: SubmissionPersonRole;
+  recurrence?: ChecklistRecurrence;
   from?: string;
   to?: string;
   status: SubmissionStatusFilter;
@@ -183,6 +189,7 @@ export interface SubmissionChecklistOption {
 }
 
 export interface ChecklistPerson {
+  id: string;
   name: string;
   role: 'assignee' | 'reviewer';
 }

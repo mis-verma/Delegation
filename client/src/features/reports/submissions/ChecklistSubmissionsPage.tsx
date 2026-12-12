@@ -13,9 +13,10 @@ import type { ChecklistRecurrence } from '../../../api/checklistDefinitions';
 import { RECURRENCE_LABEL, RECURRENCE_ORDER } from '../../checklist/recurrenceRegistry';
 import { ChecklistFinder, type FinderRole, type FinderState } from './ChecklistFinder';
 import { FilterPicker } from './FilterPicker';
-import { FrequencyBadge, ReportBadge } from './ReportBadge';
+import { FrequencyBadge, PersonRoleBadge, ReportBadge } from './ReportBadge';
 import { SubmissionsTable } from './SubmissionsTable';
-import { ALL_CHECKLISTS, fetchAllSubmissions, readSubmissionFilters } from './submissionFilters';
+import { ALL_CHECKLISTS, PERSON_PARAMS, fetchAllSubmissions, personSearch, readSubmissionFilters } from './submissionFilters';
+import type { PersonSummary } from './checklistSearch';
 import { STATUS_FILTER_OPTIONS, dayKey, formatDateTime, formatPeriod, keyToDate, shortSubmissionId, submissionStatusOf } from './submissionFormat';
 
 const PAGE_SIZE = 50;
@@ -42,8 +43,8 @@ export const ChecklistSubmissionsPage = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 
-  const { checklist, ...filters } = readSubmissionFilters(params);
-  const { definitionId, storeIds, from, to, status } = filters;
+  const { checklist, personName, ...filters } = readSubmissionFilters(params);
+  const { definitionId, storeIds, status, personRole, recurrence } = filters;
   const page = Math.max(1, Number(params.get('page')) || 1);
   const search = params.get('q') ?? '';
   const freqParam = params.get('freq');
@@ -67,7 +68,7 @@ export const ChecklistSubmissionsPage = () => {
   };
 
   const query = useQuery({
-    queryKey: ['checklist-reports', 'submissions', definitionId ?? '', storeIds?.join(',') ?? '', from ?? '', to ?? '', status, page],
+    queryKey: ['checklist-reports', 'submissions', JSON.stringify(filters), page],
     queryFn: () => checklistReportApi.submissions({ ...filters, page, limit: PAGE_SIZE }),
     enabled: !!token && !showFinder,
     retry: handleQueryRetry,
@@ -101,13 +102,29 @@ export const ChecklistSubmissionsPage = () => {
     update({ from: dayKey(range.from), to: dayKey(range.to) });
   };
 
-  const checklistName = picked?.title ?? (definitionId ? 'Checklist' : 'All checklists');
+  const checklistName = personName ?? picked?.title ?? (definitionId ? 'Checklist' : 'All checklists');
+
   const storeNames = storeOptions.filter((s) => storeIds?.includes(s.value)).map((s) => s.label).join(', ');
   const statusLabel = STATUS_FILTER_OPTIONS.find((o) => o.value === status)?.label;
 
   const getExportRows = async () => {
     const all = await fetchAllSubmissions({ ...filters, from: data?.from, to: data?.to });
     return { rows: [EXPORT_HEADER, ...all.rows.map(exportRow)], count: all.rows.length };
+  };
+
+  /** The person card's buttons: their runs here (search kept for the way back), or straight to the PDF. */
+  const openPerson = (person: PersonSummary, target: 'runs' | 'pdf') => {
+    const own = personSearch(person, finderRole === 'any' ? undefined : finderRole, frequency);
+    if (target === 'pdf') {
+      navigate(`/admin/reports/checklists/print?${own.toString()}`);
+      return;
+    }
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      for (const key of [...PERSON_PARAMS, 'page']) next.delete(key);
+      own.forEach((value, key) => next.set(key, value));
+      return next;
+    });
   };
 
   const openPdf = () => {
@@ -142,6 +159,7 @@ export const ChecklistSubmissionsPage = () => {
           role={finderRole}
           onRole={(value) => update({ role: value === 'any' ? undefined : value })}
           onOpen={(id) => update({ checklist: id ?? ALL_CHECKLISTS }, false, true)}
+          onPerson={openPerson}
         />
       </div>
     );
@@ -156,7 +174,13 @@ export const ChecklistSubmissionsPage = () => {
           <div className="flex min-w-0 flex-col gap-1.5">
             <h2 className="t-section font-display font-bold leading-snug text-text">{checklistName}</h2>
             <div className="flex flex-wrap items-center gap-1.5">
-              {picked ? (
+              {personName ? (
+                <>
+                  <PersonRoleBadge role={personRole} />
+                  {recurrence ? <FrequencyBadge recurrence={recurrence} /> : <ReportBadge tone="plain" label="Every frequency" />}
+                  <ReportBadge tone="plain" label="Every checklist" />
+                </>
+              ) : picked ? (
                 <>
                   <ReportBadge tone="plain" icon={Hash} label={shortSubmissionId(picked.id)} className="font-mono" />
                   <FrequencyBadge recurrence={picked.recurrence} />
@@ -171,9 +195,13 @@ export const ChecklistSubmissionsPage = () => {
               )}
             </div>
           </div>
-          <Button variant="outline" onClick={() => update({ checklist: undefined, stores: undefined, status: undefined, from: undefined, to: undefined }, false, true)} className="h-10 gap-1.5 font-display pointer-coarse:h-11">
+          <Button
+            variant="outline"
+            onClick={() => update({ checklist: undefined, stores: undefined, status: undefined, from: undefined, to: undefined, ...Object.fromEntries(PERSON_PARAMS.map((k) => [k, undefined])) }, false, true)}
+            className="h-10 gap-1.5 font-display pointer-coarse:h-11"
+          >
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Change checklist
+            {personName ? 'Back to search' : 'Change checklist'}
           </Button>
         </div>
 

@@ -8,7 +8,7 @@ import {
 import { instanceConditions } from "../checklistInstances/checklistInstanceShared.js"
 import { round1 } from "../scores/scoreFormulas.js"
 import { goodExpr, scoredExpr, weightedGoodExpr, weightedScoredExpr } from "./checklistReport.service.js"
-import type { ChecklistSubmissionsQuery, SubmissionStatus } from "./checklistReport.validation.js"
+import type { ChecklistSubmissionsQuery, SubmissionPersonRole, SubmissionStatus } from "./checklistReport.validation.js"
 import { mergeChecklistPeople, type ChecklistPerson, type ChecklistPersonRow } from "./checklistPeople.js"
 
 export type ChecklistSubmissionRow = {
@@ -66,6 +66,16 @@ const statusCondition = (status: SubmissionStatus): SQL | undefined => {
     }
 }
 
+/** Runs the person filled (assigned or submitted) or reviewed (assigned or approved); both without a role. */
+const personCondition = (userId: string | undefined, role: SubmissionPersonRole | undefined): SQL | undefined => {
+    if (!userId) return undefined
+    const fills = sql`(${ci.submittedBy} = ${userId} OR EXISTS (SELECT 1 FROM ${checklistInstanceAssignees} a WHERE a.instanceId = ${ci.id} AND a.userId = ${userId}))`
+    const reviews = sql`(${ci.verifiedBy} = ${userId} OR EXISTS (SELECT 1 FROM ${checklistInstanceReviewers} r WHERE r.instanceId = ${ci.id} AND r.userId = ${userId}))`
+    if (role === "fills") return fills
+    if (role === "reviews") return reviews
+    return sql`(${fills} OR ${reviews})`
+}
+
 const iso = (v: unknown): string | null => (v instanceof Date ? v.toISOString() : v ? new Date(String(v)).toISOString() : null)
 const num = (v: unknown) => Number(v ?? 0)
 
@@ -109,21 +119,21 @@ export const checklistSubmissionsService = {
                 .from(checklistDefinitionStores)
                 .groupBy(checklistDefinitionStores.definitionId),
             db
-                .select({ definitionId: checklistDefinitionAssignees.definitionId, name, role: sql<"assignee">`'assignee'` })
+                .select({ definitionId: checklistDefinitionAssignees.definitionId, userId: users.id, name, role: sql<"assignee">`'assignee'` })
                 .from(checklistDefinitionAssignees)
                 .innerJoin(users, eq(users.id, checklistDefinitionAssignees.userId)),
             db
-                .select({ definitionId: checklistDefinitionReviewers.definitionId, name, role: sql<"reviewer">`'reviewer'` })
+                .select({ definitionId: checklistDefinitionReviewers.definitionId, userId: users.id, name, role: sql<"reviewer">`'reviewer'` })
                 .from(checklistDefinitionReviewers)
                 .innerJoin(users, eq(users.id, checklistDefinitionReviewers.userId)),
             db
-                .selectDistinct({ definitionId: ci.definitionId, name, role: sql<"assignee">`'assignee'` })
+                .selectDistinct({ definitionId: ci.definitionId, userId: users.id, name, role: sql<"assignee">`'assignee'` })
                 .from(checklistInstanceAssignees)
                 .innerJoin(ci, eq(ci.id, checklistInstanceAssignees.instanceId))
                 .innerJoin(users, eq(users.id, checklistInstanceAssignees.userId))
                 .where(and(isNull(ci.deletedAt), gte(ci.periodStart, since))),
             db
-                .selectDistinct({ definitionId: ci.definitionId, name, role: sql<"reviewer">`'reviewer'` })
+                .selectDistinct({ definitionId: ci.definitionId, userId: users.id, name, role: sql<"reviewer">`'reviewer'` })
                 .from(checklistInstanceReviewers)
                 .innerJoin(ci, eq(ci.id, checklistInstanceReviewers.instanceId))
                 .innerJoin(users, eq(users.id, checklistInstanceReviewers.userId))
@@ -145,8 +155,9 @@ export const checklistSubmissionsService = {
 
     async list(query: ChecklistSubmissionsQuery): Promise<ChecklistSubmissionsPage> {
         const where = and(
-            instanceConditions({ definitionId: query.definitionId, from: query.from, to: query.to }),
+            instanceConditions({ definitionId: query.definitionId, recurrence: query.recurrence, from: query.from, to: query.to }),
             query.storeIds?.length ? inArray(ci.storeId, query.storeIds) : undefined,
+            personCondition(query.personId, query.personRole),
             statusCondition(query.status),
         )
 

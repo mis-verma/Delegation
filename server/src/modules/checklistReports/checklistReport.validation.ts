@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { env } from "../../config/env.js"
+import { CHECKLIST_RECURRENCES } from "../../db/schema/index.js"
 import { BUCKET_NOUN, MAX_BUCKETS, PERIOD_BUCKETS, buildBuckets, defaultPeriodRange } from "./reportPeriods.js"
 
 export const MAX_RANGE_DAYS = 366
@@ -89,16 +90,22 @@ export type ChecklistReportExportQuery = z.output<typeof checklistReportExportQu
 
 export const SUBMISSION_STATUSES = ["submitted", "approved", "pending", "sent_back", "not_submitted", "all"] as const
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number]
+export const SUBMISSION_PERSON_ROLES = ["fills", "reviews"] as const
+export type SubmissionPersonRole = (typeof SUBMISSION_PERSON_ROLES)[number]
 
 const idList = z.preprocess(
     (v) => (typeof v === "string" ? v.split(",").map((s) => s.trim()).filter(Boolean) : Array.isArray(v) ? v : undefined),
     z.array(z.string().min(1).max(191)).max(200).optional(),
 )
 
-/** One checklist's runs for the submissions report (Admin and PC). Defaults to the last 30 days. */
+/** One checklist's (or one person's) runs for the submissions report (Admin and PC). Defaults to the last 30 days. */
 export const checklistSubmissionsQuerySchema = z.object({
     definitionId: optionalId,
     storeIds: idList,
+    /** One person's runs, across every checklist; `personRole` narrows it to what they fill or review. */
+    personId: optionalId,
+    personRole: z.enum(SUBMISSION_PERSON_ROLES).optional(),
+    recurrence: z.enum(CHECKLIST_RECURRENCES).optional(),
     from: optionalDate,
     to: optionalDate,
     status: z.enum(SUBMISSION_STATUSES).default("submitted"),
