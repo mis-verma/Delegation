@@ -473,6 +473,8 @@ export type ChecklistAlarm = {
   openQuestions: string[];
   snoozeChoices: AlarmSnoozeChoice[];
   snoozedUntil: string | null;
+  /** When the server last rang it (11 AM, 4 PM, or when a snooze ran out); the app rings once for each new value. */
+  rungAt: string | null;
 };
 
 export const checklistInstanceApi = {

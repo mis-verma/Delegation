@@ -20,16 +20,16 @@ const clockOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'n
 export const alarmStatus = (alarm: ChecklistAlarm, now: number): { headline: string; detail: string } => {
   const closesMs = new Date(alarm.closesAt).getTime();
   const lastChance = describeInstanceEnd(closesMs);
-  if (alarm.kind === 'CLOSING') {
-    return {
-      headline: `Closes in ${timeLeft(new Date(alarm.deadlineAt).getTime() - now)}`,
-      detail: `Finish it before ${clockOf(alarm.deadlineAt)}.`,
-    };
-  }
   if (alarm.late) {
     return {
       headline: 'Overdue',
       detail: `You can still finish it for ${timeLeft(closesMs - now)}, until ${lastChance}. It will count as filled late.`,
+    };
+  }
+  if (alarm.kind === 'CLOSING') {
+    return {
+      headline: `Closes in ${timeLeft(new Date(alarm.deadlineAt).getTime() - now)}`,
+      detail: `Finish it before ${clockOf(alarm.deadlineAt)}.`,
     };
   }
   const lateNote = closesMs > new Date(alarm.deadlineAt).getTime() ? ` After today it counts as late; it closes at ${lastChance}.` : '';

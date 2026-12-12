@@ -205,7 +205,7 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName }: 
               control={control}
               name="alarmReminders"
               render={({ field }) => (
-                <ToggleField id="alarmReminders" checked={field.value} onChange={field.onChange} label="Checklist alarms" description="Rings on this team's phones until a checklist is done: every 10 min in the last 30 min before a daily one closes, and every 30 min from 10 AM on a weekly or monthly one's due day and late days. They can snooze it." />
+                <ToggleField id="alarmReminders" checked={field.value} onChange={field.onChange} label="Checklist alarms" description="Rings on this team's phones twice a day, at 11 AM and 4 PM, for every checklist that is open and not done yet, including its late days. They can snooze it." />
               )}
             />
 
