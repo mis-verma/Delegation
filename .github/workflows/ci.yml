@@ -76,3 +76,23 @@ jobs:
       # Pure-logic tests only (no DB or Redis). Add a MySQL/Redis service container here if
       # integration tests are added later.
       - run: npm test
+
+  mcp:
+    name: MCP (typecheck + build + test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npm test

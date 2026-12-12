@@ -30,6 +30,7 @@ jobs:
           cache-dependency-path: |
             client/package-lock.json
             server/package-lock.json
+            mcp/package-lock.json
 
       - name: Build client
         working-directory: client
@@ -59,17 +60,26 @@ jobs:
         run: |
           npm test
 
+      - name: Build and test MCP server
+        working-directory: mcp
+        run: |
+          npm ci
+          npm run build
+          npm test
+
       # Production node_modules are installed fresh ON the VPS (below), not shipped over SSH —
       # smaller/faster transfer and avoids native-module platform mismatches between the GitHub
       # runner and the VPS.
       - name: Stage deploy artifact
         run: |
-          mkdir -p artifact/client artifact/server
+          mkdir -p artifact/client artifact/server artifact/mcp
           cp -r client/dist artifact/client/dist
           cp -r server/dist artifact/server/dist
           cp server/package.json server/package-lock.json artifact/server/
           cp -r server/drizzle artifact/server/drizzle
           cp deploy/ecosystem.config.cjs artifact/server/
+          cp -r mcp/dist artifact/mcp/dist
+          cp mcp/package.json mcp/package-lock.json artifact/mcp/
 
       - uses: actions/upload-artifact@v4
         with:
@@ -124,6 +134,7 @@ jobs:
           rsync -az --delete -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || 22 }}"             artifact/server/dist/ "${{ secrets.VPS_API_USER }}@${{ secrets.VPS_HOST }}:~/htdocs/api.karyaos.in/dist.next/"
           rsync -az --delete -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || 22 }}"             artifact/server/drizzle/ "${{ secrets.VPS_API_USER }}@${{ secrets.VPS_HOST }}:~/htdocs/api.karyaos.in/drizzle/"
           rsync -az -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || 22 }}"             artifact/server/ecosystem.config.cjs             "${{ secrets.VPS_API_USER }}@${{ secrets.VPS_HOST }}:~/htdocs/api.karyaos.in/"
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || 22 }}"             artifact/mcp/ "${{ secrets.VPS_API_USER }}@${{ secrets.VPS_HOST }}:~/htdocs/api.karyaos.in/mcp.next/"
 
       - name: Install, migrate, switch and verify the server
         env:
@@ -137,10 +148,14 @@ jobs:
           [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
           cd ~/htdocs/api.karyaos.in
           (cd dist.next && npm ci --omit=dev < /dev/null)
+          (cd mcp.next && npm ci --omit=dev < /dev/null)
           node dist.next/src/db/migrate.js < /dev/null
           rm -rf dist.prev
           if [ -d dist ]; then mv dist dist.prev; fi
           mv dist.next dist
+          rm -rf mcp.prev
+          if [ -d mcp ]; then mv mcp mcp.prev; fi
+          mv mcp.next mcp
           pm2 reload ecosystem.config.cjs --update-env < /dev/null || pm2 start ecosystem.config.cjs < /dev/null
           app_state() { pm2 jlist | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{const a=JSON.parse(d).find(p=>p.name==="karya-server");console.log(a?`${a.pm2_env.status}:${a.pm2_env.restart_time}`:"missing")})'; }
           sleep 8
@@ -157,6 +172,9 @@ jobs:
             fi
             exit 1
           fi
+          # The MCP server is optional for the app, so a crash there warns instead of rolling the API back.
+          mcp_state=$(pm2 jlist | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{const a=JSON.parse(d).find(p=>p.name==="karya-mcp");console.log(a?a.pm2_env.status:"missing")})')
+          if [ "$mcp_state" != "online" ]; then echo "::warning::karya-mcp is $mcp_state. Check ~/logs/karya-mcp-error.log on the VPS."; fi
           pm2 save < /dev/null
           REMOTE
 

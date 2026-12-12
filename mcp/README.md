@@ -76,17 +76,35 @@ Use a normal staff account, not Admin, for anything that runs unattended.
 - Runs as one person. Their role decides what they see.
 - Logs go to stderr only, and never include tokens or passwords.
 
-## Next steps
-
-2. Remote mode over HTTP with sign-in, for the whole team.
-3. Prompts such as "morning brief" and "approval triage".
-
 ## Prompts
 
 `morning_brief`, `approval_triage`, `unstarted_checklists`. All read-only; they only suggest.
 
-## Remote (HTTP) mode
+## Remote mode (claude.ai, Claude Desktop, Claude Code, the whole team)
 
-`npm run build && npm run start:http` serves `POST /mcp` (stateless) and `GET /health`.
-Each request must carry `Authorization: Bearer <KaryaOS access token>`; nothing is stored.
-Env: `PORT` (default 8787), `HOST` (default 127.0.0.1). Put it behind nginx with TLS before exposing it.
+`npm run build && npm run start:http` serves the MCP endpoint at `POST /mcp` with OAuth sign-in, so every person connects with their own KaryaOS login. In production it runs as the PM2 app `karya-mcp` and is published at **https://mcp.karyaos.in/mcp** (see `docs/CICD_DEPLOYMENT.md`, step 10).
+
+How sign-in works:
+
+1. The app (claude.ai, Claude Code) finds the sign-in server through `/.well-known/oauth-protected-resource/mcp` and registers itself at `/register`.
+2. The person sees a KaryaOS sign-in page on `mcp.karyaos.in` (email and password; Admin also gets the emailed code) and is sent back to the app.
+3. The app gets the person's own KaryaOS access token plus a refresh token, so every tool call runs with that person's role. Nothing is stored on the MCP server: client ids are signed, sign-in codes and refresh tokens are encrypted.
+4. Changing the KaryaOS password, or an admin deactivating the account, ends the connection.
+
+A plain `Authorization: Bearer <KaryaOS access token>` still works for scripts.
+
+| Variable | Meaning |
+|---|---|
+| `MCP_PUBLIC_URL` | Public address, for example `https://mcp.karyaos.in`. Default `http://localhost:8787`. |
+| `PORT`, `HOST` | Listen address. Default `127.0.0.1:8787`. Keep it on localhost behind nginx with TLS. |
+| `KARYA_API_URL` | Use `http://127.0.0.1:5050` on the VPS so sign-in rate limits see each person's IP. |
+| `MCP_OAUTH_SECRET` | Optional, at least 32 characters. Without it a secret is created once in `MCP_STATE_DIR` (default `~/.karya-mcp`, mode 600). Changing it signs everyone out. |
+| `TRUST_PROXY_HOPS` | Proxies in front of the server. Default 1 (nginx). |
+| `KARYA_ALLOW_WRITES` | `1` adds approve and send back for everyone who connects. Default off. |
+
+### Connect
+
+- **claude.ai (web and phone) / Claude Desktop:** Settings → Connectors → Add custom connector → URL `https://mcp.karyaos.in/mcp` → Connect, then sign in with your KaryaOS login. On Team and Enterprise plans an owner can add it once for the organisation; each person still signs in as themselves.
+- **Claude Code:** `claude mcp add --transport http karyaos https://mcp.karyaos.in/mcp`, then `/mcp` → karyaos → Authenticate.
+
+Run the tests with `npm test`.
