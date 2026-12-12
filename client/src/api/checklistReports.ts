@@ -179,7 +179,12 @@ export interface SubmissionChecklistOption {
   isActive: boolean;
   lastRunAt: string | null;
   storeCount: number;
-  assignees: string[];
+  people: ChecklistPerson[];
+}
+
+export interface ChecklistPerson {
+  name: string;
+  role: 'assignee' | 'reviewer';
 }
 
 const buildQuery = (params: Record<string, string | undefined>) => {

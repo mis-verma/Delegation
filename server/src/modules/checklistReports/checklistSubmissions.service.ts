@@ -1,11 +1,15 @@
-import { and, asc, count, desc, eq, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm"
+import { and, asc, count, desc, eq, gte, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm"
 import { alias } from "drizzle-orm/mysql-core"
 import { db } from "../../config/db.js"
-import { checklistDefinitionAssignees, checklistDefinitionStores, checklistDefinitions, checklistInstanceItems, checklistInstances, stores, users } from "../../db/schema/index.js"
+import {
+    checklistDefinitionAssignees, checklistDefinitionReviewers, checklistDefinitionStores, checklistDefinitions,
+    checklistInstanceAssignees, checklistInstanceItems, checklistInstanceReviewers, checklistInstances, stores, users,
+} from "../../db/schema/index.js"
 import { instanceConditions } from "../checklistInstances/checklistInstanceShared.js"
 import { round1 } from "../scores/scoreFormulas.js"
 import { goodExpr, scoredExpr, weightedGoodExpr, weightedScoredExpr } from "./checklistReport.service.js"
 import type { ChecklistSubmissionsQuery, SubmissionStatus } from "./checklistReport.validation.js"
+import { mergeChecklistPeople, type ChecklistPerson, type ChecklistPersonRow } from "./checklistPeople.js"
 
 export type ChecklistSubmissionRow = {
     id: string
@@ -73,14 +77,19 @@ export type SubmissionChecklistOption = {
     isActive: boolean
     lastRunAt: string | null
     storeCount: number
-    /** Names of the people it is assigned to, so the report can be searched by person. */
-    assignees: string[]
+    /** Everyone who fills or reviews it, so the report can be searched by person. */
+    people: ChecklistPerson[]
 }
+
+/** Role-based checklists name no one up front; recent runs say who actually got them. */
+const RECENT_RUN_DAYS = 120
 
 export const checklistSubmissionsService = {
     /** Every checklist that still exists, with its runs, stores and people, for the report's checklist finder. */
     async checklists(): Promise<SubmissionChecklistOption[]> {
-        const [rows, storeRows, assigneeRows] = await Promise.all([
+        const since = new Date(Date.now() - RECENT_RUN_DAYS * 86_400_000)
+        const name = fullName(users)
+        const [rows, storeRows, ...peopleRows] = await Promise.all([
             db
                 .select({
                     id: checklistDefinitions.id,
@@ -100,19 +109,28 @@ export const checklistSubmissionsService = {
                 .from(checklistDefinitionStores)
                 .groupBy(checklistDefinitionStores.definitionId),
             db
-                .select({ definitionId: checklistDefinitionAssignees.definitionId, name: fullName(users) })
+                .select({ definitionId: checklistDefinitionAssignees.definitionId, name, role: sql<"assignee">`'assignee'` })
                 .from(checklistDefinitionAssignees)
-                .innerJoin(users, eq(users.id, checklistDefinitionAssignees.userId))
-                .orderBy(asc(users.firstName), asc(users.lastName)),
+                .innerJoin(users, eq(users.id, checklistDefinitionAssignees.userId)),
+            db
+                .select({ definitionId: checklistDefinitionReviewers.definitionId, name, role: sql<"reviewer">`'reviewer'` })
+                .from(checklistDefinitionReviewers)
+                .innerJoin(users, eq(users.id, checklistDefinitionReviewers.userId)),
+            db
+                .selectDistinct({ definitionId: ci.definitionId, name, role: sql<"assignee">`'assignee'` })
+                .from(checklistInstanceAssignees)
+                .innerJoin(ci, eq(ci.id, checklistInstanceAssignees.instanceId))
+                .innerJoin(users, eq(users.id, checklistInstanceAssignees.userId))
+                .where(and(isNull(ci.deletedAt), gte(ci.periodStart, since))),
+            db
+                .selectDistinct({ definitionId: ci.definitionId, name, role: sql<"reviewer">`'reviewer'` })
+                .from(checklistInstanceReviewers)
+                .innerJoin(ci, eq(ci.id, checklistInstanceReviewers.instanceId))
+                .innerJoin(users, eq(users.id, checklistInstanceReviewers.userId))
+                .where(and(isNull(ci.deletedAt), gte(ci.periodStart, since))),
         ])
         const storeCount = new Map(storeRows.map((r) => [r.definitionId, num(r.stores)]))
-        const assignees = new Map<string, string[]>()
-        for (const r of assigneeRows) {
-            if (!r.name) continue
-            const names = assignees.get(r.definitionId)
-            if (names) names.push(r.name)
-            else assignees.set(r.definitionId, [r.name])
-        }
+        const people = mergeChecklistPeople(peopleRows.flat() as ChecklistPersonRow[])
         return rows.map((r) => ({
             id: r.id,
             title: r.title,
@@ -121,7 +139,7 @@ export const checklistSubmissionsService = {
             runs: num(r.runs),
             lastRunAt: iso(r.lastRunAt),
             storeCount: storeCount.get(r.id) ?? 0,
-            assignees: assignees.get(r.id) ?? [],
+            people: people.get(r.id) ?? [],
         }))
     },
 
