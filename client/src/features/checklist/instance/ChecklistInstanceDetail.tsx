@@ -45,6 +45,7 @@ import { LateCountdownChip, LateWindowBanner } from './LateWindowBanner';
 import { KeyDates } from './KeyDates';
 import { useAuth } from '../../../context/AuthContext';
 import { useSubmitRun } from './fill/useSubmitRun';
+import { autoSubmitAtOf } from './autoSubmit';
 import { FillBottomBar } from './fill/FillBottomBar';
 import { ChecklistHeadline } from './ChecklistHeadline';
 import { ChecklistScoreBreakdown } from './ChecklistScoreBreakdown';
@@ -289,6 +290,7 @@ export const ChecklistInstanceDetail = () => {
   const hasResponses = runHasResponses(instance);
   const canReset = isAdminOrPC && hasResponses;
   const canStartOver = !isAdminOrPC && fillerCanChange && hasResponses;
+  const autoSubmitAt = autoSubmitAtOf(instance.items);
 
   return (
     <ReviewEditsProvider
@@ -606,6 +608,7 @@ export const ChecklistInstanceDetail = () => {
               onGoToPhoto={goToPhoto}
               late={lateChip}
               selfCompleteAll={showSelfCompleteAll ? <SelfCompleteAllAction instanceId={instance.id} openCount={left} onDone={goBackToList} /> : undefined}
+              autoSubmitAt={autoSubmitAt}
             />
           )}
 
@@ -628,6 +631,7 @@ export const ChecklistInstanceDetail = () => {
             onNext={filling && left > 0 ? goToNext : undefined}
             onGoToPhoto={goToPhoto}
             selfCompleteAll={showSelfCompleteAll ? <SelfCompleteAllAction instanceId={instance.id} openCount={left} onDone={goBackToList} /> : undefined}
+            autoSubmitAt={autoSubmitAt}
           />
         )}
       </div>

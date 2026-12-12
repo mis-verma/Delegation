@@ -17,6 +17,7 @@ import { startChecklistInstanceGenerator } from "./src/jobs/checklistInstanceGen
 import { startChecklistOverdueNotifier } from "./src/jobs/checklistOverdueNotifier.job.js";
 import { startChecklistAlarms } from "./src/jobs/checklistAlarm.job.js";
 import { startChecklistDraftReminder, startChecklistApprovalReminder } from "./src/jobs/checklistDraftReminder.job.js";
+import { startChecklistAutoSubmit } from "./src/jobs/checklistAutoSubmit.job.js";
 import { startLeaveReminders } from "./src/jobs/leaveReminder.job.js";
 import { startTaskDeadlineReminder } from "./src/jobs/taskDeadlineReminder.job.js";
 import { startDueReminders } from "./src/jobs/dueReminders.job.js";
@@ -76,6 +77,7 @@ class ServerBootstrap {
       startChecklistAlarms();
       startChecklistDraftReminder();
       startChecklistApprovalReminder();
+      startChecklistAutoSubmit();
       startTaskDeadlineReminder();
       startDueReminders();
       startLeaveReminders();

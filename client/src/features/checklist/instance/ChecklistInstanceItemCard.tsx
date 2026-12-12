@@ -12,6 +12,7 @@ import { useCanReopen } from './useCanReopen';
 import { ChecklistItemCardHeader } from './ChecklistItemCardHeader';
 import { itemRequirementBadges } from './checklistItemIcon';
 import { ItemCardShell } from './ItemCardShell';
+import { ItemSourceTag } from './ItemSourceTag';
 import { ItemError } from './ItemError';
 import { ItemActionButton } from './ItemActionButton';
 import { EvidenceThumb } from './EvidenceThumb';
@@ -110,6 +111,7 @@ export const ChecklistInstanceItemCard = memo(function ChecklistInstanceItemCard
           <p className={`text-sm sm:t-card font-display font-medium leading-snug ${item.isDone ? 'line-through text-text-light' : 'text-text'}`}>
             {item.label}
           </p>
+          <ItemSourceTag />
           {!item.isDone && itemRequirementBadges(item).length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               {itemRequirementBadges(item).map((badge) => (

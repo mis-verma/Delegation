@@ -454,13 +454,20 @@ export const usePersonRunsQuery = (userId: string | null, page: number) => {
   });
 };
 
-export const useChecklistInstanceQuery = (id: string) => {
+const hasRunLabels = (run: ChecklistInstance | undefined) => !!run && 'assigneeNames' in run;
+
+/** A run already loaded in a list can seed this, so a feed of many runs does not fetch each one again. */
+export const useChecklistInstanceQuery = (id: string, seed?: { data: ChecklistInstance; updatedAt: number }) => {
   const { token } = useAuth();
   return useQuery({
     queryKey: KEYS.instanceDetail(id),
     queryFn: () => checklistInstanceApi.getOne(id).then(r => r.data),
     enabled: !!token && !!id,
     retry: handleQueryRetry,
+    initialData: seed?.data,
+    initialDataUpdatedAt: seed?.updatedAt,
+    // A seeded run has no store or people names yet, so the run page fetches it in full.
+    refetchOnMount: seed ? true : (query) => (hasRunLabels(query.state.data) ? true : 'always'),
   });
 };
 

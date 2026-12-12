@@ -11,6 +11,8 @@ import { ChecklistCadenceTabs, ChecklistScopeTabs } from './ChecklistListTabs';
 import { useCadenceTab } from './useCadenceTab';
 import { ChecklistInstanceBoard } from './ChecklistInstanceBoard';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
+import { StatusPhoneStrip } from '../../dashboard/StatusPhoneStrip';
+import { CHECKLIST_PHONE_ITEMS } from './checklistPhoneItems';
 import { RunVerificationChip } from './RunVerificationChip';
 import { PANEL_CLASS } from '../../../components/entityCard';
 import { useAuth } from '../../../context/AuthContext';
@@ -208,6 +210,19 @@ export const TeamChecklists = () => {
   const framed = layout === 'list' || layout === 'table' || bodyEmpty;
 
   const tabCounts: Record<Tab, number> = { pending: s?.pending ?? 0, due: s?.due ?? 0, overdue: s?.missed ?? 0, completed: s?.completed ?? 0, all: s?.total ?? 0 };
+  const toggleTab = (key: Tab) => patch({ status: key === 'pending' ? null : key });
+  const figures = (
+    <StatusFigureStats
+      items={TAB_ITEMS}
+      counts={tabCounts}
+      active={tab}
+      onToggle={toggleTab}
+      isLoading={summary.isPending && !s}
+      error={!s && summary.isError}
+      onRetry={() => void summary.refetch()}
+      label="Team checklist numbers"
+    />
+  );
 
   const role = user?.role;
   const scopeText = role === 'ADMIN' || role === 'PC' ? 'Every store and department' : role === 'APPROVAL_MANAGER' ? 'Runs you review' : 'Your department';
@@ -231,16 +246,19 @@ export const TeamChecklists = () => {
         <ChecklistCadenceTabs value={cadenceTab} onChange={setCadenceTab} />
       </div>
 
-      <StatusFigureStats
-        items={TAB_ITEMS}
-        counts={tabCounts}
-        active={tab}
-        onToggle={(key) => patch({ status: key === 'pending' ? null : key })}
-        isLoading={summary.isPending && !s}
-        error={!s && summary.isError}
-        onRetry={() => void summary.refetch()}
-        label="Team checklist numbers"
-      />
+      {!s && summary.isError ? figures : (
+        <>
+          <StatusPhoneStrip
+            items={CHECKLIST_PHONE_ITEMS}
+            counts={tabCounts}
+            active={tab === 'all' ? null : tab}
+            onToggle={toggleTab}
+            isLoading={summary.isPending && !s}
+            label="Team checklist numbers"
+          />
+          <div className="hidden sm:block">{figures}</div>
+        </>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchField

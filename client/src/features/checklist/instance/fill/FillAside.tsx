@@ -3,7 +3,7 @@ import { ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, PANEL_CLASS } from '../../../../components';
 import { ChecklistHeadline } from '../ChecklistHeadline';
-import { ChecklistSubmitButton, ChecklistSubmitError } from '../ChecklistSubmitBar';
+import { AutoSubmitNote, ChecklistSubmitButton, ChecklistSubmitError } from '../ChecklistSubmitBar';
 import { PhotosMissingBadge } from './FillBottomBar';
 import type { SubmitRun } from './useSubmitRun';
 import type { FillProgress } from './fillProgress';
@@ -21,10 +21,11 @@ interface FillAsideProps {
   onGoToPhoto?: (id: string) => void;
   title: string;
   selfCompleteAll?: ReactNode;
+  autoSubmitAt?: number | null;
 }
 
 export const FillAside = ({
-  progress, completion, isComplete, compliance, late, canSubmit, resubmit, submit, onNext, onGoToPhoto, title, selfCompleteAll,
+  progress, completion, isComplete, compliance, late, canSubmit, resubmit, submit, onNext, onGoToPhoto, title, selfCompleteAll, autoSubmitAt = null,
 }: FillAsideProps) => (
   <aside aria-label={title} className="hidden lg:col-span-4 lg:flex lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100dvh_-_2rem)] flex-col gap-3 overflow-hidden">
     <div className={cn(PANEL_CLASS, 'flex shrink-0 flex-col gap-4 p-4')}>
@@ -40,6 +41,7 @@ export const FillAside = ({
           <ArrowDown size={14} aria-hidden />
         </Button>
       ) : null}
+      {canSubmit && <AutoSubmitNote at={autoSubmitAt} className="justify-center" />}
       {selfCompleteAll}
     </div>
   </aside>

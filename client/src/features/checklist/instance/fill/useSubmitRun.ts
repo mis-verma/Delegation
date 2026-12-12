@@ -6,7 +6,8 @@ import { useSubmitChecklistInstanceMutation } from '../../hook';
 
 export type SubmitSummary = { title: string; description: string };
 
-export const useSubmitRun = (instanceId: string, summary?: () => SubmitSummary) => {
+/** onSubmitted defaults to going back to My Checklists; a page that already lists the run passes its own. */
+export const useSubmitRun = (instanceId: string, summary?: () => SubmitSummary, onSubmitted?: () => void) => {
   const submit = useSubmitChecklistInstanceMutation();
   const navigate = useNavigate();
   const confirm = useConfirm();
@@ -17,8 +18,8 @@ export const useSubmitRun = (instanceId: string, summary?: () => SubmitSummary) 
       const ok = await confirm({ title, description, confirmLabel: 'Submit', cancelLabel: 'Check again' });
       if (!ok) return;
     }
-    mutate(instanceId, { onSuccess: () => navigate('/checklists') });
-  }, [mutate, instanceId, navigate, confirm, summary]);
+    mutate(instanceId, { onSuccess: onSubmitted ?? (() => navigate('/checklists')) });
+  }, [mutate, instanceId, navigate, confirm, summary, onSubmitted]);
   return {
     send,
     pending: submit.isPending,

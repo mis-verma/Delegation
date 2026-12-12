@@ -12,7 +12,7 @@ import {
 import { avatarColorClass } from '../../../lib/avatarColors';
 import { getInitials } from '../../../lib/getInitials';
 import { toggleValue } from '../../../lib/toggleValue';
-import { useMediaQuery } from '../../../lib/useMediaQuery';
+import { useIsMobile, useMediaQuery } from '../../../lib/useMediaQuery';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../../../context/AuthContext';
 import { OWN_SCOPE_ROLES } from '../../../api/auth';
@@ -22,6 +22,7 @@ import { toFilterPeople } from '../../../lib/filterPeople';
 import { ChecklistInstanceCard } from './ChecklistInstanceCard';
 import { ChecklistCadenceTabs, ChecklistScopeTabs } from './ChecklistListTabs';
 import { ChecklistQuestionList } from './ChecklistQuestionList';
+import { ChecklistQuestionFeed, FeedSkeleton } from './ChecklistQuestionFeed';
 import { useMyProfileQuery } from '../../settings/hook';
 import { useCadenceTab } from './useCadenceTab';
 import { CompletedGroup } from './CompletedGroup';
@@ -38,6 +39,8 @@ import type { ChecklistInstance, ChecklistInstanceStatus, ChecklistVerificationS
 import type { ChecklistRecurrence } from '../../../api/checklistDefinitions';
 
 type View = 'list' | 'board' | 'table';
+/** What the list area shows: a picked view, the questions-only links, or (phones, one cadence) every question to answer in place. */
+type ListMode = View | 'questions' | 'feed';
 const VIEW_TABS: ViewTab<View>[] = [
   { key: 'list', label: 'List', icon: LayoutList },
   { key: 'board', label: 'Board', icon: Kanban, mobileHidden: true },
@@ -121,7 +124,8 @@ const CardSkeleton = () => (
   </div>
 );
 
-const InstancesSkeleton = ({ view }: { view: View }) => {
+const InstancesSkeleton = ({ view }: { view: ListMode }) => {
+  if (view === 'feed') return <FeedSkeleton />;
   if (view === 'board') {
     return (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
@@ -174,6 +178,8 @@ export const MyChecklists = () => {
   const [pickedView, setView] = useState<View>('board');
   const isNarrow = useMediaQuery(NARROW_QUERY);
   const view: View = isNarrow ? 'board' : pickedView;
+  // A JS check, not a CSS toggle: the feed mounts live answer cards, so it must not also render hidden beside the cards.
+  const isPhone = useIsMobile();
   const [sort, setSort] = useState<SortKey>(() => readOneOf(searchParams, 'sort', SORT_KEYS) ?? 'recent');
   const [groupBy, setGroupBy] = useState<GroupByKey>(() => readOneOf(searchParams, 'group', GROUP_KEYS) ?? 'recurrence');
   const [recurrence, setRecurrence] = useState<ChecklistRecurrence | ''>(() => readOneOf(searchParams, 'repeat', RECURRENCES) ?? '');
@@ -197,6 +203,7 @@ export const MyChecklists = () => {
   const { user } = useAuth();
   // Admin/PC can switch a person (e.g. an accounts head) to questions by cadence, with no checklist names.
   const questionView = useMyProfileQuery().data?.checklistQuestionView === true;
+  const listMode: ListMode = (isPhone && cadence && 'feed') || (questionView && 'questions') || view;
   const ownScopeOnly = !!user && OWN_SCOPE_ROLES.includes(user.role);
   const canFillEnded = user?.role === 'ADMIN' || user?.role === 'PC';
   const { data: assignableUsers, isLoading: peopleLoading } = useAssignableUsersQuery(undefined, undefined, undefined, !ownScopeOnly);
@@ -223,7 +230,7 @@ export const MyChecklists = () => {
     from: rangeFrom ?? (quickFilter === 'completed' ? windowTo : quickFilter ? windowFrom : undefined),
     to: rangeTo ?? (quickFilter ? windowTo : undefined),
   };
-  const { data: instancePage, isPending, isError, refetch } = useMyChecklistInstancesPageQuery(instanceFilter, { page, limit: PAGE_SIZE });
+  const { data: instancePage, isPending, isError, refetch, dataUpdatedAt } = useMyChecklistInstancesPageQuery(instanceFilter, { page, limit: PAGE_SIZE });
   const allInstances = instancePage?.data ?? NO_INSTANCES;
   const { data: focusRuns } = useMyFocusChecklistsQuery();
   const serverPages = instancePage?.meta.totalPages;
@@ -285,7 +292,7 @@ export const MyChecklists = () => {
   const totalPages = Math.max(1, serverPages ?? 1);
 
   const grouped = useMemo(() => {
-    if (view !== 'list') return [];
+    if (listMode !== 'list') return [];
     const groups = new Map<string, ChecklistInstance[]>();
     const addTo = (key: string, instance: ChecklistInstance) => {
       const group = groups.get(key);
@@ -298,7 +305,7 @@ export const MyChecklists = () => {
     };
     for (const instance of pendingRuns) for (const key of groupsOf[groupBy](instance)) addTo(key, instance);
     return [...groups.entries()];
-  }, [view, pendingRuns, groupBy, peopleNameById, storeNameById, peopleLoading, storesLoading]);
+  }, [listMode, pendingRuns, groupBy, peopleNameById, storeNameById, peopleLoading, storesLoading]);
 
   const sendBack = useMemo(() => {
     const rejectedById = new Map<string, ChecklistInstance>();
@@ -309,6 +316,52 @@ export const MyChecklists = () => {
     const fixBy = fixTimes.length ? Math.min(...fixTimes) : null;
     return { count: rejected.length, firstId: rejected[0]?.id ?? '', locked, fixBy };
   }, [allInstances, focusRuns, now]);
+
+  const questionTotal = instances.reduce((sum, run) => sum + run.items.length, 0);
+  const questionsLabel = `${questionTotal} ${questionTotal === 1 ? 'question' : 'questions'}`;
+  const toggleDone = () => setDoneOpen((v) => !v);
+  const listBody: Record<ListMode, () => ReactNode> = {
+    feed: () => <ChecklistQuestionFeed pending={pendingRuns} done={doneRuns} updatedAt={dataUpdatedAt} doneOpen={doneOpen} onToggleDone={toggleDone} />,
+    questions: () => <ChecklistQuestionList instances={instances} />,
+    list: () => (
+      <div className="flex flex-col gap-6">
+        {grouped.map(([groupLabel, group]) => (
+          <section key={groupLabel} aria-label={groupLabel} className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <h2 className="t-card font-display font-bold text-text">{groupLabel}</h2>
+              <span className="rounded-full bg-surface px-2 py-0.5 t-meta font-display font-semibold tabular-nums text-text-secondary ring-1 ring-inset ring-border/60">{group.length}</span>
+              <span className="h-px flex-1 bg-border/60" aria-hidden="true" />
+            </div>
+            <div className={CARD_GRID}>
+              {group.map(instance => <ChecklistInstanceCard key={instance.id} instance={instance} />)}
+            </div>
+          </section>
+        ))}
+        {doneRuns.length > 0 && (
+          <CompletedGroup
+            id="my-checklists-completed"
+            count={doneRuns.length}
+            total={instances.length}
+            hint="Finished checklists move here, whatever their group"
+            open={doneOpen}
+            onToggle={toggleDone}
+            bodyClassName={CARD_GRID}
+          >
+            {doneRuns.map((instance) => <ChecklistInstanceCard key={instance.id} instance={instance} />)}
+          </CompletedGroup>
+        )}
+      </div>
+    ),
+    board: () => <ChecklistInstanceBoard instances={instances} />,
+    table: () => (
+      <ChecklistInstanceTable
+        instances={instances}
+        storeNameById={storeNameById}
+        peopleNameById={peopleNameById}
+        lookupsPending={storesLoading || peopleLoading}
+      />
+    ),
+  };
 
   const hasActiveFilters = !!quickFilter || activeOptionsCount > 0 || !!cadence;
 
@@ -381,10 +434,10 @@ export const MyChecklists = () => {
         {/* Phones have no view toggle here, so the row says how many are listed instead of leaving the filter alone. */}
         {!isPending && (
           <p className="t-card font-display font-semibold text-text-secondary sm:hidden">
-            {instances.length} {instances.length === 1 ? 'checklist' : 'checklists'}
+            {listMode === 'feed' ? questionsLabel : `${instances.length} ${instances.length === 1 ? 'checklist' : 'checklists'}`}
           </p>
         )}
-        {!questionView && (
+        {listMode === view && (
           <div className="shrink-0">
             <ViewToggle tabs={VIEW_TABS} value={view} onChange={setView} storageKey={`view:checklists:${user?.id ?? "anon"}`} />
           </div>
@@ -402,7 +455,7 @@ export const MyChecklists = () => {
             showLabel={`Show ${instances.length} ${instances.length === 1 ? 'checklist' : 'checklists'}`}
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {view === 'list' && (
+              {listMode === 'list' && (
                 <OptionSection icon={Rows3} label="Group by">
                   <OptionSegmented
                     options={GROUP_KEYS.map((k) => ({ value: k, label: GROUP_BY_LABEL[k], icon: GROUP_BY_ICON[k] }))}
@@ -524,7 +577,7 @@ export const MyChecklists = () => {
       )}
 
       <div className="flex flex-col gap-6">
-        {isPending && <InstancesSkeleton view={view} />}
+        {isPending && <InstancesSkeleton view={listMode} />}
 
         {isError && (
           <InlineError message="We couldn't load your checklists. Check your connection and try again." onRetry={() => refetch()} />
@@ -543,50 +596,7 @@ export const MyChecklists = () => {
           />
         )}
 
-        {!isPending && !isError && instances.length > 0 && questionView && <ChecklistQuestionList instances={instances} />}
-
-        {!isPending && !isError && instances.length > 0 && !questionView && view === 'list' && (
-          <div className="flex flex-col gap-6">
-            {grouped.map(([groupLabel, group]) => (
-              <section key={groupLabel} aria-label={groupLabel} className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <h2 className="t-card font-display font-bold text-text">{groupLabel}</h2>
-                  <span className="rounded-full bg-surface px-2 py-0.5 t-meta font-display font-semibold tabular-nums text-text-secondary ring-1 ring-inset ring-border/60">{group.length}</span>
-                  <span className="h-px flex-1 bg-border/60" aria-hidden="true" />
-                </div>
-                <div className={CARD_GRID}>
-                  {group.map(instance => <ChecklistInstanceCard key={instance.id} instance={instance} />)}
-                </div>
-              </section>
-            ))}
-            {doneRuns.length > 0 && (
-              <CompletedGroup
-                id="my-checklists-completed"
-                count={doneRuns.length}
-                total={instances.length}
-                hint="Finished checklists move here, whatever their group"
-                open={doneOpen}
-                onToggle={() => setDoneOpen((v) => !v)}
-                bodyClassName={CARD_GRID}
-              >
-                {doneRuns.map((instance) => <ChecklistInstanceCard key={instance.id} instance={instance} />)}
-              </CompletedGroup>
-            )}
-          </div>
-        )}
-
-        {!isPending && !isError && instances.length > 0 && !questionView && view === 'board' && (
-          <ChecklistInstanceBoard instances={instances} />
-        )}
-
-        {!isPending && !isError && instances.length > 0 && !questionView && view === 'table' && (
-          <ChecklistInstanceTable
-            instances={instances}
-            storeNameById={storeNameById}
-            peopleNameById={peopleNameById}
-            lookupsPending={storesLoading || peopleLoading}
-          />
-        )}
+        {!isPending && !isError && instances.length > 0 && listBody[listMode]()}
 
         {!isPending && !isError && totalPages > 1 && (
           <div className="hidden sm:block">

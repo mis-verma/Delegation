@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ArrowDown, Camera, CheckCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, ChecklistProgressBar, PANEL_CLASS } from '../../../../components';
-import { ChecklistSubmitButton, ChecklistSubmitError } from '../ChecklistSubmitBar';
+import { AutoSubmitNote, ChecklistSubmitButton, ChecklistSubmitError } from '../ChecklistSubmitBar';
 import type { SubmitRun } from './useSubmitRun';
 import type { FillProgress } from './fillProgress';
 
@@ -15,6 +15,7 @@ interface FillBottomBarProps {
   onGoToPhoto?: (id: string) => void;
   late?: ReactNode;
   selfCompleteAll?: ReactNode;
+  autoSubmitAt?: number | null;
 }
 
 export const PhotosMissingBadge = ({ progress, onGoTo, className }: { progress: FillProgress; onGoTo?: (id: string) => void; className?: string }) => {
@@ -69,7 +70,7 @@ export const FillProgressText = ({ progress, className }: { progress: FillProgre
   );
 };
 
-export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, onGoToPhoto, late, selfCompleteAll }: FillBottomBarProps) => (
+export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, onGoToPhoto, late, selfCompleteAll, autoSubmitAt = null }: FillBottomBarProps) => (
   <div
     className={cn(
       PANEL_CLASS,
@@ -94,6 +95,7 @@ export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, o
         </Button>
       ) : null}
     </div>
+    {canSubmit && <AutoSubmitNote at={autoSubmitAt} className="justify-end" />}
     {selfCompleteAll && <div className="hidden pt-0.5 sm:block">{selfCompleteAll}</div>}
   </div>
 );

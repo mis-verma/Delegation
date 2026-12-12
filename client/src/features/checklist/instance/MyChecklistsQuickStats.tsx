@@ -1,5 +1,7 @@
 import { memo } from 'react';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
+import { StatusPhoneStrip } from '../../dashboard/StatusPhoneStrip';
+import { CHECKLIST_PHONE_ITEMS } from './checklistPhoneItems';
 
 export type MyChecklistsQuickFilterKey = 'pending' | 'completed' | 'due' | 'overdue';
 
@@ -28,7 +30,13 @@ interface MyChecklistsQuickStatsProps {
   onRetry?: () => void;
 }
 
-export const MyChecklistsQuickStats = memo(({ counts, total, active, onToggle, isLoading = false, error, onRetry }: MyChecklistsQuickStatsProps) => (
-  <StatusFigureStats items={ITEMS} counts={counts} total={total} active={active} onToggle={onToggle} isLoading={isLoading} error={error} onRetry={onRetry} label="Checklist figures" />
-));
+export const MyChecklistsQuickStats = memo(({ counts, total, active, onToggle, isLoading = false, error, onRetry }: MyChecklistsQuickStatsProps) => {
+  const figures = <StatusFigureStats items={ITEMS} counts={counts} total={total} active={active} onToggle={onToggle} isLoading={isLoading} error={error} onRetry={onRetry} label="Checklist figures" />;
+  return error ? figures : (
+    <>
+      <StatusPhoneStrip items={CHECKLIST_PHONE_ITEMS} counts={counts} active={active} onToggle={onToggle} isLoading={isLoading} label="Checklist figures" />
+      <div className="hidden sm:block">{figures}</div>
+    </>
+  );
+});
 MyChecklistsQuickStats.displayName = 'MyChecklistsQuickStats';
