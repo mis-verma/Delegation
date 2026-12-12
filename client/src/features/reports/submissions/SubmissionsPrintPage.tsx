@@ -10,8 +10,7 @@ import { handleQueryRetry } from '../../../lib/queryHelpers';
 import { useStoresQuery } from '../../tickets/hook';
 import { checklistReportApi, type ChecklistSubmissionRow } from '../../../api/checklistReports';
 import { complianceToneClass } from '../../checklist/checklistDisplay';
-import { RECURRENCE_LABEL } from '../../checklist/recurrenceRegistry';
-import { ReportBadge } from './ReportBadge';
+import { FrequencyBadge, ReportBadge } from './ReportBadge';
 import { SubmissionStatusTag } from './SubmissionsTable';
 import { fetchAllSubmissions, readSubmissionFilters } from './submissionFilters';
 import { STATUS_FILTER_OPTIONS, formatDateTime, formatPeriod, shortSubmissionId } from './submissionFormat';
@@ -127,7 +126,7 @@ export const SubmissionsPrintPage = () => {
             <h1 className="t-title font-display font-bold tracking-tight text-text">{title}</h1>
             <div className="flex flex-wrap items-center gap-1.5">
               {picked && <ReportBadge tone="plain" icon={Hash} label={shortSubmissionId(picked.id)} className="font-mono" />}
-              {picked && <ReportBadge tone="info" label={RECURRENCE_LABEL[picked.recurrence] ?? picked.recurrence} />}
+              {picked && <FrequencyBadge recurrence={picked.recurrence} />}
               <ReportBadge tone="plain" icon={CalendarDays} label={formatPeriod(`${data.from}T00:00:00`, `${data.to}T00:00:00`)} />
               <ReportBadge tone="plain" icon={StoreIcon} label={storeNames.length ? storeNames.join(', ') : 'All stores'} />
               <ReportBadge tone="plain" icon={Filter} label={statusLabel} />
