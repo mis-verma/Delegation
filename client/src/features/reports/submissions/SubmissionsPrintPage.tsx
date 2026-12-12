@@ -13,7 +13,7 @@ import { complianceToneClass } from '../../checklist/checklistDisplay';
 import { FrequencyBadge, PersonRoleBadge, ReportBadge } from './ReportBadge';
 import { SubmissionStatusTag } from './SubmissionsTable';
 import { fetchAllSubmissions, personSearch, readSubmissionFilters } from './submissionFilters';
-import { STATUS_FILTER_OPTIONS, formatDateTime, formatPeriod, shortSubmissionId } from './submissionFormat';
+import { STATUS_FILTER_OPTIONS, formatDateTime, formatPeriod, formatRunPeriod, shortSubmissionId } from './submissionFormat';
 import { usePrintInLightTheme } from './usePrintInLightTheme';
 
 /** A wide table reads better across the page; this only applies while this page is mounted. */
@@ -28,7 +28,7 @@ const Figure = ({ label, value, dot }: { label: string; value: string; dot: stri
       <span className={cn('size-2 shrink-0 rounded-full', dot)} aria-hidden="true" />
       {label}
     </span>
-    <span className="t-section font-figure font-extrabold tabular-nums leading-none text-text">{value}</span>
+    <span className="t-stat font-figure font-extrabold tabular-nums leading-none text-text">{value}</span>
   </div>
 );
 
@@ -175,7 +175,7 @@ export const SubmissionsPrintPage = () => {
                       <td className={cn(TD, 'whitespace-nowrap font-mono font-semibold text-text')}>{shortSubmissionId(r.id)}</td>
                       {manyChecklists && <td className={cn(TD, 'min-w-40 text-text')}>{r.title}</td>}
                       <td className={cn(TD, 'whitespace-nowrap text-text')}>{r.storeName}</td>
-                      <td className={cn(TD, 'whitespace-nowrap')}>{formatPeriod(r.periodStart, r.periodEnd)}</td>
+                      <td className={cn(TD, 'whitespace-nowrap')}>{formatRunPeriod(r.periodStart, r.periodEnd)}</td>
                       <td className={cn(TD, 'whitespace-nowrap')}>{r.submittedByName ?? '-'}</td>
                       <td className={cn(TD, 'whitespace-nowrap')}>{formatDateTime(r.completedAt)}</td>
                       <td className={TD}><SubmissionStatusTag row={r} /></td>

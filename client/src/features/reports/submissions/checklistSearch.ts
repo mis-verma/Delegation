@@ -10,9 +10,8 @@ export type PersonSummary = {
   name: string;
   fills: number;
   reviews: number;
-  /** Checklists still live, total runs and the latest run across everything the person is on. */
+  /** Checklists still live and the latest run across everything the person is on. */
   live: number;
-  runs: number;
   lastRunAt: string | null;
   byFrequency: { recurrence: ChecklistRecurrence; count: number }[];
 };
@@ -47,11 +46,10 @@ export const summarizePeople = (matches: ChecklistMatch[]): PersonSummary[] => {
   const people = new Map<string, Entry>();
   for (const { checklist, people: found } of matches) {
     for (const person of found) {
-      const entry = people.get(person.id) ?? { name: person.name, fills: 0, reviews: 0, live: 0, runs: 0, lastRunAt: null, freq: new Map() };
+      const entry = people.get(person.id) ?? { name: person.name, fills: 0, reviews: 0, live: 0, lastRunAt: null, freq: new Map() };
       if (person.role === 'assignee') entry.fills += 1;
       else entry.reviews += 1;
       if (checklist.isActive) entry.live += 1;
-      entry.runs += checklist.runs;
       if (checklist.lastRunAt && (!entry.lastRunAt || checklist.lastRunAt > entry.lastRunAt)) entry.lastRunAt = checklist.lastRunAt;
       entry.freq.set(checklist.recurrence, (entry.freq.get(checklist.recurrence) ?? 0) + 1);
       people.set(person.id, entry);

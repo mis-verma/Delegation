@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { ArrowLeft, CalendarRange, ClipboardList, Hash, Store as StoreIcon, UsersRound } from 'lucide-react';
@@ -17,7 +17,7 @@ import { FrequencyBadge, PersonRoleBadge, ReportBadge } from './ReportBadge';
 import { SubmissionsTable } from './SubmissionsTable';
 import { ALL_CHECKLISTS, PERSON_PARAMS, fetchAllSubmissions, personSearch, readSubmissionFilters } from './submissionFilters';
 import type { PersonSummary } from './checklistSearch';
-import { STATUS_FILTER_OPTIONS, dayKey, formatDateTime, formatPeriod, keyToDate, shortSubmissionId, submissionStatusOf } from './submissionFormat';
+import { STATUS_FILTER_OPTIONS, dayKey, formatDateTime, formatPeriod, formatRunPeriod, keyToDate, shortSubmissionId, submissionStatusOf } from './submissionFormat';
 
 const PAGE_SIZE = 50;
 
@@ -28,7 +28,7 @@ const EXPORT_HEADER = [
 
 const exportRow = (r: ChecklistSubmissionRow): CellValue[] => [
   shortSubmissionId(r.id), r.title, RECURRENCE_LABEL[r.recurrence as ChecklistRecurrence] ?? r.recurrence,
-  formatPeriod(r.periodStart, r.periodEnd), r.storeName, r.submittedByName ?? '',
+  formatRunPeriod(r.periodStart, r.periodEnd), r.storeName, r.submittedByName ?? '',
   formatDateTime(r.startedAt), formatDateTime(r.completedAt), submissionStatusOf(r).label,
   r.compliancePct, r.compliant, r.scored, r.nonCompliant, r.notApplicable, r.totalQuestions, r.answered,
   r.verifiedByName ?? '', formatDateTime(r.verifiedAt),
@@ -90,6 +90,12 @@ export const ChecklistSubmissionsPage = () => {
     [data],
   );
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+  // A page past the end (runs approved or deleted since) has no rows: go back to the first page.
+  const pastEnd = !!data && data.rows.length === 0 && data.total > 0 && page > 1;
+  useEffect(() => {
+    if (pastEnd) update({});
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- update only rewrites the URL
+  }, [pastEnd]);
   const storeOptions = useMemo(
     () => (stores.data ?? []).map((s) => ({ value: s.id, label: s.name, hint: s.code ?? undefined })),
     [stores.data],
@@ -151,13 +157,13 @@ export const ChecklistSubmissionsPage = () => {
           isError={checklists.isError}
           onRetry={() => checklists.refetch()}
           search={search}
-          onSearch={(value) => update({ q: value || undefined })}
+          onSearch={(value) => update({ q: value || undefined, freq: undefined })}
           frequency={frequency}
           onFrequency={(value) => update({ freq: value ?? undefined })}
           state={finderState}
           onState={(value) => update({ state: value === 'all' ? undefined : value })}
           role={finderRole}
-          onRole={(value) => update({ role: value === 'any' ? undefined : value })}
+          onRole={(value) => update({ role: value === 'any' ? undefined : value, freq: undefined })}
           onOpen={(id) => update({ checklist: id ?? ALL_CHECKLISTS }, false, true)}
           onPerson={openPerson}
         />
@@ -188,8 +194,10 @@ export const ChecklistSubmissionsPage = () => {
                   <ReportBadge tone="plain" icon={UsersRound} label={peopleLabel(picked.people.filter((p) => p.role === 'assignee').length)} />
                   <ReportBadge tone={picked.isActive ? 'good' : 'muted'} label={picked.isActive ? 'Live' : 'Paused'} />
                 </>
-              ) : definitionId ? (
+              ) : definitionId && checklists.isPending ? (
                 <Skeleton className="h-6 w-48 rounded-full" />
+              ) : definitionId ? (
+                <ReportBadge tone="muted" label="Checklist not found" />
               ) : (
                 <ReportBadge tone="plain" label="Every checklist" />
               )}

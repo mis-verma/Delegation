@@ -8,11 +8,12 @@ import { UPLOADS_BASE } from '../../../lib/uploadsBase';
 import { useChecklistInstanceQuery } from '../../checklist/hook';
 import { answerTextFor } from '../../checklist/questionTypes/model';
 import { complianceToneClass } from '../../checklist/checklistDisplay';
+import { answerVerdict } from '../../checklist/checklistCompliance';
 import { isPointsScored } from '../../checklist/pointsScore';
 import type { ChecklistInstance, ChecklistInstanceItem } from '../../../api/checklistInstances';
 import { SubmissionStatusTag } from './SubmissionsTable';
 import { ComplianceBar, ReportBadge, type BadgeTone } from './ReportBadge';
-import { formatDateTime, formatPeriod, shortSubmissionId } from './submissionFormat';
+import { formatDateTime, formatRunPeriod, shortSubmissionId } from './submissionFormat';
 import { usePrintInLightTheme } from './usePrintInLightTheme';
 import { OUTCOME_LABEL, buildReport, itemOutcome, startedAtOf, type ItemOutcome, type ReportSection, type ReportTally } from './submissionReport';
 
@@ -28,7 +29,7 @@ const OUTCOME_LOOK: Record<ItemOutcome, { tone: BadgeTone; icon: LucideIcon }> =
 };
 
 const SECTION_TITLE = 't-card font-display font-bold uppercase tracking-wide text-text-secondary break-after-avoid';
-const BLOCK = 'flex flex-col gap-2.5 break-inside-avoid-page';
+const BLOCK = 'flex flex-col gap-2 break-inside-avoid-page';
 
 const pctText = (value: number | null) => (value === null ? '-' : `${value}%`);
 const ringTone = (pct: number) => (pct >= 90 ? 'text-success' : pct >= 70 ? 'text-warning' : 'text-danger');
@@ -67,11 +68,11 @@ const Figure = ({ label, value, dot }: { label: string; value: string; dot: stri
       <span className={cn('size-2 shrink-0 rounded-full', dot)} aria-hidden="true" />
       {label}
     </span>
-    <span className="t-section font-figure font-extrabold tabular-nums leading-none text-text">{value}</span>
+    <span className="t-stat font-figure font-extrabold tabular-nums leading-none text-text">{value}</span>
   </div>
 );
 
-const Summary = ({ tally, points }: { tally: ReportTally; points: boolean }) => (
+const Summary = ({ tally, points, weighted }: { tally: ReportTally; points: boolean; weighted: boolean }) => (
   <section aria-labelledby="report-summary" className={BLOCK}>
     <h2 id="report-summary" className={SECTION_TITLE}>Summary</h2>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 print:grid-cols-5 max-sm:[&>*:last-child]:col-span-2">
@@ -81,6 +82,7 @@ const Summary = ({ tally, points }: { tally: ReportTally; points: boolean }) => 
       <Figure dot="bg-text-muted/50" label="N/A" value={String(tally.notApplicable)} />
       <Figure dot="bg-vivid-blue" label="Answered" value={`${tally.answered} / ${tally.questions}`} />
     </div>
+    {weighted && <p className="t-meta text-text-muted">Critical questions count twice in compliance, so the percentage can differ from right answers.</p>}
   </section>
 );
 
@@ -157,7 +159,7 @@ const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: nu
   const answer = item.isNotApplicable ? null : answerTextFor(item);
   const photos = photosOf(item);
   return (
-    <li className="flex items-start gap-2.5 border-b border-border/50 py-2.5 last:border-b-0 break-inside-avoid">
+    <li className="flex items-start gap-2 border-b border-border/50 py-2.5 last:border-b-0 break-inside-avoid">
       <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-hover t-meta font-display font-bold tabular-nums text-text-secondary">{number}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
@@ -207,7 +209,7 @@ const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: nu
 const Answers = ({ sections }: { sections: ReportSection[] }) => {
   const firstNumber = sections.reduce<number[]>((starts, _s, i) => [...starts, i === 0 ? 1 : starts[i - 1] + sections[i - 1].items.length], []);
   return (
-    <section aria-labelledby="report-answers" className="flex flex-col gap-2.5">
+    <section aria-labelledby="report-answers" className="flex flex-col gap-3">
       <h2 id="report-answers" className={SECTION_TITLE}>Answers</h2>
       {sections.map((s, si) => (
         <div key={s.key} className="flex flex-col overflow-hidden rounded-xl border border-border/60 print:overflow-visible">
@@ -250,7 +252,7 @@ const Report = ({ run }: { run: ChecklistInstance & RunLabels }) => {
               <SubmissionStatusTag row={{ verificationStatus: run.verificationStatus, sentBackAt: run.sentBackAt ?? null, submittedAt: run.submittedAt, answered }} />
               <ReportBadge tone="plain" icon={Hash} label={shortSubmissionId(run.id)} className="font-mono" />
               {run.storeName && <ReportBadge tone="plain" icon={StoreIcon} label={run.storeName} />}
-              <ReportBadge tone="plain" icon={CalendarDays} label={formatPeriod(run.periodStart, run.periodEnd)} />
+              <ReportBadge tone="plain" icon={CalendarDays} label={formatRunPeriod(run.periodStart, run.periodEnd)} />
               {critical > 0 && <ReportBadge tone="bad" icon={ShieldAlert} label={`${critical} critical failed`} />}
             </div>
           </div>
@@ -273,7 +275,7 @@ const Report = ({ run }: { run: ChecklistInstance & RunLabels }) => {
           </dl>
         </section>
 
-        <Summary tally={report.total} points={points} />
+        <Summary tally={report.total} points={points} weighted={!points && run.items.some((i) => i.isCritical && answerVerdict(i) !== null)} />
         {report.sections.length > 1 && <SectionSummary sections={report.sections} points={points} />}
         <Answers sections={report.sections} />
 

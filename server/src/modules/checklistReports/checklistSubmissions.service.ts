@@ -107,7 +107,7 @@ export const checklistSubmissionsService = {
                     recurrence: checklistDefinitions.recurrence,
                     isActive: checklistDefinitions.isActive,
                     runs: sql<number>`COUNT(${ci.id})`,
-                    lastRunAt: sql<Date | null>`MAX(${ci.periodStart})`,
+                    lastRunAt: sql<Date | null>`MAX(${ci.periodStart})`.mapWith(ci.periodStart),
                 })
                 .from(checklistDefinitions)
                 .leftJoin(ci, and(eq(ci.definitionId, checklistDefinitions.id), isNull(ci.deletedAt)))
@@ -184,7 +184,7 @@ export const checklistSubmissionsService = {
                 completedFirstAt: ci.completedFirstAt,
                 verifiedAt: ci.verifiedAt,
                 verifiedByName: fullName(verifier),
-                startedAt: sql<Date | null>`MIN(${item.completedAt})`,
+                startedAt: sql<Date | null>`MIN(${item.completedAt})`.mapWith(item.completedAt),
                 totalQuestions: sql<number>`COUNT(${item.id})`,
                 answered: sql<number>`SUM(CASE WHEN ${item.isDone} = 1 AND ${item.isNotApplicable} = 0 THEN 1 ELSE 0 END)`,
                 notApplicable: sql<number>`SUM(CASE WHEN ${item.isNotApplicable} = 1 THEN 1 ELSE 0 END)`,
