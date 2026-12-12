@@ -6,7 +6,7 @@ import type { ChecklistSubmissionRow } from '../../../api/checklistReports';
 import type { ChecklistRecurrence } from '../../../api/checklistDefinitions';
 import { RECURRENCE_LABEL } from '../../checklist/recurrenceRegistry';
 import { ComplianceBar, ReportBadge } from './ReportBadge';
-import { formatDay, formatPeriod, formatTime, shortSubmissionId, submissionStatusOf } from './submissionFormat';
+import { formatDay, formatRunPeriod, formatTime, shortSubmissionId, submissionStatusOf } from './submissionFormat';
 
 interface SubmissionsTableProps {
   rows: ChecklistSubmissionRow[];
@@ -88,7 +88,7 @@ const SubmissionsTableComponent = ({ rows, onOpen }: SubmissionsTableProps) => (
                   {r.storeCode && <span className="font-mono text-text-muted">{r.storeCode}</span>}
                 </span>
               </td>
-              <td className={cn(CELL, 'whitespace-nowrap text-text')}>{formatPeriod(r.periodStart, r.periodEnd)}</td>
+              <td className={cn(CELL, 'whitespace-nowrap text-text')}>{formatRunPeriod(r.periodStart, r.periodEnd)}</td>
               <td className={cn(CELL, 'min-w-32')}>{r.submittedByName ?? <span className="text-text-muted">-</span>}</td>
               <td className={CELL}><When iso={r.startedAt} /></td>
               <td className={CELL}><When iso={r.completedAt} /></td>

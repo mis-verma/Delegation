@@ -43,10 +43,25 @@ export const formatDateTime = (iso: string | null | undefined) => (iso ? DATE_TI
 export const formatDay = (iso: string) => DAY.format(new Date(iso));
 export const formatTime = (iso: string) => TIME.format(new Date(iso));
 
-/** Run periods are calendar days; a span shows both ends. */
+/** An inclusive date range picked by the user (both ends local days); a span shows both ends. */
 export const formatPeriod = (start: string, end: string) => {
   const a = DAY.format(new Date(start));
   const b = DAY.format(new Date(end));
+  return a === b ? a : `${a} to ${b}`;
+};
+
+/** Run days are stored as UTC midnights, so they read the same in every time zone. */
+const RUN_DAY = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const formatRunDay = (iso: string) => RUN_DAY.format(new Date(iso));
+
+/** A run's period: the end is stored as the day after the last day, so a daily run shows one date. */
+export const formatRunPeriod = (start: string, end: string) => {
+  const first = new Date(start);
+  const last = new Date(Math.max(first.getTime(), new Date(end).getTime() - DAY_MS));
+  const a = RUN_DAY.format(first);
+  const b = RUN_DAY.format(last);
   return a === b ? a : `${a} to ${b}`;
 };
 

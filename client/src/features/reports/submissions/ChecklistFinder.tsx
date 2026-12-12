@@ -9,7 +9,7 @@ import type { ChecklistRecurrence } from '../../../api/checklistDefinitions';
 import { RECURRENCE_LABEL, RECURRENCE_ORDER } from '../../checklist/recurrenceRegistry';
 import { FrequencyBadge, ReportBadge } from './ReportBadge';
 import { groupByFrequency, matchChecklists, suggest, summarizePeople, type ChecklistMatch, type PersonRole, type PersonSummary, type Suggestion } from './checklistSearch';
-import { formatDay, shortSubmissionId } from './submissionFormat';
+import { formatRunDay, shortSubmissionId } from './submissionFormat';
 
 export type FinderState = 'all' | 'live' | 'paused';
 export type FinderRole = 'any' | 'fills' | 'reviews';
@@ -101,6 +101,12 @@ const SearchBar = ({ value, onSubmit, checklists, onOpen }: {
   onOpen: (id: string) => void;
 }) => {
   const [draft, setDraft] = useState(value);
+  // Follow a search applied from outside (a removed chip, Back) without remounting, so focus stays in the box.
+  const [applied, setApplied] = useState(value);
+  if (applied !== value) {
+    setApplied(value);
+    setDraft(value);
+  }
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const listId = useId();
@@ -293,7 +299,7 @@ const PeopleLine = ({ match, single }: { match: ChecklistMatch; single: boolean 
       <span className="flex flex-wrap items-center gap-1.5">
         {match.people.slice(0, MAX_NAMES).map((p) => (
           <ReportBadge
-            key={p.name}
+            key={p.id}
             tone={p.role === 'assignee' ? 'good' : 'info'}
             icon={p.role === 'assignee' ? ClipboardCheck : Eye}
             label={`${p.role === 'assignee' ? 'Fills' : 'Reviews'} · ${p.name}`}
@@ -355,9 +361,7 @@ const PersonCard = ({ person, inRole, wide, role, onRole, frequency, onFrequency
           <div className="flex min-w-0 flex-col gap-0.5">
             <h3 className="t-card font-display font-bold text-text">{person.name}</h3>
             <p className="flex flex-wrap items-center gap-x-1.5 t-meta text-text-muted">
-              <span>{person.lastRunAt ? `Last run ${formatDay(person.lastRunAt)}` : 'No runs yet'}</span>
-              <span aria-hidden="true">·</span>
-              <span>{plural(person.runs, 'run', 'runs')}</span>
+              <span>{person.lastRunAt ? `Last run ${formatRunDay(person.lastRunAt)}` : 'No runs yet'}</span>
               {paused > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -465,7 +469,7 @@ export const ChecklistFinder = ({
       <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-surface p-3 sm:p-4">
         {/* The suggestion list anchors to this row, so on a phone it spans the search and Filters. */}
         <div className="relative flex items-stretch gap-2">
-          <SearchBar key={search} value={search} onSubmit={onSearch} checklists={checklists ?? []} onOpen={onOpen} />
+          <SearchBar value={search} onSubmit={onSearch} checklists={checklists ?? []} onOpen={onOpen} />
           <FiltersButton state={state} onState={onState} role={role} onRole={onRole} hasSearch={!!query} />
         </div>
         {!showCards && searched.length > 0 && (
@@ -612,7 +616,7 @@ export const ChecklistFinder = ({
                           <td className={cn(CELL, NUM_CLASS, 'text-text')}>{fillers(m.checklist).length || '-'}</td>
                           <td className={cn(CELL, NUM_CLASS, 'text-text')}>{m.checklist.storeCount || '-'}</td>
                           <td className={cn(CELL, NUM_CLASS, 'font-semibold text-text')}>{m.checklist.runs.toLocaleString('en-IN')}</td>
-                          <td className={cn(CELL, 'whitespace-nowrap')}>{m.checklist.lastRunAt ? formatDay(m.checklist.lastRunAt) : <span className="text-text-muted">Not yet</span>}</td>
+                          <td className={cn(CELL, 'whitespace-nowrap')}>{m.checklist.lastRunAt ? formatRunDay(m.checklist.lastRunAt) : <span className="text-text-muted">Not yet</span>}</td>
                           <td className={cn(CELL, 'text-text-light')}><ChevronRight className="size-4" aria-hidden="true" /></td>
                         </tr>
                       );

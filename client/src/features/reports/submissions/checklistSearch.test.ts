@@ -42,7 +42,7 @@ describe('summarizePeople', () => {
   it('counts fills and reviews per person, frequencies in schedule order', () => {
     expect(summarizePeople(matchChecklists(list, 'harsh'))).toEqual([
       {
-        id: 'harsh', name: 'Harsh Verma', fills: 2, reviews: 1, live: 3, runs: 3, lastRunAt: null,
+        id: 'harsh', name: 'Harsh Verma', fills: 2, reviews: 1, live: 3, lastRunAt: null,
         byFrequency: [{ recurrence: 'DAILY', count: 1 }, { recurrence: 'WEEKLY', count: 1 }, { recurrence: 'MONTHLY', count: 1 }],
       },
     ]);
