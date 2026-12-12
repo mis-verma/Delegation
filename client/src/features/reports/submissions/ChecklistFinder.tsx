@@ -397,8 +397,8 @@ const FrequencyToggle = ({ on, dim = false, onClick, children }: { on: boolean; 
     aria-pressed={on}
     onClick={onClick}
     className={cn(
-      'flex cursor-pointer items-center rounded-lg p-0.5 outline-none transition-all duration-200 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11',
-      on ? '[&>span]:outline-2 [&>span]:outline-offset-1 [&>span]:outline-primary-500/70' : 'hover:opacity-80',
+      'flex cursor-pointer items-center rounded-full p-0.5 outline-none transition-all duration-200 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11',
+      on ? '[&>span]:outline-2 [&>span]:outline-offset-2 [&>span]:outline-primary-500/70' : 'hover:opacity-80',
       dim && 'opacity-50',
     )}
   >
@@ -406,7 +406,7 @@ const FrequencyToggle = ({ on, dim = false, onClick, children }: { on: boolean; 
   </button>
 );
 
-const StateBadge = ({ active }: { active: boolean }) => <ReportBadge tone={active ? 'good' : 'muted'} dot label={active ? 'Live' : 'Paused'} />;
+const StateBadge = ({ active }: { active: boolean }) => <ReportBadge tone={active ? 'good' : 'muted'} label={active ? 'Live' : 'Paused'} />;
 
 export const ChecklistFinder = ({
   checklists, isPending, isError, onRetry, search, onSearch, frequency, onFrequency, state, onState, role, onRole, onOpen,

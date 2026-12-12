@@ -162,7 +162,7 @@ export const ChecklistSubmissionsPage = () => {
                   <FrequencyBadge recurrence={picked.recurrence} />
                   <ReportBadge tone="plain" icon={StoreIcon} label={`${picked.storeCount} ${picked.storeCount === 1 ? 'store' : 'stores'}`} />
                   <ReportBadge tone="plain" icon={UsersRound} label={peopleLabel(picked.people.filter((p) => p.role === 'assignee').length)} />
-                  <ReportBadge tone={picked.isActive ? 'good' : 'muted'} dot label={picked.isActive ? 'Live' : 'Paused'} />
+                  <ReportBadge tone={picked.isActive ? 'good' : 'muted'} label={picked.isActive ? 'Live' : 'Paused'} />
                 </>
               ) : definitionId ? (
                 <Skeleton className="h-6 w-48 rounded-full" />
