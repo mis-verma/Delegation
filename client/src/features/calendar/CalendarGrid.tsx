@@ -131,7 +131,7 @@ export const CalendarGrid = ({ days, month, today, selectedDay, itemsByDay, onSe
                       {chips.map((item) => (
                         <span
                           key={item.id}
-                          className={cn('flex items-center gap-1.5 min-w-0 h-5 px-1.5 rounded-md t-meta font-medium', item.overdue ? 'bg-danger/10 text-danger' : 'bg-surface-hover text-text-secondary')}
+                          className={cn('flex items-center gap-1.5 min-w-0 h-5 px-1.5 rounded-md t-meta font-medium', item.overdue ? 'bg-alert text-white' : 'bg-surface-hover text-text-secondary')}
                         >
                           <span className={`size-1.5 rounded-full shrink-0 ${CALENDAR_ITEM_DOT_CLASS[item.type]}`} />
                           <span className="truncate">{item.title}</span>

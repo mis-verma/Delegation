@@ -18,7 +18,7 @@ const followUpLine = (answer: string, actions: ChecklistConditionalAction[]) =>
     <li key={answer} className="flex flex-wrap items-center gap-1.5 t-meta font-display text-text-secondary">
       <span className="font-semibold text-text">If {answer}:</span>
       {actions.map((a) => (
-        <span key={a} className="rounded-full bg-warning/12 px-2 py-0.5 font-semibold text-warning">{ACTION_WORD[a]}</span>
+        <span key={a} className="rounded-full bg-alert px-2 py-0.5 font-semibold text-white">{ACTION_WORD[a]}</span>
       ))}
     </li>
   );
@@ -83,7 +83,7 @@ const AnswerMark = ({ tone }: { tone: 'good' | 'bad' }) => (
     aria-hidden="true"
     className={cn(
       'flex size-4.5 shrink-0 items-center justify-center rounded-full @max-[15rem]/phone:hidden',
-      tone === 'good' ? 'bg-success/15 text-success-strong dark:text-success' : 'bg-danger/12 text-danger',
+      tone === 'good' ? 'bg-success/15 text-success-strong dark:text-success' : 'bg-alert text-white',
     )}
   >
     {tone === 'good' ? <Check size={11} strokeWidth={3.25} /> : <X size={11} strokeWidth={3.25} />}

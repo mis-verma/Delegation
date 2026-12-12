@@ -34,7 +34,7 @@ export const TicketTatStages = memo(({ ticket }: { ticket: Ticket }) => {
                   <Icon className="size-3" strokeWidth={2.5} />
                 </span>
                 <span className="truncate t-meta font-display font-semibold text-text-secondary">{stage.label}</span>
-                {stage.late && <span className="shrink-0 rounded-full bg-danger/10 px-1.5 t-meta font-display font-bold text-danger">Late</span>}
+                {stage.late && <span className="shrink-0 rounded-full bg-alert px-1.5 t-meta font-display font-bold text-white">Late</span>}
               </span>
               <span className="flex items-center gap-1.5">
                 {stage.running && <span className="live-dot size-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />}

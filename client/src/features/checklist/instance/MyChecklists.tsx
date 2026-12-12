@@ -82,19 +82,19 @@ const QUICK_FILTER_STATUS: Record<MyChecklistsQuickFilterKey, ChecklistInstanceS
 
 const CARD_GRID = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3';
 
-const DANGER_STRIP = 'flex min-h-11 w-full items-center gap-3 rounded-lg border border-danger/40 bg-danger/10 py-2 pl-2 pr-3 text-left';
+const DANGER_STRIP = 'flex min-h-11 w-full items-center gap-3 rounded-lg bg-alert py-2 pl-2 pr-3 text-left text-white';
 
 const DangerStrip = ({ icon: Icon, children, onClick }: { icon: LucideIcon; children: ReactNode; onClick?: () => void }) => {
   const body = (
     <>
-      <span className="flex items-center justify-center size-8 rounded-full bg-danger text-white shrink-0">
+      <span className="flex items-center justify-center size-8 rounded-full bg-white/20 text-white shrink-0">
         <Icon size={16} strokeWidth={2.5} aria-hidden />
       </span>
       {children}
     </>
   );
   return onClick ? (
-    <button type="button" onClick={onClick} className={cn(DANGER_STRIP, 'cursor-pointer outline-none transition-colors duration-150 hover:bg-danger/15 focus-visible:ring-2 focus-visible:ring-danger/40 [-webkit-tap-highlight-color:transparent]')}>
+    <button type="button" onClick={onClick} className={cn(DANGER_STRIP, 'cursor-pointer outline-none transition-[filter,transform] duration-150 ease-out hover:brightness-110 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-alert/40 focus-visible:ring-offset-2 [-webkit-tap-highlight-color:transparent]')}>
       {body}
     </button>
   ) : (
@@ -321,7 +321,7 @@ export const MyChecklists = () => {
   const questionsLabel = `${questionTotal} ${questionTotal === 1 ? 'question' : 'questions'}`;
   const toggleDone = () => setDoneOpen((v) => !v);
   const listBody: Record<ListMode, () => ReactNode> = {
-    feed: () => <ChecklistQuestionFeed pending={pendingRuns} done={doneRuns} updatedAt={dataUpdatedAt} doneOpen={doneOpen} onToggleDone={toggleDone} />,
+    feed: () => <ChecklistQuestionFeed pending={pendingRuns} done={doneRuns} updatedAt={dataUpdatedAt} doneOpen={doneOpen} onToggleDone={toggleDone} hideTitles={questionView} />,
     questions: () => <ChecklistQuestionList instances={instances} />,
     list: () => (
       <div className="flex flex-col gap-6">
@@ -377,7 +377,7 @@ export const MyChecklists = () => {
         <h1 className="sr-only">My Checklists</h1>
         {sendBack.count > 0 && (
           <DangerStrip icon={Undo2}>
-            <span className="min-w-0 flex-1 t-card font-display font-semibold text-danger">
+            <span className="min-w-0 flex-1 t-card font-display font-semibold">
               {sendBack.count === 1 ? '1 checklist was sent back to you.' : `${sendBack.count} checklists were sent back to you.`}{' '}
               {sendBack.locked ? 'Fix it to unlock your other checklists.' : 'Fix it soon, or your other checklists will lock.'}
               {sendBack.fixBy !== null && (now >= sendBack.fixBy ? ' The fix time has passed.' : ` Fix by ${new Date(sendBack.fixBy).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}.`)}
@@ -385,7 +385,7 @@ export const MyChecklists = () => {
             <Link
               to={`/checklists/${sendBack.firstId}`}
               viewTransition
-              className="inline-flex h-11 shrink-0 items-center rounded-full border border-danger/50 px-3.5 t-meta font-display font-bold text-danger outline-none transition-colors duration-150 hover:bg-danger/15 focus-visible:ring-2 focus-visible:ring-primary-500/50 sm:h-9"
+              className="inline-flex h-11 shrink-0 items-center rounded-full bg-white px-3.5 t-meta font-display font-bold text-alert outline-none transition-colors duration-150 hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-white/70 sm:h-9"
             >
               Fix now
             </Link>
@@ -394,7 +394,7 @@ export const MyChecklists = () => {
 
         {lateNowCount > 0 && (
           <DangerStrip icon={AlarmClock}>
-            <span className="min-w-0 flex-1 t-card font-display font-semibold text-danger">
+            <span className="min-w-0 flex-1 t-card font-display font-semibold">
               {lateNowCount} {lateNowCount === 1 ? 'checklist is' : 'checklists are'} overdue. Please fill {lateNowCount === 1 ? 'it' : 'them'} in now.
             </span>
           </DangerStrip>
@@ -402,10 +402,10 @@ export const MyChecklists = () => {
 
         {!summaryPending && missedCount > 0 && quickFilter !== 'overdue' && (
           <DangerStrip icon={AlertCircle} onClick={() => toggleQuickFilter('overdue')}>
-            <span className="min-w-0 flex-1 t-card font-display font-semibold text-danger">
+            <span className="min-w-0 flex-1 t-card font-display font-semibold">
               {missedCount} {missedCount === 1 ? 'checklist' : 'checklists'} missed this month
             </span>
-            <span className="flex shrink-0 items-center gap-0.5 t-meta font-display font-semibold text-danger">
+            <span className="flex shrink-0 items-center gap-0.5 t-meta font-display font-semibold">
               View
               <ChevronRight size={15} strokeWidth={2.5} aria-hidden />
             </span>

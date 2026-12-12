@@ -104,7 +104,7 @@ export const ChecklistAlarmScreen = ({ alarms, now }: ChecklistAlarmScreenProps)
             <div className="min-h-0 overflow-y-auto custom-scrollbar max-sm:flex-1">
               <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-3 sm:px-6 sm:py-4">
                 <div className="flex flex-col items-center gap-2 text-center sm:gap-3">
-                  <span className="relative flex size-14 sm:size-20 items-center justify-center rounded-full bg-danger/10 text-danger ring-1 ring-danger/25 dark:bg-danger/15">
+                  <span className="relative flex size-14 sm:size-20 items-center justify-center rounded-full bg-alert text-white">
                     {!muted && <span aria-hidden="true" className="absolute inset-0 rounded-full bg-danger/20 animate-ping motion-reduce:hidden" />}
                     <AlarmClock className="relative size-7 sm:size-10" aria-hidden="true" />
                   </span>
@@ -121,7 +121,7 @@ export const ChecklistAlarmScreen = ({ alarms, now }: ChecklistAlarmScreenProps)
                   <ol className="flex flex-col gap-1.5">
                     {alarm.openQuestions.map((label, i) => (
                       <li key={`${i}-${label}`} className="flex items-start gap-2 text-sm">
-                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-danger/10 t-meta font-semibold tabular-nums text-danger dark:bg-danger/15">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-alert t-meta font-semibold tabular-nums text-white">
                           {i + 1}
                         </span>
                         <span className="min-w-0 break-words pt-0.5">{label}</span>

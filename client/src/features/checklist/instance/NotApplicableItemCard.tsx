@@ -7,7 +7,6 @@ import { formatDateTime } from '../checklistDisplay';
 import { useCanReopen } from './useCanReopen';
 import { ItemCardShell } from './ItemCardShell';
 import { ChecklistItemIconTile } from './ChecklistItemIconTile';
-import { ItemSourceTag } from './ItemSourceTag';
 import type { ChecklistInstanceItem } from '../../../api/checklistInstances';
 
 interface NotApplicableItemCardProps {
@@ -30,7 +29,6 @@ export const NotApplicableItemCard = memo(function NotApplicableItemCard({ item,
         <div className="flex-1 min-w-0 flex flex-col gap-2">
           <div className="flex flex-col gap-1">
             <p className="text-sm font-display font-medium leading-snug text-text-secondary">{item.label}</p>
-            <ItemSourceTag />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <Badge variant="neutral">
                 <Ban aria-hidden />

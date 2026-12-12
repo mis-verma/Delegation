@@ -164,7 +164,7 @@ const summaryChips = (group: EditableGroup, stores: readonly { id: string; name:
   const dated = !!group.recurrence && !isTimed(group);
   return [
     { key: 'skip', show: group.excluded, text: 'Skipped', tone: 'bg-surface-hover text-text-muted' },
-    { key: 'problem', show: !!problem, text: problem ?? '', tone: 'bg-warning/10 text-warning' },
+    { key: 'problem', show: !!problem, text: problem ?? '', tone: 'bg-alert text-white' },
     { key: 'rec', show: true, text: group.recurrence ? RECURRENCE_LABEL[group.recurrence] : 'How often?', tone: 'bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300' },
     { key: 'items', show: true, text: plural(group.items.length, 'question'), tone: 'bg-surface-hover text-text-secondary' },
     { key: 'time', show: isTimed(group), text: timeWindowLabel(group), tone: 'bg-surface-hover text-text-secondary' },

@@ -13,7 +13,8 @@ import { canUseScoreExplorer, teamScoreView } from '../scores/teamScoreView';
 import { windowLabel } from '../scores/useScoreWindow';
 import { DashCardHeader, DashCardLink } from './DashCardHeader';
 
-const MAX_ROWS = 10;
+/** Cap for the department view only; a head's own department always shows every person. */
+const MAX_DEPARTMENT_ROWS = 10;
 
 const HeatSkeleton = () => (
   <div className="flex flex-col gap-1.5 rounded-xl border border-border/60 p-2" role="status" aria-label="Loading the team week">
@@ -44,9 +45,11 @@ export const TeamWeekHeat = () => {
 
   const matrix = query.data;
   const scoredRows = matrix ? matrix.rows.filter((r) => r.whole.totalDue > 0).length : 0;
-  const hiddenRows = Math.max(0, scoredRows - MAX_ROWS);
+  const maxRows = view === 'person' ? undefined : MAX_DEPARTMENT_ROWS;
+  const hiddenRows = maxRows === undefined ? 0 : Math.max(0, scoredRows - maxRows);
   const subject = view === 'person' ? 'people' : 'departments';
   const noun = view === 'person' ? 'person' : 'department';
+  const hiddenLabel = `${hiddenRows} more ${hiddenRows === 1 ? noun : subject}`;
   const scoresHref = `/admin/scores?${new URLSearchParams({ view, from: win.from, to: win.to }).toString()}`;
   const dialogWin = { from: win.from, to: win.to, label: windowLabel(win.from, win.to) };
 
@@ -81,7 +84,7 @@ export const TeamWeekHeat = () => {
             lowestFirst
             totalLabel={view === 'person' ? 'Your department' : 'Everyone'}
             showTotal={view !== 'person'}
-            maxRows={MAX_ROWS}
+            maxRows={maxRows}
             rounded
             nameLabel={view === 'person' ? 'Person' : 'Department'}
             nameShort={view === 'person' ? 'Name' : 'Dept'}
@@ -89,7 +92,7 @@ export const TeamWeekHeat = () => {
             onOpen={(row, bucketIndex) => setDetail({ row, bucketIndex })}
           />
           {hiddenRows > 0 && (
-            <DashCardLink to={scoresHref} label={`See all ${scoredRows} ${subject}`}><span className="sm:hidden">+{hiddenRows}</span><span className="max-sm:hidden">And {hiddenRows} more {subject}</span></DashCardLink>
+            <DashCardLink to={scoresHref} label={`See all ${scoredRows} ${subject}`}><span className="sm:hidden">+{hiddenLabel}</span><span className="max-sm:hidden">And {hiddenLabel}</span></DashCardLink>
           )}
           </>
         )}

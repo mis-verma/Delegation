@@ -14,8 +14,8 @@ interface ErrorScreenProps {
 
 const lookFor = (code?: string | number): { Icon: LucideIcon; tile: string; tag: string } => {
   if (code === 404) return { Icon: SearchX, tile: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', tag: 'Page not found' };
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return { Icon: WifiOff, tile: 'bg-warning/10 text-warning', tag: 'You are offline' };
-  return { Icon: AlertTriangle, tile: 'bg-danger/10 text-danger', tag: code ? `Error ${code}` : 'Something went wrong' };
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return { Icon: WifiOff, tile: 'bg-alert text-white', tag: 'You are offline' };
+  return { Icon: AlertTriangle, tile: 'bg-alert text-white', tag: code ? `Error ${code}` : 'Something went wrong' };
 };
 
 export const ErrorScreen = ({ code, title, message, details, onRetry }: ErrorScreenProps) => {

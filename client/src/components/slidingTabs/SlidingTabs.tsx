@@ -66,7 +66,7 @@ export function SlidingTabs<T extends string>({ label, value, options, onChange,
                   className={cn(
                     'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 t-meta font-bold tabular-nums',
                     option.badgeTone === 'danger'
-                      ? 'bg-vivid-red/10 text-vivid-red-text'
+                      ? 'bg-alert text-white'
                       : 'bg-primary-500/10 text-primary-700 dark:text-primary-300',
                   )}
                   aria-hidden="true"

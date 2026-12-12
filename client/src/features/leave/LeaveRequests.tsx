@@ -57,14 +57,14 @@ export const RequestCard = ({ entry, today, busy, actions }: RequestCardProps) =
       )}
 
       {declined && (
-        <p className="rounded-lg bg-danger/10 px-2.5 py-1.5 t-meta font-display font-medium text-danger">
+        <p className="rounded-lg bg-alert px-2.5 py-1.5 t-meta font-display font-semibold text-white">
           {entry.decidedByName ? `${entry.decidedByName} declined this` : 'Declined'}
           {entry.declineNote ? `: ${entry.declineNote}` : '.'}
         </p>
       )}
 
       {work && (
-        <p className="flex items-start gap-1.5 rounded-lg bg-vivid-red/10 px-2.5 py-1.5 t-meta font-display font-semibold text-vivid-red-text">
+        <p className="flex items-start gap-1.5 rounded-lg bg-alert px-2.5 py-1.5 t-meta font-display font-semibold text-white">
           <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
           Still open for {entry.mine ? 'you' : 'them'}: {work}.
         </p>

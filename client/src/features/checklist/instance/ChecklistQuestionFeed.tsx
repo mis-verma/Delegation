@@ -1,19 +1,19 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useCallback } from 'react';
 import { toast } from 'sonner';
-import { Send } from 'lucide-react';
+import { AlarmClock, Clock, ListRestart, Send, type LucideIcon } from 'lucide-react';
 import { Button, PANEL_CLASS, Skeleton } from '../../../components';
 import { cn } from '@/lib/utils';
 import { haptic } from '../../../lib/haptics';
 import { useNow } from '../../../lib/useNow';
 import { useAuth } from '../../../context/AuthContext';
 import { useChecklistInstanceQuery } from '../hook';
-import { displayTitle, formatDateTime, getInstanceView, instanceDeadline, isInstanceEnded, isInstanceNotYetOpen, type InstanceView } from '../checklistDisplay';
+import { displayTitle, formatShortDue, getInstanceView, instanceDeadline, isInstanceEnded, isInstanceNotYetOpen, runCadenceLabel, type InstanceView } from '../checklistDisplay';
 import { DetailItemRow } from './ChecklistDetailItemRow';
 import { CompletedGroup } from './CompletedGroup';
 import { FillerCanChangeContext } from './useCanReopen';
 import { PhotoRemovalProvider, isSubmittedStatus } from './PhotoRemovalContext';
 import { CorrectionRoundContext, sentBackAtOf } from './correctionRound';
-import { ItemSourceContext, type ItemSource } from './itemSource';
+import { runHasResponses, useResetRun } from './useResetRun';
 import { canWaiveRun } from './canWaive';
 import { photosMissingOf } from './fill/fillProgress';
 import { useSubmitRun } from './fill/useSubmitRun';
@@ -21,21 +21,63 @@ import { AutoSubmitNote } from './ChecklistSubmitBar';
 import { autoSubmitAtOf } from './autoSubmit';
 import type { ChecklistInstance, ChecklistVerificationStatus } from '../../../api/checklistInstances';
 
-// The phone feed for one cadence tab: every question of every listed run, answered in place. Each card names its
-// checklist instead of sitting inside it. Anything the feed does not cover (taking a submission back, reviewing)
+// The phone feed for one cadence tab: every question of every listed run, answered in place under one short header
+// per run (name, due, progress, Start over). Anything the feed does not cover (taking a submission back, reviewing)
 // stays on the run page.
 
 const FILLABLE: ReadonlySet<ChecklistVerificationStatus> = new Set(['NOT_SUBMITTED', 'REJECTED']);
 const NO_PICK = () => undefined;
 
-type DetailRule = (run: ChecklistInstance, view: InstanceView) => string | null;
-const DETAIL_RULES: readonly DetailRule[] = [
-  (_, view) => (view.inLateWindow && view.lateUntil ? `Overdue, fill by ${view.lateUntil}` : null),
-  (run, view) => (view.isComplete ? null : `Due ${formatDateTime(new Date(instanceDeadline(run)).toISOString())}`),
-  (_, view) => view.verification.label,
-];
-const sourceDetail = (run: ChecklistInstance, view: InstanceView) =>
-  DETAIL_RULES.reduce<string | null>((found, rule) => found ?? rule(run, view), null) ?? undefined;
+/** The one short status a run header shows: late window first, then the due time, then the review state. */
+const runStatusOf = (run: ChecklistInstance, view: InstanceView, now: number): { icon: LucideIcon; text: string; late?: boolean } => {
+  if (view.inLateWindow) return { icon: AlarmClock, text: view.lateUntil ? `Late, by ${view.lateUntil}` : 'Late', late: true };
+  if (!view.isComplete) return { icon: Clock, text: `Due ${formatShortDue(instanceDeadline(run), now)}` };
+  return { icon: view.verification.icon, text: view.verification.label };
+};
+
+interface RunHeaderProps {
+  run: ChecklistInstance;
+  view: InstanceView;
+  now: number;
+  title: string;
+  canStartOver: boolean;
+  ownRun: boolean;
+}
+
+/** One line per run in the feed: name, due, progress and Start over, so the questions below need not repeat them. */
+const RunHeader = ({ run, view, now, title, canStartOver, ownRun }: RunHeaderProps) => {
+  const resetRun = useResetRun();
+  const status = runStatusOf(run, view, now);
+  return (
+    <div className="flex items-center gap-2 px-1">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <h3 className="line-clamp-2 t-card font-display font-bold leading-snug text-text break-words">{title}</h3>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 t-meta font-display font-medium text-text-muted">
+          <span className={cn('flex items-center gap-1', status.late && 'font-semibold text-warning')}>
+            <status.icon className="size-3.5 shrink-0" aria-hidden />
+            {status.text}
+          </span>
+          <span className="tabular-nums" aria-label={`${view.done} of ${view.total} answered`}>{view.done}/{view.total}</span>
+        </p>
+      </div>
+      {canStartOver && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="size-11 shrink-0 px-0 text-text-muted hover:bg-danger/10 hover:text-danger sm:w-auto sm:px-3"
+          onClick={() => void resetRun.run(run, ownRun)}
+          disabled={resetRun.isPending}
+          isLoading={resetRun.isPending}
+          aria-label={`Start over: ${title}`}
+          title="Start over: clear every answer and fill it in again"
+        >
+          {!resetRun.isPending && <ListRestart size={16} aria-hidden />}
+          <span className="max-sm:sr-only">Start over</span>
+        </Button>
+      )}
+    </div>
+  );
+};
 
 const SubmitRunBar = ({ run }: { run: ChecklistInstance }) => {
   const resubmit = run.verificationStatus === 'REJECTED';
@@ -59,7 +101,7 @@ const SubmitRunBar = ({ run }: { run: ChecklistInstance }) => {
           <Send size={15} strokeWidth={2.25} />
         </span>
         <p className="min-w-0 flex-1 t-card font-display font-semibold leading-snug text-text break-words">
-          {displayTitle(run.title)} is ready{resubmit ? ' to send again' : ''}
+          {resubmit ? 'Ready to send again' : 'All answered, ready to submit'}
         </p>
         <Button variant="primary" size="md" className="h-11 shrink-0" onClick={() => void submit.send()} disabled={submit.pending} isLoading={submit.pending}>
           {resubmit ? 'Resubmit' : 'Submit'}
@@ -72,7 +114,7 @@ const SubmitRunBar = ({ run }: { run: ChecklistInstance }) => {
 };
 
 /** One run's questions. Reads the run's own cache (seeded from the list) so answers show the moment they are given. */
-const FeedRun = memo(({ seed, updatedAt }: { seed: ChecklistInstance; updatedAt: number }) => {
+const FeedRun = memo(({ seed, updatedAt, hideTitle }: { seed: ChecklistInstance; updatedAt: number; hideTitle: boolean }) => {
   const { user } = useAuth();
   const now = useNow();
   const { data } = useChecklistInstanceQuery(seed.id, { data: seed, updatedAt });
@@ -83,14 +125,17 @@ const FeedRun = memo(({ seed, updatedAt }: { seed: ChecklistInstance; updatedAt:
   const isMissed = run.isMissed === true || isInstanceEnded(run, now);
   const canWork = FILLABLE.has(run.verificationStatus) && !isInstanceNotYetOpen(run) && (isAdminOrPC || (isMine && !isMissed));
   const canSubmit = canWork && (isMine || user?.role === 'ADMIN') && view.isComplete && photosMissingOf(run.items).count === 0;
-  const detail = sourceDetail(run, view);
-  const source = useMemo<ItemSource>(() => ({ title: displayTitle(run.title), detail }), [run.title, detail]);
+  const fillerCanChange = isMine && run.verificationStatus === 'NOT_SUBMITTED' && canWork;
+  // Same rule as the run page: Admin/PC reset any run, the person filling it starts their own run over before submitting.
+  const canStartOver = (isAdminOrPC || fillerCanChange) && runHasResponses(run);
+  const title = hideTitle ? `${runCadenceLabel(run)} questions` : displayTitle(run.title);
 
   return (
-    <FillerCanChangeContext.Provider value={isMine && run.verificationStatus === 'NOT_SUBMITTED' && canWork}>
+    <FillerCanChangeContext.Provider value={fillerCanChange}>
       <PhotoRemovalProvider value={!isSubmittedStatus(run.verificationStatus)}>
         <CorrectionRoundContext.Provider value={sentBackAtOf(run)}>
-          <ItemSourceContext.Provider value={source}>
+          <section aria-label={title} className="flex flex-col gap-2">
+            <RunHeader run={run} view={view} now={now} title={title} canStartOver={canStartOver} ownRun={!isAdminOrPC} />
             {run.items.map((item) => (
               <DetailItemRow
                 key={item.id}
@@ -107,7 +152,7 @@ const FeedRun = memo(({ seed, updatedAt }: { seed: ChecklistInstance; updatedAt:
               />
             ))}
             {canSubmit && <SubmitRunBar run={run} />}
-          </ItemSourceContext.Provider>
+          </section>
         </CorrectionRoundContext.Provider>
       </PhotoRemovalProvider>
     </FillerCanChangeContext.Provider>
@@ -122,16 +167,18 @@ interface ChecklistQuestionFeedProps {
   updatedAt: number;
   doneOpen: boolean;
   onToggleDone: () => void;
+  /** The person sees questions, not checklist names (Admin/PC switch per person). */
+  hideTitles?: boolean;
 }
 
 const questionCount = (runs: readonly ChecklistInstance[]) => runs.reduce((sum, run) => sum + run.items.length, 0);
 
-export const ChecklistQuestionFeed = ({ pending, done, updatedAt, doneOpen, onToggleDone }: ChecklistQuestionFeedProps) => (
+export const ChecklistQuestionFeed = ({ pending, done, updatedAt, doneOpen, onToggleDone, hideTitles = false }: ChecklistQuestionFeedProps) => (
   <div className="flex flex-col gap-6">
     {pending.length > 0 && (
-      <section aria-label="Questions to answer" className="flex flex-col gap-3">
-        {pending.map((run) => <FeedRun key={run.id} seed={run} updatedAt={updatedAt} />)}
-      </section>
+      <div aria-label="Questions to answer" className="flex flex-col gap-5">
+        {pending.map((run) => <FeedRun key={run.id} seed={run} updatedAt={updatedAt} hideTitle={hideTitles} />)}
+      </div>
     )}
     {done.length > 0 && (
       <CompletedGroup
@@ -141,9 +188,9 @@ export const ChecklistQuestionFeed = ({ pending, done, updatedAt, doneOpen, onTo
         hint="Questions from finished checklists"
         open={doneOpen}
         onToggle={onToggleDone}
-        bodyClassName="flex flex-col gap-3"
+        bodyClassName="flex flex-col gap-5"
       >
-        {done.map((run) => <FeedRun key={run.id} seed={run} updatedAt={updatedAt} />)}
+        {done.map((run) => <FeedRun key={run.id} seed={run} updatedAt={updatedAt} hideTitle={hideTitles} />)}
       </CompletedGroup>
     )}
   </div>

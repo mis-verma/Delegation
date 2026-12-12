@@ -73,7 +73,7 @@ export const AuditSectionHeader = ({ label, meta, action }: { label: string; met
 export const CriticalMark = ({ compact = false }: { compact?: boolean }) => (
   <span
     className={cn(
-      'inline-flex shrink-0 items-center gap-1 rounded-full border border-danger/30 bg-danger/10 t-meta font-display font-semibold text-danger',
+      'inline-flex shrink-0 items-center gap-1 rounded-full border border-alert bg-alert t-meta font-display font-semibold text-white',
       compact ? 'px-1.5' : 'px-2 py-0.5',
     )}
     title="Critical item: missing it fails this person"

@@ -12,7 +12,7 @@ export const OvertimeNotice = ({ today }: { today: string }) => {
   const reasonSentence = /[.!?]$/.test(reason) ? reason : `${reason}.`;
   return (
     <section aria-label="Extra working day" className="flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/8 p-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning/15 text-warning" aria-hidden="true">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-alert text-white" aria-hidden="true">
         <BriefcaseBusiness className="size-4" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

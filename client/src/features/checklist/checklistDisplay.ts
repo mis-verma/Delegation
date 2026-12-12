@@ -51,6 +51,12 @@ export const formatDateTime = (iso: string) => {
 
 export const formatTimeOnly = (iso: string) => TIME_LOCAL_FMT.format(new Date(iso));
 
+const DAY_LOCAL_FMT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+
+/** The shortest readable due time for a phone row: "6:30 PM" when it falls today, else "Dec 14". */
+export const formatShortDue = (ms: number, now: number): string =>
+  new Date(ms).toDateString() === new Date(now).toDateString() ? TIME_LOCAL_FMT.format(new Date(ms)) : DAY_LOCAL_FMT.format(new Date(ms));
+
 /** The calendar date in the viewer's own time zone. */
 export const formatDateLocal = (iso: string) => DATE_LOCAL_FMT.format(new Date(iso));
 

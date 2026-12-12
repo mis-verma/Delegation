@@ -123,7 +123,7 @@ export const AdminRunActionsDialog = ({ instance, onClose }: AdminRunActionsDial
           <span
             className={cn(
               'rounded-full px-2.5 py-0.5 t-meta font-display font-semibold tabular-nums ring-1 ring-inset',
-              atCap ? 'bg-danger/10 text-danger ring-danger/30' : 'bg-surface text-text-secondary ring-border/60',
+              atCap ? 'bg-alert text-white ring-alert' : 'bg-surface text-text-secondary ring-border/60',
             )}
           >
             {count} of {MAX_RECORRECT_ITEMS}

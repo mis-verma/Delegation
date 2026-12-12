@@ -11,7 +11,7 @@ import type { ChecklistRow } from './verificationModel';
 
 const BADGE_TONE: Record<'clean' | 'issue', string> = {
   clean: 'bg-success/15 text-success',
-  issue: 'bg-danger/15 text-danger',
+  issue: 'bg-alert text-white',
 };
 
 const SCORE_TONE: Record<'clean' | 'issue', string> = {

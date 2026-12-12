@@ -38,9 +38,14 @@ export interface IconChipProps {
 /** Only a tinted background (bg-x/10) is faint. A gradient like `to-success/70` is still a solid chip. */
 const FAINT_TONE = /(^|\s)bg-[^\s/]+\/\d+/;
 
+/** Every warning tone (all red in this app) renders as one solid red chip with white text and icon. */
+const ALERT_TONE = /(^|\s)bg-(danger|warning|vivid-red)(\/\d+)?(\s|$)/;
+const ALERT_CHIP = 'border-transparent bg-alert';
+
 export const IconChip = ({ icon: Icon, label, tone = 'bg-primary-600 dark:bg-primary-400', toneStyle, className, title, labelClassName, iconOnlyOnMobile = false, children }: IconChipProps) => {
   const iconOnly = iconOnlyOnMobile && !!Icon;
-  const faint = FAINT_TONE.test(tone) && !toneStyle;
+  const alert = ALERT_TONE.test(tone) && !toneStyle;
+  const faint = FAINT_TONE.test(tone) && !toneStyle && !alert;
   const look = LOOKS.find((l) => l.match.test(tone)) ?? NEUTRAL;
   return (
     <span
@@ -50,18 +55,19 @@ export const IconChip = ({ icon: Icon, label, tone = 'bg-primary-600 dark:bg-pri
         Icon ? 'pl-1' : 'pl-2.5',
         iconOnly && 'max-sm:size-7 max-sm:justify-center max-sm:gap-0 max-sm:border-0 max-sm:bg-transparent max-sm:p-0',
         className,
+        alert && ALERT_CHIP,
       )}
     >
       {Icon && (
         <span
-          className={cn('flex size-5 shrink-0 items-center justify-center rounded-md', faint ? cn(tone, look.text) : cn(tone, 'text-white'))}
+          className={cn('flex size-5 shrink-0 items-center justify-center rounded-md', alert ? 'bg-alert text-white' : faint ? cn(tone, look.text) : cn(tone, 'text-white'))}
           style={toneStyle}
           aria-hidden="true"
         >
           <Icon className="size-3" strokeWidth={2.5} />
         </span>
       )}
-      <span className={cn('min-w-0 truncate t-meta font-display font-semibold leading-none text-text-secondary', iconOnly && 'max-sm:sr-only', labelClassName)}>{label}</span>
+      <span className={cn('min-w-0 truncate t-meta font-display font-semibold leading-none text-text-secondary', iconOnly && 'max-sm:sr-only', labelClassName, alert && 'text-white')}>{label}</span>
       {iconOnly ? <span className="contents max-sm:hidden">{children}</span> : children}
     </span>
   );

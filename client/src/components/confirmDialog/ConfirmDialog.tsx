@@ -54,9 +54,8 @@ export const ConfirmDialogProvider = ({ children }: { children: ReactNode }) => 
             </Button>
             <Button
               type="button"
-              variant="primary"
+              variant={shown?.variant === 'danger' ? 'danger' : 'primary'}
               size="sm"
-              className={shown?.variant === 'danger' ? 'bg-danger hover:bg-danger/90 active:bg-danger/80' : ''}
               onClick={() => handleClose(true)}
             >
               {shown?.confirmLabel ?? 'Confirm'}

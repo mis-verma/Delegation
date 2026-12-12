@@ -7,14 +7,20 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../ui/sheet';
 import { haptic } from '../../lib/haptics';
 import { useOrgToday } from '../../features/checklist/useOrgToday';
 import { badgeSummary, type NavBadgeMap } from './useNavBadges';
+import { useVerticalSnapDrag } from './useVerticalSnapDrag';
 import { isDismissed, parseDismissal, reminderLabel, reminderRows, reminderTone, reminderTotals, type ReminderTone } from './reminders';
 
 const DISMISS_KEY = 'reminder-pill-dismissed';
 
-const TONE: Record<ReminderTone, { icon: typeof AlarmClock; pill: string; tile: string }> = {
-  overdue: { icon: AlarmClock, pill: 'border-danger/40 text-danger', tile: 'bg-danger text-white' },
-  open: { icon: BellDot, pill: 'border-primary-500/40 text-primary-700 dark:text-primary-300', tile: 'bg-primary-700 text-white' },
+const TONE: Record<ReminderTone, { icon: typeof AlarmClock; pill: string; tile: string; close: string }> = {
+  overdue: { icon: AlarmClock, pill: 'border-alert bg-alert text-white', tile: 'bg-white/20 text-white', close: 'text-white/85 hover:bg-white/15 hover:text-white' },
+  open: { icon: BellDot, pill: 'border-primary-500/40 bg-surface text-primary-700 dark:text-primary-300', tile: 'bg-primary-700 text-white', close: 'text-text-muted hover:text-text' },
 };
+
+/** Resting place above the bottom bar (6.25rem), the top bar kept clear, and the pill's own height, in px. */
+const PILL_BOTTOM_PX = 100;
+const PILL_TOP_RESERVE_PX = 120;
+const PILL_HEIGHT_PX = 46;
 
 const readDismissal = () => {
   try {
@@ -38,6 +44,7 @@ export const ReminderPill = ({ badges }: { badges: NavBadgeMap }) => {
   const sheetRef = useRef<HTMLDivElement>(null);
   const [dismissal, setDismissal] = useState(readDismissal);
   const [open, setOpen] = useState(false);
+  const { ref: snapRef, style: snapStyle, handlers: snapHandlers } = useVerticalSnapDrag<HTMLDivElement>({ storageKey: 'reminder-pill-stop', topReserve: PILL_TOP_RESERVE_PX, bottomOffset: PILL_BOTTOM_PX, height: PILL_HEIGHT_PX });
 
   const totals = reminderTotals(badges);
   const tone = reminderTone(totals);
@@ -62,13 +69,17 @@ export const ReminderPill = ({ badges }: { badges: NavBadgeMap }) => {
   return (
     <>
       <div
+        ref={snapRef}
         role="status"
         aria-live="polite"
+        title="Drag up or down to move it"
+        {...snapHandlers}
         className={cn(
-          'app-bottom-chrome fixed left-3 z-30 flex max-w-[calc(100%-6.5rem)] items-center rounded-full border bg-surface motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 md:hidden',
+          'app-bottom-chrome fixed left-3 z-30 flex max-w-[calc(100%-6.5rem)] touch-none select-none items-center rounded-full border motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 md:hidden',
+          'transition-[translate] duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none',
           look.pill,
         )}
-        style={{ bottom: 'calc(6.25rem + env(safe-area-inset-bottom))' }}
+        style={{ bottom: 'calc(6.25rem + env(safe-area-inset-bottom))', ...snapStyle }}
       >
         <button
           type="button"
@@ -86,9 +97,9 @@ export const ReminderPill = ({ badges }: { badges: NavBadgeMap }) => {
           type="button"
           onClick={dismiss}
           aria-label="Hide reminders for today"
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-muted outline-none transition-colors duration-150 ease-out hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40"
+          className={cn('flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary-500/40', look.close)}
         >
-          <X size={14} aria-hidden="true" />
+          <X size={16} strokeWidth={2.5} aria-hidden="true" />
         </button>
       </div>
 

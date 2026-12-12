@@ -112,7 +112,7 @@ export const CorrectionDialog = ({ items, assigneeNames, draft, onSend, busy = f
                       {item.problems.length > 0 && (
                         <span className="flex flex-wrap gap-1.5">
                           {item.problems.map((p) => (
-                            <span key={p} className="rounded-full bg-danger/10 px-2 py-0.5 t-meta font-display font-semibold text-danger">{p}</span>
+                            <span key={p} className="rounded-full bg-alert px-2 py-0.5 t-meta font-display font-semibold text-white">{p}</span>
                           ))}
                         </span>
                       )}

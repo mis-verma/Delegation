@@ -17,9 +17,9 @@ interface Look {
 
 /** One row per outcome, read once per question, so the list needs no branching to render. */
 const LOOK: Record<'critical' | 'wrong' | 'noPhoto' | 'skipped' | 'ok', Look> = {
-  critical: { icon: Flag, tile: 'bg-danger/12 text-danger', title: 'Critical answer failed' },
-  wrong: { icon: AlertTriangle, tile: 'bg-warning/15 text-warning', title: 'Wrong answer' },
-  noPhoto: { icon: Camera, tile: 'bg-danger/12 text-danger', title: 'Photos missing' },
+  critical: { icon: Flag, tile: 'bg-alert text-white', title: 'Critical answer failed' },
+  wrong: { icon: AlertTriangle, tile: 'bg-alert text-white', title: 'Wrong answer' },
+  noPhoto: { icon: Camera, tile: 'bg-alert text-white', title: 'Photos missing' },
   skipped: { icon: Minus, tile: 'bg-border/60 text-text-muted', title: 'Not answered' },
   ok: { icon: Check, tile: 'bg-success/15 text-success', title: 'Answered' },
 };
