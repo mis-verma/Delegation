@@ -1,4 +1,4 @@
-import { Crown, type LucideIcon } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ROLE_LOOK } from '../../../components/roleChip/roleLook';
 import { WORK_PILL_TONE } from '../../../components/workCard/workPillTone';
@@ -26,10 +26,15 @@ export const DepartmentHeadChip = () => (
   </span>
 );
 
-/** Department or store as an icon and a name, no pill, so it reads as a detail rather than another badge. */
-export const PlaceTag = ({ icon: Icon, label, missing = false }: { icon: LucideIcon; label: string; missing?: boolean }) => (
-  <span className={cn('inline-flex min-w-0 max-w-full items-center gap-1.5 t-meta font-display font-semibold', missing ? 'text-text-light' : 'text-text-secondary')}>
-    <Icon className={cn('size-3.5 shrink-0', missing ? 'text-text-light' : 'text-primary-600 dark:text-primary-400')} aria-hidden />
-    <span className="min-w-0 truncate">{label}</span>
-  </span>
+/** One field on a staff card, label over value, like the printed lines on an ID badge. */
+export const BadgeFact = ({ label, value, missing, mono = false }: { label: string; value: string | null | undefined; missing: string; mono?: boolean }) => (
+  <div className="flex min-w-0 flex-col items-center gap-0.5 px-2">
+    <dt className="max-w-full truncate t-meta text-text-light">{label}</dt>
+    <dd
+      title={value ?? undefined}
+      className={cn('max-w-full truncate t-meta font-semibold', value ? 'text-text' : 'text-text-light', value && mono && 'font-mono tracking-wide')}
+    >
+      {value || missing}
+    </dd>
+  </div>
 );

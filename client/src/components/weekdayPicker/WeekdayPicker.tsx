@@ -26,6 +26,11 @@ export const formatWeekdays = (days: number[] | null | undefined): string => {
   return ordered.map((d) => d.short).join(', ');
 };
 
+const PICKED_TONE = {
+  on: 'bg-primary-700 text-white dark:bg-primary-500',
+  off: 'bg-warning/12 text-warning ring-1 ring-inset ring-warning/40 dark:bg-warning/15',
+} as const;
+
 interface WeekdayPickerProps {
   value: number[];
   onChange: (days: number[]) => void;
@@ -55,7 +60,7 @@ export const WeekdayPicker = ({
   };
 
   return (
-    <div role="group" aria-label={ariaLabel} className={cn('grid grid-cols-7 gap-1.5 w-full max-w-md', className)}>
+    <div role="group" aria-label={ariaLabel} className={cn('flex w-full max-w-md gap-1 rounded-xl border border-border bg-surface-hover/50 p-1', className)}>
       {DAYS.map((d) => {
         const selected = value.includes(d.value);
         return (
@@ -68,13 +73,9 @@ export const WeekdayPicker = ({
             disabled={disabled}
             onClick={() => toggle(d.value)}
             className={cn(
-              'flex flex-col items-center justify-center h-11 rounded-xl border t-meta font-display font-semibold transition-all duration-150 cursor-pointer select-none',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
-              selected
-                ? tone === 'on'
-                  ? 'bg-primary-700 border-primary-700 text-white dark:bg-primary-500 dark:border-primary-500'
-                  : 'bg-warning/15 border-warning/40 text-warning'
-                : 'bg-surface border-border text-text-secondary hover:bg-surface-hover hover:text-text',
+              'flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg t-meta font-display font-semibold transition-colors duration-150 ease-out cursor-pointer select-none sm:min-h-10',
+              'outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50',
+              selected ? PICKED_TONE[tone] : 'text-text-secondary hover:bg-surface hover:text-text',
             )}
           >
             <span className="sm:hidden">{d.letter}</span>

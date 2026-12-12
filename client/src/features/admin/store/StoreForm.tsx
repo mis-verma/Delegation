@@ -3,13 +3,12 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Building2, CalendarOff, ExternalLink, Hash, MapPin, Store as StoreIcon, Users } from 'lucide-react';
-import { Input, Button, Modal, InlineError, EntityIconTile, WeekdayPicker, formatWeekdays } from '../../../components';
+import { Input, Button, Modal, InlineError, BadgeIconTile, WeekdayPicker, badgeTone, formatWeekdays } from '../../../components';
 import { useCreateStoreMutation, useUpdateStoreMutation, useUsersQuery } from '../hook';
 import { useDepartmentsQuery, useStoresQuery } from '../../tickets/hook';
 import { isDuplicateName } from '../orgCounts';
 import { useDiscardGuard } from '../useDiscardGuard';
 import { FormField, FormPreview, FormSection } from '../users/FormField';
-import { CardChip } from '../directory/orgScores';
 import type { Store } from '../../../api/stores';
 
 const buildStoreSchema = (existing: Store[] | undefined, ignoreId: string | undefined) =>
@@ -91,6 +90,7 @@ export const StoreForm = ({ onClose, store, onCreated, prefillName }: StoreFormP
   const departmentCount = store ? (departments ?? []).filter((d) => d.storeId === store.id).length : 0;
   const peopleCount = store ? (users ?? []).filter((u) => u.isActive && u.storeId === store.id).length : 0;
   const address = addressValue?.trim();
+  const previewTone = badgeTone(store?.id ?? 'new-store');
 
   const nameField = register('name', {
     onChange: (e: { target: { value: string } }) => {
@@ -141,19 +141,17 @@ export const StoreForm = ({ onClose, store, onCreated, prefillName }: StoreFormP
       <form id="store-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <fieldset disabled={isPending} className="flex flex-col gap-4 sm:gap-5 disabled:opacity-60">
           {(isEditing || !!nameValue?.trim()) && <FormPreview
-            lead={<EntityIconTile icon={StoreIcon} tone="coral" className="group-hover:scale-100" />}
+            tone={previewTone}
+            leadShape="square"
+            lead={<BadgeIconTile icon={StoreIcon} tone={previewTone} size="md" />}
             title={nameValue?.trim() || 'New store'}
             subtitle={address || 'No address yet'}
-            chips={
-              (codeValue?.trim() || isEditing || weekOffValue.length > 0) && (
-                <>
-                  {weekOffValue.length > 0 && <CardChip icon={CalendarOff} label={`Off ${formatWeekdays(weekOffValue)}`} />}
-                  {codeValue?.trim() && <CardChip icon={Hash} tone="coral" label={codeValue.trim().toUpperCase()} />}
-                  {isEditing && <CardChip icon={Building2} label={plural(departmentCount, 'department', 'departments')} />}
-                  {isEditing && <CardChip icon={Users} label={plural(peopleCount, 'person', 'people')} />}
-                </>
-              )
-            }
+            facts={[
+              !!codeValue?.trim() && { icon: Hash, label: codeValue.trim().toUpperCase() },
+              isEditing && { icon: Building2, label: plural(departmentCount, 'department', 'departments') },
+              isEditing && { icon: Users, label: plural(peopleCount, 'person', 'people') },
+              weekOffValue.length > 0 && { icon: CalendarOff, label: `Off ${formatWeekdays(weekOffValue)}` },
+            ]}
           />}
 
           <FormSection title="Basics" icon={StoreIcon} tone="coral" description="The name and code used across checklists.">

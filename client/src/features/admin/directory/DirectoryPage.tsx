@@ -42,6 +42,9 @@ const TAB_CLASS = cn(
   'sm:flex-row sm:gap-1.5 sm:min-h-11 sm:flex-[0_0_auto] sm:px-4 sm:rounded-none sm:border-b-2 sm:border-transparent sm:-mb-px sm:text-sm sm:data-[state=active]:border-primary-600 sm:dark:data-[state=active]:border-primary-400 sm:hover:border-border-hover sm:data-[state=active]:hover:border-primary-600',
 );
 
+/** Each tab's content fades and rises in as it opens; skipped under reduced motion. */
+const TAB_PANEL = 'animate-in fade-in-0 slide-in-from-bottom-1 duration-200 ease-out';
+
 const TAB_ROLES: Partial<Record<TabValue, readonly string[]>> = {
   categories: ['ADMIN', 'PC'],
   roles: ['ADMIN'],
@@ -96,37 +99,37 @@ export const DirectoryPage = () => {
           )}
         </TabsList>
 
-        <TabsContent value="users" className="flex flex-col gap-4 max-md:pb-20">
+        <TabsContent value="users" className={cn(TAB_PANEL, 'flex flex-col gap-4 max-md:pb-20')}>
           <AccessRequestsPanel />
           <UserList />
         </TabsContent>
-        <TabsContent value="departments">
+        <TabsContent value="departments" className={TAB_PANEL}>
           <DepartmentList />
         </TabsContent>
-        <TabsContent value="stores">
+        <TabsContent value="stores" className={TAB_PANEL}>
           <StoreList />
         </TabsContent>
-        <TabsContent value="online">
+        <TabsContent value="online" className={TAB_PANEL}>
           <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
             <PresenceOverview />
           </Suspense>
         </TabsContent>
-        <TabsContent value="categories">
+        <TabsContent value="categories" className={TAB_PANEL}>
           <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
             <CategoryList />
           </Suspense>
         </TabsContent>
-        <TabsContent value="roles">
+        <TabsContent value="roles" className={TAB_PANEL}>
           <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
             <RolesPage />
           </Suspense>
         </TabsContent>
-        <TabsContent value="settings">
+        <TabsContent value="settings" className={TAB_PANEL}>
           <Suspense fallback={<Skeleton className="h-48 max-w-xl rounded-2xl" />}>
             <PeopleSettings />
           </Suspense>
         </TabsContent>
-        <TabsContent value="structure">
+        <TabsContent value="structure" className={TAB_PANEL}>
           <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
             <OrgStructurePage embedded />
           </Suspense>

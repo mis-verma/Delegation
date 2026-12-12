@@ -33,7 +33,7 @@ const SORT_LABEL: Record<SortKey, string> = { name: "Name A-Z", members: "Member
 const SORT_ICON: Record<SortKey, LucideIcon> = { name: ArrowDownAZ, members: Users };
 
 const SKELETON_COUNT = 6;
-const GRID_CLASS = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[112rem]:grid-cols-4 gap-2 sm:gap-3";
+const GRID_CLASS = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[112rem]:grid-cols-4 gap-3";
 const NOUN = ["department", "departments"] as const;
 
 const loadDepartmentForm = () => import("./DepartmentForm");

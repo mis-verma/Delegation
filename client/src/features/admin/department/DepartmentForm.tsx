@@ -2,15 +2,15 @@ import { useMemo } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Building2, CalendarOff, MapPin, ShieldCheck, Store, UserCog, UserX, Users } from 'lucide-react';
-import { Input, Button, Modal, Combobox, InlineError, Skeleton, EntityIconTile, WeekdayPicker, formatWeekdays } from '../../../components';
+import { Building2, CalendarOff, Crown, MapPin, ShieldCheck, Store, UserCog, UserX, Users } from 'lucide-react';
+import { Input, Button, Modal, Combobox, InlineError, Skeleton, Avatar, BadgeIconTile, WeekdayPicker, badgeTone, formatWeekdays } from '../../../components';
+import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import { useCreateDepartmentMutation, useUpdateDepartmentMutation, useUsersQuery } from '../hook';
 import { useDepartmentsQuery, useStoresQuery } from '../../tickets/hook';
 import { isDuplicateName } from '../orgCounts';
 import { ROLE_LABEL } from '../roleBadge';
 import { useDiscardGuard } from '../useDiscardGuard';
 import { FormField, FormPreview, FormSection, ToggleField } from '../users/FormField';
-import { CardChip } from '../directory/orgScores';
 import type { Department } from '../../../api/departments';
 import type { AdminUser } from '../../../api/admin';
 
@@ -47,21 +47,29 @@ interface DepartmentFormProps {
 const DepartmentHeads = ({ heads, isPending, headOptional }: { heads: AdminUser[]; isPending: boolean; headOptional: boolean }) => (
   <FormField label="Department head" icon={UserCog}>
     {isPending ? (
-      <Skeleton className="h-7 w-40 rounded-full" />
+      <Skeleton className="h-11 w-full rounded-xl" />
     ) : heads.length === 0 && headOptional ? (
       <span className="px-1 t-meta font-display text-text-muted">No head, and that is fine for this department.</span>
     ) : heads.length === 0 ? (
-      <div className="flex flex-wrap items-center gap-2">
-        <CardChip icon={UserX} tone="warning" label="No head yet" />
-        <span className="t-meta font-display text-text-muted">Give a Manager or Senior this department on the People page.</span>
-      </div>
+      <p className="flex items-start gap-1.5 px-1 t-meta font-display text-text-muted">
+        <UserX className="size-3.5 shrink-0 translate-y-0.5 text-warning" aria-hidden />
+        <span><span className="font-semibold text-warning">No head yet.</span> Give a Manager or Senior this department on the People page.</span>
+      </p>
     ) : (
-      <ul className="flex flex-wrap gap-1.5">
-        {heads.map(h => (
-          <li key={h.id} className="contents">
-            <CardChip icon={UserCog} tone="primary" label={`${h.firstName} ${h.lastName ?? ''}`.trim() + ` · ${ROLE_LABEL[h.role]}`} />
-          </li>
-        ))}
+      <ul className="flex flex-col divide-y divide-border/60 rounded-xl border border-border/60">
+        {heads.map((h) => {
+          const name = `${h.firstName} ${h.lastName ?? ''}`.trim();
+          return (
+            <li key={h.id} className="flex min-h-11 items-center gap-2.5 px-3 py-2">
+              <Avatar name={name} src={resolveAvatarUrl(h.avatarUrl)} size="sm" />
+              <span className="min-w-0 flex-1 truncate t-card font-display font-semibold text-text">{name}</span>
+              <span className="flex shrink-0 items-center gap-1 t-meta font-display font-semibold text-gold-deep dark:text-gold">
+                <Crown className="size-3.5" aria-hidden />
+                {ROLE_LABEL[h.role]}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     )}
   </FormField>
@@ -93,6 +101,7 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName }: 
   const heads = useMemo(() => members.filter((u) => u.role === 'MANAGER' || u.role === 'SENIOR'), [members]);
   const storeName = stores?.find((st) => st.id === storeIdValue)?.name;
   const isPending = mutation.isPending;
+  const previewTone = badgeTone(department?.id ?? 'new-department');
   const requestClose = useDiscardGuard(isDirty, isPending, onClose);
 
   const onSubmit = (data: DepartmentFields) => {
@@ -139,18 +148,16 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName }: 
       <form id="department-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <fieldset disabled={isPending} className="flex flex-col gap-4 sm:gap-5 disabled:opacity-60">
           {(isEditing || !!nameValue?.trim()) && <FormPreview
-            lead={<EntityIconTile icon={Building2} className="group-hover:scale-100" />}
+            tone={previewTone}
+            leadShape="square"
+            lead={<BadgeIconTile icon={Building2} tone={previewTone} size="md" />}
             title={nameValue?.trim() || 'New department'}
             subtitle={storeName ? `Works from ${storeName}` : 'No store picked yet'}
-            chips={
-              (isEditing || headOptional || weekOffValue.length > 0) && (
-                <>
-                  {weekOffValue.length > 0 && <CardChip icon={CalendarOff} label={`Off ${formatWeekdays(weekOffValue)}`} />}
-                  {isEditing && <CardChip icon={Users} label={`${members.length} ${members.length === 1 ? 'person' : 'people'}`} />}
-                  {headOptional && <CardChip icon={ShieldCheck} tone="success" label="No head needed" />}
-                </>
-              )
-            }
+            facts={[
+              isEditing && { icon: Users, label: `${members.length} ${members.length === 1 ? 'person' : 'people'}` },
+              weekOffValue.length > 0 && { icon: CalendarOff, label: `Off ${formatWeekdays(weekOffValue)}` },
+              headOptional && { icon: ShieldCheck, label: 'No head needed' },
+            ]}
           />}
 
           <FormSection title="Basics" icon={Building2} description="What this team is called.">

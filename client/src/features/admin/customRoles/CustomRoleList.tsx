@@ -1,22 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Plus, Tag, Users } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Plus, Tag } from 'lucide-react';
 import { useCustomRolesQuery, useUpdateCustomRoleMutation, useDeleteCustomRoleMutation } from '../hook';
 import { CustomRoleForm } from './CustomRoleForm';
+import { CustomRoleCard } from './CustomRoleCard';
 import {
   Button,
   EmptyState,
-  EntityCardActions,
+  IdBadgeSkeleton,
   InlineError,
-  RoleChip,
-  Skeleton,
-  StatusPill,
   useConfirm,
 } from '../../../components';
-import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS, activateOnKey } from '../../../components/dataTable';
 import type { CustomRole } from '../../../api/customRoles';
 
-const SKELETON_ROWS = 4;
+const SKELETON_ROWS = 3;
+const GRID_CLASS = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>li>*]:flex-1';
 
 export const CustomRoleList = () => {
   const { data, isPending, isError, refetch } = useCustomRolesQuery();
@@ -70,10 +67,8 @@ export const CustomRoleList = () => {
       )}
 
       {isPending ? (
-        <div className={TABLE_FRAME_CLASS}>
-          <div className="flex flex-col gap-2 p-4">
-            {Array.from({ length: SKELETON_ROWS }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}
-          </div>
+        <div className={GRID_CLASS}>
+          {Array.from({ length: SKELETON_ROWS }).map((_, i) => <IdBadgeSkeleton key={i} leadShape="square" lines={1} />)}
         </div>
       ) : roles.length === 0 ? (
         <EmptyState
@@ -83,115 +78,20 @@ export const CustomRoleList = () => {
           action={{ label: 'New role', icon: Plus, onClick: () => setShowForm(true) }}
         />
       ) : (
-        <>
-        {/* Phones: one card per role instead of a table that scrolls sideways. */}
-        <ul className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-surface sm:hidden" aria-label="Custom roles">
-          {roles.map((r) => {
-            const isDeleting = deleteMut.isPending && deleteMut.variables === r.id;
-            return (
-              <li key={r.id} className={cn('flex items-start gap-2 py-2.5 pl-3 pr-1', isDeleting && 'opacity-50 pointer-events-none')}>
-                <button type="button" onClick={() => setEditingRole(r)} className="flex min-h-11 min-w-0 flex-1 flex-col gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40">
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className={cn('t-card font-display font-bold leading-snug line-clamp-2 break-words', r.isActive ? 'text-text' : 'text-text-secondary')}>{r.name}</span>
-                    {r.description && <span className="t-meta text-text-muted line-clamp-2">{r.description}</span>}
-                  </span>
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <RoleChip role={r.baseRole} />
-                    <span className="inline-flex items-center gap-1 t-meta font-medium tabular-nums text-text-muted">
-                      <Users size={12} className="text-text-light" aria-hidden />
-                      {r.peopleCount} {r.peopleCount === 1 ? 'person' : 'people'}
-                    </span>
-                  </span>
-                </button>
-                <div className="flex shrink-0 items-center gap-1">
-                  <StatusPill
-                    active={r.isActive}
-                    isUpdating={updateMut.isPending && updateMut.variables?.id === r.id}
-                    onToggle={() => toggleActive(r)}
-                    ariaLabel={`${r.isActive ? 'Turn off' : 'Turn on'} ${r.name}`}
-                  />
-                  <EntityCardActions
-                    onEdit={() => setEditingRole(r)}
-                    onDelete={() => handleDelete(r)}
-                    isDeleting={isDeleting}
-                    editLabel={`Edit ${r.name} role`}
-                    deleteLabel={`Delete ${r.name} role`}
-                  />
-                </div>
-              </li>
-            );
-          })}
+        <ul className={GRID_CLASS} aria-label="Custom roles">
+          {roles.map((r) => (
+            <li key={r.id} className="flex">
+              <CustomRoleCard
+                role={r}
+                isUpdating={updateMut.isPending && updateMut.variables?.id === r.id}
+                isDeleting={deleteMut.isPending && deleteMut.variables === r.id}
+                onEdit={setEditingRole}
+                onDelete={handleDelete}
+                onToggleActive={toggleActive}
+              />
+            </li>
+          ))}
         </ul>
-        <div className={cn(TABLE_FRAME_CLASS, 'max-sm:hidden')}>
-          <table className="w-full min-w-[42rem] border-collapse">
-            <caption className="sr-only">Custom roles</caption>
-            <thead>
-              <tr>
-                <th scope="col" className={cn(TH_CLASS, TH_CORNER_CLASS)}>Role</th>
-                <th scope="col" className={TH_CLASS}>Behaves like</th>
-                <th scope="col" className={cn(TH_CLASS, 'text-right')}>People</th>
-                <th scope="col" className={TH_CLASS}>Status</th>
-                <th scope="col" className={TH_CLASS}><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {roles.map((r) => {
-                const isDeleting = deleteMut.isPending && deleteMut.variables === r.id;
-                return (
-                  <tr
-                    key={r.id}
-                    onClick={() => setEditingRole(r)}
-                    tabIndex={0}
-                    onKeyDown={activateOnKey(() => setEditingRole(r))}
-                    className={cn(TR_CLASS, isDeleting && 'opacity-50 pointer-events-none')}
-                  >
-                    <td className={cn(TD_CLASS, TD_STICKY_CLASS, FIRST_COL_WIDTH_CLASS)}>
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className={cn('text-sm font-display font-bold line-clamp-2 leading-snug break-words', r.isActive ? 'text-text' : 'text-text-secondary')} title={r.name}>
-                          {r.name}
-                        </span>
-                        {r.description && <span className="t-meta text-text-muted line-clamp-1">{r.description}</span>}
-                      </div>
-                    </td>
-
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
-                      <RoleChip role={r.baseRole} />
-                    </td>
-
-                    <td className={cn(TD_CLASS, 'whitespace-nowrap', NUM_CLASS)}>
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Users size={12} className="text-text-light" aria-hidden />
-                        {r.peopleCount}
-                      </span>
-                    </td>
-
-                    <td className={TD_CLASS} onClick={(e) => e.stopPropagation()}>
-                      <StatusPill
-                        active={r.isActive}
-                        isUpdating={updateMut.isPending && updateMut.variables?.id === r.id}
-                        onToggle={() => toggleActive(r)}
-                        ariaLabel={`${r.isActive ? 'Turn off' : 'Turn on'} ${r.name}`}
-                      />
-                    </td>
-
-                    <td className={cn(TD_CLASS, 'w-24')} onClick={(e) => e.stopPropagation()}>
-                      <div className="flex justify-end">
-                        <EntityCardActions
-                          onEdit={() => setEditingRole(r)}
-                          onDelete={() => handleDelete(r)}
-                          isDeleting={isDeleting}
-                          editLabel={`Edit ${r.name} role`}
-                          deleteLabel={`Delete ${r.name} role`}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        </>
       )}
 
       {activeModal && (

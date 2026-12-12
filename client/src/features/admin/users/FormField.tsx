@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
 import { AlertCircle, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { EntityIconTile, Switch } from '../../../components';
+import { Switch, type BadgeTone } from '../../../components';
+
+const SECTION_TONE = {
+  primary: 'bg-primary-500/10 text-primary-700 dark:bg-primary-500/20 dark:text-primary-300',
+  coral: 'bg-coral-500/12 text-coral-700 dark:bg-coral-500/25 dark:text-coral-300',
+} as const;
 
 interface FormFieldProps {
   htmlFor?: string;
@@ -40,42 +45,79 @@ export const FormField = ({ htmlFor, label, icon: Icon, hint, warning, error, ch
   </div>
 );
 
-export const FormSection = ({ title, icon: Icon, description, tone = 'primary', children }: { title: string; icon?: LucideIcon; description?: ReactNode; tone?: 'primary' | 'coral'; children: ReactNode }) => (
-  <section className="flex flex-col gap-3.5 rounded-xl border border-border/60 bg-surface-hover/30 dark:bg-surface-hover/20 p-3.5 sm:p-4">
-    <div className="flex items-center gap-2.5">
-      {Icon && <EntityIconTile icon={Icon} tone={tone} className="size-8 rounded-lg group-hover:scale-100" iconClassName="size-4" />}
-      <div className="min-w-0">
-        <h3 className="t-card font-display font-bold text-text leading-tight">{title}</h3>
-        {description && <p className="t-meta font-display text-text-muted leading-snug">{description}</p>}
+export const FormSection = ({ title, icon: Icon, description, tone = 'primary', children }: { title: string; icon?: LucideIcon; description?: ReactNode; tone?: keyof typeof SECTION_TONE; children: ReactNode }) => (
+  <section className="flex flex-col gap-4 rounded-2xl border border-border/60 bg-surface p-4 sm:p-5">
+    <div className="flex items-center gap-3 border-b border-border/60 pb-3">
+      {Icon && (
+        <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', SECTION_TONE[tone])} aria-hidden>
+          <Icon className="size-4" strokeWidth={2.25} />
+        </span>
+      )}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h3 className="t-card font-display font-bold leading-tight text-text">{title}</h3>
+        {description && <p className="t-meta font-display leading-snug text-text-muted max-sm:hidden">{description}</p>}
       </div>
     </div>
     {children}
   </section>
 );
 
-export const FormPreview = ({ lead, title, subtitle, chips }: { lead: ReactNode; title: ReactNode; subtitle?: ReactNode; chips?: ReactNode }) => (
-  <div aria-label="Card preview" className="flex items-center gap-3 rounded-xl border border-primary-500/20 bg-linear-to-br from-primary-500/8 to-transparent p-3 sm:p-3.5">
-    {lead}
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <div className="min-w-0">
-        <p className="t-card font-display font-bold text-text leading-tight truncate">{title}</p>
-        {subtitle && <p className="t-meta font-display text-text-muted truncate">{subtitle}</p>}
+export interface PreviewFact {
+  icon: LucideIcon;
+  label: string;
+  /** Something still missing, shown in the warning colour. */
+  warn?: boolean;
+}
+
+interface FormPreviewProps {
+  tone: BadgeTone;
+  lead: ReactNode;
+  leadShape?: 'round' | 'square';
+  title: ReactNode;
+  subtitle?: ReactNode;
+  facts?: readonly (PreviewFact | false | null | undefined)[];
+}
+
+/** The card as it will look, updated while the form is filled in. */
+export const FormPreview = ({ tone, lead, leadShape = 'round', title, subtitle, facts = [] }: FormPreviewProps) => {
+  const shown = facts.filter((f): f is PreviewFact => !!f);
+  return (
+    <div aria-label="Card preview" className="flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-surface">
+      <div className={cn('badge-band h-11', tone.band)} />
+      <div className="flex items-start gap-3 px-4 pb-3.5">
+        <div className={cn('-mt-6 shrink-0 ring-4 ring-surface', leadShape === 'round' ? 'rounded-full' : 'rounded-2xl')}>{lead}</div>
+        <div className="flex min-w-0 flex-1 flex-col pt-1.5">
+          <p className="truncate t-card font-display font-bold leading-tight text-text">{title}</p>
+          {subtitle && <p className="truncate t-meta font-display text-text-muted">{subtitle}</p>}
+        </div>
       </div>
-      {chips && <div className="flex flex-wrap gap-1.5">{chips}</div>}
+      {shown.length > 0 && (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-border/60 px-4 py-2.5">
+          {shown.map(({ icon: FactIcon, label, warn }) => (
+            <li key={label} className={cn('flex min-w-0 items-center gap-1.5 t-meta font-display font-semibold', warn ? 'text-warning' : 'text-text-secondary')}>
+              <FactIcon className={cn('size-3.5 shrink-0', warn ? 'text-warning' : 'text-text-light')} aria-hidden />
+              <span className="min-w-0 truncate">{label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
-  </div>
-);
+  );
+};
 
 /** A setting with a switch on the right, the same in every People & Teams form. */
 export const ToggleField = ({ id, label, description, checked, onChange, disabled }: { id: string; label: ReactNode; description?: ReactNode; checked: boolean; onChange: (next: boolean) => void; disabled?: boolean }) => (
   <label
     htmlFor={id}
-    className="flex min-h-11 cursor-pointer items-start justify-between gap-3 rounded-xl border border-border/60 bg-surface px-3 py-2.5 transition-colors duration-150 hover:border-border-hover has-disabled:cursor-not-allowed has-disabled:opacity-60"
+    className={cn(
+      'flex min-h-11 cursor-pointer items-start justify-between gap-3 rounded-xl border px-3.5 py-3 transition-colors duration-150 ease-out has-disabled:cursor-not-allowed has-disabled:opacity-60',
+      checked ? 'border-primary-500/40 bg-primary-500/5 dark:bg-primary-500/10' : 'border-border/60 bg-surface hover:border-border-hover',
+    )}
   >
     <span className="flex min-w-0 flex-col gap-0.5">
       <span className="t-card font-display font-semibold text-text">{label}</span>
       {description && <span className="t-meta font-display text-text-muted">{description}</span>}
     </span>
-    <Switch id={id} checked={checked} onChange={onChange} disabled={disabled} className="mt-0.5 shrink-0" />
+    <Switch id={id} checked={checked} onChange={onChange} disabled={disabled} className="shrink-0" />
   </label>
 );

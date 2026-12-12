@@ -500,6 +500,11 @@ body {
     linear-gradient(140deg, var(--stat-navy-from) 0%, var(--stat-navy-to) 100%);
 }
 
+/* Fine diagonal hairlines on a staff card's band, drawn in the band's own text colour. */
+@utility badge-band {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, currentColor 6%, transparent) 0 1px, transparent 1px 6px);
+}
+
 @utility gap-inherit {
   gap: inherit;
 }

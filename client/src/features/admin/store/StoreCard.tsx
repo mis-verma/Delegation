@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import { Link } from 'react-router';
-import { CalendarOff, CircleOff, CirclePower, Hash, MapPin } from 'lucide-react';
+import { CalendarOff, CircleOff, CirclePower, Hash, MapPin, Store as StoreIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CountUp, ENTITY_CARD_CLASS, EntityCardActions, Skeleton, StatePill, formatWeekdays } from '../../../components';
+import { BadgeBandLabel, BadgeIconTile, CountUp, EntityCardActions, IdBadge, IdBadgeSkeleton, StatePill, badgeTone, formatWeekdays } from '../../../components';
 import type { Store } from '../../../api/stores';
 import type { ExplorerRow } from '../../../api/scores';
-import { CardChip, ScoreStrip, STAT_STRIP, StatBlock } from '../directory/orgScores';
+import { ScoreStrip, STAT_STRIP, StatBlock } from '../directory/orgScores';
 import { scoresHref } from '../directory/orgScoreData';
 
 interface StoreCardProps {
@@ -27,40 +27,53 @@ export const StoreCard = memo(({
   isUpdating, isDeleting, onToggleActive, onEdit, onDelete,
 }: StoreCardProps) => {
   const href = scoresHref('store', store.id, store.name, scoreWindow.from, scoreWindow.to);
+  const tone = badgeTone(store.id);
   return (
-    <article className={cn(ENTITY_CARD_CLASS, 'justify-start gap-3 hover:border-coral-300', !store.isActive && 'bg-surface-hover/30', (isDeleting || isUpdating) && 'opacity-60 pointer-events-none')}>
-      <header className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 className="min-w-0">
-            <Link
-              viewTransition
-              to={href}
-              title={store.name}
-              className={cn(
-                'block t-card font-display font-bold leading-snug line-clamp-2 break-words outline-none transition-colors duration-150 group-hover:text-coral-700 dark:group-hover:text-coral-300',
-                'after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-primary-500/50',
-                store.isActive ? 'text-text' : 'text-text-secondary',
-              )}
-            >
-              {store.name}
-            </Link>
-          </h3>
-          <p className={cn('flex min-w-0 items-center gap-1 t-meta font-display', store.address ? 'text-text-muted' : 'text-text-light')} title={store.address || undefined}>
-            <MapPin className="size-3 shrink-0" aria-hidden />
-            <span className="truncate">{store.address || 'No address'}</span>
+    <IdBadge
+      tone={tone}
+      muted={!store.isActive}
+      busy={isDeleting || isUpdating}
+      band={store.code && <BadgeBandLabel icon={<Hash />} label={store.code} title={`Store code ${store.code}`} />}
+      actions={
+        <EntityCardActions
+          onEdit={() => onEdit(store)}
+          onDelete={onDelete ? () => onDelete(store) : undefined}
+          isDeleting={isDeleting}
+          editLabel={`Edit ${store.name}`}
+          deleteLabel={`Delete ${store.name}`}
+          extraItems={[{ label: store.isActive ? 'Deactivate' : 'Activate', icon: store.isActive ? CircleOff : CirclePower, onClick: () => onToggleActive(store) }]}
+        />
+      }
+      leadShape="square"
+      lead={<BadgeIconTile icon={StoreIcon} tone={tone} />}
+      aside={!store.isActive && <StatePill tone="off" label="Inactive" />}
+    >
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3 className="min-w-0">
+          <Link
+            viewTransition
+            to={href}
+            title={store.name}
+            className={cn(
+              'block t-card font-display font-bold leading-snug line-clamp-2 break-words outline-none transition-colors duration-150 group-hover:text-primary-600 dark:group-hover:text-primary-400',
+              'after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-primary-500/50',
+              store.isActive ? 'text-text' : 'text-text-secondary',
+            )}
+          >
+            {store.name}
+          </Link>
+        </h3>
+        <p className={cn('flex min-w-0 items-center gap-1.5 t-meta font-display', store.address ? 'text-text-muted' : 'text-text-light')} title={store.address || undefined}>
+          <MapPin className="size-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{store.address || 'No address'}</span>
+        </p>
+        {!!store.weekOffDays?.length && (
+          <p className="flex items-center gap-1.5 t-meta font-display text-text-muted" title="Weekly day off for this store">
+            <CalendarOff className="size-3.5 shrink-0" aria-hidden />
+            Off {formatWeekdays(store.weekOffDays)}
           </p>
-        </div>
-        <div className="relative z-10 -mr-2 -mt-1">
-          <EntityCardActions
-            onEdit={() => onEdit(store)}
-            onDelete={onDelete ? () => onDelete(store) : undefined}
-            isDeleting={isDeleting}
-            editLabel={`Edit ${store.name}`}
-            deleteLabel={`Delete ${store.name}`}
-            extraItems={[{ label: store.isActive ? 'Deactivate' : 'Activate', icon: store.isActive ? CircleOff : CirclePower, onClick: () => onToggleActive(store) }]}
-          />
-        </div>
-      </header>
+        )}
+      </div>
 
       <div className={STAT_STRIP}>
         <StatBlock
@@ -78,32 +91,12 @@ export const StoreCard = memo(({
         />
       </div>
 
-      {/* Active is the normal state, so only an inactive one earns a pill. */}
-      {(!store.isActive || !!store.code || !!store.weekOffDays?.length) && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {!store.isActive && <StatePill tone="off" label="Inactive" />}
-          {store.code && <CardChip icon={Hash} label={store.code} title={`Store code ${store.code}`} />}
-          {!!store.weekOffDays?.length && <CardChip icon={CalendarOff} label={`Off ${formatWeekdays(store.weekOffDays)}`} title="Weekly day off for this store" />}
-        </div>
-      )}
-
       <div className="mt-auto">
         <ScoreStrip kind="store" id={store.id} name={store.name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />
       </div>
-    </article>
+    </IdBadge>
   );
 });
 StoreCard.displayName = 'StoreCard';
 
-export const StoreCardSkeleton = () => (
-  <div className={cn(ENTITY_CARD_CLASS, 'justify-start gap-3')} aria-hidden>
-    <div className="flex items-start gap-3">
-      <div className="flex flex-col gap-1.5 min-w-0 flex-1 max-w-[70%]">
-        <Skeleton className="h-3.5 w-3/4" />
-        <Skeleton className="h-3 w-1/2" />
-      </div>
-    </div>
-    <Skeleton className="h-14 rounded-xl" />
-    <Skeleton className="h-28 w-full rounded-xl" />
-  </div>
-);
+export const StoreCardSkeleton = () => <IdBadgeSkeleton leadShape="square" />;

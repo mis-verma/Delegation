@@ -43,7 +43,7 @@ import {
 
 const PAGE_SIZE = 24;
 const BULK_LIMIT = 100;
-const CARD_GRID = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[112rem]:grid-cols-4 gap-2 sm:gap-3';
+const CARD_GRID = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[112rem]:grid-cols-4 gap-3';
 
 type Place = 'department' | 'store';
 

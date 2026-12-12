@@ -6,6 +6,8 @@ import { AccessSimulatorPanel } from '../accessSimulator/AccessSimulatorPanel';
 
 type SubTab = 'manage' | 'guide';
 
+const TAB_PANEL = 'animate-in fade-in-0 slide-in-from-bottom-1 duration-200 ease-out';
+
 export const RolesPage = () => {
   const [tab, setTab] = useState<SubTab>('manage');
 
@@ -24,10 +26,10 @@ export const RolesPage = () => {
         </TabsTrigger>
       </TabsList>
 
-      <TabsContent value="manage">
+      <TabsContent value="manage" className={TAB_PANEL}>
         <CustomRoleList />
       </TabsContent>
-      <TabsContent value="guide">
+      <TabsContent value="guide" className={TAB_PANEL}>
         <AccessSimulatorPanel />
       </TabsContent>
     </Tabs>

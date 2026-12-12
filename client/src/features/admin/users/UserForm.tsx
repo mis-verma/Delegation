@@ -3,9 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { UserPlus, UserPen, ClipboardCheck, ShieldCheck, Building2, Store, KeyRound, User, Mail, Phone, CalendarOff, Copy, Wand2, Pencil, Shirt, Network, Check, AlertCircle, IdCard } from 'lucide-react';
-import { Input, Button, Modal, Combobox, Avatar, AvatarUpload, WeekdayPicker, InlineError, useConfirm, RoleChip, ROLE_LOOK, DepartmentChip, StoreChip, IconChip, formatWeekdays } from '../../../components';
-import { cn } from '@/lib/utils';
+import { UserPlus, UserPen, ClipboardCheck, ShieldCheck, Building2, Store, KeyRound, User, Mail, Phone, CalendarOff, Copy, Wand2, Pencil, Shirt, Network, AlertCircle, IdCard } from 'lucide-react';
+import { Input, Button, Modal, Combobox, Avatar, AvatarUpload, WeekdayPicker, InlineError, useConfirm, ROLE_LOOK, RadioCards, Segmented, badgeTone, formatWeekdays, type RadioCardOption } from '../../../components';
 import {
   useCreateUserMutation,
   useUpdateUserMutation,
@@ -27,6 +26,7 @@ import { useCustomRolesQuery } from '../hook';
 import type { CustomRole } from '../../../api/customRoles';
 import { useAuth } from '../../../context/AuthContext';
 import { FormField, FormPreview, FormSection, ToggleField } from './FormField';
+import { roleRadioOption } from '../customRoles/roleLookTone';
 import { PasswordSharedPanel, PasswordVisibilityToggle, ResetPasswordSection } from './PasswordPanels';
 import { MIN_PASSWORD_LENGTH, copyText, generatePassword } from './passwordTools';
 import { fullName } from './userDisplay';
@@ -91,105 +91,42 @@ const EditPickedButton = ({ label, onClick }: { label: string; onClick: () => vo
   </button>
 );
 
-const PILL_CLASS = 'flex items-center gap-2 min-h-11 sm:min-h-10 px-2.5 rounded-xl border text-left transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40';
-const pillState = (on: boolean) => (on ? 'border-primary-500 bg-primary-500/8 dark:bg-primary-500/15' : 'border-border bg-surface hover:border-primary-300');
+const CUSTOM_PREFIX = 'custom:';
 
-const RolePicker = ({ value, onChange, roles }: { value: Role; onChange: (role: Role) => void; roles: Role[] }) => (
-  <div className="@container">
-    <div role="radiogroup" aria-label="Role" className="grid grid-cols-2 gap-2 @[36rem]:grid-cols-4">
-      {roles.map((r) => {
-        const { icon: Icon, tone } = ROLE_LOOK[r];
-        const on = r === value;
-        return (
-          <button key={r} type="button" role="radio" aria-checked={on} onClick={() => onChange(r)} className={cn(PILL_CLASS, pillState(on))}>
-            <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-white', tone)}>
-              <Icon className="size-3.5" strokeWidth={2.5} aria-hidden />
-            </span>
-            <span className={cn('min-w-0 flex-1 break-words t-meta font-display font-semibold leading-tight', on ? 'text-text' : 'text-text-secondary')}>{ROLE_META[r].label}</span>
-            {on && <Check className="size-3.5 shrink-0 text-primary-600 dark:text-primary-400" strokeWidth={3} aria-hidden />}
-          </button>
-        );
-      })}
-    </div>
-  </div>
-);
-
-const CustomRolePicker = ({
+/** Built-in roles and the custom ones in one radio group; a custom role's value carries its id. */
+const RolePicker = ({
   role,
   customRoleId,
   customRoles,
-  onPickCustomRole,
-  onClearCustomRole,
   roleChoices,
   onRoleChange,
+  onPickCustomRole,
 }: {
   role: Role;
   customRoleId: string;
   customRoles: CustomRole[];
-  onPickCustomRole: (customRole: CustomRole) => void;
-  onClearCustomRole: () => void;
   roleChoices: Role[];
   onRoleChange: (role: Role) => void;
+  onPickCustomRole: (customRole: CustomRole) => void;
 }) => {
-  const picked = customRoles.find((r) => r.id === customRoleId);
-  if (picked) {
-    return (
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-hover/40 px-3 py-2.5">
-        <RoleChip role={picked.baseRole} label={picked.name} />
-        <span className="t-meta font-display text-text-muted">Acts as {ROLE_META[picked.baseRole].label}</span>
-        <Button type="button" variant="outline" size="sm" onClick={onClearCustomRole} className="ml-auto">
-          Change
-        </Button>
-      </div>
-    );
-  }
-  const options = customRoles.filter((r) => r.isActive);
-  return (
-    <div className="flex flex-col gap-2">
-      <RolePicker value={role} onChange={onRoleChange} roles={roleChoices} />
-      {options.length > 0 && (
-        <div className="@container">
-          <div className="grid grid-cols-2 gap-2 @[36rem]:grid-cols-4">
-          {options.map((r) => {
-            const { icon: Icon, tone } = ROLE_LOOK[r.baseRole];
-            return (
-              <button key={r.id} type="button" onClick={() => onPickCustomRole(r)} className={cn(PILL_CLASS, pillState(false))}>
-                <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-white', tone)}>
-                  <Icon className="size-3.5" strokeWidth={2.5} aria-hidden />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="break-words t-meta font-display font-semibold leading-tight text-text-secondary">{r.name}</span>
-                  <span className="t-meta font-display text-text-muted leading-tight">Acts as {ROLE_META[r.baseRole].label}</span>
-                </span>
-              </button>
-            );
-          })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  const custom = customRoles.filter((r) => r.isActive || r.id === customRoleId);
+  const options: RadioCardOption<string>[] = [
+    ...roleChoices.map(roleRadioOption),
+    ...custom.map((r) => ({ value: `${CUSTOM_PREFIX}${r.id}`, label: r.name, description: `Acts as ${ROLE_META[r.baseRole].label}`, icon: ROLE_LOOK[r.baseRole].icon, tone: ROLE_LOOK[r.baseRole].tone })),
+  ];
+  const pick = (value: string) => {
+    const picked = custom.find((r) => `${CUSTOM_PREFIX}${r.id}` === value);
+    if (picked) onPickCustomRole(picked);
+    else onRoleChange(value as Role);
+  };
+  return <RadioCards label="Role" options={options} value={customRoleId ? `${CUSTOM_PREFIX}${customRoleId}` : role} onChange={pick} />;
 };
 
 const GENDER_CHOICES = [
   { value: '', label: 'Not set' },
   { value: 'FEMALE', label: 'Female' },
   { value: 'MALE', label: 'Male' },
-] as const;
-
-const GenderPicker = ({ value, onChange }: { value: string; onChange: (value: '' | 'FEMALE' | 'MALE') => void }) => (
-  <div role="radiogroup" aria-label="Gender" className="grid grid-cols-3 gap-2">
-    {GENDER_CHOICES.map((g) => {
-      const on = g.value === value;
-      return (
-        <button key={g.value || 'none'} type="button" role="radio" aria-checked={on} onClick={() => onChange(g.value)} className={cn(PILL_CLASS, 'justify-center', pillState(on))}>
-          {on && <Check className="size-3.5 shrink-0 text-primary-600 dark:text-primary-400" strokeWidth={3} aria-hidden />}
-          <span className={cn('t-meta font-display font-semibold', on ? 'text-text' : 'text-text-secondary')}>{g.label}</span>
-        </button>
-      );
-    })}
-  </div>
-);
+] as const satisfies readonly { value: UserFields['gender']; label: string }[];
 
 export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) => {
   const isEditing = Boolean(user);
@@ -503,6 +440,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
           <form id="user-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
             <fieldset disabled={isPending} className="flex flex-col gap-4 sm:gap-5 disabled:opacity-70">
               <FormPreview
+                tone={badgeTone(departmentName ? departmentId : null)}
                 lead={
                   isEditing && user ? (
                     <AvatarUpload
@@ -520,18 +458,14 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                 }
                 title={previewName || 'New person'}
                 subtitle={emailValue?.trim() || 'Email not added yet'}
-                chips={
-                  <>
-                    <RoleChip role={role} label={pickedCustomRole?.name} />
-                    {departmentName ? (
-                      <DepartmentChip name={departmentName} />
-                    ) : (
-                      isDepartmentHead(role) && <IconChip icon={AlertCircle} tone="bg-warning" label="No department" labelClassName="text-warning" />
-                    )}
-                    {storeName && <StoreChip name={storeName} />}
-                    {weekOffValue.length > 0 ? <IconChip icon={CalendarOff} tone="bg-text-muted" label={`Off ${formatWeekdays(weekOffValue)}`} /> : inheritedOff && <IconChip icon={CalendarOff} tone="bg-text-muted" label={`Off ${formatWeekdays(inheritedOff.days)} (${inheritedOff.from})`} />}
-                  </>
-                }
+                facts={[
+                  { icon: ROLE_LOOK[role].icon, label: pickedCustomRole?.name ?? ROLE_META[role].label },
+                  departmentName ? { icon: Building2, label: departmentName } : isDepartmentHead(role) && { icon: AlertCircle, label: 'No department', warn: true },
+                  !!storeName && { icon: Store, label: storeName },
+                  weekOffValue.length > 0
+                    ? { icon: CalendarOff, label: `Off ${formatWeekdays(weekOffValue)}` }
+                    : inheritedOff && { icon: CalendarOff, label: `Off ${formatWeekdays(inheritedOff.days)} (${inheritedOff.from})` },
+                ]}
               />
 
               <FormSection title="Basics" icon={User} description="Who they are and how to reach them.">
@@ -623,17 +557,19 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                     control={control}
                     name="role"
                     render={({ field }) => (
-                      <CustomRolePicker
+                      <RolePicker
                         role={field.value}
                         customRoleId={customRoleId}
                         customRoles={customRoles ?? []}
                         roleChoices={roleChoices}
-                        onRoleChange={field.onChange}
+                        onRoleChange={(next) => {
+                          field.onChange(next);
+                          if (customRoleId) setValue('customRoleId', '', { shouldDirty: true });
+                        }}
                         onPickCustomRole={(cr) => {
                           field.onChange(cr.baseRole);
                           setValue('customRoleId', cr.id, { shouldDirty: true });
                         }}
-                        onClearCustomRole={() => setValue('customRoleId', '', { shouldDirty: true })}
                       />
                     )}
                   />
@@ -732,7 +668,10 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                     control={control}
                     name="gender"
                     render={({ field }) => (
-                      <GenderPicker
+                      <Segmented
+                        label="Gender"
+                        options={GENDER_CHOICES}
+                        className="w-full [&>button]:flex-1"
                         value={field.value}
                         onChange={(value) => {
                           field.onChange(value);
