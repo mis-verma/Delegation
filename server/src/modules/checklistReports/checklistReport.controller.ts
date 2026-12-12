@@ -1,6 +1,7 @@
 import type { Request, Response } from "express"
 import { asyncHandler } from "../../utils/asyncHandler.js"
-import { checklistPeriodQuerySchema, checklistReportExportQuerySchema, checklistReportQuerySchema } from "./checklistReport.validation.js"
+import { checklistPeriodQuerySchema, checklistReportExportQuerySchema, checklistReportQuerySchema, checklistSubmissionsQuerySchema } from "./checklistReport.validation.js"
+import { checklistSubmissionsService } from "./checklistSubmissions.service.js"
 import { checklistReportService, csvGrouping, streamReportCsv, writeReportXlsx } from "./checklistReport.service.js"
 import { cachedReport } from "../../utils/reportCache.js"
 
@@ -14,6 +15,15 @@ export const checklistReportController = {
         const query = checklistReportQuerySchema.parse(req.query)
         const report = await cachedReport("people", req, () => checklistReportService.build(req.user!, query))
         res.json({ success: true, data: report })
+    }),
+
+    submissions: asyncHandler(async (req: Request, res: Response) => {
+        const query = checklistSubmissionsQuerySchema.parse(req.query)
+        res.json({ success: true, data: await checklistSubmissionsService.list(query) })
+    }),
+
+    submissionChecklists: asyncHandler(async (_req: Request, res: Response) => {
+        res.json({ success: true, data: await checklistSubmissionsService.checklists() })
     }),
 
     periods: asyncHandler(async (req: Request, res: Response) => {

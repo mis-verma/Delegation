@@ -83,6 +83,9 @@ export function getAdminBreadcrumbs(pathname: string, search = ''): BreadcrumbTr
   if (pathname.startsWith('/admin/org-structure')) {
     return [DASHBOARD, ADMIN_ROOT, { label: 'Org Structure' }];
   }
+  if (pathname.startsWith('/admin/reports/checklists')) {
+    return [DASHBOARD, ADMIN_ROOT, { label: 'Reports', to: '/admin/reports' }, { label: 'Checklist submissions' }];
+  }
   if (pathname.startsWith('/admin/reports')) {
     return [DASHBOARD, ADMIN_ROOT, { label: 'Reports' }];
   }

@@ -52,6 +52,8 @@ const NotificationSettings = lazy(() => import('./features/settings/Notification
 const LabelsPage = lazy(() => import('./features/admin/labels').then(m => ({ default: m.LabelsPage })));
 const DirectoryPage = lazy(() => import('./features/admin/directory').then(m => ({ default: m.DirectoryPage })));
 const ReportsPage = lazy(() => import('./features/reports').then(m => ({ default: m.ReportsPage })));
+const ChecklistSubmissionsPage = lazy(() => import('./features/reports/submissions').then(m => ({ default: m.ChecklistSubmissionsPage })));
+const SubmissionReportPage = lazy(() => import('./features/reports/submissions').then(m => ({ default: m.SubmissionReportPage })));
 const TatLegReportPage = lazy(() => import('./features/tickets/reports/TatLegReportPage').then(m => ({ default: m.TatLegReportPage })));
 const TestDataCleanupPage = lazy(() => import('./features/checklist/testData').then(m => ({ default: m.TestDataCleanupPage })));
 const AdminRecycleView = lazy(() => import('./features/checklist').then(m => ({ default: m.AdminRecycleView })));
@@ -226,6 +228,11 @@ const router = createBrowserRouter([
     errorElement: <MyErrorBoundary />,
     children: [
       {
+        // A document page with no app chrome, so it prints cleanly on A4.
+        element: <PcDeskRoute />,
+        children: [{ path: '/admin/reports/checklists/:instanceId', element: <Suspense fallback={<RouteFallback />}><SubmissionReportPage /></Suspense> }],
+      },
+      {
         element: <Dashboard />,
         children: [
           { path: '/', element: <HomeRoute /> },
@@ -376,6 +383,7 @@ const router = createBrowserRouter([
               { path: '/admin/scheduled-checklists/:definitionId', element: <ChecklistDefinitionDetail /> },
               { path: '/admin/tickets', element: <TicketList /> },
               { path: '/admin/reports', element: <ReportsPage /> },
+              { element: <PcDeskRoute />, children: [{ path: '/admin/reports/checklists', element: <ChecklistSubmissionsPage /> }] },
               {
                 element: <AdminOnlyRoute />,
                 children: [

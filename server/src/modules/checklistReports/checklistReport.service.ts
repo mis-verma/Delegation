@@ -210,8 +210,8 @@ const ruleScored = sql`(${item.isDone} = 1 AND ${item.isNotApplicable} = 0 AND $
 const auditFraction = auditFractionSql(sql`${item.id}`)
 const auditScored = sql`(CASE WHEN ${item.itemType} = 'AUDIT' AND ${item.isDone} = 1 AND ${item.isNotApplicable} = 0 AND ${item.waivedAt} IS NULL THEN ${auditFraction} IS NOT NULL ELSE 0 END)`
 
-const scoredExpr = sql<number>`SUM(CASE WHEN ${sentBack} THEN 1 WHEN ${ruleScored} THEN 1 WHEN ${auditScored} THEN 1 ELSE 0 END)`
-const goodExpr = sql<number>`SUM(CASE
+export const scoredExpr = sql<number>`SUM(CASE WHEN ${sentBack} THEN 1 WHEN ${ruleScored} THEN 1 WHEN ${auditScored} THEN 1 ELSE 0 END)`
+export const goodExpr = sql<number>`SUM(CASE
     WHEN ${item.waivedAt} IS NOT NULL THEN 0
     WHEN ${sentBack} THEN 0
     WHEN ${item.isDone} = 1 AND ${item.isNotApplicable} = 0 AND ${boolScored} AND JSON_CONTAINS(${item.acceptableAnswers}, JSON_QUOTE(${item.booleanAnswer})) THEN 1
