@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, FileDown, Ticket, ClipboardList, ListChecks, Timer, Trophy, Grid3x3, Check, type LucideIcon } from 'lucide-react';
+import { ArrowRight, FileDown, Ticket, ClipboardList, ListChecks, Timer, Trophy, Grid3x3, Check, FileCheck2, type LucideIcon } from 'lucide-react';
 import { PageHeader, IconChip } from '../../components';
 import { cn } from '@/lib/utils';
+import { useAuth } from '../../context/AuthContext';
 import { ReportExportPanel } from './ReportExportPanel';
 import type { ReportModule } from '../../api/reports';
 
@@ -47,7 +48,8 @@ const CARD_TONE = {
   off: 'border-border/60 bg-surface hover:border-border-hover',
 };
 
-const MORE: { to: string; label: string; hint: string; icon: LucideIcon }[] = [
+const MORE: { to: string; label: string; hint: string; icon: LucideIcon; coordinatorsOnly?: boolean }[] = [
+  { to: '/admin/reports/checklists', label: 'Checklist submissions', hint: 'Every run with its score, review and a printable PDF report', icon: FileCheck2, coordinatorsOnly: true },
   { to: '/tickets/turnaround', label: 'Turnaround breaches', hint: 'Head time and person time per person and department', icon: Timer },
   { to: '/admin/scores', label: 'Scores tables', hint: 'Department, store and people rankings, with their own Export', icon: Trophy },
   { to: '/team/fill/checklists', label: 'Checklist fill report', hint: 'Mon to Sun fill matrix, with its own Export', icon: Grid3x3 },
@@ -56,6 +58,9 @@ const MORE: { to: string; label: string; hint: string; icon: LucideIcon }[] = [
 export const ReportsPage = () => {
   const [activeModule, setActiveModule] = useState<ReportModule>('tickets');
   const active = MODULES.find((m) => m.key === activeModule)!;
+  const { user } = useAuth();
+  const isCoordinator = user?.role === 'ADMIN' || user?.role === 'PC';
+  const more = MORE.filter((m) => !m.coordinatorsOnly || isCoordinator);
 
   return (
     <div className="flex w-full max-w-4xl flex-col gap-6 pt-2.5">
@@ -94,7 +99,7 @@ export const ReportsPage = () => {
       <section aria-label="Other exports" className="flex flex-col gap-3">
         <h2 className="t-section font-display font-bold text-text">Also exportable</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {MORE.map(({ to, label, hint, icon: Icon }) => (
+          {more.map(({ to, label, hint, icon: Icon }) => (
             <Link
               key={to}
               viewTransition

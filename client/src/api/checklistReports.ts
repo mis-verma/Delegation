@@ -121,6 +121,62 @@ export interface ChecklistPeriodReport {
   notes: string[];
 }
 
+export type SubmissionStatusFilter = 'submitted' | 'approved' | 'pending' | 'sent_back' | 'not_submitted' | 'all';
+
+export interface ChecklistSubmissionsParams {
+  definitionId?: string;
+  storeIds?: string[];
+  from?: string;
+  to?: string;
+  status: SubmissionStatusFilter;
+  page: number;
+  limit?: number;
+}
+
+export interface ChecklistSubmissionRow {
+  id: string;
+  definitionId: string;
+  title: string;
+  recurrence: string;
+  storeId: string;
+  storeName: string;
+  storeCode: string | null;
+  periodStart: string;
+  periodEnd: string;
+  verificationStatus: 'NOT_SUBMITTED' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+  sentBackAt: string | null;
+  rejectionCount: number;
+  submittedAt: string | null;
+  submittedByName: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  verifiedAt: string | null;
+  verifiedByName: string | null;
+  totalQuestions: number;
+  answered: number;
+  notApplicable: number;
+  scored: number;
+  compliant: number;
+  nonCompliant: number;
+  compliancePct: number | null;
+}
+
+export interface ChecklistSubmissionsPage {
+  rows: ChecklistSubmissionRow[];
+  total: number;
+  page: number;
+  limit: number;
+  from: string;
+  to: string;
+}
+
+export interface SubmissionChecklistOption {
+  id: string;
+  title: string;
+  runs: number;
+  isActive: boolean;
+}
+
 const buildQuery = (params: Record<string, string | undefined>) => {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -151,6 +207,14 @@ const parseFilename =(contentDisposition: string | null, fallback: string) =>
   contentDisposition?.match(/filename="([^"]+)"/)?.[1] ?? fallback;
 
 export const checklistReportApi = {
+  submissions: ({ storeIds, page, limit, ...rest }: ChecklistSubmissionsParams) =>
+    apiFetch<{ success: boolean; data: ChecklistSubmissionsPage }>(
+      `/checklist-reports/submissions?${buildQuery({ ...rest, storeIds: storeIds?.join(','), page: String(page), limit: limit ? String(limit) : undefined })}`,
+    ).then((r) => r.data),
+
+  submissionChecklists: () =>
+    apiFetch<{ success: boolean; data: SubmissionChecklistOption[] }>('/checklist-reports/submissions/checklists').then((r) => r.data),
+
   periods: (params: ChecklistPeriodParams) =>
     apiFetch<{ success: boolean; data: ChecklistPeriodReport }>(`/checklist-reports/periods?${buildQuery({ ...params })}`).then((r) => r.data),
 

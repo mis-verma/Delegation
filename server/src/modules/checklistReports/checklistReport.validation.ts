@@ -86,3 +86,38 @@ export const checklistPeriodQuerySchema = z.object({
 
 export type ChecklistPeriodQuery = z.output<typeof checklistPeriodQuerySchema>
 export type ChecklistReportExportQuery = z.output<typeof checklistReportExportQuerySchema>
+
+export const SUBMISSION_STATUSES = ["submitted", "approved", "pending", "sent_back", "not_submitted", "all"] as const
+export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number]
+
+const idList = z.preprocess(
+    (v) => (typeof v === "string" ? v.split(",").map((s) => s.trim()).filter(Boolean) : Array.isArray(v) ? v : undefined),
+    z.array(z.string().min(1).max(191)).max(200).optional(),
+)
+
+/** One checklist's runs for the submissions report (Admin and PC). Defaults to the last 30 days. */
+export const checklistSubmissionsQuerySchema = z.object({
+    definitionId: optionalId,
+    storeIds: idList,
+    from: optionalDate,
+    to: optionalDate,
+    status: z.enum(SUBMISSION_STATUSES).default("submitted"),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(500).default(50),
+}).transform((q, ctx) => {
+    const today = new Date(Date.now() + env.CHECKLIST_TIMEZONE_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10)
+    const to = q.to ? toLocalDay(q.to)! : today
+    const from = q.from ? toLocalDay(q.from)! : new Date(Date.parse(`${to}T00:00:00.000Z`) - 29 * DAY_MS).toISOString().slice(0, 10)
+    if (from > to) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["from"], message: "The start date must be on or before the end date" })
+        return z.NEVER
+    }
+    const days = Math.round((Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) / DAY_MS) + 1
+    if (days > MAX_RANGE_DAYS) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["to"], message: `Pick a period of ${MAX_RANGE_DAYS} days or less` })
+        return z.NEVER
+    }
+    return { ...q, from, to }
+})
+
+export type ChecklistSubmissionsQuery = z.output<typeof checklistSubmissionsQuerySchema>

@@ -575,3 +575,19 @@ button, a, summary, [role="button"], [role="tab"] {
 :root[data-keyboard='open'] .app-bottom-chrome {
   display: none;
 }
+
+/* Printed reports: A4 with room for a binder edge; tinted chips keep their colour on paper. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
