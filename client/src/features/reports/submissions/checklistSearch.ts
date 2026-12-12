@@ -12,14 +12,19 @@ export type PersonSummary = {
   byFrequency: { recurrence: ChecklistRecurrence; count: number }[];
 };
 
-/** Matches a checklist by its name or ID, or by anyone who fills or reviews it. */
-export const matchChecklists = (list: SubmissionChecklistOption[], search: string): ChecklistMatch[] => {
+export type PersonRole = ChecklistPerson['role'];
+
+/**
+ * Matches a checklist by its name or ID, or by anyone who fills or reviews it. With a role, only
+ * people in that role count, and a name or ID match alone is not enough.
+ */
+export const matchChecklists = (list: SubmissionChecklistOption[], search: string, role: PersonRole | null = null): ChecklistMatch[] => {
   const needle = search.trim().toLowerCase();
   if (!needle) return list.map((checklist) => ({ checklist, people: [] }));
   const out: ChecklistMatch[] = [];
   for (const checklist of list) {
-    const people = checklist.people.filter((p) => p.name.toLowerCase().includes(needle));
-    const byName = checklist.title.toLowerCase().includes(needle) || shortSubmissionId(checklist.id).toLowerCase().includes(needle);
+    const people = checklist.people.filter((p) => p.name.toLowerCase().includes(needle) && (!role || p.role === role));
+    const byName = !role && (checklist.title.toLowerCase().includes(needle) || shortSubmissionId(checklist.id).toLowerCase().includes(needle));
     if (byName || people.length) out.push({ checklist, people });
   }
   return out;

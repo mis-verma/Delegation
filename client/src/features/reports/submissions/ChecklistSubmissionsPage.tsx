@@ -11,9 +11,9 @@ import { useStoresQuery } from '../../tickets/hook';
 import { checklistReportApi, type ChecklistSubmissionRow, type SubmissionStatusFilter } from '../../../api/checklistReports';
 import type { ChecklistRecurrence } from '../../../api/checklistDefinitions';
 import { RECURRENCE_LABEL, RECURRENCE_ORDER } from '../../checklist/recurrenceRegistry';
-import { ChecklistFinder, type FinderState } from './ChecklistFinder';
+import { ChecklistFinder, type FinderRole, type FinderState } from './ChecklistFinder';
 import { FilterPicker } from './FilterPicker';
-import { ReportBadge } from './ReportBadge';
+import { FrequencyBadge, ReportBadge } from './ReportBadge';
 import { SubmissionsTable } from './SubmissionsTable';
 import { ALL_CHECKLISTS, fetchAllSubmissions, readSubmissionFilters } from './submissionFilters';
 import { STATUS_FILTER_OPTIONS, dayKey, formatDateTime, formatPeriod, keyToDate, shortSubmissionId, submissionStatusOf } from './submissionFormat';
@@ -50,6 +50,8 @@ export const ChecklistSubmissionsPage = () => {
   const frequency = isRecurrence(freqParam) ? freqParam : null;
   const stateParam = params.get('state');
   const finderState: FinderState = stateParam === 'paused' || stateParam === 'live' ? stateParam : 'all';
+  const roleParam = params.get('role');
+  const finderRole: FinderRole = roleParam === 'fills' || roleParam === 'reviews' ? roleParam : 'any';
   const showFinder = !checklist;
 
   const update = (patch: Record<string, string | undefined>, keepPage = false, push = false) => {
@@ -110,7 +112,7 @@ export const ChecklistSubmissionsPage = () => {
 
   const openPdf = () => {
     const next = new URLSearchParams(params);
-    for (const key of ['q', 'freq', 'state', 'page']) next.delete(key);
+    for (const key of ['q', 'freq', 'state', 'role', 'page']) next.delete(key);
     if (data) {
       next.set('from', data.from);
       next.set('to', data.to);
@@ -137,6 +139,8 @@ export const ChecklistSubmissionsPage = () => {
           onFrequency={(value) => update({ freq: value ?? undefined })}
           state={finderState}
           onState={(value) => update({ state: value === 'all' ? undefined : value })}
+          role={finderRole}
+          onRole={(value) => update({ role: value === 'any' ? undefined : value })}
           onOpen={(id) => update({ checklist: id ?? ALL_CHECKLISTS }, false, true)}
         />
       </div>
@@ -155,10 +159,10 @@ export const ChecklistSubmissionsPage = () => {
               {picked ? (
                 <>
                   <ReportBadge tone="plain" icon={Hash} label={shortSubmissionId(picked.id)} className="font-mono" />
-                  <ReportBadge tone="info" label={RECURRENCE_LABEL[picked.recurrence] ?? picked.recurrence} />
+                  <FrequencyBadge recurrence={picked.recurrence} />
                   <ReportBadge tone="plain" icon={StoreIcon} label={`${picked.storeCount} ${picked.storeCount === 1 ? 'store' : 'stores'}`} />
                   <ReportBadge tone="plain" icon={UsersRound} label={peopleLabel(picked.people.filter((p) => p.role === 'assignee').length)} />
-                  {!picked.isActive && <ReportBadge tone="muted" label="Paused" />}
+                  <ReportBadge tone={picked.isActive ? 'good' : 'muted'} dot label={picked.isActive ? 'Live' : 'Paused'} />
                 </>
               ) : definitionId ? (
                 <Skeleton className="h-6 w-48 rounded-full" />

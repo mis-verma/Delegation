@@ -27,6 +27,17 @@ describe('matchChecklists', () => {
   });
 });
 
+describe('matchChecklists with a role', () => {
+  it('keeps only checklists the person fills, or only those they review', () => {
+    expect(matchChecklists(list, 'harsh', 'assignee').map((m) => m.checklist.title)).toEqual(['Monthly audit', 'Weekly stock']);
+    expect(matchChecklists(list, 'harsh', 'reviewer').map((m) => m.checklist.title)).toEqual(['Store opening']);
+  });
+
+  it('ignores a checklist-name match once a role is picked', () => {
+    expect(matchChecklists(list, 'cash', 'assignee')).toEqual([]);
+  });
+});
+
 describe('summarizePeople', () => {
   it('counts fills and reviews per person, frequencies in schedule order', () => {
     expect(summarizePeople(matchChecklists(list, 'harsh'))).toEqual([
