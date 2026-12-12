@@ -2,8 +2,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 import type { ChecklistAlarm } from '../../../api/checklistInstances';
 import { unlockNotificationChime } from '../../../lib/notificationChime';
 
-// The in-app alarm tone: rings once each time the server rings the alarm (at 11 AM and 4 PM, and when a snooze
-// runs out), the same moments the phone alert goes off, until the checklist is done.
+// The in-app alarm tone: rings once each time the server rings the alarm (at 11 AM and 4 PM, 30 minutes before a
+// daily one closes, and when a snooze runs out), the same moments the phone alert goes off, until the checklist is done.
 
 export const TONE_URL = '/sounds/checklist-alarm.wav';
 const MUTE_KEY = 'tm-alarm-sound';
@@ -174,7 +174,7 @@ export const answerAlarms = (ids: readonly string[]) => {
 };
 
 /**
- * Rings each alarm once per server ring (11 AM, 4 PM, or a snooze running out) while the app is on screen. A ring puts the alarm on the full-screen alarm and loops the tone until the person answers it.
+ * Rings each alarm once per server ring (11 AM, 4 PM, 30 min before closing, or a snooze running out) while the app is on screen. A ring puts the alarm on the full-screen alarm and loops the tone until the person answers it.
  * Returns the alarms ringing right now, most urgent first.
  */
 export const useAlarmRings = (ringing: readonly ChecklistAlarm[], now: number) => {

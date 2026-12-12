@@ -7,7 +7,7 @@ import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { formatClock } from "../checklistDefinitions/lateWindow.js"
 import { notifyMany } from "../notifications/notificationCore.js"
 import { ALARM_TYPE } from "../notifications/urgentEmail.js"
-import { localNowExpr, parentNotDeletedExpr } from "./checklistInstanceShared.js"
+import { deadlineExpr, localNowExpr, parentNotDeletedExpr } from "./checklistInstanceShared.js"
 import { runClosingSql } from "./checklistMissedRun.js"
 import { describeRunEnd, runClosingMs, runDeadlineMs } from "./checklistRunEnd.js"
 import { ALARM_SLOT_GRACE_MINUTES, SNOOZE_CHOICES_BY_KIND, alarmKindOf, latestAlarmSlot, snoozeFits, snoozeUntil, type SnoozeChoice } from "./alarmSnooze.js"
@@ -15,6 +15,8 @@ import { groupBy } from "../../utils/groupBy.js"
 
 const ALARM_BATCH_SIZE = 500
 const MINUTE_MS = 60_000
+/** A daily or one-time run also rings once this long before its cutoff, whatever the set times. */
+export const ALARM_CLOSING_LEAD_MINUTES = 30
 
 const timedRunExpr = inArray(checklistInstances.recurrence, ["DAILY", "ONE_TIME"])
 
@@ -103,9 +105,18 @@ const alarmText = (row: RingingRow, nowMs: number): { title: string; message: st
 
 const { alarmRungAt: rungAtCol, alarmSnoozedUntil: snoozedCol } = checklistInstanceAssignees
 
+/** A daily or one-time run within 30 minutes of its cutoff that hasn't rung in those 30 minutes. */
+const closingSoon = (now: Date) => and(
+    timedRunExpr,
+    sql`${deadlineExpr} > ${localNowExpr}`,
+    sql`${deadlineExpr} <= DATE_ADD(${localNowExpr}, INTERVAL ${ALARM_CLOSING_LEAD_MINUTES} MINUTE)`,
+    or(isNull(rungAtCol), lt(rungAtCol, new Date(now.getTime() - ALARM_CLOSING_LEAD_MINUTES * MINUTE_MS))),
+)
+
 /**
- * Rings every open, unfinished run once at each set time of day (11 AM and 4 PM), within a short grace after it, and
- * again when a snooze the person chose runs out. A run already rung for this time, or still snoozed, is skipped.
+ * Rings every open, unfinished run once at each set time of day (11 AM and 4 PM), within a short grace after it; a
+ * daily or one-time run once more 30 minutes before its cutoff; and any run again when a snooze the person chose runs
+ * out. A run already rung for that moment, or still snoozed, is skipped.
  */
 export const ringDueAlarms = async (now = new Date()) => {
     const slot = new Date(latestAlarmSlot(now.getTime(), env.CHECKLIST_TIMEZONE_OFFSET_MINUTES))
@@ -114,7 +125,7 @@ export const ringDueAlarms = async (now = new Date()) => {
     const snoozeOver = and(lte(snoozedCol, now), or(isNull(rungAtCol), sql`${rungAtCol} < ${snoozedCol}`))
     const due = await ringingRows(and(
         or(isNull(snoozedCol), lte(snoozedCol, now)),
-        inSlot ? or(slotDue, snoozeOver) : snoozeOver,
+        inSlot ? or(slotDue, closingSoon(now), snoozeOver) : or(closingSoon(now), snoozeOver),
     )).limit(ALARM_BATCH_SIZE)
     if (!due.length) return 0
 
