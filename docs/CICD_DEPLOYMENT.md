@@ -160,6 +160,23 @@ A   karyaos.in         -> this VPS's IP
 A   api.karyaos.in     -> this VPS's IP
 ```
 
+### 10. Remote MCP server (mcp.karyaos.in)
+
+Lets people use KaryaOS from Claude (claude.ai, phone, Desktop, Claude Code), each signed in as themselves.
+`deploy.yml` already ships `mcp/` to `~/htdocs/api.karyaos.in/mcp` and runs it as the PM2 app `karya-mcp` on
+`127.0.0.1:8787`. Once, by hand:
+
+1. DNS: `A   mcp.karyaos.in   -> this VPS's IP`
+2. CloudPanel → **Add Site → Create a Reverse Proxy** — domain `mcp.karyaos.in`, reverse proxy URL
+   `http://127.0.0.1:8787`.
+3. That site's **SSL/TLS** tab → New Let's Encrypt Certificate.
+4. Check `https://mcp.karyaos.in/health` answers `{"ok":true}` and
+   `https://mcp.karyaos.in/.well-known/oauth-authorization-server` shows `https://mcp.karyaos.in/` as the issuer.
+
+No secret to set: the server creates its signing secret once in `~/.karya-mcp/oauth-secret` (mode 600) and
+keeps it across deploys. Deleting that file signs every connected person out. Logs: `pm2 logs karya-mcp`.
+If the API's `PORT` is not 5050, change `KARYA_API_URL` in `deploy/ecosystem.config.cjs` to match.
+
 ## GitHub Actions
 
 Two workflows:

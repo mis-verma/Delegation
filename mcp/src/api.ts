@@ -47,6 +47,16 @@ const request = async (path: string, init: RequestInit & { auth?: boolean } = {}
   return body;
 };
 
+/** Sign-in calls made for someone connecting over OAuth. The API answers with a refresh token in the body (native
+ * client) and rate-limits by the person's own IP, which the API trusts from the proxy hop in front of it. */
+export const authCall = async <T>(path: string, body: unknown, clientIp?: string): Promise<T> =>
+  (await request(path, {
+    method: 'POST',
+    auth: false,
+    body: JSON.stringify(body),
+    headers: { 'X-Client-Platform': 'native', ...(clientIp ? { 'X-Forwarded-For': clientIp } : {}) },
+  })) as T;
+
 const signIn = async (): Promise<void> => {
   if (!config.email || !config.password) {
     throw new KaryaApiError('The KaryaOS token expired. Set a fresh KARYA_TOKEN, or set KARYA_EMAIL and KARYA_PASSWORD so the server can sign in itself.', 401);
