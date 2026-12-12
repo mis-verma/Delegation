@@ -22,4 +22,11 @@ describe("checklistSubmissionsQuerySchema", () => {
     it("caps the page size", () => {
         expect(() => checklistSubmissionsQuerySchema.parse({ limit: "1000" })).toThrow()
     })
+
+    it("takes one person, their role and a frequency", () => {
+        const q = checklistSubmissionsQuerySchema.parse({ personId: "u1", personRole: "reviews", recurrence: "DAILY" })
+        expect(q).toMatchObject({ personId: "u1", personRole: "reviews", recurrence: "DAILY" })
+        expect(() => checklistSubmissionsQuerySchema.parse({ personRole: "owner" })).toThrow()
+        expect(() => checklistSubmissionsQuerySchema.parse({ recurrence: "HOURLY" })).toThrow()
+    })
 })

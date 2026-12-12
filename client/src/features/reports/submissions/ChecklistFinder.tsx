@@ -1,5 +1,5 @@
 import { Fragment, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ChevronRight, ClipboardCheck, ClipboardList, Eye, Layers, ListChecks, Search, SlidersHorizontal, Store as StoreIcon, UsersRound, X, type LucideIcon } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, ClipboardList, Eye, FileDown, Layers, ListChecks, Search, SlidersHorizontal, Store as StoreIcon, UsersRound, X, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AppliedFilters, Button, CountBadge, EmptyState, InlineError, Segmented, ToggleChip } from '../../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TD_CLASS, TR_CLASS, NUM_CLASS, TableSkeleton, activateOnKey } from '../../../components/dataTable';
@@ -28,6 +28,8 @@ interface ChecklistFinderProps {
   role: FinderRole;
   onRole: (value: FinderRole) => void;
   onOpen: (id: string | null) => void;
+  /** One person's runs across every checklist, following the picked role and frequency. */
+  onPerson: (person: PersonSummary, target: 'runs' | 'pdf') => void;
 }
 
 const STATE_OPTIONS = [
@@ -197,7 +199,7 @@ const SearchBar = ({ value, onSubmit, checklists, onOpen }: {
           className="absolute top-[calc(100%+0.375rem)] right-0 left-0 z-30 flex max-h-[min(24rem,60vh)] flex-col gap-0.5 overflow-y-auto rounded-xl border border-border bg-surface p-1.5 sm:right-auto sm:w-[min(40rem,100%)]"
         >
           {items.map((item, i) => (
-            <Fragment key={item.kind === 'person' ? `p:${item.name}` : `c:${item.id}`}>
+            <Fragment key={`${item.kind}:${item.id}`}>
               {(i === 0 || i === firstChecklist) && (
                 <li role="presentation" className="px-2 pt-1.5 pb-1 t-meta font-display font-semibold text-text-muted">
                   {item.kind === 'person' ? 'People' : 'Checklists'}
@@ -334,57 +336,69 @@ interface PersonCardProps {
   onRole: (value: FinderRole) => void;
   frequency: ChecklistRecurrence | null;
   onFrequency: (value: ChecklistRecurrence | null) => void;
+  onPerson: (target: 'runs' | 'pdf') => void;
 }
 
 /** Who the search found, and the controls to narrow the list to what they fill, review or run daily. */
-const PersonCard = ({ person, inRole, wide, role, onRole, frequency, onFrequency }: PersonCardProps) => {
+const PersonCard = ({ person, inRole, wide, role, onRole, frequency, onFrequency, onPerson }: PersonCardProps) => {
   const total = person.fills + person.reviews;
   const paused = total - person.live;
   const byFrequency = inRole?.byFrequency ?? [];
   const roleTotal = inRole ? inRole.fills + inRole.reviews : 0;
   return (
-    <article
-      aria-label={person.name}
-      className={cn('flex min-w-0 flex-col gap-3 rounded-2xl border border-border/60 bg-surface p-3 sm:p-4', wide && 'lg:flex-row lg:items-center lg:gap-6')}
-    >
-      <header className={cn('flex min-w-0 items-center gap-3', wide && 'lg:w-72 lg:shrink-0')}>
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-500/10 t-card font-display font-bold text-primary-700 dark:bg-primary-500/15 dark:text-primary-200" aria-hidden="true">
-          {initials(person.name)}
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 className="t-card font-display font-bold text-text">{person.name}</h3>
-          <p className="flex flex-wrap items-center gap-x-1.5 t-meta text-text-muted">
-            <span>{person.lastRunAt ? `Last run ${formatDay(person.lastRunAt)}` : 'No runs yet'}</span>
-            <span aria-hidden="true">·</span>
-            <span>{plural(person.runs, 'run', 'runs')}</span>
-            {paused > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{paused} paused</span>
-              </>
-            )}
-          </p>
+    <article aria-label={person.name} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border/60 bg-surface p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <header className="flex min-w-0 items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-500/10 t-card font-display font-bold text-primary-700 dark:bg-primary-500/15 dark:text-primary-200" aria-hidden="true">
+            {initials(person.name)}
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h3 className="t-card font-display font-bold text-text">{person.name}</h3>
+            <p className="flex flex-wrap items-center gap-x-1.5 t-meta text-text-muted">
+              <span>{person.lastRunAt ? `Last run ${formatDay(person.lastRunAt)}` : 'No runs yet'}</span>
+              <span aria-hidden="true">·</span>
+              <span>{plural(person.runs, 'run', 'runs')}</span>
+              {paused > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{paused} paused</span>
+                </>
+              )}
+            </p>
+          </div>
+        </header>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <Button variant="outline" onClick={() => onPerson('runs')} disabled={!roleTotal} className="h-10 flex-1 gap-1.5 font-display pointer-coarse:h-11 sm:flex-none">
+            <Layers className="size-4" aria-hidden="true" />
+            View runs
+          </Button>
+          <Button variant="primary" onClick={() => onPerson('pdf')} disabled={!roleTotal} aria-label={`Download PDF of ${person.name}'s runs`} className="h-10 flex-1 gap-1.5 font-display pointer-coarse:h-11 sm:flex-none">
+            <FileDown className="size-4" aria-hidden="true" />
+            Download PDF
+          </Button>
         </div>
-      </header>
-
-      <div role="group" aria-label={`${person.name}'s role`} className={cn('grid grid-cols-3 gap-2', wide && 'lg:w-[25rem] lg:shrink-0')}>
-        <RoleStat on={role === 'any'} label="All" value={total} icon={ListChecks} onClick={() => onRole('any')} />
-        <RoleStat on={role === 'fills'} label="Fills" value={person.fills} icon={ClipboardCheck} onClick={() => onRole(role === 'fills' ? 'any' : 'fills')} />
-        <RoleStat on={role === 'reviews'} label="Reviews" value={person.reviews} icon={Eye} onClick={() => onRole(role === 'reviews' ? 'any' : 'reviews')} />
       </div>
 
-      <div role="group" aria-label="Frequency" className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-        {byFrequency.length > 1 && (
-          <FrequencyToggle on={frequency === null} onClick={() => onFrequency(null)}>
-            <ReportBadge tone="plain" label={`All ${roleTotal}`} />
-          </FrequencyToggle>
-        )}
-        {byFrequency.map((f) => (
-          <FrequencyToggle key={f.recurrence} on={frequency === f.recurrence} dim={frequency !== null && frequency !== f.recurrence} onClick={() => onFrequency(frequency === f.recurrence ? null : f.recurrence)}>
-            <FrequencyBadge recurrence={f.recurrence} suffix={String(f.count)} />
-          </FrequencyToggle>
-        ))}
-        {!byFrequency.length && <span className="t-meta text-text-muted">No checklists in this role</span>}
+      <div className={cn('flex flex-col gap-3', wide && 'lg:flex-row lg:items-center lg:gap-6')}>
+        <div role="group" aria-label={`${person.name}'s role`} className={cn('grid grid-cols-3 gap-2', wide && 'lg:w-[25rem] lg:shrink-0')}>
+          <RoleStat on={role === 'any'} label="All" value={total} icon={ListChecks} onClick={() => onRole('any')} />
+          <RoleStat on={role === 'fills'} label="Fills" value={person.fills} icon={ClipboardCheck} onClick={() => onRole(role === 'fills' ? 'any' : 'fills')} />
+          <RoleStat on={role === 'reviews'} label="Reviews" value={person.reviews} icon={Eye} onClick={() => onRole(role === 'reviews' ? 'any' : 'reviews')} />
+        </div>
+
+        <div role="group" aria-label="Frequency" className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          {byFrequency.length > 1 && (
+            <FrequencyToggle on={frequency === null} onClick={() => onFrequency(null)}>
+              <ReportBadge tone="plain" label={`All ${roleTotal}`} />
+            </FrequencyToggle>
+          )}
+          {byFrequency.map((f) => (
+            <FrequencyToggle key={f.recurrence} on={frequency === f.recurrence} dim={frequency !== null && frequency !== f.recurrence} onClick={() => onFrequency(frequency === f.recurrence ? null : f.recurrence)}>
+              <FrequencyBadge recurrence={f.recurrence} suffix={String(f.count)} />
+            </FrequencyToggle>
+          ))}
+          {!byFrequency.length && <span className="t-meta text-text-muted">No checklists in this role</span>}
+        </div>
       </div>
     </article>
   );
@@ -409,7 +423,7 @@ const FrequencyToggle = ({ on, dim = false, onClick, children }: { on: boolean; 
 const StateBadge = ({ active }: { active: boolean }) => <ReportBadge tone={active ? 'good' : 'muted'} label={active ? 'Live' : 'Paused'} />;
 
 export const ChecklistFinder = ({
-  checklists, isPending, isError, onRetry, search, onSearch, frequency, onFrequency, state, onState, role, onRole, onOpen,
+  checklists, isPending, isError, onRetry, search, onSearch, frequency, onFrequency, state, onState, role, onRole, onOpen, onPerson,
 }: ChecklistFinderProps) => {
   const query = search.trim();
   const personRole = query ? ROLE_TO_PERSON[role] : null;
@@ -472,9 +486,10 @@ export const ChecklistFinder = ({
         <div className={cn('grid grid-cols-1 gap-3', !single && 'md:grid-cols-2 xl:grid-cols-3')} aria-label="People found">
           {people.map((p) => (
             <PersonCard
-              key={p.name}
+              key={p.id}
               person={p}
-              inRole={peopleInRole.find((x) => x.name === p.name)}
+              inRole={peopleInRole.find((x) => x.id === p.id)}
+              onPerson={(target) => onPerson(p, target)}
               wide={single}
               role={role}
               onRole={onRole}

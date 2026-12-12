@@ -10,9 +10,9 @@ import { handleQueryRetry } from '../../../lib/queryHelpers';
 import { useStoresQuery } from '../../tickets/hook';
 import { checklistReportApi, type ChecklistSubmissionRow } from '../../../api/checklistReports';
 import { complianceToneClass } from '../../checklist/checklistDisplay';
-import { FrequencyBadge, ReportBadge } from './ReportBadge';
+import { FrequencyBadge, PersonRoleBadge, ReportBadge } from './ReportBadge';
 import { SubmissionStatusTag } from './SubmissionsTable';
-import { fetchAllSubmissions, readSubmissionFilters } from './submissionFilters';
+import { fetchAllSubmissions, personSearch, readSubmissionFilters } from './submissionFilters';
 import { STATUS_FILTER_OPTIONS, formatDateTime, formatPeriod, shortSubmissionId } from './submissionFormat';
 import { usePrintInLightTheme } from './usePrintInLightTheme';
 
@@ -47,8 +47,11 @@ const summarize = (rows: ChecklistSubmissionRow[]) => {
 export const SubmissionsPrintPage = () => {
   const { token } = useAuth();
   const [params] = useSearchParams();
-  const { checklist, ...filters } = readSubmissionFilters(params);
-  const goBack = useGoBack(`/admin/reports/checklists${checklist ? `?checklist=${checklist}` : ''}`);
+  const { checklist, personName, ...filters } = readSubmissionFilters(params);
+  const backSearch = filters.personId && personName
+    ? personSearch({ id: filters.personId, name: personName }, filters.personRole, filters.recurrence).toString()
+    : checklist ? `checklist=${checklist}` : '';
+  const goBack = useGoBack(`/admin/reports/checklists${backSearch ? `?${backSearch}` : ''}`);
   usePrintInLightTheme();
 
   const query = useQuery({
@@ -68,7 +71,7 @@ export const SubmissionsPrintPage = () => {
 
   const data = query.data;
   const picked = filters.definitionId ? checklists.data?.find((c) => c.id === filters.definitionId) : undefined;
-  const title = picked?.title ?? (filters.definitionId ? 'Checklist' : 'All checklists');
+  const title = personName ?? picked?.title ?? (filters.definitionId ? 'Checklist' : 'All checklists');
   const storeNames = (stores.data ?? []).filter((s) => filters.storeIds?.includes(s.id)).map((s) => s.name);
   const statusLabel = STATUS_FILTER_OPTIONS.find((o) => o.value === filters.status)?.label ?? 'Submitted';
   const summary = useMemo(() => (data ? summarize(data.rows) : null), [data]);
@@ -127,6 +130,8 @@ export const SubmissionsPrintPage = () => {
             <div className="flex flex-wrap items-center gap-1.5">
               {picked && <ReportBadge tone="plain" icon={Hash} label={shortSubmissionId(picked.id)} className="font-mono" />}
               {picked && <FrequencyBadge recurrence={picked.recurrence} />}
+              {personName && <PersonRoleBadge role={filters.personRole} />}
+              {personName && filters.recurrence && <FrequencyBadge recurrence={filters.recurrence} />}
               <ReportBadge tone="plain" icon={CalendarDays} label={formatPeriod(`${data.from}T00:00:00`, `${data.to}T00:00:00`)} />
               <ReportBadge tone="plain" icon={StoreIcon} label={storeNames.length ? storeNames.join(', ') : 'All stores'} />
               <ReportBadge tone="plain" icon={Filter} label={statusLabel} />

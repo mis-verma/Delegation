@@ -1,6 +1,7 @@
-import type { LucideIcon } from 'lucide-react';
+import { ClipboardCheck, Eye, Layers, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ChecklistRecurrence } from '../../../api/checklistDefinitions';
+import type { SubmissionPersonRole } from '../../../api/checklistReports';
 import { RECURRENCE_LABEL } from '../../checklist/recurrenceRegistry';
 
 export type BadgeTone = 'good' | 'info' | 'warn' | 'bad' | 'muted' | 'plain';
@@ -46,6 +47,12 @@ export const FrequencyBadge = ({ recurrence, suffix, className }: { recurrence: 
     {suffix && <span className="font-medium opacity-85">{suffix}</span>}
   </span>
 );
+
+/** What a person's report covers: the runs they fill, review, or both. */
+export const PersonRoleBadge = ({ role }: { role: SubmissionPersonRole | undefined }) =>
+  role === 'fills' ? <ReportBadge tone="good" icon={ClipboardCheck} label="Fills" />
+    : role === 'reviews' ? <ReportBadge tone="info" icon={Eye} label="Reviews" />
+      : <ReportBadge tone="plain" icon={Layers} label="Fills and reviews" />;
 
 const barTone = (pct: number) => (pct >= 90 ? 'bg-success' : pct >= 70 ? 'bg-warning' : 'bg-danger');
 

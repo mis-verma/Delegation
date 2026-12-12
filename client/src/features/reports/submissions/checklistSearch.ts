@@ -6,6 +6,7 @@ import { shortSubmissionId } from './submissionFormat';
 export type ChecklistMatch = { checklist: SubmissionChecklistOption; people: ChecklistPerson[] };
 
 export type PersonSummary = {
+  id: string;
   name: string;
   fills: number;
   reviews: number;
@@ -17,7 +18,7 @@ export type PersonSummary = {
 };
 
 export type Suggestion =
-  | { kind: 'person'; name: string; count: number }
+  | { kind: 'person'; id: string; name: string; count: number }
   | { kind: 'checklist'; id: string; title: string; recurrence: ChecklistRecurrence };
 
 export type PersonRole = ChecklistPerson['role'];
@@ -42,23 +43,23 @@ const byOrder = (a: ChecklistRecurrence, b: ChecklistRecurrence) => RECURRENCE_O
 
 /** One line per person the search found: how many checklists they fill and review, by frequency. */
 export const summarizePeople = (matches: ChecklistMatch[]): PersonSummary[] => {
-  type Entry = Omit<PersonSummary, 'name' | 'byFrequency'> & { freq: Map<ChecklistRecurrence, number> };
+  type Entry = Omit<PersonSummary, 'id' | 'name' | 'byFrequency'> & { name: string; freq: Map<ChecklistRecurrence, number> };
   const people = new Map<string, Entry>();
   for (const { checklist, people: found } of matches) {
     for (const person of found) {
-      const entry = people.get(person.name) ?? { fills: 0, reviews: 0, live: 0, runs: 0, lastRunAt: null, freq: new Map() };
+      const entry = people.get(person.id) ?? { name: person.name, fills: 0, reviews: 0, live: 0, runs: 0, lastRunAt: null, freq: new Map() };
       if (person.role === 'assignee') entry.fills += 1;
       else entry.reviews += 1;
       if (checklist.isActive) entry.live += 1;
       entry.runs += checklist.runs;
       if (checklist.lastRunAt && (!entry.lastRunAt || checklist.lastRunAt > entry.lastRunAt)) entry.lastRunAt = checklist.lastRunAt;
       entry.freq.set(checklist.recurrence, (entry.freq.get(checklist.recurrence) ?? 0) + 1);
-      people.set(person.name, entry);
+      people.set(person.id, entry);
     }
   }
   return [...people]
-    .map(([name, { freq, ...e }]) => ({
-      name,
+    .map(([id, { freq, ...e }]) => ({
+      id,
       ...e,
       byFrequency: [...freq].sort(([a], [b]) => byOrder(a, b)).map(([recurrence, count]) => ({ recurrence, count })),
     }))
@@ -74,17 +75,20 @@ const MAX_PEOPLE_SUGGESTIONS = 4;
 export const suggest = (list: SubmissionChecklistOption[], draft: string, limit = 7): Suggestion[] => {
   const needle = draft.trim().toLowerCase();
   if (!needle) return [];
-  const counts = new Map<string, number>();
+  const counts = new Map<string, { name: string; count: number }>();
   for (const c of list) {
-    for (const name of new Set(c.people.map((p) => p.name))) {
-      if (name.toLowerCase().includes(needle)) counts.set(name, (counts.get(name) ?? 0) + 1);
+    for (const p of c.people) {
+      if (!p.name.toLowerCase().includes(needle)) continue;
+      const entry = counts.get(p.id);
+      if (entry) entry.count += 1;
+      else counts.set(p.id, { name: p.name, count: 1 });
     }
   }
   const startsWord = (name: string) => name.toLowerCase().split(/\s+/).some((w) => w.startsWith(needle));
   const people: Suggestion[] = [...counts]
-    .sort(([a, x], [b, y]) => Number(startsWord(b)) - Number(startsWord(a)) || y - x || a.localeCompare(b))
+    .sort(([, x], [, y]) => Number(startsWord(y.name)) - Number(startsWord(x.name)) || y.count - x.count || x.name.localeCompare(y.name))
     .slice(0, MAX_PEOPLE_SUGGESTIONS)
-    .map(([name, count]) => ({ kind: 'person', name, count }));
+    .map(([id, { name, count }]) => ({ kind: 'person', id, name, count }));
   const checklists: Suggestion[] = list
     .filter((c) => c.title.toLowerCase().includes(needle) || shortSubmissionId(c.id).toLowerCase().includes(needle))
     .slice(0, Math.max(0, limit - people.length))
