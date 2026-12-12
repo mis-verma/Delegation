@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SubmissionChecklistOption } from '../../../api/checklistReports';
-import { groupByFrequency, matchChecklists, summarizePeople } from './checklistSearch';
+import { groupByFrequency, matchChecklists, suggest, summarizePeople } from './checklistSearch';
 
 const ck = (id: string, title: string, recurrence: SubmissionChecklistOption['recurrence'], people: SubmissionChecklistOption['people']): SubmissionChecklistOption => ({
   id, title, recurrence, people, runs: 1, isActive: true, lastRunAt: null, storeCount: 1,
@@ -42,10 +42,19 @@ describe('summarizePeople', () => {
   it('counts fills and reviews per person, frequencies in schedule order', () => {
     expect(summarizePeople(matchChecklists(list, 'harsh'))).toEqual([
       {
-        name: 'Harsh Verma', fills: 2, reviews: 1,
+        name: 'Harsh Verma', fills: 2, reviews: 1, live: 3, runs: 3, lastRunAt: null,
         byFrequency: [{ recurrence: 'DAILY', count: 1 }, { recurrence: 'WEEKLY', count: 1 }, { recurrence: 'MONTHLY', count: 1 }],
       },
     ]);
+  });
+});
+
+describe('suggest', () => {
+  it('ranks people whose name starts with the text first, then checklists', () => {
+    const got = suggest(list, 'ha');
+    expect(got[0]).toEqual({ kind: 'person', name: 'Harsh Verma', count: 3 });
+    expect(suggest(list, 'stock')).toEqual([{ kind: 'checklist', id: 'aaaaaaaaWEEKLY01', title: 'Weekly stock', recurrence: 'WEEKLY' }]);
+    expect(suggest(list, '  ')).toEqual([]);
   });
 });
 
