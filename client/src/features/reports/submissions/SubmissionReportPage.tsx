@@ -40,7 +40,7 @@ const ScoreRing = ({ pct, label }: { pct: number | null; label: string }) => {
   const c = 2 * Math.PI * r;
   return (
     <div className="flex items-center gap-3">
-      <svg viewBox="0 0 72 72" className="size-18 shrink-0 -rotate-90" role="img" aria-label={`${label} ${pctText(pct)}`}>
+      <svg viewBox="0 0 72 72" className="size-14 shrink-0 -rotate-90 sm:size-18 print:size-18" role="img" aria-label={`${label} ${pctText(pct)}`}>
         <circle cx="36" cy="36" r={r} fill="none" strokeWidth="7" className="stroke-border" />
         {pct !== null && (
           <circle cx="36" cy="36" r={r} fill="none" strokeWidth="7" strokeLinecap="round" stroke="currentColor"
@@ -92,7 +92,33 @@ const TD = 'border-b border-border/50 px-3 py-1.5 t-meta text-text-secondary tab
 const SectionSummary = ({ sections, points }: { sections: ReportSection[]; points: boolean }) => (
   <section aria-labelledby="report-sections" className={BLOCK}>
     <h2 id="report-sections" className={SECTION_TITLE}>By section</h2>
-    <div className="overflow-x-auto rounded-xl border border-border/60 print:overflow-visible">
+    <ul className="flex flex-col rounded-xl border border-border/60 px-3 sm:hidden print:hidden">
+      {sections.map((s) => {
+        const pct = points ? s.points.pct : s.scores.compliance;
+        return (
+          <li key={s.key} className="flex flex-col gap-1.5 border-b border-border/50 py-2.5 last:border-b-0">
+            <span className="flex items-center justify-between gap-3">
+              <span className="min-w-0 t-card font-display font-semibold text-text">{s.label}</span>
+              <span className={cn('shrink-0 t-meta font-display font-bold tabular-nums', pct === null ? 'text-text-muted' : complianceToneClass(pct))}>
+                {pct === null ? 'No rules' : pctText(pct)}
+              </span>
+            </span>
+            {pct !== null && <ComplianceBar pct={pct} />}
+            <span className="flex flex-wrap gap-x-3 gap-y-0.5 t-meta tabular-nums text-text-secondary">
+              {pct !== null && (
+                <>
+                  <span>{points ? `${s.points.earned} / ${s.points.max} points` : `${s.scores.good} / ${s.scores.scored} right`}</span>
+                  <span className={cn(s.notCompliant > 0 && 'font-semibold text-danger')}>{s.notCompliant} not compliant</span>
+                </>
+              )}
+              {s.notApplicable > 0 && <span>{s.notApplicable} N/A</span>}
+              <span className="text-text-muted">{s.questions} {s.questions === 1 ? 'question' : 'questions'}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+    <div className="hidden overflow-x-auto rounded-xl border border-border/60 sm:block print:block print:overflow-visible">
       <table className="w-full min-w-[36rem] border-collapse print:min-w-0">
         <thead className="bg-surface-hover/60">
           <tr>
@@ -162,10 +188,10 @@ const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: nu
     <li className="flex items-start gap-2 border-b border-border/50 py-2.5 last:border-b-0 break-inside-avoid">
       <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-hover t-meta font-display font-bold tabular-nums text-text-secondary">{number}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <p className="min-w-0 flex-1 basis-64 t-card font-display font-semibold leading-snug text-text">{item.label}</p>
+        <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:justify-between sm:gap-3">
+          <p className="min-w-0 t-card font-display font-semibold leading-snug text-pretty! text-text sm:flex-1">{item.label}</p>
           <span className="flex shrink-0 flex-wrap items-center gap-1.5">
-            {item.isCritical && <ReportBadge tone="bad" icon={ShieldAlert} label="Critical" className="bg-transparent" />}
+            {item.isCritical && <ReportBadge tone="plain" icon={ShieldAlert} label="Critical" className="text-danger ring-danger/50" />}
             <ReportBadge tone={look.tone} icon={look.icon} label={OUTCOME_LABEL[outcome]} />
           </span>
         </div>
@@ -196,8 +222,8 @@ const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: nu
           </ul>
         )}
         {(item.completedByName || item.completedAt) && (
-          <p className="flex items-center gap-1.5 t-meta text-text-muted">
-            <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
+          <p className="flex items-start gap-1.5 t-meta text-text-muted">
+            <span className="flex h-lh shrink-0 items-center"><UserRound className="size-3.5" aria-hidden="true" /></span>
             {[item.completedByName, item.completedAt && formatDateTime(item.completedAt)].filter(Boolean).join(' · ')}
           </p>
         )}
