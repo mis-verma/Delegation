@@ -44,9 +44,9 @@ interface Look { icon: LucideIcon; chip: string; text: string; row: string; titl
 
 const dotFor = (item: ChecklistInstanceItem): Look => {
   const f = itemFlags(item);
-  if (f.criticalFailed) return { icon: Flag, chip: 'bg-danger/15 text-danger', text: 'text-danger', row: 'border-danger/40 bg-danger/5', title: 'Critical answer failed' };
-  if (f.bad) return { icon: AlertTriangle, chip: 'bg-warning/15 text-warning', text: 'text-warning', row: 'border-warning/40 bg-warning/5', title: 'Wrong answer' };
-  if (f.missingPhotos) return { icon: Camera, chip: 'bg-danger/15 text-danger', text: 'text-danger', row: 'border-danger/40 bg-danger/5', title: 'Photos missing' };
+  if (f.criticalFailed) return { icon: Flag, chip: 'bg-alert text-white', text: 'text-danger', row: 'border-danger/40 bg-danger/5', title: 'Critical answer failed' };
+  if (f.bad) return { icon: AlertTriangle, chip: 'bg-alert text-white', text: 'text-warning', row: 'border-warning/40 bg-warning/5', title: 'Wrong answer' };
+  if (f.missingPhotos) return { icon: Camera, chip: 'bg-alert text-white', text: 'text-danger', row: 'border-danger/40 bg-danger/5', title: 'Photos missing' };
   if (f.sentBack) return { icon: CornerUpLeft, chip: 'bg-coral-500/15 text-coral-600 dark:text-coral-300', text: 'text-coral-600 dark:text-coral-300', row: 'border-coral-500/30', title: 'Sent back before' };
   if (item.isNotApplicable) return { icon: Minus, chip: 'bg-border/60 text-text-muted', text: 'text-text-muted', row: 'border-border/50', title: 'Not applicable' };
   if (!item.isDone) return { icon: Minus, chip: 'bg-border/60 text-text-muted', text: 'text-text-muted', row: 'border-border/50', title: 'Not done' };

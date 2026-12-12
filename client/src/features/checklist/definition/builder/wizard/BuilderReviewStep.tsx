@@ -133,7 +133,7 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 const PILL_TONE = {
-  warning: 'bg-warning/10 text-warning',
+  warning: 'bg-alert text-white',
   success: 'bg-success/10 text-success',
   neutral: 'bg-surface-hover text-text-secondary',
 } as const;

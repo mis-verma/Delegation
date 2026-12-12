@@ -37,6 +37,8 @@
   --color-success: #10b981;
   --color-warning: #dc2626;
   --color-danger: #ef4444;
+  /* Solid red behind white text for every warning badge: deep enough to pass contrast in both themes. */
+  --color-alert: #dc2626;
   /* Amber for "done, but late": sits apart from warning and danger, which are both red. */
   --color-late: #b45309;
   --color-info: #1c4972;
@@ -319,6 +321,7 @@ body {
   --color-success: #4caf80;
   --color-warning: #f06b6b;
   --color-danger: #d17272;
+  --color-alert: #c62828;
   --color-late: #fbbf24;
   --color-info: #7aa2e8;
   --color-vivid-red: #ff4d4d;

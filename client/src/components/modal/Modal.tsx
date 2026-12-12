@@ -32,7 +32,7 @@ const SIZE_CLASS = {
 
 const ICON_TONE_CLASS = {
   primary: 'bg-gradient-to-br from-primary-500/10 to-primary-700/10 dark:from-primary-500/20 dark:to-primary-700/20 text-primary-600 dark:text-primary-400 ring-1 ring-primary-500/20',
-  danger: 'bg-danger/10 text-danger ring-1 ring-danger/20',
+  danger: 'bg-alert text-white',
 } as const;
 
 interface ModalProps {

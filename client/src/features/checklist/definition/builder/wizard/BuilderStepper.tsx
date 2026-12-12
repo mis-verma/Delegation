@@ -41,7 +41,7 @@ const STATE_LABEL: Record<StepState, string> = {
 const DOT_TONE: Record<StepState, string> = {
   current: 'bg-sky-brand text-sky-brand-ink',
   done: 'bg-success-strong text-white',
-  attention: 'border-2 border-warning bg-warning/10 text-warning',
+  attention: 'border-2 border-alert bg-alert text-white',
   locked: 'border border-border bg-surface-hover text-text-light',
   upcoming: 'border border-border bg-surface text-text-muted',
 };

@@ -25,7 +25,7 @@ export const DashCardHeader = ({ id, title, count, countLabel, alert = false, su
             aria-label={countLabel ?? `${count}`}
             className={cn(
               'inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-2 t-meta font-display font-bold tabular-nums',
-              alert ? 'bg-danger/10 text-danger' : 'bg-primary-500/10 text-primary-700 dark:text-primary-300',
+              alert ? 'bg-alert text-white' : 'bg-primary-500/10 text-primary-700 dark:text-primary-300',
             )}
           >
             {count > 99 ? '99+' : count}

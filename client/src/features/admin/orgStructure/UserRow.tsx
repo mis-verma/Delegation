@@ -75,7 +75,7 @@ export const UserRow = memo(({ user, isHead, storeMismatch, onDragStart, onDragE
             </span>
           )}
           {storeMismatch && (
-            <span title={storeMismatch} className={cn(CHIP, 'border-warning/30 bg-warning/10 text-warning')}>
+            <span title={storeMismatch} className={cn(CHIP, 'border-alert bg-alert text-white')}>
               <TriangleAlert className="size-3" aria-hidden />
               Different store
               <span className="sr-only">. {storeMismatch}</span>

@@ -37,11 +37,11 @@ const STATUS_CHIP_CONFIG: Record<StatusChipStatus, StatusChipConfig> = {
   declined: { label: 'Declined', tone: 'bg-danger', icon: Ban },
 };
 
-// A plain icon square next to grey text reads as unfinished, especially for an alarming status
-// like Overdue. The whole pill now picks up a soft tint of the same colour as the icon.
+// A plain icon square next to grey text reads as unfinished. Warning statuses (Overdue, Due, Declined) are a solid
+// red chip with white text; the rest pick up a soft tint of the icon's colour.
 const STATUS_LOOK: Record<string, { frame: string; label: string }> = {
-  'bg-danger': { frame: 'border-danger/25 bg-danger/8', label: 'text-danger' },
-  'bg-warning': { frame: 'border-warning/25 bg-warning/8', label: 'text-warning' },
+  'bg-danger': { frame: 'border-transparent bg-alert', label: 'text-white' },
+  'bg-warning': { frame: 'border-transparent bg-alert', label: 'text-white' },
   'bg-success': { frame: 'border-success/25 bg-success/8', label: 'text-success' },
   'bg-text-muted': { frame: 'border-border/60 bg-surface-hover/60', label: 'text-text-secondary' },
   'bg-primary-600 dark:bg-primary-400': { frame: 'border-primary-500/25 bg-primary-500/8', label: 'text-primary-700 dark:text-primary-300' },

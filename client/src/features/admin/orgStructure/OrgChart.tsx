@@ -97,7 +97,7 @@ const StoreCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'store' 
         {store ? (
           <ColorIconTile icon={Store} name={name} size="sm" />
         ) : (
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/15 text-warning"><TriangleAlert className="size-4" aria-hidden /></span>
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-alert text-white"><TriangleAlert className="size-4" aria-hidden /></span>
         )}
         <span className="min-w-0 flex-1 line-clamp-2 break-words t-card font-display font-bold leading-snug text-text">{name}</span>
       </span>
@@ -149,7 +149,7 @@ const DeptCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'dept' }>
 const LooseCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'loose' }>; ctx: ChartContext }) => (
   <button type="button" onClick={() => ctx.onToggle(entry.key)} className={cn(NODE, NODE_BUTTON, 'border-warning/40 bg-warning/5')}>
     <span className="flex items-center gap-2">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/15 text-warning"><UserX className="size-4" aria-hidden /></span>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-alert text-white"><UserX className="size-4" aria-hidden /></span>
       <span className="min-w-0 flex-1 t-card font-display font-bold leading-snug text-text">Not in a department</span>
     </span>
     <Meta>{plural(entry.count, 'person', 'people')} to place</Meta>

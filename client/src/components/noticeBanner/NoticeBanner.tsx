@@ -10,12 +10,13 @@ interface ToneLook {
 }
 
 // A long sentence set entirely in the tone colour reads worse than body text; the colour lives
-// on the icon badge and the border/background tint, the words stay in the normal reading colour.
+// on the icon badge (solid red with a white icon for warnings) and the border/background tint; the words stay in the
+// normal reading colour.
 const TONE: Record<Tone, ToneLook> = {
   info: { frame: 'border-primary-500/20 bg-primary-500/8', iconBox: 'bg-primary-500/15 text-primary-700 dark:text-primary-300' },
   success: { frame: 'border-success/20 bg-success/8', iconBox: 'bg-success/15 text-success' },
-  warning: { frame: 'border-warning/20 bg-warning/8', iconBox: 'bg-warning/15 text-warning' },
-  danger: { frame: 'border-danger/20 bg-danger/8', iconBox: 'bg-danger/15 text-danger' },
+  warning: { frame: 'border-warning/20 bg-warning/8', iconBox: 'bg-alert text-white' },
+  danger: { frame: 'border-danger/20 bg-danger/8', iconBox: 'bg-alert text-white' },
   neutral: { frame: 'border-border/60 bg-surface-hover/60', iconBox: 'bg-surface-active text-text-muted' },
 };
 

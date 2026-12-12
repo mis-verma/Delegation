@@ -12,7 +12,7 @@ type Tone = 'good' | 'bad' | 'quiet';
 
 const TONE: Record<Tone, { text: string; icon: string }> = {
   good: { text: 'text-success', icon: 'bg-success/12 text-success' },
-  bad: { text: 'text-danger', icon: 'bg-danger/10 text-danger' },
+  bad: { text: 'text-danger', icon: 'bg-alert text-white' },
   quiet: { text: 'text-text-muted', icon: 'bg-surface-hover text-text-muted' },
 };
 

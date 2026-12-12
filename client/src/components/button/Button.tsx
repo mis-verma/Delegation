@@ -23,7 +23,7 @@ const variantMap: Record<NonNullable<ButtonProps['variant']>, string> = {
   ghost:
     'bg-transparent text-text-muted border border-transparent hover:bg-surface-hover hover:text-text focus-visible:ring-primary-500',
   danger:
-    'bg-danger text-white border border-transparent hover:bg-danger/90 focus-visible:ring-danger',
+    'bg-alert text-white border border-transparent hover:bg-alert/90 active:bg-alert/80 focus-visible:ring-alert',
 };
 
 const PRIMARY_CLASS =

@@ -134,7 +134,7 @@ export const ProgressUpdatesPanel = ({ ticket, canPost, onPreview }: ProgressUpd
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <UpdateMeta update={u} now={now} />
                     {i === 0 && (
-                      <span className="inline-flex h-5 items-center rounded-full bg-warning/10 px-2 t-meta font-display font-semibold text-warning">Latest</span>
+                      <span className="inline-flex h-5 items-center rounded-full bg-alert px-2 t-meta font-display font-semibold text-white">Latest</span>
                     )}
                   </div>
                   <UpdateBody update={u} onPreview={onPreview} />

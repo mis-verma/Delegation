@@ -209,7 +209,7 @@ const QueueRow = ({ raiseTicketFrom, raiseTicketPath, icon: Icon, title, waiting
         {summary && summary.total > 0 && (
           <span className={cn(
             'inline-flex items-center gap-1 shrink-0 t-meta font-display font-bold px-1.5 py-0.5 rounded',
-            complete ? 'bg-success/10 text-success' : attentionNeeded ? 'bg-danger/10 text-danger' : 'bg-border/40 text-text-muted',
+            complete ? 'bg-success/10 text-success' : attentionNeeded ? 'bg-alert text-white' : 'bg-border/40 text-text-muted',
           )}>
             {attentionNeeded && <AlertTriangle size={11} strokeWidth={2.5} aria-hidden />}
             {summary.done}/{summary.total} done

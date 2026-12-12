@@ -48,14 +48,14 @@ const OrgStructureSkeleton = () => (
 
 const BucketHeader = ({ title, hint, count }: { title: string; hint: string; count: number }) => (
   <div className="flex items-start gap-3">
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-warning/30 bg-warning/15 text-warning">
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-alert text-white">
       <TriangleAlert className="size-4" aria-hidden />
     </span>
     <div className="min-w-0 flex-1 flex flex-col gap-0.5">
       <h3 className="t-card font-display font-bold leading-snug text-text">{title}</h3>
       <p className="t-meta font-display text-text-muted">{hint}</p>
     </div>
-    <span className="shrink-0 rounded-full border border-warning/30 bg-warning/10 px-2.5 py-0.5 t-meta font-display font-bold tabular-nums text-warning">
+    <span className="shrink-0 rounded-full bg-alert px-2.5 py-0.5 t-meta font-display font-bold tabular-nums text-white">
       {count}
     </span>
   </div>

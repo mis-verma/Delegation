@@ -92,7 +92,7 @@ export const SendBackSummary = ({ instance, now, showLockNote, onGoTo }: SendBac
                     <span
                       className={cn(
                         'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full t-meta font-display font-bold tabular-nums',
-                        done ? 'bg-success text-white' : 'bg-danger/12 text-danger',
+                        done ? 'bg-success text-white' : 'bg-alert text-white',
                       )}
                       aria-hidden="true"
                     >

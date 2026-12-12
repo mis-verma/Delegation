@@ -9,7 +9,7 @@ const TONE: Record<PillTone, { box: string; dot: string }> = {
   primary: { box: 'bg-primary-500/10 text-primary-700 ring-primary-500/20 dark:text-primary-300', dot: 'bg-primary-600 dark:bg-primary-400' },
   info: { box: 'bg-vivid-sky/10 text-vivid-sky-text ring-vivid-sky/25', dot: 'bg-vivid-sky' },
   success: { box: 'bg-vivid-green/10 text-vivid-green-text ring-vivid-green/25', dot: 'bg-vivid-green' },
-  danger: { box: 'bg-vivid-red/10 text-vivid-red-text ring-vivid-red/25', dot: 'bg-vivid-red' },
+  danger: { box: 'bg-alert text-white ring-alert', dot: 'bg-white' },
   violet: { box: 'bg-coral-500/10 text-coral-600 ring-coral-500/25 dark:text-coral-300', dot: 'bg-coral-500' },
 };
 

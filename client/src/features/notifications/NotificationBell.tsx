@@ -34,7 +34,7 @@ interface NotificationListProps {
 
 const NotificationEmpty = ({ icon: Icon, title, hint, tone = 'neutral' }: { icon: typeof BellRing; title: string; hint: string; tone?: 'neutral' | 'danger' }) => (
   <div className="flex flex-col items-center justify-center gap-3 py-12 px-6 text-center">
-    <span className={cn('flex items-center justify-center size-14 rounded-2xl', tone === 'danger' ? 'bg-danger/10 text-danger' : 'bg-primary-500/10 text-primary-600 dark:text-primary-300')}>
+    <span className={cn('flex items-center justify-center size-14 rounded-2xl', tone === 'danger' ? 'bg-alert text-white' : 'bg-primary-500/10 text-primary-600 dark:text-primary-300')}>
       <Icon className="size-6" strokeWidth={1.75} />
     </span>
     <div className="flex flex-col gap-1">
@@ -200,7 +200,7 @@ export const NotificationBell = ({ tone = 'light', badgeRing = true, accent = fa
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <SheetTitle className="t-card font-display font-bold text-text">Notifications</SheetTitle>
               {unreadCount > 0 && (
-                <span className="px-1.5 py-px rounded-full bg-danger/10 text-danger t-meta font-display font-bold tabular-nums">{unreadCount} new</span>
+                <span className="px-1.5 py-px rounded-full bg-alert text-white t-meta font-display font-bold tabular-nums">{unreadCount} new</span>
               )}
             </div>
             <SheetClose className="relative flex items-center justify-center size-8 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 after:absolute after:-inset-1.5">
