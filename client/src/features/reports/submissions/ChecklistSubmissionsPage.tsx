@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { ArrowLeft, CalendarRange, ClipboardList, Hash, Store as StoreIcon, UsersRound } from 'lucide-react';
 import { Button, DateRangePicker, EmptyState, ExportMenu, InlineError, PageHeader, PageNav, SelectDropdown, Skeleton, ToggleChip, type DateRangeValue } from '../../../components';
-import { TableSkeleton } from '../../../components/dataTable';
 import { useAuth } from '../../../context/AuthContext';
 import { handleQueryRetry } from '../../../lib/queryHelpers';
 import { exportTitle, type CellValue } from '../../../lib/exportTable';
@@ -14,7 +13,7 @@ import { RECURRENCE_LABEL, RECURRENCE_ORDER } from '../../checklist/recurrenceRe
 import { ChecklistFinder, type FinderRole, type FinderState } from './ChecklistFinder';
 import { FilterPicker } from './FilterPicker';
 import { FrequencyBadge, PersonRoleBadge, ReportBadge } from './ReportBadge';
-import { SubmissionsTable } from './SubmissionsTable';
+import { SubmissionsSkeleton, SubmissionsTable } from './SubmissionsTable';
 import { ALL_CHECKLISTS, PERSON_PARAMS, fetchAllSubmissions, personSearch, readSubmissionFilters } from './submissionFilters';
 import type { PersonSummary } from './checklistSearch';
 import { STATUS_FILTER_OPTIONS, dayKey, formatDateTime, formatPeriod, formatRunPeriod, keyToDate, shortSubmissionId, submissionStatusOf } from './submissionFormat';
@@ -264,7 +263,7 @@ export const ChecklistSubmissionsPage = () => {
           />
         </div>
         {query.isPending ? (
-          <TableSkeleton rows={10} label="Loading submissions" />
+          <SubmissionsSkeleton />
         ) : query.isError && !data ? (
           <InlineError message="Couldn't load the submissions." onRetry={() => query.refetch()} />
         ) : !data || data.rows.length === 0 ? (
