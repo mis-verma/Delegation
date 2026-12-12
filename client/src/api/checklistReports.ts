@@ -2,6 +2,7 @@ import { apiFetch } from './http';
 import { authApi } from './auth';
 import { tokenStore } from '../lib/tokenStore';
 import { downloadBlob } from '../lib/exportTable';
+import type { ChecklistRecurrence } from './checklistDefinitions';
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:5050';
 
@@ -173,8 +174,12 @@ export interface ChecklistSubmissionsPage {
 export interface SubmissionChecklistOption {
   id: string;
   title: string;
+  recurrence: ChecklistRecurrence;
   runs: number;
   isActive: boolean;
+  lastRunAt: string | null;
+  storeCount: number;
+  assignees: string[];
 }
 
 const buildQuery = (params: Record<string, string | undefined>) => {

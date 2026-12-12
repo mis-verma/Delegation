@@ -13,9 +13,11 @@ const fakeJwt = (sub: string, ttlSeconds = 900) =>
 const apiSeen: { path: string; auth?: string; native?: string; forwardedFor?: string }[] = [];
 const liveRefresh = new Set<string>();
 let refreshCount = 0;
+// Long and distinctive, so a sealed (random base64) token can never contain it by chance.
+const RAW_REFRESH_PREFIX = 'karyaos-raw-refresh-';
 
 const session = (sub: string) => {
-  const refreshToken = `r${++refreshCount}`;
+  const refreshToken = `${RAW_REFRESH_PREFIX}${++refreshCount}`;
   liveRefresh.add(refreshToken);
   return { accessToken: fakeJwt(sub), refreshToken, user: { mustChangePassword: false } };
 };
@@ -161,7 +163,7 @@ test('full sign-in: register, log in, exchange the code, call tools, refresh', a
   assert.equal(exchanged.status, 200);
   const tokens = (await exchanged.json()) as { access_token: string; refresh_token: string; expires_in: number };
   assert.ok(tokens.refresh_token.startsWith('kr_'));
-  assert.ok(!tokens.refresh_token.includes('r1'), 'the KaryaOS refresh token is sealed');
+  assert.ok(!tokens.refresh_token.includes(RAW_REFRESH_PREFIX), 'the KaryaOS refresh token is sealed');
   assert.ok(tokens.expires_in > 800 && tokens.expires_in <= 900);
 
   const replay = await token({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: client.client_id, client_secret: client.client_secret, redirect_uri: REDIRECT });
