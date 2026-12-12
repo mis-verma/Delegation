@@ -78,7 +78,7 @@ const SubmissionsTableComponent = ({ rows, onOpen }: SubmissionsTableProps) => (
               </td>
               <td className={cn(CELL, 'min-w-60 max-w-[22rem]')}>
                 <span className="flex flex-col gap-0.5">
-                  <span className="line-clamp-1 leading-snug font-display font-semibold text-text" title={r.title}>{r.title}</span>
+                  <span className="line-clamp-2 leading-snug font-display font-semibold text-text" title={r.title}>{r.title}</span>
                   <span className="text-text-muted">{RECURRENCE_LABEL[r.recurrence as ChecklistRecurrence] ?? r.recurrence}</span>
                 </span>
               </td>

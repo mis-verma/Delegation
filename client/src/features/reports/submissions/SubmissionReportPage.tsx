@@ -8,6 +8,7 @@ import { UPLOADS_BASE } from '../../../lib/uploadsBase';
 import { useChecklistInstanceQuery } from '../../checklist/hook';
 import { answerTextFor } from '../../checklist/questionTypes/model';
 import { complianceToneClass } from '../../checklist/checklistDisplay';
+import { answerVerdict } from '../../checklist/checklistCompliance';
 import { isPointsScored } from '../../checklist/pointsScore';
 import type { ChecklistInstance, ChecklistInstanceItem } from '../../../api/checklistInstances';
 import { SubmissionStatusTag } from './SubmissionsTable';
@@ -71,7 +72,7 @@ const Figure = ({ label, value, dot }: { label: string; value: string; dot: stri
   </div>
 );
 
-const Summary = ({ tally, points }: { tally: ReportTally; points: boolean }) => (
+const Summary = ({ tally, points, weighted }: { tally: ReportTally; points: boolean; weighted: boolean }) => (
   <section aria-labelledby="report-summary" className={BLOCK}>
     <h2 id="report-summary" className={SECTION_TITLE}>Summary</h2>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 print:grid-cols-5 max-sm:[&>*:last-child]:col-span-2">
@@ -81,6 +82,7 @@ const Summary = ({ tally, points }: { tally: ReportTally; points: boolean }) => 
       <Figure dot="bg-text-muted/50" label="N/A" value={String(tally.notApplicable)} />
       <Figure dot="bg-vivid-blue" label="Answered" value={`${tally.answered} / ${tally.questions}`} />
     </div>
+    {weighted && <p className="t-meta text-text-muted">Critical questions count twice in compliance, so the percentage can differ from right answers.</p>}
   </section>
 );
 
@@ -273,7 +275,7 @@ const Report = ({ run }: { run: ChecklistInstance & RunLabels }) => {
           </dl>
         </section>
 
-        <Summary tally={report.total} points={points} />
+        <Summary tally={report.total} points={points} weighted={!points && run.items.some((i) => i.isCritical && answerVerdict(i) !== null)} />
         {report.sections.length > 1 && <SectionSummary sections={report.sections} points={points} />}
         <Answers sections={report.sections} />
 

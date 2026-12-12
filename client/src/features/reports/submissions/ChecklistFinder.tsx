@@ -468,7 +468,7 @@ export const ChecklistFinder = ({
           <SearchBar key={search} value={search} onSubmit={onSearch} checklists={checklists ?? []} onOpen={onOpen} />
           <FiltersButton state={state} onState={onState} role={role} onRole={onRole} hasSearch={!!query} />
         </div>
-        {!showCards && (
+        {!showCards && searched.length > 0 && (
           <div role="group" aria-label="Frequency" className="flex flex-wrap gap-1.5">
             <ToggleChip on={frequency === null} onClick={() => onFrequency(null)}>
               All <span className="tabular-nums opacity-70">{searched.length}</span>
@@ -526,6 +526,7 @@ export const ChecklistFinder = ({
           icon={ClipboardList}
           title={query ? `Nothing matches "${query}"` : `No ${stateWord}checklists`}
           description={query ? 'Try part of a name or the checklist ID, or reset the filters.' : 'Reset the filters or pick another frequency.'}
+          action={applied.length ? { label: 'Clear search and filters', icon: X, onClick: clearAll } : undefined}
         />
       ) : (
         <>
