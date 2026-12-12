@@ -476,15 +476,7 @@ export const VerificationQueue = () => {
       )}
 
       {showChecklists && canSeeDecided && (
-        <section className="flex flex-col gap-3 min-w-0" aria-label="Approval history">
-          <div className="flex items-center gap-2">
-            <h2 className="t-section font-display font-bold text-text">Approval history</h2>
-            {decidedToday != null && decidedToday > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-border/50 t-meta font-display font-medium text-text-muted tabular-nums">{decidedToday}</span>
-            )}
-          </div>
-          <DecidedToday waitingIds={waitingChecklistIds} />
-        </section>
+        <DecidedToday waitingIds={waitingChecklistIds} />
       )}
 
       <ShortcutsHelp open={helpOpen} onClose={closeHelp} />
