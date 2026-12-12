@@ -1,50 +1,55 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { CalendarRange, ClipboardList, FileSpreadsheet, ListChecks, Store as StoreIcon } from 'lucide-react';
-import { toast } from 'sonner';
-import { Button, DateRangePicker, EmptyState, InlineError, PageHeader, PageNav, SelectDropdown, Skeleton, ToggleChip, type DateRangeValue } from '../../../components';
+import { ArrowLeft, CalendarRange, ClipboardList, Hash, Store as StoreIcon, UsersRound } from 'lucide-react';
+import { Button, DateRangePicker, EmptyState, ExportMenu, InlineError, PageHeader, PageNav, SelectDropdown, Skeleton, ToggleChip, type DateRangeValue } from '../../../components';
 import { TableSkeleton } from '../../../components/dataTable';
 import { useAuth } from '../../../context/AuthContext';
-import { handleQueryRetry, notifyError } from '../../../lib/queryHelpers';
-import { downloadBlob, exportTitle, stampedFilename, xlsxBlob, type CellValue } from '../../../lib/exportTable';
+import { handleQueryRetry } from '../../../lib/queryHelpers';
+import { exportTitle, type CellValue } from '../../../lib/exportTable';
 import { useStoresQuery } from '../../tickets/hook';
-import { checklistReportApi, type ChecklistSubmissionRow, type ChecklistSubmissionsParams, type SubmissionStatusFilter } from '../../../api/checklistReports';
+import { checklistReportApi, type ChecklistSubmissionRow, type SubmissionStatusFilter } from '../../../api/checklistReports';
+import type { ChecklistRecurrence } from '../../../api/checklistDefinitions';
+import { RECURRENCE_LABEL, RECURRENCE_ORDER } from '../../checklist/recurrenceRegistry';
+import { ChecklistFinder, type FinderState } from './ChecklistFinder';
 import { FilterPicker } from './FilterPicker';
 import { ReportBadge } from './ReportBadge';
 import { SubmissionsTable } from './SubmissionsTable';
-import { STATUS_FILTER_OPTIONS, dayKey, formatDateTime, formatPeriod, isStatusFilter, keyToDate, shortSubmissionId, submissionStatusOf } from './submissionFormat';
+import { ALL_CHECKLISTS, fetchAllSubmissions, readSubmissionFilters } from './submissionFilters';
+import { STATUS_FILTER_OPTIONS, dayKey, formatDateTime, formatPeriod, keyToDate, shortSubmissionId, submissionStatusOf } from './submissionFormat';
 
 const PAGE_SIZE = 50;
-const EXPORT_PAGE_SIZE = 500;
 
 const EXPORT_HEADER = [
-  'Submission ID', 'Checklist', 'Submitted for', 'Store', 'Submitted by', 'Started', 'Completed', 'Status',
+  'Submission ID', 'Checklist', 'Frequency', 'Submitted for', 'Store', 'Submitted by', 'Started', 'Completed', 'Status',
   'Compliance %', 'Compliant', 'Scored', 'Not compliant', 'N/A', 'Questions', 'Answered', 'Reviewer', 'Reviewed at',
 ];
 
 const exportRow = (r: ChecklistSubmissionRow): CellValue[] => [
-  shortSubmissionId(r.id), r.title, formatPeriod(r.periodStart, r.periodEnd), r.storeName, r.submittedByName ?? '',
+  shortSubmissionId(r.id), r.title, RECURRENCE_LABEL[r.recurrence as ChecklistRecurrence] ?? r.recurrence,
+  formatPeriod(r.periodStart, r.periodEnd), r.storeName, r.submittedByName ?? '',
   formatDateTime(r.startedAt), formatDateTime(r.completedAt), submissionStatusOf(r).label,
   r.compliancePct, r.compliant, r.scored, r.nonCompliant, r.notApplicable, r.totalQuestions, r.answered,
   r.verifiedByName ?? '', formatDateTime(r.verifiedAt),
 ];
 
+const isRecurrence = (value: string | null): value is ChecklistRecurrence => RECURRENCE_ORDER.includes(value as ChecklistRecurrence);
+
 export const ChecklistSubmissionsPage = () => {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [exporting, setExporting] = useState(false);
 
-  const definitionId = params.get('checklist') ?? undefined;
-  const storeIds = useMemo(() => params.get('stores')?.split(',').filter(Boolean) ?? [], [params]);
-  const statusParam = params.get('status');
-  const status: SubmissionStatusFilter = isStatusFilter(statusParam) ? statusParam : 'submitted';
+  const { checklist, ...filters } = readSubmissionFilters(params);
+  const { definitionId, storeIds, from, to, status } = filters;
   const page = Math.max(1, Number(params.get('page')) || 1);
-  const from = params.get('from') ?? undefined;
-  const to = params.get('to') ?? undefined;
+  const search = params.get('q') ?? '';
+  const freqParam = params.get('freq');
+  const frequency = isRecurrence(freqParam) ? freqParam : null;
+  const finderState: FinderState = params.get('state') === 'paused' ? 'paused' : 'live';
+  const showFinder = !checklist;
 
-  const update = (patch: Record<string, string | undefined>, keepPage = false) => {
+  const update = (patch: Record<string, string | undefined>, keepPage = false, push = false) => {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
       for (const [key, value] of Object.entries(patch)) {
@@ -53,14 +58,13 @@ export const ChecklistSubmissionsPage = () => {
       }
       if (!keepPage) next.delete('page');
       return next;
-    }, { replace: true });
+    }, { replace: !push });
   };
 
-  const filters: Omit<ChecklistSubmissionsParams, 'page' | 'limit'> = { definitionId, storeIds, from, to, status };
   const query = useQuery({
-    queryKey: ['checklist-reports', 'submissions', definitionId ?? '', storeIds.join(','), from ?? '', to ?? '', status, page],
+    queryKey: ['checklist-reports', 'submissions', definitionId ?? '', storeIds?.join(',') ?? '', from ?? '', to ?? '', status, page],
     queryFn: () => checklistReportApi.submissions({ ...filters, page, limit: PAGE_SIZE }),
-    enabled: !!token,
+    enabled: !!token && !showFinder,
     retry: handleQueryRetry,
     placeholderData: keepPreviousData,
   });
@@ -74,15 +78,12 @@ export const ChecklistSubmissionsPage = () => {
   const stores = useStoresQuery();
 
   const data = query.data;
+  const picked = definitionId ? checklists.data?.find((c) => c.id === definitionId) : undefined;
   const shownRange = useMemo<DateRangeValue>(
     () => (data ? { from: keyToDate(data.from), to: keyToDate(data.to) } : { from: null, to: null }),
     [data],
   );
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
-  const checklistOptions = useMemo(
-    () => (checklists.data ?? []).map((c) => ({ value: c.id, label: c.title, hint: `${c.runs} ${c.runs === 1 ? 'run' : 'runs'}${c.isActive ? '' : ', paused'}` })),
-    [checklists.data],
-  );
   const storeOptions = useMemo(
     () => (stores.data ?? []).map((s) => ({ value: s.id, label: s.name, hint: s.code ?? undefined })),
     [stores.data],
@@ -95,55 +96,81 @@ export const ChecklistSubmissionsPage = () => {
     update({ from: dayKey(range.from), to: dayKey(range.to) });
   };
 
-  const exportExcel = async () => {
-    if (!data) return;
-    setExporting(true);
-    try {
-      const rows: ChecklistSubmissionRow[] = [];
-      for (let p = 1; ; p += 1) {
-        const chunk = await checklistReportApi.submissions({ ...filters, from: data.from, to: data.to, page: p, limit: EXPORT_PAGE_SIZE });
-        rows.push(...chunk.rows);
-        if (rows.length >= chunk.total || chunk.rows.length === 0) break;
-      }
-      const checklistName = checklists.data?.find((c) => c.id === definitionId)?.title;
-      const storeNames = storeOptions.filter((s) => storeIds.includes(s.value)).map((s) => s.label).join(', ');
-      const title = exportTitle({
-        what: 'Checklist submissions',
-        from: data.from,
-        to: data.to,
-        filters: { Checklist: checklistName, Stores: storeNames, Status: STATUS_FILTER_OPTIONS.find((o) => o.value === status)?.label },
-      });
-      const sheet = [...title.map((line) => [line]), [], EXPORT_HEADER, ...rows.map(exportRow)];
-      downloadBlob(xlsxBlob(sheet, 'Submissions', { titleRows: title.length }), stampedFilename('checklist-submissions', 'xlsx'));
-      toast.success(`Downloaded ${rows.length} ${rows.length === 1 ? 'submission' : 'submissions'}`);
-    } catch (err) {
-      notifyError(err, "Couldn't download the file. Try again.");
-    } finally {
-      setExporting(false);
-    }
+  const checklistName = picked?.title ?? (definitionId ? 'Checklist' : 'All checklists');
+  const storeNames = storeOptions.filter((s) => storeIds?.includes(s.value)).map((s) => s.label).join(', ');
+  const statusLabel = STATUS_FILTER_OPTIONS.find((o) => o.value === status)?.label;
+
+  const getExportRows = async () => {
+    const all = await fetchAllSubmissions({ ...filters, from: data?.from, to: data?.to });
+    return { rows: [EXPORT_HEADER, ...all.rows.map(exportRow)], count: all.rows.length };
   };
+
+  const openPdf = () => {
+    const next = new URLSearchParams(params);
+    for (const key of ['q', 'freq', 'state', 'page']) next.delete(key);
+    if (data) {
+      next.set('from', data.from);
+      next.set('to', data.to);
+    }
+    navigate(`/admin/reports/checklists/print?${next.toString()}`);
+  };
+
+  if (showFinder) {
+    return (
+      <div className="flex w-full flex-col gap-4 pt-2.5">
+        <PageHeader
+          icon={ClipboardList}
+          title="Checklist submissions"
+          subtitle="Search a checklist or a person, then open it to see every submission and download it."
+        />
+        <ChecklistFinder
+          checklists={checklists.data}
+          isPending={checklists.isPending}
+          isError={checklists.isError}
+          onRetry={() => checklists.refetch()}
+          search={search}
+          onSearch={(value) => update({ q: value || undefined })}
+          frequency={frequency}
+          onFrequency={(value) => update({ freq: value ?? undefined })}
+          state={finderState}
+          onState={(value) => update({ state: value === 'live' ? undefined : value })}
+          onOpen={(id) => update({ checklist: id ?? ALL_CHECKLISTS }, false, true)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex w-full flex-col gap-4 pt-2.5">
-      <PageHeader
-        icon={ClipboardList}
-        title="Checklist submissions"
-        subtitle="Every run with its score and review. Open one for a report you can print or save as PDF."
-      />
+      <PageHeader icon={ClipboardList} title="Checklist submissions" />
 
-      <section aria-label="Filters" className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-surface p-3 sm:p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <FilterPicker
-            icon={ListChecks}
-            title="Checklist"
-            allLabel="All checklists"
-            noun={{ one: 'checklist', many: 'checklists' }}
-            options={checklistOptions}
-            selected={definitionId ? [definitionId] : []}
-            onChange={(ids) => update({ checklist: ids[0] })}
-            isLoading={checklists.isPending}
-            emptyText="No checklist yet."
-          />
+      <section aria-label="Checklist" className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-surface p-3 sm:p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h2 className="t-section font-display font-bold leading-snug text-text">{checklistName}</h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {picked ? (
+                <>
+                  <ReportBadge tone="plain" icon={Hash} label={shortSubmissionId(picked.id)} className="font-mono" />
+                  <ReportBadge tone="info" label={RECURRENCE_LABEL[picked.recurrence] ?? picked.recurrence} />
+                  <ReportBadge tone="plain" icon={StoreIcon} label={`${picked.storeCount} ${picked.storeCount === 1 ? 'store' : 'stores'}`} />
+                  <ReportBadge tone="plain" icon={UsersRound} label={`${picked.assignees.length} ${picked.assignees.length === 1 ? 'person' : 'people'}`} />
+                  {!picked.isActive && <ReportBadge tone="muted" label="Paused" />}
+                </>
+              ) : definitionId ? (
+                <Skeleton className="h-6 w-48 rounded-full" />
+              ) : (
+                <ReportBadge tone="plain" label="Every checklist" />
+              )}
+            </div>
+          </div>
+          <Button variant="outline" onClick={() => update({ checklist: undefined, stores: undefined, status: undefined, from: undefined, to: undefined }, false, true)} className="h-10 gap-1.5 font-display pointer-coarse:h-11">
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Change checklist
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 border-t border-border/50 pt-3 sm:grid-cols-2">
           <DateRangePicker value={shownRange} onChange={onRange} placeholder="Last 30 days" />
           <FilterPicker
             icon={StoreIcon}
@@ -151,7 +178,7 @@ export const ChecklistSubmissionsPage = () => {
             allLabel="All stores"
             noun={{ one: 'store', many: 'stores' }}
             options={storeOptions}
-            selected={storeIds}
+            selected={storeIds ?? []}
             onChange={(ids) => update({ stores: ids.join(',') || undefined })}
             multiple
             isLoading={stores.isPending}
@@ -182,10 +209,16 @@ export const ChecklistSubmissionsPage = () => {
               <Skeleton className="h-6 w-56 rounded-full" />
             )}
           </div>
-          <Button variant="outline" onClick={exportExcel} disabled={!data || data.total === 0 || exporting} className="h-10 gap-1.5 font-display pointer-coarse:h-11">
-            <FileSpreadsheet className="size-4" aria-hidden="true" />
-            {exporting ? 'Preparing…' : 'Download Excel'}
-          </Button>
+          <ExportMenu
+            aria-label="Download submissions"
+            filename="checklist-submissions"
+            sheetName="Submissions"
+            title={data ? exportTitle({ what: 'Checklist submissions', from: data.from, to: data.to, filters: { Checklist: checklistName, Stores: storeNames, Status: statusLabel } }) : undefined}
+            getRows={getExportRows}
+            disabled={!data || data.total === 0}
+            pdf={{ onSelect: openPdf, hint: 'A4 report to print or save' }}
+            className="h-10 px-3 font-display pointer-coarse:h-11"
+          />
         </div>
         {query.isPending ? (
           <TableSkeleton rows={10} label="Loading submissions" />

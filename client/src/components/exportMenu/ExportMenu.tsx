@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Download, FileSpreadsheet, FileText, LoaderCircle } from 'lucide-react';
+import { Download, FileDown, FileSpreadsheet, FileText, LoaderCircle, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Button } from '../button';
@@ -27,6 +27,8 @@ export interface ExportMenuProps extends ExportSource {
   'aria-label'?: string;
   className?: string;
   iconOnly?: boolean;
+  /** Adds a PDF choice; the caller decides how the PDF is made (usually a print view). */
+  pdf?: { onSelect: () => void; hint?: string };
 }
 
 const FORMATS: { format: ExportFormat; label: string; hint: string; icon: typeof FileText; tile: string }[] = [
@@ -34,9 +36,21 @@ const FORMATS: { format: ExportFormat; label: string; hint: string; icon: typeof
   { format: 'csv', label: 'CSV', hint: 'Plain data for other tools', icon: FileText, tile: 'bg-primary-800' },
 ];
 
+const FormatItem = ({ label, hint, icon: Icon, tile, onSelect }: { label: string; hint: string; icon: LucideIcon; tile: string; onSelect: () => void }) => (
+  <DropdownMenuItem onClick={onSelect} className="gap-3 py-2">
+    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', tile)} aria-hidden="true">
+      <Icon size={17} strokeWidth={2.25} className="text-white!" />
+    </span>
+    <span className="flex min-w-0 flex-col">
+      <span className="t-card font-display font-semibold text-text">{label}</span>
+      <span className="t-meta font-medium text-text-muted">{hint}</span>
+    </span>
+  </DropdownMenuItem>
+);
+
 const isCounted = (table: ExportTable): table is { rows: TableRows; count: number } => !Array.isArray(table);
 
-export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel = 'Export', className, iconOnly = false, ...main }: ExportMenuProps) => {
+export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel = 'Export', className, iconOnly = false, pdf, ...main }: ExportMenuProps) => {
   const [busy, setBusy] = useState(false);
   const sources: ExportSource[] = [main, ...(more ?? [])];
   const grouped = sources.length > 1;
@@ -85,19 +99,12 @@ export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel
             <DropdownMenuLabel className="pb-1">
               {grouped ? (source.label ?? (i === 0 ? 'This view' : source.filename)) : 'Download as'}
             </DropdownMenuLabel>
-            {FORMATS.map(({ format, label, hint, icon: Icon, tile }) => (
-              <DropdownMenuItem key={format} onClick={() => void run(source, format)} className="gap-3 py-2">
-                <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', tile)} aria-hidden="true">
-                  <Icon size={17} strokeWidth={2.25} className="text-white!" />
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="t-card font-display font-semibold text-text">{label}</span>
-                  <span className="t-meta font-medium text-text-muted">{hint}</span>
-                </span>
-              </DropdownMenuItem>
+            {FORMATS.map(({ format, label, hint, icon, tile }) => (
+              <FormatItem key={format} label={label} hint={hint} icon={icon} tile={tile} onSelect={() => void run(source, format)} />
             ))}
           </Fragment>
         ))}
+        {pdf && <FormatItem label="PDF" hint={pdf.hint ?? 'Ready to print or share'} icon={FileDown} tile="bg-danger" onSelect={pdf.onSelect} />}
       </DropdownMenuContent>
     </DropdownMenu>
   );

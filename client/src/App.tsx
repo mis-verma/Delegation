@@ -54,6 +54,7 @@ const DirectoryPage = lazy(() => import('./features/admin/directory').then(m => 
 const ReportsPage = lazy(() => import('./features/reports').then(m => ({ default: m.ReportsPage })));
 const ChecklistSubmissionsPage = lazy(() => import('./features/reports/submissions').then(m => ({ default: m.ChecklistSubmissionsPage })));
 const SubmissionReportPage = lazy(() => import('./features/reports/submissions').then(m => ({ default: m.SubmissionReportPage })));
+const SubmissionsPrintPage = lazy(() => import('./features/reports/submissions').then(m => ({ default: m.SubmissionsPrintPage })));
 const TatLegReportPage = lazy(() => import('./features/tickets/reports/TatLegReportPage').then(m => ({ default: m.TatLegReportPage })));
 const TestDataCleanupPage = lazy(() => import('./features/checklist/testData').then(m => ({ default: m.TestDataCleanupPage })));
 const AdminRecycleView = lazy(() => import('./features/checklist').then(m => ({ default: m.AdminRecycleView })));
@@ -230,7 +231,10 @@ const router = createBrowserRouter([
       {
         // A document page with no app chrome, so it prints cleanly on A4.
         element: <PcDeskRoute />,
-        children: [{ path: '/admin/reports/checklists/:instanceId', element: <Suspense fallback={<RouteFallback />}><SubmissionReportPage /></Suspense> }],
+        children: [
+          { path: '/admin/reports/checklists/print', element: <Suspense fallback={<RouteFallback />}><SubmissionsPrintPage /></Suspense> },
+          { path: '/admin/reports/checklists/:instanceId', element: <Suspense fallback={<RouteFallback />}><SubmissionReportPage /></Suspense> },
+        ],
       },
       {
         element: <Dashboard />,

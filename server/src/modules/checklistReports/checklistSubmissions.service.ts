@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm"
 import { alias } from "drizzle-orm/mysql-core"
 import { db } from "../../config/db.js"
-import { checklistDefinitions, checklistInstanceItems, checklistInstances, stores, users } from "../../db/schema/index.js"
+import { checklistDefinitionAssignees, checklistDefinitionStores, checklistDefinitions, checklistInstanceItems, checklistInstances, stores, users } from "../../db/schema/index.js"
 import { instanceConditions } from "../checklistInstances/checklistInstanceShared.js"
 import { round1 } from "../scores/scoreFormulas.js"
 import { goodExpr, scoredExpr, weightedGoodExpr, weightedScoredExpr } from "./checklistReport.service.js"
@@ -65,26 +65,65 @@ const statusCondition = (status: SubmissionStatus): SQL | undefined => {
 const iso = (v: unknown): string | null => (v instanceof Date ? v.toISOString() : v ? new Date(String(v)).toISOString() : null)
 const num = (v: unknown) => Number(v ?? 0)
 
-export type SubmissionChecklistOption = { id: string; title: string; runs: number; isActive: boolean }
+export type SubmissionChecklistOption = {
+    id: string
+    title: string
+    recurrence: string
+    runs: number
+    isActive: boolean
+    lastRunAt: string | null
+    storeCount: number
+    /** Names of the people it is assigned to, so the report can be searched by person. */
+    assignees: string[]
+}
 
 export const checklistSubmissionsService = {
-    /** Every checklist that still exists, with how many runs it has, for the report's checklist picker. */
+    /** Every checklist that still exists, with its runs, stores and people, for the report's checklist finder. */
     async checklists(): Promise<SubmissionChecklistOption[]> {
-        const rows = await db
-            .select({
-                id: checklistDefinitions.id,
-                title: checklistDefinitions.name,
-                isActive: checklistDefinitions.isActive,
-                runs: sql<number>`COUNT(${ci.id})`,
-            })
-            .from(checklistDefinitions)
-            .leftJoin(ci, and(eq(ci.definitionId, checklistDefinitions.id), isNull(ci.deletedAt)))
-            .where(isNull(checklistDefinitions.deletedAt))
-            .groupBy(checklistDefinitions.id)
-            .orderBy(asc(checklistDefinitions.name))
-        return rows.map((r) => ({ id: r.id, title: r.title, isActive: !!r.isActive, runs: num(r.runs) }))
+        const [rows, storeRows, assigneeRows] = await Promise.all([
+            db
+                .select({
+                    id: checklistDefinitions.id,
+                    title: checklistDefinitions.name,
+                    recurrence: checklistDefinitions.recurrence,
+                    isActive: checklistDefinitions.isActive,
+                    runs: sql<number>`COUNT(${ci.id})`,
+                    lastRunAt: sql<Date | null>`MAX(${ci.periodStart})`,
+                })
+                .from(checklistDefinitions)
+                .leftJoin(ci, and(eq(ci.definitionId, checklistDefinitions.id), isNull(ci.deletedAt)))
+                .where(isNull(checklistDefinitions.deletedAt))
+                .groupBy(checklistDefinitions.id)
+                .orderBy(asc(checklistDefinitions.name)),
+            db
+                .select({ definitionId: checklistDefinitionStores.definitionId, stores: count() })
+                .from(checklistDefinitionStores)
+                .groupBy(checklistDefinitionStores.definitionId),
+            db
+                .select({ definitionId: checklistDefinitionAssignees.definitionId, name: fullName(users) })
+                .from(checklistDefinitionAssignees)
+                .innerJoin(users, eq(users.id, checklistDefinitionAssignees.userId))
+                .orderBy(asc(users.firstName), asc(users.lastName)),
+        ])
+        const storeCount = new Map(storeRows.map((r) => [r.definitionId, num(r.stores)]))
+        const assignees = new Map<string, string[]>()
+        for (const r of assigneeRows) {
+            if (!r.name) continue
+            const names = assignees.get(r.definitionId)
+            if (names) names.push(r.name)
+            else assignees.set(r.definitionId, [r.name])
+        }
+        return rows.map((r) => ({
+            id: r.id,
+            title: r.title,
+            recurrence: r.recurrence,
+            isActive: !!r.isActive,
+            runs: num(r.runs),
+            lastRunAt: iso(r.lastRunAt),
+            storeCount: storeCount.get(r.id) ?? 0,
+            assignees: assignees.get(r.id) ?? [],
+        }))
     },
-
 
     async list(query: ChecklistSubmissionsQuery): Promise<ChecklistSubmissionsPage> {
         const where = and(

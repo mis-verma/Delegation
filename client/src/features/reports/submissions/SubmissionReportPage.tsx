@@ -13,6 +13,7 @@ import type { ChecklistInstance, ChecklistInstanceItem } from '../../../api/chec
 import { SubmissionStatusTag } from './SubmissionsTable';
 import { ComplianceBar, ReportBadge, type BadgeTone } from './ReportBadge';
 import { formatDateTime, formatPeriod, shortSubmissionId } from './submissionFormat';
+import { usePrintInLightTheme } from './usePrintInLightTheme';
 import { OUTCOME_LABEL, buildReport, itemOutcome, startedAtOf, type ItemOutcome, type ReportSection, type ReportTally } from './submissionReport';
 
 type RunLabels = { storeName?: string | null; assigneeNames?: string[] };
@@ -28,28 +29,6 @@ const OUTCOME_LOOK: Record<ItemOutcome, { tone: BadgeTone; icon: LucideIcon }> =
 
 const SECTION_TITLE = 't-card font-display font-bold uppercase tracking-wide text-text-secondary break-after-avoid';
 const BLOCK = 'flex flex-col gap-2.5 break-inside-avoid-page';
-
-/** Dark surfaces waste ink and turn unreadable on paper, so printing always uses the light theme. */
-const usePrintInLightTheme = () => {
-  useEffect(() => {
-    const root = document.documentElement;
-    let previous: string | null = null;
-    const before = () => {
-      previous = root.getAttribute('data-theme');
-      if (previous === 'dark') root.setAttribute('data-theme', 'light');
-    };
-    const after = () => {
-      if (previous === 'dark') root.setAttribute('data-theme', 'dark');
-      previous = null;
-    };
-    window.addEventListener('beforeprint', before);
-    window.addEventListener('afterprint', after);
-    return () => {
-      window.removeEventListener('beforeprint', before);
-      window.removeEventListener('afterprint', after);
-    };
-  }, []);
-};
 
 const pctText = (value: number | null) => (value === null ? '-' : `${value}%`);
 const ringTone = (pct: number) => (pct >= 90 ? 'text-success' : pct >= 70 ? 'text-warning' : 'text-danger');

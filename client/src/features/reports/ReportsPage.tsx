@@ -54,7 +54,7 @@ interface ViewDef {
 }
 
 const VIEWS: ViewDef[] = [
-  { to: '/admin/reports/checklists', label: 'Checklist submissions', hint: 'Every run with its score and review, each with a printable report', icon: FileCheck2, tags: ['PDF', 'Excel'], coordinatorsOnly: true },
+  { to: '/admin/reports/checklists', label: 'Checklist submissions', hint: 'Search by checklist or person, then download every run', icon: FileCheck2, tags: ['CSV', 'Excel', 'PDF'], coordinatorsOnly: true },
   { to: '/tickets/turnaround', label: 'Turnaround breaches', hint: 'Head time and person time per person and department', icon: Timer, tags: ['Excel'] },
   { to: '/admin/scores', label: 'Scores tables', hint: 'Department, store and people rankings', icon: Trophy, tags: ['Excel'] },
   { to: '/team/fill/checklists', label: 'Checklist fill', hint: 'Mon to Sun fill matrix for every checklist', icon: Grid3x3, tags: ['Excel'] },
