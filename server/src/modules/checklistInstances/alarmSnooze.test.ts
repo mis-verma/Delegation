@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { SNOOZE_CHOICES_BY_KIND, alarmKindOf, snoozeFits, snoozeUntil } from "./alarmSnooze.js"
+import { SNOOZE_CHOICES_BY_KIND, alarmKindOf, latestAlarmSlot, snoozeFits, snoozeUntil } from "./alarmSnooze.js"
 
 const IST = 330
 const utc = (iso: string) => Date.parse(`${iso}Z`)
@@ -10,9 +10,9 @@ describe("alarm snooze", () => {
         expect(snoozeUntil("2h", utc("2027-01-07T05:00:00"), IST).toISOString()).toBe("2027-01-07T07:00:00.000Z")
     })
 
-    it("waits until 10 AM the next local day for until tomorrow", () => {
-        expect(snoozeUntil("tomorrow", utc("2027-01-07T05:00:00"), IST).toISOString()).toBe("2027-01-08T04:30:00.000Z")
-        expect(snoozeUntil("tomorrow", utc("2027-01-07T19:00:00"), IST).toISOString()).toBe("2027-01-09T04:30:00.000Z")
+    it("waits until the 11 AM alarm of the next local day for until tomorrow", () => {
+        expect(snoozeUntil("tomorrow", utc("2027-01-07T05:00:00"), IST).toISOString()).toBe("2027-01-08T05:30:00.000Z")
+        expect(snoozeUntil("tomorrow", utc("2027-01-07T19:00:00"), IST).toISOString()).toBe("2027-01-09T05:30:00.000Z")
     })
 
     it("offers the long snoozes only on due-day alarms", () => {
@@ -36,5 +36,23 @@ describe("alarm snooze", () => {
         expect(snoozeFits("DUE", "tomorrow", now, IST)).toBe(true)
         // An older phone still sends 10 minutes; shorter than offered is fine.
         expect(snoozeFits("DUE", "10m", now, IST)).toBe(true)
+    })
+})
+
+describe("alarm times", () => {
+    const at = (ms: number) => new Date(ms).toISOString()
+
+    it("rings at 11 AM and 4 PM local time", () => {
+        // 11:00 IST is 05:30 UTC; 16:00 IST is 10:30 UTC.
+        expect(at(latestAlarmSlot(utc("2027-01-07T05:30:00"), IST))).toBe("2027-01-07T05:30:00.000Z")
+        expect(at(latestAlarmSlot(utc("2027-01-07T08:00:00"), IST))).toBe("2027-01-07T05:30:00.000Z")
+        expect(at(latestAlarmSlot(utc("2027-01-07T10:30:00"), IST))).toBe("2027-01-07T10:30:00.000Z")
+        expect(at(latestAlarmSlot(utc("2027-01-07T17:00:00"), IST))).toBe("2027-01-07T10:30:00.000Z")
+    })
+
+    it("counts yesterday's 4 PM as the latest before today's 11 AM", () => {
+        expect(at(latestAlarmSlot(utc("2027-01-07T04:00:00"), IST))).toBe("2027-01-06T10:30:00.000Z")
+        // Just after local midnight (19:00 UTC is 00:30 IST the next day).
+        expect(at(latestAlarmSlot(utc("2027-01-07T19:00:00"), IST))).toBe("2027-01-07T10:30:00.000Z")
     })
 })

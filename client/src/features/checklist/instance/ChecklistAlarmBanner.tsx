@@ -21,8 +21,8 @@ const clockOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'n
 const questionsOpen = (n: number) => `${n} ${n === 1 ? 'question is' : 'questions are'} still open.`;
 
 const ALARM_LINES: readonly { applies: (a: ChecklistAlarm) => boolean; text: (a: ChecklistAlarm) => string }[] = [
-  { applies: (a) => a.kind === 'CLOSING', text: (a) => `closes at ${clockOf(a.deadlineAt)}.` },
   { applies: (a) => a.late, text: (a) => `is overdue. You can still finish it until ${describeInstanceEnd(new Date(a.closesAt).getTime())}, and it will count as filled late.` },
+  { applies: (a) => a.kind === 'CLOSING', text: (a) => `closes at ${clockOf(a.deadlineAt)}.` },
   { applies: () => true, text: () => 'is due today.' },
 ];
 

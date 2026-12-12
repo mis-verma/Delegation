@@ -1,6 +1,16 @@
 import { isTimedRecurrence } from "../checklistDefinitions/lateWindow.js"
 
-export const DUE_ALARM_HOUR = 10
+/** The two set times each day that checklist alarms ring, in org-local hours: 11 AM and 4 PM. */
+export const ALARM_SLOT_HOURS = [11, 16] as const
+
+/** "Until tomorrow" snoozes to the first ring of the next day. */
+export const DUE_ALARM_HOUR = ALARM_SLOT_HOURS[0]
+
+/**
+ * How long after a set time its ring may still go out, so a late job run or a restart doesn't skip it, but an alarm
+ * never rings hours after its time.
+ */
+export const ALARM_SLOT_GRACE_MINUTES = 45
 
 export type AlarmKind = "CLOSING" | "DUE"
 
@@ -17,6 +27,14 @@ export const SNOOZE_CHOICES_BY_KIND: Record<AlarmKind, readonly SnoozeChoice[]> 
 
 const MINUTE_MS = 60_000
 const DAY_MS = 24 * 60 * MINUTE_MS
+
+/** The latest set alarm time at or before now, in ms. Before today's first one, that is yesterday's last one. */
+export const latestAlarmSlot = (nowMs: number, offsetMinutes: number): number => {
+    const offsetMs = offsetMinutes * MINUTE_MS
+    const todayStart = Math.floor((nowMs + offsetMs) / DAY_MS) * DAY_MS - offsetMs
+    const slots = [todayStart - DAY_MS, todayStart].flatMap((dayStart) => ALARM_SLOT_HOURS.map((hour) => dayStart + hour * 60 * MINUTE_MS))
+    return Math.max(...slots.filter((at) => at <= nowMs))
+}
 
 const nextOrgDayAt = (nowMs: number, hour: number, offsetMinutes: number): number => {
     const offsetMs = offsetMinutes * MINUTE_MS

@@ -16,6 +16,7 @@ const alarm = (over: Partial<ChecklistAlarm>): ChecklistAlarm => ({
   openQuestions: ['GSTR-1 filed', 'TDS paid'],
   snoozeChoices: [],
   snoozedUntil: null,
+  rungAt: null,
   ...over,
 });
 

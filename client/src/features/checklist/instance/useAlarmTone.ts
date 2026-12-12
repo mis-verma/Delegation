@@ -2,16 +2,15 @@ import { useEffect, useSyncExternalStore } from 'react';
 import type { ChecklistAlarm } from '../../../api/checklistInstances';
 import { unlockNotificationChime } from '../../../lib/notificationChime';
 
-// The in-app alarm tone: rings once when an alarm starts and again on the same beat as the phone alert
-// (every 10 min for a run about to close, every 30 min for one that is due), until it is done or snoozed.
+// The in-app alarm tone: rings once each time the server rings the alarm (at 11 AM and 4 PM, and when a snooze
+// runs out), the same moments the phone alert goes off, until the checklist is done.
 
 export const TONE_URL = '/sounds/checklist-alarm.wav';
-const REPEAT_MS: Record<ChecklistAlarm['kind'], number> = { CLOSING: 10 * 60_000, DUE: 30 * 60_000 };
 const MUTE_KEY = 'tm-alarm-sound';
 const MUTE_EVENT = 'tm-alarm-sound-change';
 
-/** When each alarm last rang here; module-level so a remount doesn't ring it again straight away. */
-const lastRang = new Map<string, number>();
+/** Which server ring each alarm last rang for here; module-level so a remount doesn't ring it again. */
+const lastRang = new Map<string, string | null>();
 let tone: HTMLAudioElement | null = null;
 
 const readMuted = () => {
@@ -43,12 +42,9 @@ const subscribe = (cb: () => void) => {
 
 export const useAlarmMuted = (): [boolean, (muted: boolean) => void] => [useSyncExternalStore(subscribe, readMuted, () => false), setMuted];
 
-/** The alarms whose turn it is to ring at `now`. */
-export const alarmsDue = (alarms: readonly ChecklistAlarm[], rang: ReadonlyMap<string, number>, now: number) =>
-  alarms.filter((a) => {
-    const at = rang.get(a.instanceId);
-    return at === undefined || now - at >= REPEAT_MS[a.kind];
-  });
+/** The alarms with a server ring this page hasn't rung for yet. */
+export const alarmsDue = (alarms: readonly ChecklistAlarm[], rang: ReadonlyMap<string, string | null>) =>
+  alarms.filter((a) => !rang.has(a.instanceId) || rang.get(a.instanceId) !== a.rungAt);
 
 const subscribeVisibility = (cb: () => void) => {
   document.addEventListener('visibilitychange', cb);
@@ -178,8 +174,7 @@ export const answerAlarms = (ids: readonly string[]) => {
 };
 
 /**
- * Rings each alarm on its beat (every 10 min for a run about to close, every 30 min for one that is due) while the app is
- * on screen. A ring puts the alarm on the full-screen alarm and loops the tone until the person answers it.
+ * Rings each alarm once per server ring (11 AM, 4 PM, or a snooze running out) while the app is on screen. A ring puts the alarm on the full-screen alarm and loops the tone until the person answers it.
  * Returns the alarms ringing right now, most urgent first.
  */
 export const useAlarmRings = (ringing: readonly ChecklistAlarm[], now: number) => {
@@ -190,10 +185,9 @@ export const useAlarmRings = (ringing: readonly ChecklistAlarm[], now: number) =
 
   useEffect(() => {
     if (!visible) return;
-    const at = Math.max(now, Date.now());
-    const due = alarmsDue(ringing, lastRang, at);
+    const due = alarmsDue(ringing, lastRang);
     if (!due.length) return;
-    due.forEach((a) => lastRang.set(a.instanceId, at));
+    due.forEach((a) => lastRang.set(a.instanceId, a.rungAt));
     setUnanswered(new Set([...unanswered, ...due.map((a) => a.instanceId)]));
   }, [ringing, now, visible]);
 
