@@ -40,6 +40,8 @@ const envSchema = z.object({
 
     AWS_REGION: z.string().default('us-east-1'),
     AWS_S3_BUCKET: z.string().default(''),
+    // Set for an S3-compatible store, e.g. https://<account-id>.r2.cloudflarestorage.com for Cloudflare R2 (with AWS_REGION=auto).
+    AWS_S3_ENDPOINT: z.string().url().or(z.literal('')).default(''),
     AWS_ACCESS_KEY_ID: z.string().default(''),
     AWS_SECRET_ACCESS_KEY: z.string().default(''),
 

@@ -4,7 +4,7 @@ import { runUploadsSync } from '../utils/uploadsSync.js'
 const run = async () => {
   const result = await runUploadsSync()
   if (!result.configured) {
-    console.log('No S3 bucket configured (AWS_S3_BUCKET and keys), so nothing was copied off the server.')
+    console.log('No offsite bucket configured (AWS_S3_BUCKET and keys), so nothing was copied off the server.')
     process.exit(0)
   }
   console.log(`${result.uploaded} new files copied to S3 under uploads/, ${result.pending} still waiting, ${result.failed} failed, ${result.total} files on disk.`)

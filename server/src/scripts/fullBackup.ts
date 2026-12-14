@@ -8,7 +8,7 @@ const run = async () => {
 
   if (process.argv.includes('--offsite')) {
     const copied = await copyFullBackupToS3(backup)
-    console.log(copied ? `Copied to S3 under backups/full/${backup.name}.sql.gz` : 'No S3 bucket configured (AWS_S3_BUCKET and keys), so nothing was copied off the server.')
+    console.log(copied ? `Copied to S3 under backups/full/${backup.name}.sql.gz` : 'No offsite bucket configured (AWS_S3_BUCKET and keys), so nothing was copied off the server.')
   }
   if (process.argv.includes('--prune')) console.log(`${await pruneFullBackups(14)} old full backup(s) removed`)
   process.exit(0)

@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { getTableColumns, getTableName, gt } from 'drizzle-orm'
 import { getTableConfig, type AnyMySqlColumn, type AnyMySqlTable } from 'drizzle-orm/mysql-core'
 import { db } from '../config/db.js'
-import { env } from '../config/env.js'
 import { countJsonArrayRows, openJsonArray } from './jsonArrayFile.js'
+import { offsiteConfigured, openOffsiteBucket } from './offsiteStorage.js'
 import {
   tickets, ticketStatusUpdates, ticketAttachments, ticketComments,
   checklists, checklistItems, checklistImages, checklistTemplates, checklistTemplateItems,
@@ -116,29 +116,23 @@ export const pruneAutoBackups = async (keep = 14): Promise<number> => {
   return doomed.length
 }
 
-export const offsiteConfigured = () => !!(env.AWS_S3_BUCKET && env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY)
+export { offsiteConfigured }
 
 export const copyBackupToS3 = async (backup: BackupResult): Promise<number | null> => {
   if (!offsiteConfigured()) return null
-  const { S3Client, PutObjectCommand } = await import('@aws-sdk/client-s3')
-  const client = new S3Client({
-    region: env.AWS_REGION,
-    credentials: { accessKeyId: env.AWS_ACCESS_KEY_ID, secretAccessKey: env.AWS_SECRET_ACCESS_KEY },
-  })
+  const bucket = await openOffsiteBucket()
   try {
     for (const { group, table } of backup.detail) {
       const path = join(backup.dir, group, `${table}.json`)
-      await client.send(new PutObjectCommand({
-        Bucket: env.AWS_S3_BUCKET,
+      await bucket.put({
         Key: `backups/${backup.name}/${group}/${table}.json`,
         Body: createReadStream(path),
         ContentLength: (await stat(path)).size,
         ContentType: 'application/json',
-        ServerSideEncryption: 'AES256',
-      }))
+      })
     }
   } finally {
-    client.destroy()
+    bucket.close()
   }
   return backup.detail.length
 }

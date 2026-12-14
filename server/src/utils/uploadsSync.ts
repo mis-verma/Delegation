@@ -1,8 +1,7 @@
 import { createReadStream } from 'node:fs'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, sep } from 'node:path'
-import { env } from '../config/env.js'
-import { offsiteConfigured } from './dataBackup.js'
+import { offsiteConfigured, openOffsiteBucket } from './offsiteStorage.js'
 
 export interface LocalFile {
   rel: string
@@ -93,22 +92,10 @@ export const readSyncStatus = async () => {
 }
 
 const s3Uploader = async (): Promise<{ upload: UploadFile; close: () => void }> => {
-  const { S3Client, PutObjectCommand } = await import('@aws-sdk/client-s3')
-  const client = new S3Client({
-    region: env.AWS_REGION,
-    credentials: { accessKeyId: env.AWS_ACCESS_KEY_ID, secretAccessKey: env.AWS_SECRET_ACCESS_KEY },
-  })
+  const bucket = await openOffsiteBucket()
   return {
-    upload: async (file, absolute) => {
-      await client.send(new PutObjectCommand({
-        Bucket: env.AWS_S3_BUCKET,
-        Key: `uploads/${file.rel}`,
-        Body: createReadStream(absolute),
-        ContentLength: file.size,
-        ServerSideEncryption: 'AES256',
-      }))
-    },
-    close: () => client.destroy(),
+    upload: (file, absolute) => bucket.put({ Key: `uploads/${file.rel}`, Body: createReadStream(absolute), ContentLength: file.size }),
+    close: bucket.close,
   }
 }
 

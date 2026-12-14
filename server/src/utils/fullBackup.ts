@@ -5,6 +5,7 @@ import { once } from 'node:events'
 import { createGzip } from 'node:zlib'
 import mysql from 'mysql2/promise'
 import { env } from '../config/env.js'
+import { offsiteConfigured, openOffsiteBucket } from './offsiteStorage.js'
 
 export const FULL_BACKUP_PREFIX = 'full-'
 const ROWS_PER_INSERT = 200
@@ -145,29 +146,18 @@ export const newestFullBackup = async (): Promise<string | null> => {
 }
 
 export const copyFullBackupToS3 = async (backup: FullBackupResult): Promise<boolean> => {
-  if (!(env.AWS_S3_BUCKET && env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY)) return false
-  const { S3Client, PutObjectCommand } = await import('@aws-sdk/client-s3')
-  const client = new S3Client({
-    region: env.AWS_REGION,
-    credentials: { accessKeyId: env.AWS_ACCESS_KEY_ID, secretAccessKey: env.AWS_SECRET_ACCESS_KEY },
-  })
+  if (!offsiteConfigured()) return false
+  const bucket = await openOffsiteBucket()
   try {
     const files: [string, string, string][] = [
       [backup.file, `backups/full/${backup.name}.sql.gz`, 'application/gzip'],
       [backup.manifestFile, `backups/full/${backup.name}.manifest.json`, 'application/json'],
     ]
     for (const [path, key, type] of files) {
-      await client.send(new PutObjectCommand({
-        Bucket: env.AWS_S3_BUCKET,
-        Key: key,
-        Body: createReadStream(path),
-        ContentLength: (await stat(path)).size,
-        ContentType: type,
-        ServerSideEncryption: 'AES256',
-      }))
+      await bucket.put({ Key: key, Body: createReadStream(path), ContentLength: (await stat(path)).size, ContentType: type })
     }
   } finally {
-    client.destroy()
+    bucket.close()
   }
   return true
 }

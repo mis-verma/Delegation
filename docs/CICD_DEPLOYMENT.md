@@ -163,7 +163,8 @@ SSH in as the API site's user, in `~/htdocs/api.karyaos.in/`, create `.env` from
 - `CLUSTER_WORKERS` — leave **unset** (see `deploy/ecosystem.config.cjs`'s own comment for why)
 - `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` — required in production, because password and sign-in codes are sent by email
 - `CRON_TIMEZONE=Asia/Kolkata` — optional, set it if the VPS clock is not on Indian time
-- S3 / WhatsApp keys as needed
+- S3 / WhatsApp keys as needed. For Cloudflare R2 instead of Amazon S3, also set
+  `AWS_S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com` and `AWS_REGION=auto`
 
 This file is never touched by CI — edit it directly on the VPS, then `pm2 reload
 ecosystem.config.cjs` (or wait for the next deploy, which reloads it too).

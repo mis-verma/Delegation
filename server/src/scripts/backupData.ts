@@ -11,7 +11,7 @@ const run = async () => {
 
   if (process.argv.includes('--offsite')) {
     const copied = await copyBackupToS3(backup)
-    console.log(copied === null ? 'No S3 bucket configured (AWS_S3_BUCKET and keys), so nothing was copied off the server.' : `${copied} files copied to S3 under backups/${backup.name}/`)
+    console.log(copied === null ? 'No offsite bucket configured (AWS_S3_BUCKET and keys), so nothing was copied off the server.' : `${copied} files copied to S3 under backups/${backup.name}/`)
   }
 
   await disconnectDB()
