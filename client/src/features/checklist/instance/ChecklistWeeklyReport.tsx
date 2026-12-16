@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AlertTriangle, BarChart3, Building2, CalendarRange, ChevronRight, Grid3x3, ListChecks, MoreHorizontal, Search, SearchX, Store, XCircle } from 'lucide-react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { AlertTriangle, BarChart3, Building2, CalendarRange, ChevronRight, Grid3x3, ListChecks, Maximize2, Minimize2, MoreHorizontal, Search, SearchX, Store, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Combobox, Dropdown, EmptyState, ExportMenu, InlineError, Input, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
+import { Button, Combobox, Dropdown, EmptyState, ExportMenu, InlineError, Input, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { exportWholePct, exportTitle, type TableRows } from '../../../lib/exportTable';
 import { useStoresQuery, usePeriodReportQuery, useDepartmentScoresQuery } from '../hook';
 import { useDepartmentsQuery } from '../../tickets/hook';
@@ -172,9 +172,34 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
   ];
 
   const clearNarrowing = () => { setQuery(''); patch({ rshow: 'all', q: '' }); };
+  const [full, setFull] = useState(false);
+  const fullButtonId = useId();
+
+  useEffect(() => {
+    if (!full) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFull(false);
+    };
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.getElementById(fullButtonId)?.focus();
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [full, fullButtonId]);
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div
+      role={full ? 'dialog' : undefined}
+      aria-modal={full ? true : undefined}
+      aria-label={full ? 'Checklist report, full view' : undefined}
+      className={cn(
+        'flex w-full flex-col gap-4',
+        full && 'fixed inset-0 z-50 overflow-y-auto bg-background p-4 sm:p-5',
+      )}
+    >
       {view === 'checklists' && isPending && <StatsSkeleton />}
       {view === 'checklists' && data && !!rows?.length && summary && (
         <div className="flex flex-col gap-2" aria-busy={isPlaceholderData}>
@@ -286,6 +311,17 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
             className="h-11 rounded-xl"
           />
         )}
+        <Button
+          id={fullButtonId}
+          type="button"
+          variant="outline"
+          onClick={() => setFull((v) => !v)}
+          aria-label={full ? 'Close full view' : 'Open full view'}
+          className="h-11 rounded-xl pointer-coarse:min-h-11"
+        >
+          {full ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
+          <span className="max-sm:sr-only">{full ? 'Close' : 'Full view'}</span>
+        </Button>
         <Dropdown
           title="Open in Scores"
           items={[
