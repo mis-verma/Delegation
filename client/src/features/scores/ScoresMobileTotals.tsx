@@ -2,10 +2,12 @@ import { useId, useState, type ReactNode } from 'react';
 import { CalendarClock, CheckCheck, CircleDashed, ClipboardCheck, ClipboardList, Clock3, TicketCheck, XCircle, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { IconChip, PANEL_CLASS, Skeleton, SlidingTabs, type SlidingTabOption } from '../../components';
+import { DeltaBadge } from '../../components/deltaBadge/DeltaBadge';
 import { TOGGLE_TRACK, TogglePill } from '../../components/slidingTabs/toggleStyle';
 import { ScoreToneChip } from '../dashboard/ScoreToneChip';
 import type { ExplorerRow } from '../../api/scores';
 import { GOOD_FROM } from '../../lib/scoreBands';
+import type { Delta } from '../../lib/percent';
 import { MODULE_LABEL, SCORE_LABEL, complianceLabel, type ScoreModule } from '../../lib/scoreLabels';
 import { CARD_PAD } from './controlStyles';
 import { HowCalculated, ModuleHowCalculated } from './HowCalculated';
@@ -46,6 +48,8 @@ interface ScoresMobileTotalsProps {
   who: ScoresWho;
   whoOptions?: readonly SlidingTabOption<ScoresWho>[];
   onWho?: (next: ScoresWho) => void;
+  /** vs. the same span of time, one period earlier. Null while it's still loading or there's nothing to compare to. */
+  overallDelta?: Delta | null;
 }
 
 const MetricRows = ({ module, row }: { module: ScoreModule; row: ExplorerRow }) => {
@@ -131,7 +135,7 @@ const ModuleCard = ({ module, row, who }: { module: ScoreModule; row: ExplorerRo
 };
 
 /** Phone layout of the totals: scope switch, a pill tab per module, its figures in a boxed card, then the combined score. */
-export const ScoresMobileTotals = ({ row, modules, title, capped, who, whoOptions, onWho }: ScoresMobileTotalsProps) => {
+export const ScoresMobileTotals = ({ row, modules, title, capped, who, whoOptions, onWho, overallDelta }: ScoresMobileTotalsProps) => {
   const [picked, setPicked] = useState<ScoreModule>(modules[0]);
   const active = modules.includes(picked) ? picked : modules[0];
   const baseId = useId();
@@ -195,7 +199,10 @@ export const ScoresMobileTotals = ({ row, modules, title, capped, who, whoOption
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <span className="t-stat font-display"><ScorePct value={row?.overall ?? null} strong /></span>
+          <span className="flex items-center gap-2">
+            <span className="t-stat font-display"><ScorePct value={row?.overall ?? null} strong /></span>
+            <DeltaBadge delta={overallDelta ?? null} />
+          </span>
           <ScoreToneChip value={row?.overall} />
           <span className="flex items-center gap-0.5 t-meta text-text-muted">
             {SCORE_LABEL.overall}

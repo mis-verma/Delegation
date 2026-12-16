@@ -1,6 +1,8 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { ArrowDownUp, ArrowRight, Building2, RefreshCw, ShieldQuestion, Store } from 'lucide-react';
 import { Button, DateRangePicker, EmptyState, InlineError, PANEL_CLASS, Skeleton, type DateRangeValue } from '../../../components';
+import { DeltaBadge } from '../../../components/deltaBadge/DeltaBadge';
+import { asDelta, type Delta } from '../../../lib/percent';
 import { cn } from '@/lib/utils';
 import type { ExplorerRow } from '../../../api/scores';
 import { useScoreExplorer } from '../../scores/useScoreExplorer';
@@ -11,7 +13,6 @@ import type { TrendSeries } from './ReportTrendChart';
 import type { OverviewScoreWindow } from './useOverviewScores';
 import { useBiMatrix } from './bi/useBiMatrix';
 import { autoPeriod, bucketText, previousWindow } from './bi/biTimeUtils';
-import { ARROW_ICON, VERDICT_TEXT, signOf, verdictOf } from './analyticsDisplay';
 import { cellValue, deltaOf, sortBiRows } from './bi/biMetrics';
 
 const ReportTrendChart = lazy(() => import('./ReportTrendChart'));
@@ -36,28 +37,11 @@ const pctChange = (cur: number | null, prev: number | null | undefined): number 
   return Math.round(((cur - prev) / prev) * 100);
 };
 
-const asDelta = (value: number | null, unit: string): Delta | null => (value === null ? null : { value, unit });
-
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
 const overallOf = (row?: ExplorerRow) => (row && row.totalDue > 0 ? row.overall : null);
 const completionOf = (row?: ExplorerRow) => (row && row.checklist.due > 0 ? row.checklist.completion : null);
 const lateOf = (row?: ExplorerRow) => (row ? row.checklist.late + row.ticket.late + row.delegation.late : null);
-
-interface Delta { value: number; unit: string }
-
-const DeltaBadge = ({ delta, lowerIsBetter = false }: { delta: Delta | null; lowerIsBetter?: boolean }) => {
-  if (!delta) return null;
-  const sign = signOf(delta.value);
-  const Icon = ARROW_ICON[sign];
-  const text = `${sign === 'up' ? '+' : ''}${delta.value}${delta.unit}`;
-  return (
-    <span className={cn('inline-flex items-center gap-1 t-meta font-display font-semibold tabular-nums', VERDICT_TEXT[verdictOf(sign, lowerIsBetter)])}>
-      <Icon size={12} strokeWidth={2.5} aria-hidden="true" />
-      {text}
-    </span>
-  );
-};
 
 interface KpiTileProps {
   label: string;

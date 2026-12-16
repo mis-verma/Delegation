@@ -36,3 +36,8 @@ export const formatWholePct = (value: number | null | undefined, fallback = '-')
   const r = wholePct(value);
   return r === null ? fallback : `${r}%`;
 };
+
+// A figure compared to an earlier period: "+3%"/"-2 points"/etc. See components/deltaBadge/DeltaBadge.tsx for the badge that renders it.
+export interface Delta { value: number; unit: string }
+
+export const asDelta = (value: number | null, unit: string): Delta | null => (value === null ? null : { value, unit });

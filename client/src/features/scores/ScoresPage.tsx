@@ -11,6 +11,9 @@ import { MODULE_LABEL } from '../../lib/scoreLabels';
 import { useDepartmentsQuery, useStoresQuery } from '../tickets/hook';
 import { useAnalyticsRefresh } from '../admin/analytics/useAnalyticsQueries';
 import { useSearchPatch } from '../admin/analytics/useAnalyticsWindow';
+import { previousWindow } from '../admin/analytics/bi/biTimeUtils';
+import { deltaOf } from '../admin/analytics/bi/biMetrics';
+import { asDelta } from '../../lib/percent';
 import { CARD_PAD } from './controlStyles';
 import { HintPopover } from './HowCalculated';
 import { ScoreRowDialog } from './ScoreRowDialog';
@@ -18,6 +21,7 @@ import { ScoresToolbar } from './ScoresToolbar';
 import { ScoresTable } from './ScoresTable';
 import { ScoresFillMatrix } from './ScoresFillMatrix';
 import { DepartmentStanding } from './DepartmentStanding';
+import { ScoresLeadersStrip } from './ScoresLeadersStrip';
 import { ScoresTotalCard, ScoresTotalSkeleton } from './ScoresTotalCard';
 import { ScoresMobileTotals, type ScoresWho } from './ScoresMobileTotals';
 import {
@@ -66,6 +70,20 @@ export const ScoresPage = () => {
     parentId: parent?.id,
   });
   const data = query.data;
+
+  // A trend arrow next to the headline score: the same period, one span earlier. Only the total is used.
+  const prevWindow = useMemo(() => previousWindow(win.from, win.to), [win.from, win.to]);
+  const prevQuery = useScoreExplorer({
+    from: prevWindow.from,
+    to: prevWindow.to,
+    view,
+    storeId: storeId || ancestorStore?.id || undefined,
+    departmentId: view === 'store' || parent?.kind === 'person' ? undefined : departmentId || undefined,
+    module,
+    recurrence,
+    parentId: parent?.id,
+  });
+  const overallDelta = asDelta(deltaOf(data?.total.overall ?? null, prevQuery.data?.total.overall ?? null), '%');
 
   // Phones can switch the totals to the viewer's own work. That needs the person view, fetched only when asked.
   const who: ScoresWho = params.get('who') === 'mine' ? 'mine' : 'overall';
@@ -174,8 +192,17 @@ export const ScoresPage = () => {
             who={who}
             whoOptions={whoOptions}
             onWho={(next) => patch({ who: next === 'mine' ? 'mine' : null })}
+            overallDelta={who === 'mine' ? null : overallDelta}
           />
-          <ScoresTotalCard total={data.total} modules={modulesForFilter(module)} title={totalTitle} capped={data.window.capped} />
+          <ScoresTotalCard total={data.total} modules={modulesForFilter(module)} title={totalTitle} capped={data.window.capped} overallDelta={overallDelta} />
+
+          {/* Right under the numbers it explains, not buried at the bottom of the page. */}
+          <details className={cn(PANEL_CLASS, 'px-4 py-2')}>
+            <summary className="flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center t-meta font-display font-semibold text-text-secondary">What is counted</summary>
+            <ul className="flex flex-col gap-1.5 pb-2 pt-1">
+              {data.notes.map((n) => <li key={n} className="t-meta text-text-muted">{n}</li>)}
+            </ul>
+          </details>
         </>
       ) : !query.isError && <ScoresTotalSkeleton />}
 
@@ -220,6 +247,12 @@ export const ScoresPage = () => {
           <section aria-label={`By ${VIEW_LABEL[shownView].toLowerCase()}`} aria-busy={query.updating} className={cn(PANEL_CLASS, 'flex flex-col gap-4', CARD_PAD)}>
             {data.scope.allDepartments && homeDepartmentId && shownView === 'department' && !matrix && (
               <DepartmentStanding rows={data.rows} ranks={ranks} homeId={homeDepartmentId} total={data.total} modules={modulesForFilter(module)} />
+            )}
+
+            {/* Admin/Owner have no single "home" department to compare against, unlike a department head -
+                show the org-wide leader/laggard story instead of nothing. */}
+            {data.scope.allDepartments && !homeDepartmentId && shownView === 'department' && !matrix && (
+              <ScoresLeadersStrip rows={data.rows} onDrill={drill} />
             )}
 
             {trail.length > 0 && (
@@ -299,13 +332,6 @@ export const ScoresPage = () => {
               <PersonDetailSection personId={parent.id} personName={parentName} departmentFromTrail={trail.find((t) => t.kind === 'department')?.id} total={data.total} from={win.from} to={win.to} windowLabel={win.label} />
             </Suspense>
           )}
-
-          <details className={cn(PANEL_CLASS, 'px-4 py-2')}>
-            <summary className="flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center t-meta font-display font-semibold text-text-secondary">What is counted</summary>
-            <ul className="flex flex-col gap-1.5 pb-2 pt-1">
-              {data.notes.map((n) => <li key={n} className="t-meta text-text-muted">{n}</li>)}
-            </ul>
-          </details>
 
           {user?.role === 'ADMIN' && (
             <p className="t-meta text-text-muted">
