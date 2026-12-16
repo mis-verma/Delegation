@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import {
   Button,
+  Combobox,
   SearchField,
   ViewToggle,
   type EntityStatusFilterValue,
@@ -191,19 +192,16 @@ export const UserToolbar = ({
           </OptionSection>
 
           {places.map(({ key, flag, label, icon, options }) => options.length > 0 && (
-            <OptionSection key={key} icon={icon} label={label} aside={!!filters[key] && <ChoiceClear onClick={() => onFilters({ [key]: '' })} />}>
-              <ChoiceWrap>
-                {options.map((o) => (
-                  <ChoiceChip
-                    key={o.value}
-                    active={filters[key] === o.value}
-                    onClick={() => onFilters({ [key]: filters[key] === o.value ? '' : o.value, [flag]: false })}
-                    lead={<ChoiceIcon icon={icon} tone="bg-primary-600" />}
-                  >
-                    {o.label}
-                  </ChoiceChip>
-                ))}
-              </ChoiceWrap>
+            <OptionSection key={key} icon={icon} label={label}>
+              <Combobox
+                id={`user-filter-${key}`}
+                label={label}
+                value={filters[key] || ''}
+                onChange={(v) => onFilters({ [key]: v, [flag]: false })}
+                options={options}
+                emptyOptionLabel={`Any ${label.toLowerCase()}`}
+                placeholder={`Search ${label.toLowerCase()}...`}
+              />
             </OptionSection>
           ))}
 
