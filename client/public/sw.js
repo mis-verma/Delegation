@@ -100,14 +100,15 @@ const SNOOZE_ACTIONS = {
   snoozeTomorrow: { choice: 'tomorrow', title: 'Until tomorrow', again: 'tomorrow' },
 };
 
-// Phones show two buttons next to Open, so an alarm gets its first two snooze choices: 10 or 30 min before a
-// daily checklist closes, 30 min or 2 h on a due day. Without a list it keeps the short ones.
+// Browsers cap a notification at 2 action buttons total, and "Open" always takes one, so an alarm gets room for
+// only its single most useful snooze choice: 10 min before a daily checklist closes, 2 h on a due day. Passing a
+// 3rd action isn't just ignored on every browser - some drop the whole notification rather than trim it.
 const snoozeActionsFor = (choices) => {
   const wanted = Array.isArray(choices) && choices.length ? choices : ['10m', '30m'];
   return Object.entries(SNOOZE_ACTIONS)
     .filter(([, a]) => wanted.includes(a.choice))
     .sort(([, a], [, b]) => wanted.indexOf(a.choice) - wanted.indexOf(b.choice))
-    .slice(0, 2)
+    .slice(0, 1)
     .map(([action, a]) => ({ action, title: a.title }));
 };
 
