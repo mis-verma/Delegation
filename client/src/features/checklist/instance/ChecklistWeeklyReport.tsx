@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, BarChart3, Building2, CalendarRange, ChevronRight, Grid3x3, ListChecks, Maximize2, Minimize2, MoreHorizontal, Search, SearchX, Store, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, Combobox, Dropdown, EmptyState, ExportMenu, InlineError, Input, PANEL_CLASS, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
@@ -190,7 +191,7 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
     };
   }, [full, fullButtonId]);
 
-  return (
+  const node = (
     <div
       role={full ? 'dialog' : undefined}
       aria-modal={full ? true : undefined}
@@ -388,4 +389,6 @@ export const ChecklistWeeklyReport = ({ leading }: { leading?: ReactNode } = {})
       )}
     </div>
   );
+
+  return full ? createPortal(node, document.body) : node;
 };
