@@ -1,9 +1,8 @@
 import { Button } from '../../../../components';
 import { SelectDropdown } from '../../../../components/dropdown';
+import { BI_SELECT_TRIGGER } from '../../biSelectStyle';
 
 interface Option { value: string; label: string }
-
-const TRIGGER = 'min-h-11 sm:h-9 sm:min-h-9 rounded-lg font-display';
 
 interface BiFiltersProps {
   stores?: Option[];
@@ -24,7 +23,7 @@ export const BiFilters = ({ stores, departments, storeId, departmentId, onChange
           <SelectDropdown
             label="Store"
             aria-label="Store"
-            triggerClassName={TRIGGER}
+            triggerClassName={BI_SELECT_TRIGGER}
             value={storeId}
             onChange={(v) => onChange({ store: v })}
             options={[{ value: '', label: 'All stores' }, ...stores]}
@@ -36,7 +35,7 @@ export const BiFilters = ({ stores, departments, storeId, departmentId, onChange
           <SelectDropdown
             label="Department"
             aria-label="Department"
-            triggerClassName={TRIGGER}
+            triggerClassName={BI_SELECT_TRIGGER}
             value={departmentId}
             onChange={(v) => onChange({ dept: v })}
             options={[{ value: '', label: 'All departments' }, ...departments]}

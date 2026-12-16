@@ -1,7 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { AppliedFilters, Button, CountBadge, Combobox, DateRangePicker, PANEL_CLASS, type AppliedFilter, type ComboboxOption, type DateRangeValue } from '../../../components';
+import { useMemo, type ReactNode } from 'react';
+import { AppliedFilters, Combobox, DateRangePicker, type AppliedFilter, type ComboboxOption, type DateRangeValue } from '../../../components';
+import { FilterPanel, FilterSection } from '../../attention/FilterPanel';
 import { AUDIT_ENTITY_TYPES, AUDIT_SOURCES, type AuditLogFilter } from '../../../api/auditLogs';
 import { ENTITY_TYPE_CONFIG, ACTION_CONFIG, ACTION_KEYS, SOURCE_CONFIG, actionConfig, countActiveFilters } from './auditLogDisplay';
 import { endOfDay } from '../../../lib/dateRange';
@@ -22,9 +21,6 @@ const SOURCE_OPTIONS: ComboboxOption[] = AUDIT_SOURCES.map((value) => ({
   label: value === 'APP' ? 'App' : SOURCE_CONFIG[value].label,
 }));
 
-const FIELD_LABEL = 't-meta font-display font-medium text-text-secondary';
-const CONTROL = 'h-11 rounded-xl';
-
 const shortDay = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 const personName = (u: { firstName: string; lastName: string | null }) =>
@@ -40,7 +36,6 @@ interface AuditLogFiltersProps {
 }
 
 export const AuditLogFilters = ({ filter, onChange, onClearAll, users, trailing }: AuditLogFiltersProps) => {
-  const [open, setOpen] = useState(false);
   const count = countActiveFilters(filter);
 
   const actorOptions = useMemo<ComboboxOption[]>(
@@ -74,83 +69,62 @@ export const AuditLogFilters = ({ filter, onChange, onClearAll, users, trailing 
   return (
     <section aria-label="Filters" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-9 gap-2 px-3.5 font-display font-semibold max-sm:h-11"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="audit-filter-panel"
-        >
-          <SlidersHorizontal size={15} aria-hidden />
-          Filters
-          <CountBadge count={count} label={`${count} ${count === 1 ? 'filter' : 'filters'} on`} />
-          <ChevronDown size={15} aria-hidden className={cn('transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-180')} />
-        </Button>
-        {trailing && <div className="ml-auto flex items-center gap-2 sm:order-last">{trailing}</div>}
-        <AppliedFilters items={applied} onClearAll={onClearAll} />
-      </div>
-
-      {open && (
-        <div id="audit-filter-panel" className={cn(PANEL_CLASS, 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 sm:p-5')}>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="audit-what" className={FIELD_LABEL}>What</label>
+        <FilterPanel label="Filters" count={count} onReset={onClearAll}>
+          <FilterSection title="What">
             <Combobox
               id="audit-what"
+              label="What"
               value={filter.entityType ?? ''}
               onChange={(v) => onChange({ entityType: v || undefined })}
               options={ENTITY_TYPE_OPTIONS}
               emptyOptionLabel="Anything"
               placeholder="Search..."
-              className={CONTROL}
             />
-          </div>
+          </FilterSection>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="audit-action" className={FIELD_LABEL}>Action</label>
+          <FilterSection title="Action">
             <Combobox
               id="audit-action"
+              label="Action"
               value={filter.action ?? ''}
               onChange={(v) => onChange({ action: v || undefined })}
               options={ACTION_OPTIONS}
               emptyOptionLabel="Any action"
               placeholder="Search..."
-              className={CONTROL}
             />
-          </div>
+          </FilterSection>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="audit-who" className={FIELD_LABEL}>Who</label>
+          <FilterSection title="Who">
             <Combobox
               id="audit-who"
+              label="Who"
               value={filter.actorId ?? ''}
               onChange={(v) => onChange({ actorId: v || undefined })}
               options={actorOptions}
               emptyOptionLabel="Everyone"
               placeholder="Search people..."
-              className={CONTROL}
             />
-          </div>
+          </FilterSection>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="audit-source" className={FIELD_LABEL}>Source</label>
+          <FilterSection title="Source">
             <Combobox
               id="audit-source"
+              label="Source"
               value={filter.source ?? ''}
               onChange={(v) => onChange({ source: v || undefined })}
               options={SOURCE_OPTIONS}
               emptyOptionLabel="Any source"
               placeholder="Search..."
-              className={CONTROL}
             />
-          </div>
+          </FilterSection>
 
-          <div className="flex flex-col gap-1.5">
-            <span className={FIELD_LABEL}>When</span>
+          <FilterSection title="When">
             <DateRangePicker value={dateRange} onChange={onDateRangeChange} placeholder="Any time" placeholderIsValue />
-          </div>
-        </div>
-      )}
+          </FilterSection>
+        </FilterPanel>
+        {trailing && <div className="ml-auto flex items-center gap-2 sm:order-last">{trailing}</div>}
+        <AppliedFilters items={applied} onClearAll={onClearAll} />
+      </div>
     </section>
   );
 };

@@ -53,7 +53,7 @@ export function SlidingTabs<T extends string>({ label, value, options, onChange,
             {active && <TogglePill id={`${groupId}-pill`} />}
             <span className={cn('relative z-10 flex min-w-0 items-center gap-2', fill === 'stack' && 'max-sm:flex-col max-sm:gap-0.5 max-sm:t-meta')}>
               {Icon && <Icon className={cn('shrink-0', small ? 'size-3.5' : 'size-4', active && 'text-primary-700 dark:text-primary-300')} strokeWidth={2.4} aria-hidden="true" />}
-              <span className={cn('min-w-0', (fill === true || fill === 'phone') ? 'truncate' : 'whitespace-nowrap')}>
+              <span className={cn('min-w-0', (fill === true || fill === 'phone' || fill === 'stack') ? 'truncate max-w-full' : 'whitespace-nowrap')}>
                 {option.shortLabel ? (
                   <>
                     <span className="sm:hidden">{option.shortLabel}</span>

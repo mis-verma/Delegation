@@ -1,10 +1,9 @@
 import { X } from 'lucide-react';
 import { Button, DateRangePicker, type DateRangeValue } from '../../../components';
 import { SelectDropdown } from '../../../components/dropdown';
+import { BI_SELECT_TRIGGER } from '../biSelectStyle';
 
 interface Option { value: string; label: string }
-
-const TRIGGER = 'min-h-11 sm:h-9 sm:min-h-9 rounded-lg font-display';
 
 interface BiScopeBarProps {
   stores: Option[];
@@ -31,14 +30,14 @@ export const BiScopeBar = ({ stores, departments, storeId, departmentId, range, 
       <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
         <SelectDropdown
           aria-label="Store"
-          triggerClassName={`${TRIGGER} sm:w-48`}
+          triggerClassName={BI_SELECT_TRIGGER}
           value={storeId}
           onChange={(v) => onFilter({ store: v })}
           options={[{ value: '', label: 'All stores' }, ...stores]}
         />
         <SelectDropdown
           aria-label="Department"
-          triggerClassName={`${TRIGGER} sm:w-48`}
+          triggerClassName={BI_SELECT_TRIGGER}
           value={departmentId}
           onChange={(v) => onFilter({ dept: v })}
           options={[{ value: '', label: 'All departments' }, ...departments]}

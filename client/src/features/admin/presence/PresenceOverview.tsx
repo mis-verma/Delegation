@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { Radio, Users, Search, UserX } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
@@ -83,17 +83,22 @@ export const PresenceOverview = () => {
   const { data: presenceRows, isError: presenceError, refetch: refetchPresence } = usePresenceQuery();
   const { data: departments } = useDepartmentsQuery();
   const { data: stores } = useStoresQuery();
-  const [query, setQuery] = useState('');
-  const deferredQuery = useDeferredValue(query);
-  const [onlineOnly, setOnlineOnly] = useState(false);
-  const [showDeactivated, setShowDeactivated] = useState(false);
   const [params, setParams] = useSearchParams();
-  const storeFilter = params.get('store') ?? '';
-  const setStoreFilter = (next: string) => setParams((prev) => {
+  const setParam = (key: string, next: string) => setParams((prev) => {
     const out = new URLSearchParams(prev);
-    if (next) out.set('store', next); else out.delete('store');
+    if (next) out.set(key, next); else out.delete(key);
     return out;
   }, { replace: true });
+
+  const query = params.get('q') ?? '';
+  const setQuery = (next: string) => setParam('q', next);
+  const deferredQuery = useDeferredValue(query);
+  const onlineOnly = params.get('online') === '1';
+  const setOnlineOnly = (next: boolean) => setParam('online', next ? '1' : '');
+  const showDeactivated = params.get('deactivated') === '1';
+  const setShowDeactivated = (next: boolean) => setParam('deactivated', next ? '1' : '');
+  const storeFilter = params.get('store') ?? '';
+  const setStoreFilter = (next: string) => setParam('store', next);
 
   const presenceByUserId = useMemo(
     () => new Map((presenceRows ?? []).map((p) => [p.id, p])),
@@ -210,13 +215,13 @@ export const PresenceOverview = () => {
         <div className="min-w-0 flex-1 basis-32 sm:w-52 sm:flex-none">
           <SelectDropdown aria-label="Filter by store" value={storeFilter} options={[{ value: '', label: 'All stores' }, ...(stores ?? []).filter((st) => st.isActive).map((st) => ({ value: st.id, label: st.name }))]} onChange={setStoreFilter} />
         </div>
-        <ToggleChip on={onlineOnly} onClick={() => setOnlineOnly((v) => !v)}>
+        <ToggleChip on={onlineOnly} onClick={() => setOnlineOnly(!onlineOnly)}>
           <Radio className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="max-sm:hidden">Online only</span>
           <span className="sm:hidden">Online</span>
         </ToggleChip>
         {(deactivatedCount > 0 || showDeactivated) && (
-          <ToggleChip on={showDeactivated} onClick={() => setShowDeactivated((v) => !v)}>
+          <ToggleChip on={showDeactivated} onClick={() => setShowDeactivated(!showDeactivated)}>
             <UserX className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="max-sm:sr-only">Show deactivated</span>
             {deactivatedCount > 0 ? ` (${deactivatedCount})` : ''}
