@@ -48,7 +48,7 @@ const HolidayRow = memo(({ holiday, today, extraReason, onDelete, busy }: { holi
   const when = whenLabel(diff);
   const day = asUtc(holiday.date);
   return (
-    <li className={cn(PANEL_CLASS, ROW_CLASS)}>
+    <li className={ROW_CLASS}>
       <DateBadge date={day} tone={soon ? 'accent' : 'muted'} past={past} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className={cn('t-card font-display font-semibold leading-snug', past ? 'text-text-muted' : 'text-text')}>{holiday.name}</p>
@@ -82,7 +82,7 @@ const HolidayRow = memo(({ holiday, today, extraReason, onDelete, busy }: { holi
 HolidayRow.displayName = 'HolidayRow';
 
 const HolidayRowSkeleton = () => (
-  <div className={cn(PANEL_CLASS, 'flex items-center gap-3 p-3 sm:p-4')}>
+  <div className="flex items-center gap-3 p-3 border-b border-border/60 last:border-0 sm:p-4">
     <Skeleton className="size-14 shrink-0 rounded-xl" />
     <div className="flex flex-col gap-1.5 flex-1">
       <Skeleton className="h-3.5 w-1/3 max-w-40" />
@@ -256,7 +256,7 @@ export const HolidaysPage = ({ canManage }: { canManage: boolean }) => {
       <div className={cn('grid gap-6', canManage && 'lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start')}>
         <div className="flex flex-col gap-6 min-w-0 order-2 lg:order-1">
           {isPending && (
-            <div className="flex flex-col gap-2">
+            <div className={cn(PANEL_CLASS, 'flex flex-col overflow-hidden')}>
               {[0, 1, 2].map(i => <HolidayRowSkeleton key={i} />)}
             </div>
           )}
@@ -272,14 +272,14 @@ export const HolidaysPage = ({ canManage }: { canManage: boolean }) => {
             />
           )}
 
-          <div className={cn('flex flex-col gap-6 transition-opacity duration-200', isFetching && !isPending && 'opacity-60')}>
+          <div className={cn('flex flex-col gap-4 transition-opacity duration-200', isFetching && !isPending && 'opacity-60')}>
             {months.map(group => (
-              <section key={group.key} aria-label={group.label} className="flex flex-col gap-3">
+              <section key={group.key} aria-label={group.label} className="flex flex-col gap-2">
                 <h2 className="flex items-center gap-2 t-card font-display font-bold text-text">
                   {group.label}
                   <IconChip icon={CalendarDays} tone="bg-primary-600" label={plural(group.items.length, 'day', 'days')} />
                 </h2>
-                <ul className="flex flex-col gap-2">
+                <ul className={cn(PANEL_CLASS, 'flex flex-col overflow-hidden')}>
                   {group.items.map(h => <HolidayRow key={h.id} holiday={h} today={today} extraReason={extraReasonByDate.get(h.date)} onDelete={canManage ? handleDelete : undefined} busy={removing} />)}
                 </ul>
               </section>

@@ -8,7 +8,7 @@ export const MONTH_LONG = new Intl.DateTimeFormat(undefined, { month: 'long', ti
 
 export const FIELD_LABEL = 't-meta font-display font-medium text-text-secondary';
 export const INPUT_LABEL = 't-meta font-display font-medium tracking-normal text-text-secondary px-0';
-export const ROW_CLASS = 'flex items-center gap-3 p-3 transition-colors duration-150 hover:border-border-hover sm:p-4';
+export const ROW_CLASS = 'flex items-center gap-3 p-3 border-b border-border/60 last:border-0 transition-colors duration-150 hover:bg-surface-hover sm:p-4';
 export const DELETE_BUTTON_CLASS = 'size-11 shrink-0 px-0 text-text-light hover:bg-danger/10 hover:text-danger sm:size-8';
 
 export const asUtc = (date: string) => new Date(`${date}T00:00:00Z`);

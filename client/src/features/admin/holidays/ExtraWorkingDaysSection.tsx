@@ -36,7 +36,7 @@ const ExtraDayRow = memo(({ day, who, holidayName, today, onDelete, busy }: { da
   const date = asUtc(day.date);
   const past = day.date < today;
   return (
-    <li className={cn(PANEL_CLASS, ROW_CLASS)}>
+    <li className={ROW_CLASS}>
       <DateBadge date={date} tone={past ? 'muted' : 'success'} past={past} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className={cn('t-card font-display font-semibold leading-snug', past ? 'text-text-muted' : 'text-text')}>{day.reason}</p>
@@ -200,7 +200,7 @@ export const ExtraWorkingDaysSection = ({ year, today, holidayNames }: { year: n
         <EmptyState size="compact" icon={BriefcaseBusiness} title={`No extra working days in ${year}`} description="Add one when people work on a day that is normally off. Next Sunday is one tap away." />
       )}
       {!isError && sorted.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul className={cn(PANEL_CLASS, 'flex flex-col overflow-hidden')}>
           {sorted.map((d) => <ExtraDayRow key={d.id} day={d} who={whoOf(d)} holidayName={holidayNames.get(d.date)} today={today} onDelete={handleDelete} busy={removing} />)}
         </ul>
       )}
