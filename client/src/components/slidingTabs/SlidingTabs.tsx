@@ -48,12 +48,12 @@ export function SlidingTabs<T extends string>({ label, value, options, onChange,
             aria-label={option.ariaLabel}
             tabIndex={pressed || active ? 0 : -1}
             onClick={() => choose(option.value)}
-            className={cn(TOGGLE_ITEM, small ? TOGGLE_SIZE_SM : TOGGLE_SIZE_MD, fill === true && 'flex-[1_0_auto]', fill === 'phone' && 'max-sm:flex-[1_0_auto]', fill === 'stack' && 'max-sm:min-w-0 max-sm:rounded-xl max-sm:px-1 max-sm:py-1.5', active ? TOGGLE_ON : TOGGLE_OFF)}
+            className={cn(TOGGLE_ITEM, small ? TOGGLE_SIZE_SM : TOGGLE_SIZE_MD, fill === true && 'min-w-0 flex-1', fill === 'phone' && 'max-sm:min-w-0 max-sm:flex-1', fill === 'stack' && 'max-sm:min-w-0 max-sm:rounded-xl max-sm:px-1 max-sm:py-1.5', active ? TOGGLE_ON : TOGGLE_OFF)}
           >
             {active && <TogglePill id={`${groupId}-pill`} />}
             <span className={cn('relative z-10 flex min-w-0 items-center gap-2', fill === 'stack' && 'max-sm:flex-col max-sm:gap-0.5 max-sm:t-meta')}>
               {Icon && <Icon className={cn('shrink-0', small ? 'size-3.5' : 'size-4', active && 'text-primary-700 dark:text-primary-300')} strokeWidth={2.4} aria-hidden="true" />}
-              <span className="whitespace-nowrap">
+              <span className={cn('min-w-0', (fill === true || fill === 'phone') ? 'truncate' : 'whitespace-nowrap')}>
                 {option.shortLabel ? (
                   <>
                     <span className="sm:hidden">{option.shortLabel}</span>
