@@ -7,6 +7,7 @@ import { usePeriodReportQuery } from '../checklist/hook';
 import { FillMatrix } from '../checklist/instance/FillMatrix';
 import { fillMatrixRows } from '../checklist/instance/fillMatrixState';
 import { HintPopover } from './HowCalculated';
+import { SectionHeader } from './SectionHeader';
 
 const DAY_MS = 86_400_000;
 const MAX_SPAN_DAYS = 366;
@@ -32,33 +33,34 @@ export const ScoresFillMatrix = ({ from, to, today, windowLabel, storeId, depart
 
   return (
     <div className="flex flex-col gap-3" aria-busy={isPlaceholderData}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="flex items-center gap-1.5">
-            <h3 className="t-card font-display font-bold text-text">Daily checklists</h3>
-            <HintPopover label="How the fill matrix is counted">
-              <p className="t-card font-display font-bold text-text">Fill matrix</p>
-              <p><span className="font-semibold text-text">Rings: </span>one ring is one daily run on one day. Green is filled on time, amber is filled late, red is not filled.</p>
-              {HOW_LINE_ORDER.map((k) => (
-                <p key={k}>
-                  <span className="font-semibold text-text">{HOW_LINE_LABEL[k]}: </span>
-                  {how[k]}
-                </p>
-              ))}
-            </HintPopover>
-          </div>
-          <p className="t-meta text-text-muted">Only daily checklists are in the matrix. Weekly and monthly ones are in the list.</p>
-        </div>
-        <ExportMenu
-          disabled={!data?.rows.length}
-          aria-label="Export the daily fill matrix"
-          label="Fill matrix"
-          filename="scores-fill-matrix"
-          sheetName="Fill matrix"
-          title={csvTitle}
-          getRows={() => (data ? fillMatrixRows(data) : [])}
-        />
-      </div>
+      <SectionHeader
+        level="card"
+        title="Daily checklists"
+        description="Only daily checklists are in the matrix. Weekly and monthly ones are in the list."
+        hint={
+          <HintPopover label="How the fill matrix is counted">
+            <p className="t-card font-display font-bold text-text">Fill matrix</p>
+            <p><span className="font-semibold text-text">Rings: </span>one ring is one daily run on one day. Green is filled on time, amber is filled late, red is not filled.</p>
+            {HOW_LINE_ORDER.map((k) => (
+              <p key={k}>
+                <span className="font-semibold text-text">{HOW_LINE_LABEL[k]}: </span>
+                {how[k]}
+              </p>
+            ))}
+          </HintPopover>
+        }
+        actions={
+          <ExportMenu
+            disabled={!data?.rows.length}
+            aria-label="Export the daily fill matrix"
+            label="Fill matrix"
+            filename="scores-fill-matrix"
+            sheetName="Fill matrix"
+            title={csvTitle}
+            getRows={() => (data ? fillMatrixRows(data) : [])}
+          />
+        }
+      />
 
       {tooLong ? (
         <EmptyState size="compact" icon={SearchX} title="The matrix covers up to one year" description="Pick a shorter period to see it." />

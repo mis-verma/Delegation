@@ -140,6 +140,7 @@ export const ScoresToolbar = ({
           {periodControls(() => setPeriodOpen(false))}
         </PopoverContent>
       </Popover>
+      {/* Phone only: pushes the filter button to the row's right edge, since the period button above is phone-only too. */}
       <span className="flex-1 sm:hidden" aria-hidden />
       <FilterPanel
         label={buttonLabel}
@@ -178,6 +179,7 @@ export const ScoresToolbar = ({
         )}
       </FilterPanel>
       {chips.length > 0 && <div className="max-sm:order-last max-sm:w-full"><FilterChips chips={chips} /></div>}
+      {/* sm and up only: pushes refresh and actions to the row's right edge, past the filter button and chips. */}
       <span className="hidden sm:block sm:flex-1" aria-hidden />
       <button type="button" onClick={onRefresh} aria-label={updated} title={updated} className={ICON_BUTTON}>
         <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />

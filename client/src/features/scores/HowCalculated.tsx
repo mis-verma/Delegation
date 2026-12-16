@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { CircleHelp } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
-import { HOW_LINE_LABEL, HOW_LINE_ORDER, figureLabel, howCalculated, type ScoreFigure, type ScoreModule } from '../../lib/scoreLabels';
+import { HOW_LINE_LABEL, HOW_LINE_ORDER, MODULE_LABEL, figureLabel, howCalculated, type ScoreFigure, type ScoreModule } from '../../lib/scoreLabels';
 
 interface HowCalculatedProps {
   figure: ScoreFigure;
@@ -31,11 +32,11 @@ export const HintPopover = ({ label, children }: HintPopoverProps) => (
   </Popover>
 );
 
-export const HowCalculated = ({ figure, module, label }: HowCalculatedProps) => {
+const FigureBlock = ({ figure, module, first }: { figure: ScoreFigure; module?: ScoreModule; first: boolean }) => {
   const name = figureLabel(figure, module);
   const lines = howCalculated(figure, module);
   return (
-    <HintPopover label={label ?? `How is ${name} calculated`}>
+    <div className={cn('flex flex-col gap-2', !first && 'mt-2 border-t border-border/60 pt-2')}>
       <p className="t-card font-display font-bold text-text">{name}</p>
       {HOW_LINE_ORDER.map((k) => (
         <p key={k}>
@@ -43,6 +44,21 @@ export const HowCalculated = ({ figure, module, label }: HowCalculatedProps) => 
           {lines[k]}
         </p>
       ))}
-    </HintPopover>
+    </div>
   );
 };
+
+export const HowCalculated = ({ figure, module, label }: HowCalculatedProps) => (
+  <HintPopover label={label ?? `How is ${figureLabel(figure, module)} calculated`}>
+    <FigureBlock figure={figure} module={module} first />
+  </HintPopover>
+);
+
+// One module's whole figure set (completion, compliance, on time) explained in a single popover, instead of one "?" per figure.
+const MODULE_FIGURES: readonly ScoreFigure[] = ['completion', 'compliance', 'onTime'];
+
+export const ModuleHowCalculated = ({ module }: { module: ScoreModule }) => (
+  <HintPopover label={`How the ${MODULE_LABEL[module]} figures are calculated`}>
+    {MODULE_FIGURES.map((figure, i) => <FigureBlock key={figure} figure={figure} module={module} first={i === 0} />)}
+  </HintPopover>
+);

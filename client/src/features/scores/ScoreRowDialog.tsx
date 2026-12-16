@@ -3,10 +3,10 @@ import { ChevronRight } from 'lucide-react';
 import { Button } from '../../components';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog';
 import type { ExplorerRow, ExplorerView } from '../../api/scores';
-import { MODULE_LABEL, SCORE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
+import { SCORE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
 import type { DrillSubject } from '../dashboard/scoreDrill';
 import { HowCalculated } from './HowCalculated';
-import { ModuleFigures } from './ModuleFigures';
+import { ModuleBlock } from './ModuleBlock';
 import { DRILL_LINK_CLASS } from './controlStyles';
 import { CountsLine, ScorePct } from './ScorePct';
 import { DepartmentLine } from './scoreTableParts';
@@ -59,29 +59,22 @@ export const ScoreRowDialog = ({ row, modules, windowLabel, window, orgWide, par
               const b = row[m];
               const links: DrillLink[] = !foreign && b.due > 0 && row.kind !== 'unassigned' && row.kind !== 'total' ? itemLinksFor(orgWide, subjectOf(row, parentSubject), window, row, m) : [];
               return (
-                <div key={m} className="flex flex-col gap-3 rounded-lg border border-border/60 p-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="t-card font-display font-bold text-text">{MODULE_LABEL[m]}</h3>
-                    {b.due > 0 && <span className="flex items-center gap-1.5 t-meta text-text-muted">{SCORE_LABEL.overall} <ScorePct value={b.score} strong /></span>}
-                  </div>
-                  {b.due === 0 ? (
-                    <p className="t-meta text-text-muted">Nothing due in this period</p>
-                  ) : (
-                    <>
-                      <ModuleFigures module={m} completion={b.completion} compliance={b.compliance} onTime={b.onTimeOfFinishedPct} />
-                      <CountsLine due={b.due} done={b.done} late={b.late} notDone={b.notDone} open={b.open} />
-                      {links.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          {links.map((l) => (
-                            <Link key={l.label} viewTransition to={l.href} className={DRILL_LINK_CLASS}>
-                              {l.label} <ChevronRight className="size-3.5" aria-hidden="true" />
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </>
+                <ModuleBlock
+                  key={m}
+                  module={m}
+                  block={b}
+                  headerRight={b.due > 0 && <span className="flex items-center gap-1.5 t-meta text-text-muted">{SCORE_LABEL.overall} <ScorePct value={b.score} strong /></span>}
+                  counts={<CountsLine due={b.due} done={b.done} late={b.late} notDone={b.notDone} open={b.open} />}
+                  footer={links.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {links.map((l) => (
+                        <Link key={l.label} viewTransition to={l.href} className={DRILL_LINK_CLASS}>
+                          {l.label} <ChevronRight className="size-3.5" aria-hidden="true" />
+                        </Link>
+                      ))}
+                    </div>
                   )}
-                </div>
+                />
               );
             })}
           </div>

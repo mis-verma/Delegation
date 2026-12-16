@@ -1,6 +1,11 @@
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+/**
+ * A small inline status tag next to a name (Left, Inactive, Your department, N shared) — tight, text-sized,
+ * sits inline with the name it describes. For a standalone stat/count badge (due counts, figure counts),
+ * use IconChip instead; don't mix the two for the same kind of label in one place.
+ */
 interface ScoreChipProps {
   label: string;
   icon?: LucideIcon;

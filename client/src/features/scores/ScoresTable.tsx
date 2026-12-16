@@ -92,7 +92,12 @@ export const ScoresTable = memo((props: ScoresTableProps) => (
 ScoresTable.displayName = 'ScoresTable';
 
 const FullTable = ({ view, rows, ranks, modules, sortKey, ascending, onSort, onOpen, onDrill, caption, scope }: ScoresTableProps) => (
-  <div className={cn(TABLE_FRAME_CLASS, 'max-sm:hidden')}>
+  <div
+    role="region"
+    aria-label={`${caption}, scrolls sideways`}
+    tabIndex={0}
+    className={cn(TABLE_FRAME_CLASS, 'max-sm:hidden outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40')}
+  >
     <table className="w-full border-collapse text-left">
       <caption className="sr-only">{caption}</caption>
       <thead className="sticky top-0 z-20">

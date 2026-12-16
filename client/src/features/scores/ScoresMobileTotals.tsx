@@ -8,7 +8,7 @@ import type { ExplorerRow } from '../../api/scores';
 import { GOOD_FROM } from '../../lib/scoreBands';
 import { MODULE_LABEL, SCORE_LABEL, complianceLabel, type ScoreModule } from '../../lib/scoreLabels';
 import { CARD_PAD } from './controlStyles';
-import { HowCalculated } from './HowCalculated';
+import { HowCalculated, ModuleHowCalculated } from './HowCalculated';
 import { ScorePct } from './ScorePct';
 
 /** Whose numbers the phone view shows: everyone the viewer can see, or only their own work. */
@@ -61,7 +61,6 @@ const MetricRows = ({ module, row }: { module: ScoreModule; row: ExplorerRow }) 
         <div key={f.key} className="flex min-h-12 items-center gap-3 px-3 py-2">
           <dt className="flex min-w-0 flex-1 items-center gap-1 t-card text-text-secondary">
             <span className="truncate">{f.label}</span>
-            <HowCalculated figure={f.key} module={module} />
           </dt>
           <dd className="flex shrink-0 items-center gap-3">
             <span className="t-card font-display"><ScorePct value={f.value} strong /></span>
@@ -120,7 +119,10 @@ const ModuleCard = ({ module, row, who }: { module: ScoreModule; row: ExplorerRo
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border/60 p-3">
       <div className="flex min-h-7 items-center justify-between gap-2">
-        <h3 className="t-section font-display font-bold text-text">{MODULE_LABEL[module]}</h3>
+        <h3 className="flex items-center gap-1 t-section font-display font-bold text-text">
+          {MODULE_LABEL[module]}
+          {due > 0 && <ModuleHowCalculated module={module} />}
+        </h3>
         {row && <IconChip icon={CalendarClock} tone="bg-primary-600" label={`${due} due`} labelClassName="tabular-nums" />}
       </div>
       <div className={cn('flex flex-col gap-3', BODY_MIN_H)}>{body[state]()}</div>

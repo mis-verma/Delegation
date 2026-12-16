@@ -217,11 +217,11 @@ export const ScoresPage = () => {
         </div>
       ) : (
         <>
-          {data.scope.allDepartments && homeDepartmentId && shownView === 'department' && !matrix && (
-            <DepartmentStanding rows={data.rows} ranks={ranks} homeId={homeDepartmentId} total={data.total} modules={modulesForFilter(module)} />
-          )}
-
           <section aria-label={`By ${VIEW_LABEL[shownView].toLowerCase()}`} aria-busy={query.updating} className={cn(PANEL_CLASS, 'flex flex-col gap-4', CARD_PAD)}>
+            {data.scope.allDepartments && homeDepartmentId && shownView === 'department' && !matrix && (
+              <DepartmentStanding rows={data.rows} ranks={ranks} homeId={homeDepartmentId} total={data.total} modules={modulesForFilter(module)} />
+            )}
+
             {trail.length > 0 && (
               <nav aria-label="Where you are" className="flex flex-wrap items-center gap-1.5">
                 <Button type="button" variant="ghost" size="sm" onClick={goBack} aria-label="Back one level" className="pointer-coarse:min-w-11">

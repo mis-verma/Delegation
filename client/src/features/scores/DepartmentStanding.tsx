@@ -1,9 +1,8 @@
 import { Building2, Medal, Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { IconChip, PANEL_CLASS } from '../../components';
+import { IconChip } from '../../components';
 import type { ExplorerRow } from '../../api/scores';
 import { MODULE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
-import { CARD_PAD } from './controlStyles';
 import { ScorePct } from './ScorePct';
 import { GOOD_FROM, FAIR_FROM } from '../../lib/scoreBands';
 
@@ -48,7 +47,7 @@ export const DepartmentStanding = ({ rows, ranks, homeId, total, modules }: Depa
   const gapTone = gap === null || gap === 0 ? 'bg-text-muted' : gap > 0 ? 'bg-success' : 'bg-danger';
   const gapLabel = gap === null ? 'No comparison yet' : gap === 0 ? 'Level with the organisation' : `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'} ${gap > 0 ? 'above' : 'below'} the organisation`;
   return (
-    <section aria-label="Where your department stands" className={cn(PANEL_CLASS, 'flex flex-col gap-4', CARD_PAD)}>
+    <section aria-label="Where your department stands" className="@container flex flex-col gap-4 border-b border-border/60 pb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white"><Medal className="size-5" aria-hidden="true" /></span>
@@ -64,7 +63,7 @@ export const DepartmentStanding = ({ rows, ranks, homeId, total, modules }: Depa
           <IconChip icon={GapIcon} tone={gapTone} soft label={gapLabel} />
         </div>
       </div>
-      <ul className={cn('grid grid-cols-1 gap-3', modules.length > 1 && 'md:grid-cols-3')}>
+      <ul className={cn('grid grid-cols-1 gap-3', modules.length > 1 && '@[50rem]:grid-cols-3')}>
         {modules.map((m) => <ModuleBar key={m} module={m} mine={home} org={total} />)}
       </ul>
       <p className="t-meta text-text-muted">The thin line on each bar is the whole organisation.</p>

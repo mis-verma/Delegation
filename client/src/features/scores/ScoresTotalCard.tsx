@@ -4,9 +4,9 @@ import { IconChip, PANEL_CLASS, Skeleton } from '../../components';
 import { ScoreToneChip } from '../dashboard/ScoreToneChip';
 import { CARD_PAD } from './controlStyles';
 import type { ExplorerRow } from '../../api/scores';
-import { MODULE_LABEL, SCORE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
+import { SCORE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
 import { HowCalculated } from './HowCalculated';
-import { ModuleFigures } from './ModuleFigures';
+import { ModuleBlock } from './ModuleBlock';
 import { CountsLine, ScorePct } from './ScorePct';
 
 interface ScoresTotalCardProps {
@@ -15,26 +15,6 @@ interface ScoresTotalCardProps {
   title: string;
   capped: boolean;
 }
-
-const ModuleBlock = ({ module, row }: { module: ScoreModule; row: ExplorerRow }) => {
-  const b = row[module];
-  return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border/60 p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="t-card font-display font-bold text-text">{MODULE_LABEL[module]}</h3>
-        <IconChip icon={CalendarClock} tone="bg-primary-600" label={`${b.due} due`} labelClassName="tabular-nums" />
-      </div>
-      {b.due === 0 ? (
-        <p className="t-meta text-text-muted">Nothing due in this period</p>
-      ) : (
-        <>
-          <ModuleFigures module={module} completion={b.completion} compliance={b.compliance} onTime={b.onTimeOfFinishedPct} />
-          <CountsLine done={b.done} late={b.late} notDone={b.notDone} open={b.open} />
-        </>
-      )}
-    </div>
-  );
-};
 
 export const ScoresTotalCard = ({ total, modules, title, capped }: ScoresTotalCardProps) => (
   // Phones use ScoresMobileTotals instead; this full card is for sm and up.
@@ -54,7 +34,15 @@ export const ScoresTotalCard = ({ total, modules, title, capped }: ScoresTotalCa
       </div>
     </div>
     <div className={cn('grid grid-cols-1 gap-3', modules.length > 1 && '@[50rem]:grid-cols-3')}>
-      {modules.map((m) => <ModuleBlock key={m} module={m} row={total} />)}
+      {modules.map((m) => (
+        <ModuleBlock
+          key={m}
+          module={m}
+          block={total[m]}
+          headerRight={<IconChip icon={CalendarClock} tone="bg-primary-600" label={`${total[m].due} due`} labelClassName="tabular-nums" />}
+          counts={<CountsLine done={total[m].done} late={total[m].late} notDone={total[m].notDone} open={total[m].open} />}
+        />
+      ))}
     </div>
   </section>
 );
