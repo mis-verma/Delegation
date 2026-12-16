@@ -670,7 +670,7 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
       <div
         onClick={onNavigate}
         aria-hidden="true"
-        className={`md:hidden fixed inset-0 z-40 bg-black/50 motion-safe:backdrop-blur-[2px] touch-manipulation transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+        className={`md:hidden fixed inset-0 z-[45] bg-black/50 motion-safe:backdrop-blur-[2px] touch-manipulation transition-opacity duration-200 ease-out motion-reduce:transition-none ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       />
