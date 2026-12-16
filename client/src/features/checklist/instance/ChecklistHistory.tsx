@@ -119,9 +119,9 @@ export const AuditRowCard = memo(({ row }: { row: AuditHistoryRow }) => {
 AuditRowCard.displayName = 'AuditRowCard';
 
 const ListSkeleton = () => (
-  <div className="flex flex-col gap-3" role="status" aria-label="Loading history">
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" role="status" aria-label="Loading history">
     <span className="sr-only">Loading history</span>
-    {[0, 1, 2].map(i => (
+    {[0, 1, 2, 3, 4, 5].map(i => (
       <div key={i} className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3.5 sm:p-4')}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-2 flex-1 min-w-0">
@@ -144,7 +144,7 @@ export const ChecklistHistory = () => {
   const orgWide = !!user && ADMIN_AREA_ROLES.includes(user.role);
 
   const [urlParams] = useSearchParams();
-  const [tab, setTab] = useState<Tab>(() => (urlParams.get('tab') === 'checklists' ? 'checklists' : 'audits'));
+  const [tab, setTab] = useState<Tab>(() => (urlParams.get('tab') === 'audits' ? 'audits' : 'checklists'));
   const [range, setRangeState] = useState<DateRangeValue>(() => {
     const linkedFrom = parseDateParam(urlParams.get('from'));
     const linkedTo = parseDateParam(urlParams.get('to'));
@@ -217,7 +217,13 @@ export const ChecklistHistory = () => {
       )}
 
       {rowCount > 0 && (
-        <div className="flex flex-col gap-3" aria-busy={refreshing}>
+        <div
+          className={cn(
+            'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 transition-opacity duration-200 ease-out',
+            refreshing && 'opacity-60',
+          )}
+          aria-busy={refreshing}
+        >
           {tab === 'audits'
             ? auditRows?.map(row => <AuditRowCard key={row.id} row={row} />)
             : checklistRows?.map(instance => (
@@ -249,13 +255,13 @@ export const ChecklistHistory = () => {
       <Tabs value={tab} onValueChange={changeTab} className="gap-6">
         <div className={cn(PANEL_CLASS, 'flex flex-col gap-4 p-4 sm:p-5')}>
           <TabsList aria-label="History type" className="self-start">
-            <TabsTrigger value="audits" className={TAB_TRIGGER_CLASS}>
-              <ClipboardCheck size={14} aria-hidden />
-              Audits
-            </TabsTrigger>
             <TabsTrigger value="checklists" className={TAB_TRIGGER_CLASS}>
               <ListChecks size={14} aria-hidden />
               Checklists
+            </TabsTrigger>
+            <TabsTrigger value="audits" className={TAB_TRIGGER_CLASS}>
+              <ClipboardCheck size={14} aria-hidden />
+              Audits
             </TabsTrigger>
           </TabsList>
 
@@ -296,8 +302,8 @@ export const ChecklistHistory = () => {
           </div>
         </div>
 
-        <TabsContent value="audits" className="flex flex-col gap-4">{panel}</TabsContent>
         <TabsContent value="checklists" className="flex flex-col gap-4">{panel}</TabsContent>
+        <TabsContent value="audits" className="flex flex-col gap-4">{panel}</TabsContent>
       </Tabs>
     </div>
   );
