@@ -89,6 +89,7 @@ const ApprovalWaitingStripBase = ({ from: rawFrom, to: rawTo }: ApprovalWaitingS
         countLabel={waitingTotal != null ? `${waitingTotal} waiting now` : undefined}
         alert={!!over24 && over24 > 0}
         subtitle="Waiting counts are live. Decision time follows the period picked above."
+        subtitleAlwaysVisible
         action={
           <div className="flex items-center gap-1.5">
             <SectionExport

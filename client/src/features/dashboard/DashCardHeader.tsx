@@ -10,11 +10,13 @@ interface DashCardHeaderProps {
   countLabel?: string;
   alert?: boolean;
   subtitle?: string;
+  /** The subtitle is decorative on most cards, so it's desktop-only by default. Set this when it's load-bearing - e.g. it disambiguates what the numbers above it mean - so a phone doesn't lose it. */
+  subtitleAlwaysVisible?: boolean;
   action?: ReactNode;
   className?: string;
 }
 
-export const DashCardHeader = ({ id, title, count, countLabel, alert = false, subtitle, action, className }: DashCardHeaderProps) => (
+export const DashCardHeader = ({ id, title, count, countLabel, alert = false, subtitle, subtitleAlwaysVisible = false, action, className }: DashCardHeaderProps) => (
   <div className={cn('flex items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-5 sm:pt-5', className)}>
     <div className="flex min-w-0 flex-col gap-0.5">
       <div className="flex min-w-0 items-center gap-2">
@@ -32,7 +34,7 @@ export const DashCardHeader = ({ id, title, count, countLabel, alert = false, su
           </span>
         )}
       </div>
-      {subtitle && <p className="hidden t-meta text-text-muted sm:block">{subtitle}</p>}
+      {subtitle && <p className={cn('t-meta text-text-muted', !subtitleAlwaysVisible && 'hidden sm:block')}>{subtitle}</p>}
     </div>
     {action && <div className="shrink-0">{action}</div>}
   </div>

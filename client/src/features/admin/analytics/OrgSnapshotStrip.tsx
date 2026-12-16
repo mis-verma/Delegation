@@ -21,6 +21,8 @@ interface OrgTileProps {
   caption: string;
   solid: string;
   captionClass?: string;
+  /** Most captions here are supplementary ("All active"); this one's isn't, e.g. it names what's missing and needs doing - keep it on a phone too, not just >=sm. */
+  captionAlwaysVisible?: boolean;
   to: string;
 }
 
@@ -33,7 +35,7 @@ const ICON_TEXT: Record<string, string> = {
 
 const TILE_CLASS = cn(STAT_SURFACE, 'group flex min-h-16 min-w-0 items-center gap-3 p-3 text-left max-sm:flex-col max-sm:items-start max-sm:gap-1.5 max-sm:p-2');
 
-const OrgTile = ({ icon: Icon, label, value, caption, solid, captionClass, to }: OrgTileProps) => {
+const OrgTile = ({ icon: Icon, label, value, caption, solid, captionClass, captionAlwaysVisible, to }: OrgTileProps) => {
   const navigate = useNavigate();
   const canOpen = useCanOpen();
   const body = (
@@ -46,7 +48,7 @@ const OrgTile = ({ icon: Icon, label, value, caption, solid, captionClass, to }:
           <span className={cn('t-stat text-text', STAT_FIGURE)}>{value}</span>
           <span className="line-clamp-2 t-meta font-display font-bold leading-snug text-text-secondary">{label}</span>
         </span>
-        <span className={cn('line-clamp-2 t-meta font-medium text-text-muted max-sm:hidden', captionClass)}>{caption}</span>
+        <span className={cn('line-clamp-2 t-meta font-medium text-text-muted', !captionAlwaysVisible && 'max-sm:hidden', captionClass)}>{caption}</span>
       </span>
     </>
   );
@@ -112,8 +114,9 @@ const OrgSnapshotStripBase = ({ counts, isPending, isError, onRetry }: OrgSnapsh
           icon={ShieldCheck}
           label="With a lead"
           value={`${counts.departmentsWithLead} of ${departments.active}`}
-          caption={missingLeads > 0 ? `${missingLeads} still need a lead` : 'Every department has one'}
+          caption={missingLeads > 0 ? `${missingLeads} department${missingLeads === 1 ? '' : 's'} with no manager to approve its work` : 'Every department has a manager to approve its work'}
           captionClass={missingLeads > 0 ? 'text-vivid-red-text' : 'text-vivid-green-text'}
+          captionAlwaysVisible={missingLeads > 0}
           solid={missingLeads > 0 ? 'bg-vivid-red' : 'bg-vivid-green'}
           to="/admin/directory?tab=departments"
         />
