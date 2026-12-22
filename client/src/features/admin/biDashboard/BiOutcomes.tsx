@@ -1,7 +1,7 @@
 import { ListChecks } from 'lucide-react';
 import type { ExplorerRow } from '../../../api/scores';
 import { EmptyState, Skeleton } from '../../../components';
-import { MODULE_LABEL } from '../../../lib/scoreLabels';
+import { MODULE_LABEL, type ScoreModule } from '../../../lib/scoreLabels';
 import { useStatCountFormat } from '../../../lib/statCount';
 import { BiCard, BiState } from './BiCard';
 import { BiPill } from './BiPill';
@@ -10,7 +10,7 @@ import { MODULE_COLOR, MODULES, MODULES_FOR, outcomeOf, type BiModule, type Outc
 
 const SEGMENTS: { key: keyof Omit<Outcome, 'due'>; label: string; color: string; tone: PillTone }[] = [
   { key: 'onTime', label: 'on time', color: 'var(--color-success)', tone: 'good' },
-  { key: 'late', label: 'late', color: 'color-mix(in oklab, var(--color-danger) 45%, var(--color-surface))', tone: 'bad' },
+  { key: 'late', label: 'late', color: 'color-mix(in oklab, var(--color-danger) 45%, var(--color-surface))', tone: 'neutral' },
   { key: 'notDone', label: 'not done', color: 'var(--color-danger)', tone: 'bad' },
   { key: 'open', label: 'open', color: 'color-mix(in oklab, var(--color-text-muted) 40%, var(--color-surface))', tone: 'neutral' },
 ];
@@ -32,6 +32,34 @@ interface BiOutcomesProps {
 
 const share = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
+/** Open items are not yet due, so they sit outside "due": the ring's whole is every item, open ones included. */
+const itemsOf = (o: Outcome) => o.onTime + o.late + o.notDone + o.open;
+
+/** One module on its own has the whole card, so its ring grows and each outcome gets a line with its share. */
+const OneModule = ({ module, outcome, count }: { module: ScoreModule; outcome: Outcome; count: (n: number) => string }) => (
+  <div className="flex flex-1 flex-col items-center justify-center gap-6">
+    <BiRing
+      segments={SEGMENTS.map((s) => ({ key: s.key, value: outcome[s.key], color: s.color }))}
+      size={160}
+      thickness={16}
+      label={`${MODULE_LABEL[module]}: ${SEGMENTS.map((s) => `${outcome[s.key]} ${s.label}`).join(', ')}`}
+    >
+      <span className="t-figure font-figure font-bold tabular-nums text-text">{share(outcome.onTime, outcome.due)}%</span>
+      <span className="t-meta text-text-muted">on time</span>
+    </BiRing>
+    <ul className="flex w-full flex-col divide-y divide-border">
+      {SEGMENTS.map((s) => (
+        <li key={s.key} className="flex items-center gap-2 py-2">
+          <span className="size-2 shrink-0 rounded-full" style={{ background: s.color }} aria-hidden />
+          <span className="flex-1 text-sm text-text-secondary first-letter:uppercase">{s.label}</span>
+          <span className="text-sm font-semibold tabular-nums text-text">{count(outcome[s.key])}</span>
+          <span className="w-10 text-right t-meta tabular-nums text-text-muted">{share(outcome[s.key], itemsOf(outcome))}%</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
 export const BiOutcomes = ({ total, module, loading, updating, error, onRetry }: BiOutcomesProps) => {
   const count = useStatCountFormat();
   const rows = total ? MODULES_FOR[module].map((m) => ({ module: m, outcome: outcomeOf(total[m]) })) : [];
@@ -45,12 +73,11 @@ export const BiOutcomes = ({ total, module, loading, updating, error, onRetry }:
       updating={updating}
     >
       <BiState loading={loading} error={error} onRetry={onRetry} skeleton={skeleton}>
-        {totalDue > 0 ? (
+        {totalDue > 0 && rows.length === 1 && <OneModule module={rows[0].module} outcome={rows[0].outcome} count={count} />}
+        {totalDue > 0 && rows.length > 1 && (
           <ul className="flex flex-1 flex-col justify-around gap-4">
             {rows.map(({ module, outcome }) => {
-              // Open items are not yet due, so they sit outside "due": the ring's whole is every item, open ones included.
-              const items = outcome.onTime + outcome.late + outcome.notDone + outcome.open;
-              const idle = items === 0;
+              const idle = itemsOf(outcome) === 0;
               return (
                 <li key={module} className="flex items-center gap-4">
                   <BiRing
@@ -88,7 +115,8 @@ export const BiOutcomes = ({ total, module, loading, updating, error, onRetry }:
               );
             })}
           </ul>
-        ) : (
+        )}
+        {totalDue === 0 && (
           <EmptyState icon={ListChecks} title="Nothing fell due" description="No checklists, tickets or delegations were due in this period." size="compact" />
         )}
       </BiState>

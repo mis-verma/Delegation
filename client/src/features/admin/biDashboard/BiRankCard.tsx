@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import { Building2, CircleAlert, Trophy, type LucideIcon } from 'lucide-react';
 import { EmptyState, Skeleton } from '../../../components';
 import { cn } from '@/lib/utils';
+import { GOOD_FROM } from '../../../lib/scoreBands';
 import { BiCard, BiState } from './BiCard';
 import { BiPill, ScorePill } from './BiPill';
 import { ScoreRing } from './BiRing';
@@ -27,7 +29,7 @@ const RankItem = ({ row, place, picked, onPick }: RankItemProps) => {
         <span className="t-meta font-display font-bold tabular-nums text-text-secondary">{place}</span>
       </ScoreRing>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="t-card line-clamp-2 font-display font-semibold leading-snug text-text">{row.name}</span>
+        <span title={row.name} className="t-card line-clamp-2 font-display font-semibold leading-snug text-text">{row.name}</span>
         {row.meta && (
           <span className="flex min-w-0 items-center gap-1 t-meta text-text-muted">
             <Building2 className="size-3.5 shrink-0" aria-hidden />
@@ -49,20 +51,16 @@ const RankItem = ({ row, place, picked, onPick }: RankItemProps) => {
 };
 
 interface RankListProps {
-  leading: boolean;
+  heading?: ReactNode;
   rows: RankRow[];
   startAt: (i: number) => number;
   pickedId?: string;
   onPick?: (id: string) => void;
 }
 
-const RankList = ({ leading, rows, startAt, pickedId, onPick }: RankListProps) => (
+const RankList = ({ heading, rows, startAt, pickedId, onPick }: RankListProps) => (
   <div className="flex min-w-0 flex-col gap-3">
-    <div>
-      {leading
-        ? <BiPill tone="good" icon={Trophy}>Leading</BiPill>
-        : <BiPill tone="bad" icon={CircleAlert}>Needs attention</BiPill>}
-    </div>
+    {heading && <div>{heading}</div>}
     <ol className={cn('flex flex-col', onPick ? 'gap-0.5' : 'gap-2.5')}>
       {rows.map((row, i) => <RankItem key={row.id} row={row} place={startAt(i)} picked={row.id === pickedId} onPick={onPick} />)}
     </ol>
@@ -88,6 +86,10 @@ interface BiRankCardProps {
 
 export const BiRankCard = ({ icon, title, hint, noun, rows, size = 5, pickedId, onPick, loading, updating, error, onRetry }: BiRankCardProps) => {
   const { top, bottom } = splitRank(rows, size);
+  // Rows come weakest first, so the first one says whether any of them is really behind.
+  const bottomHeading = bottom.length > 0 && bottom[0].score < GOOD_FROM
+    ? <BiPill tone="bad" icon={CircleAlert}>Needs attention</BiPill>
+    : <BiPill tone="neutral">Lowest scores</BiPill>;
   const skeleton = (
     <div className="flex flex-col gap-3" role="status" aria-label={`Loading ${noun}`}>
       {Array.from({ length: size }).map((_, i) => <Skeleton key={i} className="h-10 rounded-xl" />)}
@@ -99,9 +101,10 @@ export const BiRankCard = ({ icon, title, hint, noun, rows, size = 5, pickedId, 
         {rows.length === 0 ? (
           <EmptyState icon={icon} title={`No ${noun} to rank`} description="Rankings show once work falls due in this period." size="compact" />
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 sm:gap-4">
-            <RankList leading rows={top} startAt={(i) => i + 1} pickedId={pickedId} onPick={onPick} />
-            {bottom.length > 0 && <RankList leading={false} rows={bottom} startAt={(i) => rows.length - i} pickedId={pickedId} onPick={onPick} />}
+          <div className={cn('grid gap-6', bottom.length > 0 && 'sm:grid-cols-2')}>
+            {/* A short list shows every row once, best first, so it needs no "Leading" heading over its weakest rows. */}
+            <RankList heading={bottom.length > 0 && <BiPill tone="good" icon={Trophy}>Leading</BiPill>} rows={top} startAt={(i) => i + 1} pickedId={pickedId} onPick={onPick} />
+            {bottom.length > 0 && <RankList heading={bottomHeading} rows={bottom} startAt={(i) => rows.length - i} pickedId={pickedId} onPick={onPick} />}
           </div>
         )}
       </BiState>

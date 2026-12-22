@@ -102,7 +102,8 @@ export const BiDashboardPage = () => {
   const backToEveryone = useCallback(() => patch({ person: null }), [patch]);
 
   return (
-    <div className="flex flex-col gap-4 pt-2.5 sm:gap-6">
+    // The cards follow the width this page really has, which the open or closed side menu changes.
+    <div className="@container flex flex-col gap-4 pt-2.5 sm:gap-6">
       <PageHeader
         icon={BarChart3}
         title={pinned ? 'Team BI' : 'BI Dashboard'}
@@ -143,12 +144,12 @@ export const BiDashboardPage = () => {
         error={failed(focus)}
         onRetry={retry(focus)}
       />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 sm:gap-6 @5xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <BiTrendCard trend={trend.data} module={module} loading={trend.isPending} updating={trend.updating} error={failed(trend)} onRetry={retry(trend)} />
         <BiOutcomes total={total} module={module} loading={focus.isPending} updating={focus.updating} error={failed(focus)} onRetry={retry(focus)} />
       </div>
       {(showDepartments || showStores) && (
-        <div className={showDepartments && showStores ? 'grid gap-4 lg:grid-cols-2' : 'grid gap-4'}>
+        <div className={showDepartments && showStores ? 'grid gap-4 sm:gap-6 @6xl:grid-cols-2' : 'grid'}>
           {showDepartments && (
             <BiRankCard
               icon={Building2}
@@ -181,7 +182,7 @@ export const BiDashboardPage = () => {
         </div>
       )}
       {!personId && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 sm:gap-6 @4xl:grid-cols-2">
           <BiApprovals data={approvals.data} loading={approvals.isPending} error={failed(approvals)} onRetry={retry(approvals)} />
           <BiPeople
             leave={leave.data}

@@ -96,7 +96,7 @@ export const BiKpis = ({ current, previous, module, onModule, loading, updating,
   const count = useStatCountFormat();
   if (loading) {
     return (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="status" aria-label="Loading the scores">
+      <div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4" role="status" aria-label="Loading the scores">
         {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32 rounded-2xl" />)}
       </div>
     );
@@ -104,7 +104,7 @@ export const BiKpis = ({ current, previous, module, onModule, loading, updating,
   if (error || !current) return <InlineError message="The scores did not load." onRetry={onRetry} />;
   const tiles = module === 'all' ? allTiles(current, previous, count, onModule) : moduleTiles(module, current[module], previous?.[module], count);
   return (
-    <div className={cn('grid grid-cols-2 gap-3 transition-opacity duration-200 lg:grid-cols-4', updating && 'opacity-60')} aria-busy={updating || undefined}>
+    <div className={cn('grid grid-cols-2 gap-3 transition-opacity duration-200 @4xl:grid-cols-4', updating && 'opacity-60')} aria-busy={updating || undefined}>
       {tiles.map(({ key, ...tile }) => <Kpi key={key} {...tile} />)}
     </div>
   );
