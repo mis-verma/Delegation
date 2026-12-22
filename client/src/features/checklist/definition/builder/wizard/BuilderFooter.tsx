@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '../../../../../components';
 import { cn } from '@/lib/utils';
 import { useEmbeddedBuilder } from '../embeddedBuilder';
@@ -9,6 +9,8 @@ interface Props {
   step: number;
   stepCount: number;
   stepValid: boolean;
+  /** Next was pressed while something was missing, so the reason turns red. */
+  triedNext: boolean;
   blockReason: string;
   isEditing: boolean;
   isDirty: boolean;
@@ -33,73 +35,70 @@ type SaveState = 'saving' | 'dirty' | 'saved';
 
 const SAVE_STATE: Record<SaveState, { dot: string; label: string }> = {
   saving: { dot: 'animate-pulse bg-primary-500', label: 'Saving…' },
-  dirty: { dot: 'bg-warning', label: 'Unsaved changes' },
+  dirty: { dot: 'bg-late', label: 'Not saved yet' },
   saved: { dot: 'bg-success', label: 'Saved' },
 };
 
+// While there are changes, the Save button beside it says the same thing, so phones leave the words out.
 const SaveStatus = ({ state }: { state: SaveState }) => (
-  <span role="status" className="inline-flex items-center gap-1.5 px-1 t-meta font-display font-medium text-text-muted">
-    <span aria-hidden="true" className={cn('size-2 rounded-full sm:size-1.5', SAVE_STATE[state].dot)} />
-    <span className="max-sm:sr-only">{SAVE_STATE[state].label}</span>
+  <span role="status" className={cn('inline-flex items-center gap-1.5 px-1 t-meta text-text-muted', state === 'dirty' && 'max-sm:sr-only')}>
+    <span aria-hidden="true" className={cn('size-2 rounded-full', SAVE_STATE[state].dot)} />
+    {SAVE_STATE[state].label}
   </span>
 );
 
-const submitLabel = ({ saving, hasPeople, isEditing }: { saving: boolean; hasPeople: boolean; isEditing: boolean }) =>
-  [saving && 'Saving…', !hasPeople && 'Save as draft', isEditing && 'Save changes', 'Create checklist'].find(Boolean);
+const submitLabel = ({ hasPeople, isEditing }: { hasPeople: boolean; isEditing: boolean }) =>
+  [!hasPeople && 'Save as draft', isEditing && 'Save changes', 'Create checklist'].find(Boolean);
 
-const TOUCH = 'font-display pointer-coarse:h-11';
+const TOUCH = 'pointer-coarse:h-11';
 
 export const BuilderFooter = ({
-  above, step, stepCount, stepValid, blockReason, isEditing, isDirty, canSubmit, hasPeople, hasName, savedDraftId,
+  above, step, stepCount, stepValid, triedNext, blockReason, isEditing, isDirty, canSubmit, hasPeople, hasName, savedDraftId,
   isSaving, isSavingDraft, hasError, errorMessage, isConflict,
   onBack, onNext, onSaveDraft, onSaveStay, onSubmit, onReloadLatest,
 }: Props) => {
   const embedded = useEmbeddedBuilder();
-  const saving = isSaving || isSavingDraft;
   const isLast = step === stepCount - 1;
-  const saveState: SaveState = saving ? 'saving' : isDirty ? 'dirty' : 'saved';
+  const saveState: SaveState = isSaving || isSavingDraft ? 'saving' : isDirty ? 'dirty' : 'saved';
   return (
     <div
       className={cn(
-        'app-action-bar sticky z-20 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/60 bg-surface py-2.5 sm:py-3',
+        'app-action-bar sticky z-20 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/60 bg-surface px-4 py-3',
         embedded
-          ? 'bottom-0 -mx-4 px-4 sm:-mx-5 sm:px-5'
+          ? 'bottom-0 mt-auto sm:px-5'
           // Clears the bottom nav; while the keyboard is up the nav is hidden, so the bar sits on the screen edge instead of floating over the form.
-          : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] [:root[data-keyboard=open]_&]:bottom-0 md:bottom-0 -mx-4 px-4 sm:-mx-6 sm:px-6 rounded-b-2xl',
+          : 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] rounded-b-2xl [:root[data-keyboard=open]_&]:bottom-0 md:bottom-0',
       )}
     >
       {above}
       {hasError && (
-        <div role="alert" className="order-first flex w-full flex-wrap items-start gap-x-3 gap-y-1.5 t-meta font-display font-medium text-danger">
-          <p className="min-w-0 flex-1 break-words">{errorMessage}</p>
+        <div role="alert" className="order-first flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-sm font-medium text-danger">
+          <p className="flex min-w-0 flex-1 basis-56 items-start gap-1.5 break-words">
+            <span className="flex h-lh shrink-0 items-center"><AlertCircle size={16} aria-hidden="true" /></span>
+            {errorMessage}
+          </p>
           {isEditing && isConflict && (
-            <Button type="button" variant="outline" size="sm" onClick={onReloadLatest} className={TOUCH}>
-              Load latest version
-            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={onReloadLatest} className={TOUCH}>Load latest version</Button>
           )}
         </div>
       )}
-      {!isLast && !stepValid && (
-        <p role="status" className="order-first w-full t-meta font-display font-semibold text-warning sm:text-right">{blockReason}</p>
+      {!isLast && !stepValid && blockReason && (
+        <p role="status" className={cn('order-first flex w-full items-start gap-1.5 text-sm font-medium sm:justify-end', triedNext ? 'text-danger' : 'text-text-muted')}>
+          {triedNext && <span className="flex h-lh shrink-0 items-center"><AlertCircle size={16} aria-hidden="true" /></span>}
+          {blockReason}
+        </p>
       )}
 
       {step > 0 ? (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={onBack}
-          className={cn(TOUCH, embedded && 'max-sm:px-3')}
-        >
-          <ChevronLeft size={16} />
-          <span className={cn(embedded && 'max-sm:sr-only')}>Back</span>
+        <Button type="button" variant="outline" size="md" onClick={onBack} className={TOUCH}>
+          <ChevronLeft size={16} aria-hidden="true" />
+          Back
         </Button>
-      ) : <span />}
+      ) : null}
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {isEditing && <SaveStatus state={saveState} />}
-
-        {!isLast && !isEditing && (
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {isEditing && <span className={cn(isLast && 'max-[22.5rem]:hidden')}><SaveStatus state={saveState} /></span>}
+        {!isEditing && (
           <Button
             type="button"
             variant="outline"
@@ -107,10 +106,10 @@ export const BuilderFooter = ({
             onClick={onSaveDraft}
             isLoading={isSavingDraft}
             disabled={!hasName}
-            title={!hasName ? 'Give it a name first' : 'Save what you have and finish later'}
+            title={hasName ? 'Save what you have and finish later' : 'Give it a name first'}
             className={TOUCH}
           >
-            <span>{savedDraftId ? 'Update draft' : 'Save draft'}</span>
+            {savedDraftId ? 'Update draft' : 'Save draft'}
           </Button>
         )}
         {!isLast && isEditing && isDirty && (
@@ -121,50 +120,20 @@ export const BuilderFooter = ({
             onClick={onSaveStay}
             isLoading={isSaving}
             disabled={!canSubmit}
-            title={canSubmit ? 'Save now and keep editing' : 'Fix the step that needs attention first'}
+            title={canSubmit ? 'Save now and keep editing' : 'Fix the step marked in red first'}
             className={TOUCH}
           >
-            <span>Save</span>
+            Save
           </Button>
         )}
-        {!isLast && (
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={onNext}
-            aria-disabled={!stepValid}
-            className={cn(TOUCH, 'border-sky-brand bg-sky-brand text-sky-brand-ink hover:bg-sky-brand/90 focus-visible:ring-sky-brand/40', !stepValid && 'opacity-60')}
-          >
-            <span>Next</span>
-            <ChevronRight size={16} />
+        {isLast ? (
+          <Button type="button" size="md" onClick={onSubmit} isLoading={isSaving} disabled={!canSubmit} className={TOUCH}>
+            {submitLabel({ hasPeople, isEditing })}
           </Button>
-        )}
-
-        {isLast && !isEditing && (
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            onClick={onSaveDraft}
-            isLoading={isSavingDraft}
-            disabled={!hasName}
-            className={TOUCH}
-          >
-            <span>{savedDraftId ? 'Update draft' : 'Save draft'}</span>
-          </Button>
-        )}
-        {isLast && (
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={onSubmit}
-            isLoading={isSaving}
-            disabled={!canSubmit}
-            className={TOUCH}
-          >
-            {submitLabel({ saving: isSaving, hasPeople, isEditing })}
+        ) : (
+          <Button type="button" size="md" onClick={onNext} aria-disabled={!stepValid} className={cn(TOUCH, !stepValid && 'opacity-60')}>
+            Next
+            <ChevronRight size={16} aria-hidden="true" />
           </Button>
         )}
       </div>

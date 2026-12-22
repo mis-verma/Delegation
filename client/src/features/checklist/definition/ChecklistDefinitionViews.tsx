@@ -1,15 +1,17 @@
 import { memo, useMemo, type MouseEvent } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Store, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AvatarStack, DepartmentChip } from '../../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS } from '../../../components/dataTable';
 import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
-import { smallRateToneClass } from '../checklistDisplay';
+import { plural, smallRateToneClass } from '../checklistDisplay';
 import { DefinitionActions } from './DefinitionActions';
 import { useDefinitionDelete } from './useDefinitionDelete';
 import { longScheduleLabel } from './scheduleLabel';
 import { definitionState } from './definitionState';
 import { DefinitionStatePill } from './DefinitionStatePill';
+import { RoundIcon } from './builder/BuilderSection';
+import { STEPS } from './builder/builderModel';
 
 export interface AssigneeFace {
   name: string;
@@ -36,7 +38,7 @@ const SelectBox = ({ selected, label }: { selected: boolean; label: string }) =>
       selected ? 'border-primary-600 bg-primary-600 text-white' : 'border-border-hover text-transparent',
     )}
   >
-    <Check size={14} strokeWidth={3} aria-hidden />
+    <Check size={14} aria-hidden />
   </span>
 );
 
@@ -44,7 +46,7 @@ const rateOf = (d: ChecklistDefinition): number | null => d.currentRate ?? d.com
 
 const RateText = ({ value }: { value: number | null }) =>
   value === null
-    ? <span className="text-text-muted">No runs</span>
+    ? <span className="text-text-muted">No runs yet</span>
     : <span className={cn('font-bold tabular-nums', value === 100 ? 'text-success' : smallRateToneClass(value))}>{value}%</span>;
 
 export const StatusDot = ({ definition }: { definition: ChecklistDefinition }) => (
@@ -97,7 +99,7 @@ const TableRow = memo(({ definition, selectionMode, selected, onToggle, onOpen }
             {moreDepartments > 0 && <span className="t-meta tabular-nums text-text-muted">+{moreDepartments}</span>}
           </span>
         ) : (
-          <span className="text-text-muted">{definition.assigneeIds.length === 0 ? 'Nobody assigned' : 'None'}</span>
+          <span className="text-text-muted">{definition.assigneeIds.length === 0 ? 'Nobody yet' : 'None'}</span>
         )}
       </td>
       <td className={TD_CLASS}><StatusDot definition={definition} /></td>
@@ -145,6 +147,16 @@ const CompletionMeter = ({ value }: { value: number | null }) => (
   </span>
 );
 
+/** One fact with the same round icon its builder step has. */
+const CardFact = ({ icon, tone, children }: { icon: LucideIcon; tone: string; children: string }) => (
+  <span className="flex min-w-0 items-center gap-1.5 t-meta font-medium text-text-secondary">
+    <RoundIcon icon={icon} tone={tone} className="size-5 [&>svg]:size-3" />
+    <span className="line-clamp-2 min-w-0">{children}</span>
+  </span>
+);
+
+const [, SCHEDULE_STEP, QUESTIONS_STEP] = STEPS;
+
 const MAX_FACES = 3;
 
 const namesLabel = (names: readonly string[]): string => {
@@ -162,7 +174,7 @@ const AssigneeFaces = ({ ids, people }: { ids: readonly string[]; people?: Reado
   const label = `Assigned to ${namesLabel(faces.map((f) => f.name))}`;
   return (
     <span role="img" aria-label={label} title={label} className="flex shrink-0">
-      <AvatarStack people={faces} max={MAX_FACES} size="sm" />
+      <AvatarStack people={faces} max={MAX_FACES} size="sm" className="-space-x-1" />
     </span>
   );
 };
@@ -191,7 +203,7 @@ const ListRow = memo(({ definition, people, selectionMode, selected, onToggle, o
       isDeleting && 'pointer-events-none opacity-50',
     )}>
       <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-h-9 min-w-0 flex-1 items-center">
           <NameCell
             definition={definition}
             selectionMode={selectionMode}
@@ -200,23 +212,21 @@ const ListRow = memo(({ definition, people, selectionMode, selected, onToggle, o
             onOpen={() => onOpen(definition.id)}
             stretch
           />
-          <p className="line-clamp-2 break-words t-meta font-display text-text-muted" title={schedule}>{schedule}</p>
         </div>
         {selectionMode ? null : <DefinitionActions definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} compact />}
       </div>
 
-      {/* Footer: size of the checklist and how the latest run is going on the left, who fills it in on the right. The
-          toggle above already says active or paused, so only a draft gets a pill. */}
-      <div className="mt-auto flex min-w-0 items-center gap-3 border-t border-border/50 pt-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex min-w-0 items-center gap-2">
-            {state === 'draft' && <DefinitionStatePill state={state} />}
-            <span className="truncate t-meta font-display font-medium text-text-secondary">
-              {stores} {stores === 1 ? 'store' : 'stores'} · {questions} {questions === 1 ? 'question' : 'questions'}
-            </span>
-          </span>
-          <CompletionMeter value={rateOf(definition)} />
+      <div className="flex flex-col gap-2">
+        <CardFact icon={SCHEDULE_STEP.icon} tone={SCHEDULE_STEP.tone}>{schedule}</CardFact>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <CardFact icon={Store} tone="bg-vivid-sky">{plural(stores, 'store')}</CardFact>
+          <CardFact icon={QUESTIONS_STEP.icon} tone={QUESTIONS_STEP.tone}>{plural(questions, 'question')}</CardFact>
         </div>
+      </div>
+
+      {/* The toggle above already says active or paused, so only a draft gets a pill. */}
+      <div className="mt-auto flex min-h-11 min-w-0 items-center justify-between gap-3 border-t border-border/50 pt-2">
+        {state === 'draft' ? <DefinitionStatePill state={state} /> : <CompletionMeter value={rateOf(definition)} />}
         <AssigneeFaces ids={definition.assigneeIds} people={people} />
       </div>
     </li>

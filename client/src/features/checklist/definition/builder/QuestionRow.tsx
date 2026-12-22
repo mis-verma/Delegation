@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertCircle, ChevronDown, Copy, GripVertical, MoreHorizontal, Smartphone, Trash2 } from 'lucide-react';
+import { AlertCircle, ChevronDown, Copy, Flag, GripVertical, MoreHorizontal, Smartphone, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, Collapse, Dropdown } from '../../../../components';
 import { draftProblem } from '../../questionTypes/model';
@@ -10,7 +10,7 @@ import { ItemTypeConfigFields } from './ItemTypeConfigFields';
 import { QuestionPhonePreview } from './QuestionPhonePreview';
 import { QuestionTypeMenu } from './QuestionTypeMenu';
 import { questionFacts } from './questionSettings';
-import { questionTypeOf } from './questionTypes';
+import { GROUP_TILE, questionTypeOf } from './questionTypes';
 import { questionFieldId, questionToggleId } from './reveal';
 
 const ICON_BUTTON =
@@ -29,23 +29,39 @@ interface QuestionRowProps {
   className?: string;
 }
 
-/** Each setting as its own small tag, so a long list wraps between facts instead of mid-phrase. */
-const FACT = 'inline-flex items-center rounded-md bg-surface-hover/80 px-1.5 py-0.5 t-meta leading-tight text-text-muted';
-
-const QuestionFacts = ({ draft, index }: { draft: ItemDraft; index: number }) => (
-  <span className="flex flex-wrap items-center gap-1">
-    <span className="t-meta font-semibold tabular-nums text-text-muted sm:hidden">{index + 1}.</span>
-    {draft.isCritical && <span className={cn(FACT, 'bg-danger/10 font-semibold text-danger')}>Critical</span>}
-    {[questionTypeOf(draft).label, ...questionFacts(draft)].map((fact) => <span key={fact} className={FACT}>{fact}</span>)}
-  </span>
-);
+const QuestionFacts = ({ draft, index }: { draft: ItemDraft; index: number }) => {
+  const type = questionTypeOf(draft);
+  const Icon = type.icon;
+  const facts = questionFacts(draft);
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 t-meta text-text-muted">
+      <span className="font-semibold tabular-nums sm:hidden">{index + 1}.</span>
+      <span className="inline-flex items-center gap-1.5 font-semibold text-text-secondary">
+        <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full', GROUP_TILE[type.group])} aria-hidden="true"><Icon size={12} /></span>
+        {type.label}
+      </span>
+      {draft.isCritical && (
+        <span className="inline-flex items-center gap-1.5 font-semibold text-text-secondary">
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-alert text-white" aria-hidden="true"><Flag size={12} /></span>
+          Critical
+        </span>
+      )}
+      {/* Each fact stays whole, so a long list breaks between facts and not inside one. */}
+      {facts.length > 0 && (
+        <span className="flex flex-wrap gap-x-1">
+          {facts.map((fact, i) => <span key={fact}>{fact}{i < facts.length - 1 && ','}</span>)}
+        </span>
+      )}
+    </span>
+  );
+};
 
 const QuestionRowImpl = ({ draft, index, onChange, onRemove, onDuplicate, storeIds, validPersonIds, open, onToggleOpen, className }: QuestionRowProps) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: draft.key });
   const [previewing, setPreviewing] = useState(false);
   const patch = (next: Partial<ItemDraft>) => onChange(draft.key, next);
   const label = draft.label.trim();
-  const problem = label ? draftProblem(draft, { storePersonIds: validPersonIds ?? null }) : 'Type the question staff will see. Without one it won’t be saved.';
+  const problem = label ? draftProblem(draft, { storePersonIds: validPersonIds ?? null }) : 'Type the question. A blank one isn’t saved.';
   const number = index + 1;
   const bodyId = `item-body-${draft.key}`;
   const problemId = `item-problem-${draft.key}`;
@@ -89,7 +105,7 @@ const QuestionRowImpl = ({ draft, index, onChange, onRemove, onDuplicate, storeI
                 placeholder="Type the question staff will see"
                 aria-invalid={!label}
                 aria-describedby={problem ? problemId : undefined}
-                className="field-sizing-content w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 t-card font-display font-semibold leading-snug text-text outline-none transition-colors duration-150 placeholder:font-medium placeholder:text-text-light hover:border-border-hover focus:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/30"
+                className="field-box field-sizing-content h-auto resize-none font-semibold leading-snug placeholder:font-normal"
               />
             </>
           ) : (
@@ -103,8 +119,8 @@ const QuestionRowImpl = ({ draft, index, onChange, onRemove, onDuplicate, storeI
             </button>
           )}
           {problem && (
-            <p id={problemId} role={open ? 'alert' : undefined} className="flex items-start gap-1.5 t-meta font-medium text-danger">
-              <span className="flex h-lh shrink-0 items-center"><AlertCircle size={14} aria-hidden /></span>
+            <p id={problemId} role={open ? 'alert' : undefined} className="flex items-start gap-1.5 text-sm font-medium text-danger">
+              <span className="flex h-lh shrink-0 items-center"><AlertCircle size={16} aria-hidden /></span>
               {problem}
             </p>
           )}
@@ -136,7 +152,7 @@ const QuestionRowImpl = ({ draft, index, onChange, onRemove, onDuplicate, storeI
           <div className="flex flex-wrap items-center justify-between gap-2">
             <QuestionTypeMenu draft={draft} onPick={(entry) => patch(patchForEntry(draft, entry))} />
             <div className="flex items-center gap-1 pointer-coarse:gap-2">
-              <button type="button" onClick={() => setPreviewing(true)} aria-label="Preview this question on a phone" title="Preview on a phone" className={ICON_BUTTON}><Smartphone size={16} aria-hidden /></button>
+              <button type="button" onClick={() => setPreviewing(true)} aria-label="Preview this question on a phone" title="Preview on a phone" className={cn(ICON_BUTTON, 'max-sm:hidden')}><Smartphone size={16} aria-hidden /></button>
               <button type="button" onClick={() => onDuplicate(draft.key)} aria-label="Duplicate question" title="Duplicate question" className={ICON_BUTTON}><Copy size={16} aria-hidden /></button>
               <button type="button" onClick={() => onRemove(draft.key)} aria-label="Remove question" title="Remove question" className={cn(ICON_BUTTON, 'hover:bg-danger/10 hover:text-danger')}><Trash2 size={16} aria-hidden /></button>
             </div>

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { MapPin, Info, X, AlertTriangle } from 'lucide-react';
+import { MapPin, Info, X, AlertCircle } from 'lucide-react';
 import { AccessoriesListEditor, AddChip, Button, Input, Segmented, ToggleChip } from '../../../../components';
 import { AuditUniformLists } from './AuditUniformLists';
 import { UserBulkPicker } from '../../UserBulkPicker';
@@ -62,7 +62,7 @@ const AuditFields = ({ draft, onChange, storeIds, validPersonIds }: ItemTypeFiel
   <SettingBlock>
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className={LABEL}>Who gets audited?</span>
+        <span className={LABEL}>Who gets audited</span>
         {shown.length > 0 && (
           <span className="t-meta font-display font-medium text-text-muted">
             {peopleCount(shown.length)}
@@ -79,14 +79,14 @@ const AuditFields = ({ draft, onChange, storeIds, validPersonIds }: ItemTypeFiel
         storeIds={storeIds ?? []}
         selected={shown}
         onChange={(ids) => onChange({ auditUserIds: [...hidden, ...ids] })}
-        everyoneLabel="Select everyone at this store"
+        everyoneLabel="Everyone here"
       />
     </div>
     <AuditUniformLists draft={draft} onChange={onChange} />
     {hasNoAuditList(draft) && (
-      <p className="flex items-center gap-1.5 t-meta font-display font-medium text-warning">
-        <AlertTriangle size={14} className="shrink-0" aria-hidden />
-        Nobody has anything to tick yet.
+      <p className="flex items-center gap-1.5 text-sm font-medium text-danger">
+        <AlertCircle size={16} className="shrink-0" aria-hidden />
+        Add at least one item to tick.
       </p>
     )}
   </SettingBlock>
@@ -182,7 +182,7 @@ const GpsFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
       <SettingBlock>
         <Note icon={MapPin}>Records where staff are when they answer.</Note>
         <div className="w-fit">
-          <AddChip onClick={() => { setOpen(true); onChange({ gpsRadiusMeters: '100' }); }}>Only accept near a set spot</AddChip>
+          <AddChip onClick={() => { setOpen(true); onChange({ gpsRadiusMeters: '100' }); }}>Only near a set spot</AddChip>
         </div>
       </SettingBlock>
     );
@@ -230,9 +230,9 @@ const GpsFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
           variant="ghost"
           size="sm"
           onClick={() => { setOpen(false); onChange({ gpsTargetLat: '', gpsTargetLng: '', gpsRadiusMeters: '' }); }}
-          className="h-11 sm:h-9 pointer-coarse:h-11 self-end col-span-2 sm:col-span-1 hover:text-danger hover:bg-danger/10"
+          className="h-11 sm:h-9 pointer-coarse:h-11 self-end hover:text-danger hover:bg-danger/10"
         >
-          <X size={14} /> Remove spot
+          <X size={16} aria-hidden /> Remove spot
         </Button>
       </div>
       <Note icon={MapPin}>Tip: open the store in Google Maps, long-press it and copy the two numbers.</Note>
@@ -244,7 +244,7 @@ const QrFields = ({ draft, onChange }: ItemTypeFieldsProps) => (
   <SettingBlock>
     <Input
       id={fid(draft, 'qr')}
-      label="Code it must match (optional)"
+      label={<>Code it must match <span className="font-normal text-text-muted">(optional)</span></>}
       containerClassName="sm:max-w-sm"
       className={INPUT}
       value={draft.qrExpectedValue}
@@ -271,9 +271,9 @@ const GoodBoolean = ({ draft, onChange }: ItemTypeFieldsProps) => {
   const { yes, no } = booleanLabelsOf(draft);
   const value = (['YES', 'NO'] as const).find((answer) => draft.acceptableAnswers[0] === answer) ?? 'NONE';
   const hint: Record<GoodAnswer, string> = {
-    NONE: 'Any answer is fine. It doesn’t count in the compliance %.',
-    YES: `${no} counts against compliance.`,
-    NO: `${yes} counts against compliance.`,
+    NONE: 'Any answer is fine. It isn’t scored.',
+    YES: `${no} lowers the score.`,
+    NO: `${yes} lowers the score.`,
   };
   return (
     <SettingRow label="Good answer">
@@ -294,7 +294,7 @@ const GoodOptions = ({ draft, onChange }: ItemTypeFieldsProps) => {
   const toggle = (option: string) =>
     onChange({ acceptableAnswers: accepted.includes(option) ? accepted.filter((answer) => answer !== option) : [...accepted, option] });
   return (
-    <SettingRow label="Good answers" hint="For the compliance %">
+    <SettingRow label="Good answers" hint="Others lower the score">
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <ToggleChip key={option} tone="good" on={accepted.includes(option)} onClick={() => toggle(option)}>{option}</ToggleChip>
@@ -305,7 +305,7 @@ const GoodOptions = ({ draft, onChange }: ItemTypeFieldsProps) => {
 };
 
 const GoodRange = ({ draft, onChange }: ItemTypeFieldsProps) => (
-  <SettingRow label="Good answers" hint="For the compliance %">
+  <SettingRow label="Good answers" hint="Others lower the score">
     <div className="flex flex-wrap items-end gap-3">
       <Input
         id={fid(draft, 'good-min')}
@@ -374,7 +374,7 @@ const FlagFields = ({ draft, onChange }: ItemTypeFieldsProps) => (
     <SettingSwitch
       id={fid(draft, 'na')}
       label="Allow N/A"
-      hint={draft.allowNotApplicable ? 'Staff can mark it not applicable with a reason.' : 'Staff must answer; there is no N/A button.'}
+      hint={draft.allowNotApplicable ? 'Staff can skip it with a reason.' : 'Staff must answer it.'}
       checked={draft.allowNotApplicable}
       onChange={(allowNotApplicable) => onChange({ allowNotApplicable })}
     />

@@ -1,35 +1,26 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
-import { useEmbeddedBuilder } from '../embeddedBuilder';
 
 interface BuilderStepFrameProps {
   stepIndex: number;
   stepCount: number;
   title: string;
-  description: string;
   children: ReactNode;
 }
 
-export const BuilderStepFrame = ({ stepIndex, stepCount, title, description, children }: BuilderStepFrameProps) => {
-  const embedded = useEmbeddedBuilder();
+/** The step row already names the step on screen, so its heading is for screen readers and keyboard focus only. */
+export const BuilderStepFrame = ({ stepIndex, stepCount, title, children }: BuilderStepFrameProps) => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const active = document.activeElement;
     if (!active || active === document.body || frameRef.current?.contains(active)) return;
-    headingRef.current?.focus();
+    headingRef.current?.focus({ preventScroll: true });
   }, [stepIndex]);
 
   return (
-    <div ref={frameRef} className="flex flex-col gap-4 sm:gap-5">
-      <header className={cn('sr-only', !embedded && 'lg:not-sr-only lg:flex')}>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="sr-only">Step {stepIndex + 1} of {stepCount}</span>
-          <h2 ref={headingRef} tabIndex={-1} className="t-section font-display font-bold text-text outline-none">{title}</h2>
-          <p className="text-sm text-text-muted">{description}</p>
-        </span>
-      </header>
+    <div ref={frameRef} className="@container/step flex min-w-0 flex-col">
+      <h2 ref={headingRef} tabIndex={-1} className="sr-only">Step {stepIndex + 1} of {stepCount}: {title}</h2>
       {children}
     </div>
   );

@@ -7,10 +7,11 @@ import { toast } from 'sonner';
 import { DraftsDialog } from '../../drafts/DraftsDialog';
 import { useDraftsQuery } from '../../drafts/hook';
 import { ChevronDown, ChevronRight, ClipboardList, Download, FilePen, FileSpreadsheet, ListChecks, Plus, Repeat, UserPlus, Wrench, type LucideIcon } from 'lucide-react';
-import { Button, Fab, Modal, SlidingTabs, ToggleChip, Skeleton, EmptyState, InlineError, PageHeader, ENTITY_CARD_CLASS, SearchField, AppliedFilters, type AppliedFilter, type SlidingTabOption } from '../../../components';
+import { Button, Fab, Modal, SlidingTabs, Skeleton, EmptyState, InlineError, PageHeader, SearchField, AppliedFilters, type AppliedFilter, type SlidingTabOption } from '../../../components';
 import { ChoiceChip, ChoiceClear, ChoiceWrap, OptionSection, OptionsSheet } from '../../../components/optionsSheet';
 import { ChecklistStatusTabs, type StatusTab } from './ChecklistStatusTabs';
 import { ChecklistQuickView } from './ChecklistQuickView';
+import { RoundIcon } from './builder/BuilderSection';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useConfirm } from '@/components/confirmDialog';
 import { cn } from '@/lib/utils';
@@ -31,11 +32,6 @@ interface ChecklistTemplatesGridProps {
 }
 
 const RECURRENCE_TABS: Array<ChecklistRecurrence | 'all'> = ['all', ...RECURRENCE_ORDER];
-
-const PERIOD_TABS: readonly SlidingTabOption<Period>[] = [
-  { value: 'all', label: 'All' },
-  { value: 'year', label: 'Year' },
-];
 
 const RECURRENCE_SHORT: Partial<Record<ChecklistRecurrence, string>> = {
   QUARTERLY: 'Qtr',
@@ -73,40 +69,34 @@ const STATUS_QUERY: Record<StatusFilter, { isActive?: boolean; draft?: boolean }
 const STATUS_TABS: readonly StatusTab<StatusFilter>[] = [
   { key: 'all', label: 'All', help: 'Every checklist' },
   { key: 'active', label: 'Active', help: 'Running on its schedule' },
-  { key: 'draft', label: 'Draft', help: 'Saved, nobody assigned yet' },
+  { key: 'draft', label: 'Draft', help: 'Saved, nobody added yet' },
   { key: 'paused', label: 'Paused', help: 'Switched off for now' },
 ];
 
 type ToolKey = 'create' | 'assign' | 'drafts' | 'select' | 'export';
-interface ToolItem { key: ToolKey; label: string; hint: string; icon: LucideIcon }
+interface ToolItem { key: ToolKey; label: string; hint: string; icon: LucideIcon; tone: string }
 
 /** Tools, grouped by intent: a dropdown from `sm` up, a bottom sheet on phones. */
 const TOOL_GROUPS: readonly { label: string; items: readonly ToolItem[] }[] = [
   { label: 'From a sheet', items: [
-    { key: 'create', label: 'Create checklists', hint: 'One row per question', icon: FileSpreadsheet },
-    { key: 'assign', label: 'Assign people and stores', hint: 'To checklists you already have', icon: UserPlus },
+    { key: 'create', label: 'Create checklists', hint: 'One row per question', icon: FileSpreadsheet, tone: 'bg-status-verify' },
+    { key: 'assign', label: 'Assign people and stores', hint: 'To checklists you already have', icon: UserPlus, tone: 'bg-priority-critical' },
   ] },
   { label: 'Manage', items: [
-    { key: 'drafts', label: 'Drafts', hint: 'Saved, not sent yet', icon: FilePen },
-    { key: 'select', label: 'Select to delete', hint: 'Pick several, delete at once', icon: ListChecks },
+    { key: 'drafts', label: 'Drafts', hint: 'Started, not finished', icon: FilePen, tone: 'bg-late' },
+    { key: 'select', label: 'Select to delete', hint: 'Pick several at once', icon: ListChecks, tone: 'bg-alert' },
   ] },
   { label: 'Share', items: [
-    { key: 'export', label: 'Export', hint: 'Excel, PDF or CSV', icon: Download },
+    { key: 'export', label: 'Export', hint: 'Excel, PDF or CSV', icon: Download, tone: 'bg-status-approve' },
   ] },
 ];
 
-const ToolIcon = ({ icon: Icon, large = false }: { icon: LucideIcon; large?: boolean }) => (
-  <span className={cn('flex shrink-0 items-center justify-center rounded-lg bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300', large ? 'size-10 rounded-xl' : 'size-8')} aria-hidden="true">
-    <Icon size={large ? 18 : 15} strokeWidth={2.1} />
-  </span>
-);
-
 type Period = 'all' | 'week' | 'month' | 'year';
 const PERIOD_OPTIONS: readonly SlidingTabOption<Period>[] = [
-  { value: 'all', label: 'All', shortLabel: 'All' },
-  { value: 'week', label: 'Week', shortLabel: 'Week' },
-  { value: 'month', label: 'Month', shortLabel: 'Month' },
-  { value: 'year', label: 'Year', shortLabel: 'Year' },
+  { value: 'all', label: 'Any time', shortLabel: 'All' },
+  { value: 'week', label: 'This week', shortLabel: 'Week' },
+  { value: 'month', label: 'This month', shortLabel: 'Month' },
+  { value: 'year', label: 'This year', shortLabel: 'Year' },
 ];
 
 const PERIOD_KEYS = PERIOD_OPTIONS.map((o) => o.value);
@@ -123,21 +113,13 @@ const periodStartIso = (period: Period) => PERIOD_START[period]?.(new Date()).to
 const BUILDER_PATH = '/admin/scheduled-checklists/builder';
 
 const ChecklistCardSkeleton = () => (
-  <div className={cn(ENTITY_CARD_CLASS, 'gap-3 sm:gap-4 justify-start')}>
+  <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4">
     <div className="flex items-start justify-between gap-3">
-      <Skeleton className="size-10 rounded-xl shrink-0" />
-      <Skeleton className="h-6 w-20 rounded-full" />
+      <div className="flex flex-1 flex-col gap-2"><Skeleton className="h-5 w-3/4" /><Skeleton className="h-4 w-1/2" /></div>
+      <Skeleton className="h-6 w-11 shrink-0 rounded-full" />
     </div>
-    <Skeleton className="h-5 w-3/4" />
-    <div className="flex flex-wrap gap-1.5">
-      <Skeleton className="h-6 w-20 rounded-full" />
-      <Skeleton className="h-6 w-16 rounded-full" />
-      <Skeleton className="h-6 w-24 rounded-full" />
-    </div>
-    <div className="flex flex-col gap-1.5">
-      <Skeleton className="h-3 w-full" />
-      <Skeleton className="h-1.5 w-full rounded-full" />
-    </div>
+    <Skeleton className="h-6 w-2/3" />
+    <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-3"><Skeleton className="h-4 w-28" /><Skeleton className="size-8 rounded-full" /></div>
   </div>
 );
 
@@ -219,7 +201,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   const [quick, setQuick] = useState<{ id: string; tab: 'scores' | 'edit' } | null>(null);
   const openEditor = useCallback((id: string) => setQuick({ id, tab: 'edit' }), []);
   const quickDefinition = useMemo(() => (quick ? definitions.find((d) => d.id === quick.id) ?? null : null), [definitions, quick]);
-  const activeFilterCount = [period !== 'all', recurrence !== 'all', storeId, departmentId, assigneeId].filter(Boolean).length;
+  const activeFilterCount = [period !== 'all', recurrence !== 'all', groupByStore, storeId, departmentId, assigneeId].filter(Boolean).length;
 
   const { data: statusSummary } = useChecklistDefinitionsSummaryQuery(scope);
 
@@ -268,6 +250,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
       next.delete('department');
       next.delete('user');
       next.delete('period');
+      next.delete('group');
       return next;
     }, { replace: true });
     setSearch('');
@@ -275,6 +258,9 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   };
 
   const appliedFilters: AppliedFilter[] = [];
+  if (period !== 'all') appliedFilters.push({ key: 'period', label: `Made this ${period}`, onRemove: () => setFilter('period', 'all') });
+  if (recurrence !== 'all') appliedFilters.push({ key: 'recurrence', label: RECURRENCE_LABEL[recurrence], onRemove: () => setFilter('recurrence', 'all') });
+  if (groupByStore) appliedFilters.push({ key: 'group', label: 'Grouped by store', onRemove: () => setFilter('group', '') });
   if (storeId) appliedFilters.push({ key: 'store', label: storeNames.get(storeId) ?? 'One store', onRemove: () => setFilter('store', '') });
   if (departmentId) appliedFilters.push({ key: 'department', label: departmentNames.get(departmentId) ?? 'One department', onRemove: () => setFilter('department', '') });
   if (assigneeId) appliedFilters.push({ key: 'user', label: peopleNames.get(assigneeId) ?? 'One person', onRemove: () => setFilter('user', '') });
@@ -295,7 +281,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
     if (!ids.length) return;
     const ok = await confirm({
       title: `Delete ${plural(ids.length, 'checklist')}?`,
-      description: `${ids.length === 1 ? 'This checklist and every run tied to it' : 'These checklists and every run tied to them'} will disappear from the app: My Checklists, Compliance, the Dashboard, everywhere.`,
+      description: `${ids.length === 1 ? 'This checklist and every run tied to it' : 'These checklists and every run tied to them'} will be gone from the whole app.`,
       confirmLabel: `Yes, delete ${ids.length === 1 ? 'it' : 'all'}`,
       cancelLabel: 'Cancel',
       variant: 'danger',
@@ -347,7 +333,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
     </div>
   ) : (
     canManage && (
-      <div className="col-span-3 grid grid-cols-1 gap-2 max-sm:hidden sm:col-auto sm:ml-auto sm:flex sm:items-center">
+      <div className="hidden shrink-0 items-center gap-2 sm:flex">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="secondary" className="gap-1 border border-border bg-surface font-display font-semibold max-sm:hidden pointer-coarse:h-11">
@@ -361,8 +347,8 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                 {gi > 0 && <DropdownMenuSeparator />}
                 <DropdownMenuLabel className="t-meta font-display font-semibold text-text-muted">{group.label}</DropdownMenuLabel>
                 {group.items.filter((item) => !toolHidden(item.key)).map((item) => (
-                  <DropdownMenuItem key={item.key} onClick={runTool[item.key]} className="cursor-pointer items-center gap-2.5 pointer-coarse:min-h-11">
-                    <ToolIcon icon={item.icon} />
+                  <DropdownMenuItem key={item.key} onClick={runTool[item.key]} className="cursor-pointer items-center gap-3 pointer-coarse:min-h-11">
+                    <RoundIcon icon={item.icon} tone={item.tone} />
                     <span className="flex min-w-0 flex-col">
                       <span className="text-sm font-display font-semibold text-text">{toolLabel(item)}</span>
                       <span className="t-meta text-text-muted">{item.hint}</span>
@@ -375,7 +361,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         </DropdownMenu>
         {/* Phones and small tablets get the floating + button instead. */}
         <Button size="sm" className="gap-1.5 font-display font-semibold max-md:hidden pointer-coarse:h-11" onClick={() => navigate(BUILDER_PATH)}>
-          <Plus size={16} strokeWidth={2.5} aria-hidden />
+          <Plus size={16} aria-hidden />
           New checklist
         </Button>
       </div>
@@ -397,7 +383,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
             onChange={setSearch}
             label="Search checklists, stores or people"
             placeholder="Search"
-            className="sm:max-w-sm"
+            className="min-w-0 sm:flex-1 lg:max-w-sm"
           />
         <OptionsSheet
           isOpen={showFilters}
@@ -420,7 +406,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
             </ChoiceWrap>
           </OptionSection>
           <OptionSection
-            label="Period"
+            label="Made"
             aside={period !== 'all' && <ChoiceClear onClick={() => setFilter('period', 'all')} />}
           >
             <ChoiceWrap>
@@ -447,13 +433,13 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               ))}
             </ChoiceWrap>
           </OptionSection>
-          <OptionSection label="Group">
+          <OptionSection label="Group by">
             <ChoiceWrap>
               <ChoiceChip
                 active={groupByStore}
                 onClick={() => setFilter('group', groupByStore ? '' : 'store')}
               >
-                By store
+                Store
               </ChoiceChip>
             </ChoiceWrap>
           </OptionSection>
@@ -488,24 +474,16 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               onClick={() => setShowToolsSheet(true)}
               className="h-11 shrink-0 gap-1.5 rounded-xl border border-border bg-surface px-3 text-text-secondary hover:border-border-hover hover:text-text sm:hidden"
             >
-              <Wrench size={16} strokeWidth={2.25} aria-hidden />
+              <Wrench size={16} aria-hidden />
               Tools
             </Button>
           )}
-          {actions}
-        </div>
-        <div className="hidden items-center justify-between gap-2 border-t border-border/60 pt-3 sm:flex">
-          <SlidingTabs label="Period" value={period} options={PERIOD_TABS} onChange={(next) => setFilter('period', next)} size="sm" />
-          <div className="flex items-center gap-2">
-            {view !== 'table' && (
-              <ToggleChip on={groupByStore} onClick={() => setFilter('group', groupByStore ? '' : 'store')} className="min-h-10 rounded-full px-4">
-                By store
-              </ToggleChip>
-            )}
-            <div>
+          {!selectMode && (
+            <div className="hidden shrink-0 sm:ml-auto sm:block">
               <SlidingTabs label="View" value={view} options={VIEW_TABS} onChange={(next) => setFilter('view', next)} size="sm" />
             </div>
-          </div>
+          )}
+          {actions}
         </div>
       </div>
 
@@ -516,7 +494,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
       )}
 
       {isPending && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
             <ChecklistCardSkeleton key={i} />
           ))}
@@ -528,7 +506,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
           <EmptyState
             icon={ClipboardList}
             title={`No ${status === 'all' ? '' : `${status} `}${recurrence === 'all' ? '' : `${RECURRENCE_LABEL[recurrence].toLowerCase()} `}checklists`}
-            description="Nothing matches these filters yet. Try another tab, or clear the filters."
+            description="Try another tab, or clear the filters."
             action={{ label: 'Clear filters', onClick: clearFilters }}
           />
         ) : (
@@ -537,10 +515,10 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
             title="No checklists yet"
             description={
               canManage
-                ? 'Set up your first recurring checklist for opening routines, safety walkthroughs, audits, or anything your stores repeat.'
-                : 'Nothing here yet. Check back once an admin sets one up.'
+                ? 'Make one for anything your stores repeat, like opening up or a safety round.'
+                : 'They show here once an admin makes one.'
             }
-            action={canManage ? { label: 'Create new checklist', icon: Plus, onClick: () => navigate(BUILDER_PATH) } : undefined}
+            action={canManage ? { label: 'New checklist', icon: Plus, onClick: () => navigate(BUILDER_PATH) } : undefined}
           />
         )
       )}
@@ -573,11 +551,11 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         <Button
           variant="outline"
           size="sm"
-          className="self-center px-6 py-2.5 font-display font-semibold border-2 border-primary-500/40 text-primary-600 dark:text-primary-400 hover:border-primary-500 hover:bg-primary-50/60 dark:hover:bg-primary-900/20 transition-all duration-200 shadow-sm hover:shadow-md"
+          className="self-center pointer-coarse:h-11"
           onClick={() => fetchNextPage()}
           isLoading={isFetchingNextPage}
         >
-          {isFetchingNextPage ? 'Loading' : `Load more (${total - definitions.length} remaining)`}
+          {isFetchingNextPage ? 'Loading' : `Show more (${total - definitions.length} left)`}
         </Button>
       )}
 
@@ -586,8 +564,8 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
       {showExport && (
         <ExportDialog
           reportModule="checklists"
-          title="Export Checklists"
-          description="Every recurring checklist instance generated in the selected period, with completion progress per instance."
+          title="Export checklists"
+          description="Every run in the dates you pick, with how much was done."
           onClose={() => setShowExport(false)}
         />
       )}
@@ -616,7 +594,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                   onClick={() => { setShowToolsSheet(false); runTool[item.key](); }}
                   className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 text-left outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] active:bg-surface-hover [-webkit-tap-highlight-color:transparent]"
                 >
-                  <ToolIcon icon={item.icon} large />
+                  <RoundIcon icon={item.icon} tone={item.tone} className="size-9" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="t-card font-display font-semibold text-text">{toolLabel(item)}</span>
                     <span className="t-meta text-text-muted">{item.hint}</span>

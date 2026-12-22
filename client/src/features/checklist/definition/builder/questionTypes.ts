@@ -47,14 +47,15 @@ export const shortQuestionLabel = (entry: QuestionTypeEntry): string => SHORT_LA
 
 export const QUESTION_GROUPS: { id: QuestionGroup; label: string }[] = [
   { id: 'basic', label: 'Answers' },
-  { id: 'media', label: 'Proof & signatures' },
-  { id: 'verify', label: 'Verification' },
+  { id: 'media', label: 'Photos and signatures' },
+  { id: 'verify', label: 'Checks' },
 ];
 
+/** Solid fill of each kind's round icon, the same in the add list, the type menu and the question rows. */
 export const GROUP_TILE: Record<QuestionGroup, string> = {
-  basic: 'bg-primary-500/10 text-primary-700 dark:bg-primary-400/15 dark:text-primary-200',
-  media: 'bg-warning/15 text-warning',
-  verify: 'bg-success/12 text-success dark:bg-success/15',
+  basic: 'bg-status-verify text-white',
+  media: 'bg-priority-critical text-white',
+  verify: 'bg-success-strong text-white',
 };
 
 export const questionTypeOf = (draft: Pick<ItemDraft, 'itemType' | 'requiredImageCount'>): QuestionTypeEntry => {

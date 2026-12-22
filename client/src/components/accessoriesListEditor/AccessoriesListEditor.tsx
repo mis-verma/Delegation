@@ -51,11 +51,11 @@ export const AccessoriesListEditor = ({
     <div className="flex flex-col gap-1.5 w-full">
       {labelAction ? (
         <div className="flex items-center justify-between gap-2">
-          <span className="t-meta font-display font-medium text-text-muted">{label}</span>
+          <span className="t-label">{label}</span>
           {labelAction}
         </div>
       ) : (
-        <span className="t-meta font-display font-medium text-text-muted">{label}</span>
+        <span className="t-label">{label}</span>
       )}
       <div className="flex flex-wrap items-center gap-1.5 pointer-coarse:gap-2 min-h-10 p-1.5 rounded-xl border border-border bg-surface transition-colors duration-150 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20">
         {accessories.map((name) => {
@@ -63,7 +63,7 @@ export const AccessoriesListEditor = ({
           return (
           <span
             key={name}
-            className={`inline-flex items-center gap-1 h-7 pointer-coarse:h-11 pl-2.5 pr-1 rounded-full t-meta font-display font-medium transition-colors duration-150 ${isCritical ? 'bg-danger/10 text-danger border border-danger/30' : 'bg-surface-hover text-text'}`}
+            className={`inline-flex items-center gap-1 h-7 pointer-coarse:h-11 pl-2.5 pr-1 rounded-lg t-meta font-semibold transition-colors duration-150 ${isCritical ? 'border border-danger/40 bg-surface text-danger' : 'border border-border/60 bg-surface text-text'}`}
           >
             {name}
             {onPointsChange && (
@@ -74,10 +74,10 @@ export const AccessoriesListEditor = ({
                     type="button"
                     aria-label={`${name} is worth ${points?.[name] ?? 1} ${(points?.[name] ?? 1) === 1 ? 'point' : 'points'}. Change points`}
                     title="Points for this item"
-                    className="inline-flex items-center gap-0.5 h-5 pointer-coarse:h-11 px-1.5 rounded-full bg-surface border border-border/70 t-meta font-display font-semibold tabular-nums text-text-secondary cursor-pointer transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+                    className="inline-flex items-center gap-0.5 h-5 pointer-coarse:h-11 px-1.5 rounded-md t-meta font-medium tabular-nums text-text-muted cursor-pointer transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
                   >
                     {points?.[name] ?? 1} pt
-                    <ChevronDown size={10} aria-hidden />
+                    <ChevronDown size={12} aria-hidden />
                   </button>
                 }
                 items={POINT_CHOICES.map((value) => ({
@@ -93,18 +93,18 @@ export const AccessoriesListEditor = ({
                 aria-pressed={isCritical}
                 aria-label={isCritical ? `${name} is critical. Tap to make it normal` : `Mark ${name} as critical`}
                 title={isCritical ? 'Critical: missing it fails the person' : 'Mark as critical'}
-                className={`flex items-center justify-center size-5 pointer-coarse:size-11 rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 ${isCritical ? 'text-danger hover:bg-danger/15' : 'text-text-light hover:bg-danger/10 hover:text-danger'}`}
+                className={`flex items-center justify-center size-5 pointer-coarse:size-11 rounded-md cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 ${isCritical ? 'text-danger hover:bg-danger/15' : 'text-text-light hover:bg-danger/10 hover:text-danger'}`}
               >
-                <ShieldAlert size={12} strokeWidth={isCritical ? 2.75 : 2} />
+                <ShieldAlert size={14} aria-hidden />
               </button>
             )}
             <button
               type="button"
               onClick={() => remove(name)}
-              className="flex items-center justify-center size-5 pointer-coarse:size-11 rounded-full text-text-muted cursor-pointer hover:bg-danger/10 hover:text-danger transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
+              className="flex items-center justify-center size-5 pointer-coarse:size-11 rounded-md text-text-muted cursor-pointer hover:bg-danger/10 hover:text-danger transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
               aria-label={`Remove ${name}`}
             >
-              <X size={12} />
+              <X size={14} aria-hidden />
             </button>
           </span>
           );
@@ -130,7 +130,7 @@ export const AccessoriesListEditor = ({
           </button>
         )}
       </div>
-      {isDuplicate && <span className="t-meta font-display text-danger">That one’s already in the list.</span>}
+      {isDuplicate && <span className="text-sm font-medium text-danger">That one’s already in the list.</span>}
     </div>
   );
 };

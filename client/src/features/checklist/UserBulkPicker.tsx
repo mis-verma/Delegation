@@ -66,7 +66,7 @@ export const UserBulkPicker = ({ storeIds, selected, onChange, emptyHint, everyo
     <div className="flex w-full flex-col gap-2">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <Button variant="outline" size="sm" onClick={selectEveryone} isLoading={loadingEveryone} className="w-full pointer-coarse:min-h-11 sm:w-auto">
-          {!loadingEveryone && <UsersRound size={14} className="text-text-muted shrink-0" />}
+          {!loadingEveryone && <UsersRound size={16} className="text-text-muted shrink-0" />}
           <span className="sm:hidden">{everyoneShort}</span>
           <span className="hidden sm:inline">{everyoneLabel}</span>
         </Button>
@@ -77,9 +77,9 @@ export const UserBulkPicker = ({ storeIds, selected, onChange, emptyHint, everyo
             items={departmentItems}
             trigger={
               <Button variant="outline" size="sm" isLoading={!!loadingDeptId} className="w-full pointer-coarse:min-h-11 sm:w-auto">
-                {!loadingDeptId && <Building2 size={14} className="text-text-muted shrink-0" />}
+                {!loadingDeptId && <Building2 size={16} className="text-text-muted shrink-0" />}
                 <span className="sm:hidden">A department</span>
-                <span className="hidden sm:inline">Select all in a department</span>
+                <span className="hidden sm:inline">A whole department</span>
                 <ChevronDown size={16} className="text-text-muted shrink-0" />
               </Button>
             }

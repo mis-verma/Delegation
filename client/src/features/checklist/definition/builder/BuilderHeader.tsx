@@ -14,8 +14,8 @@ interface BuilderHeaderProps {
 const subtitleOf = ({ existing, copySource }: Pick<BuilderHeaderProps, 'existing' | 'copySource'>) =>
   [
     existing && `Version ${existing.version} · ${plural(existing.storeIds.length, 'store')}`,
-    copySource && `Copied from "${copySource.name}" with its stores, people, schedule and questions. Give it a new name, then save.`,
-    'A checklist your team runs on a schedule.',
+    copySource && `Copy of "${copySource.name}". Give it its own name, then save.`,
+    'Fill in the six steps. You can save a draft any time.',
   ].find(Boolean);
 
 export const BuilderHeader = ({ name, existing, copySource, onBack }: BuilderHeaderProps) => (

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Camera, Check, Copy, Shirt, X } from 'lucide-react';
-import { AccessoriesListEditor, Button, Combobox, Dropdown, IconChip, InlineError, ToggleChip, useConfirm } from '../../../../components';
+import { Coins, Copy, ShieldAlert, Shirt, X } from 'lucide-react';
+import { AccessoriesListEditor, Button, Combobox, Dropdown, IconChip, InlineError, useConfirm } from '../../../../components';
 import { useDressTypesQuery } from '../../../admin/dressTypes/hook';
 import { DressTypeFormDialog } from '../../../admin/dressTypes/DressTypeFormDialog';
 import type { DressType } from '../../../../api/dressTypes';
 import type { ItemDraft } from '../itemDraft';
+import { SettingSwitch } from './SettingRow';
 
 interface AuditUniformListsProps {
   draft: ItemDraft;
@@ -85,9 +86,9 @@ export const AuditUniformLists = ({ draft, onChange }: AuditUniformListsProps) =
   const criticalProps = { critical: draft.criticalAccessories, onToggleCritical: toggleCritical, points: draft.accessoryPoints, onPointsChange: setPoints };
 
   const sources: CopySource[] = [
-    { id: MAIN, label: 'Everyone (main list)', items: draft.accessories },
-    { id: FEMALE, label: 'Women (default)', items: draft.accessoriesFemale },
-    { id: MALE, label: 'Men (default)', items: draft.accessoriesMale },
+    { id: MAIN, label: 'Main list, for everyone', items: draft.accessories },
+    { id: FEMALE, label: 'Women', items: draft.accessoriesFemale },
+    { id: MALE, label: 'Men', items: draft.accessoriesMale },
     ...addedIds.map((id) => ({ id, label: typeById(id)?.name ?? 'Removed type', items: byType[id] })),
   ];
   const copyMenu = (targetId: string, apply: (items: string[]) => void) => (
@@ -97,7 +98,7 @@ export const AuditUniformLists = ({ draft, onChange }: AuditUniformListsProps) =
   return (
     <>
       <AccessoriesListEditor
-        label="Everyone (main list)"
+        label="Main list, for everyone"
         placeholder="e.g. ID card, name badge"
         accessories={draft.accessories}
         onChange={(accessories) => onChange({ accessories })}
@@ -105,43 +106,41 @@ export const AuditUniformLists = ({ draft, onChange }: AuditUniformListsProps) =
         {...criticalProps}
       />
 
-      <p className="t-meta font-display text-text-muted leading-relaxed">
-        Tap the shield on an item to make it critical. A person missing a critical item scores 0% and the audit fails,
-        whatever the rest of the score. The mark applies to that item name in every list.
-      </p>
-      <p className="t-meta font-display text-text-muted leading-relaxed">
-        Each item is worth 1 point unless you change it. A person&rsquo;s score is points kept &divide; total points,
-        so a missing 5-point item costs more than a missing 1-point item.
-      </p>
+      <ul className="flex flex-col gap-1.5 t-meta text-text-muted">
+        <li className="flex items-start gap-1.5">
+          <span className="flex h-lh shrink-0 items-center"><ShieldAlert size={14} aria-hidden /></span>
+          Tap the shield to make an item critical. Missing it means 0% for that person and the audit fails.
+        </li>
+        <li className="flex items-start gap-1.5">
+          <span className="flex h-lh shrink-0 items-center"><Coins size={14} aria-hidden /></span>
+          Every item is worth 1 point unless you change it. More points cost more when missed.
+        </li>
+      </ul>
 
-      <div className="flex flex-col gap-1.5 p-3 rounded-lg border border-border bg-surface">
-        <ToggleChip on={draft.auditPhotoOnlyOnMiss} onClick={() => onChange({ auditPhotoOnlyOnMiss: !draft.auditPhotoOnlyOnMiss })}>
-          {draft.auditPhotoOnlyOnMiss ? <Check size={14} strokeWidth={2.75} /> : <Camera size={14} />}
-          Photo only when something is missing
-        </ToggleChip>
-        <p className="t-meta font-display text-text-muted leading-relaxed">
-          {draft.auditPhotoOnlyOnMiss
-            ? 'People with every item ticked can submit without a photo. People missing anything still need the photo. This gives you less proof that the check really happened.'
-            : 'Off: every person needs a photo before they can be submitted.'}
-        </p>
-      </div>
+      <SettingSwitch
+        id={`audit-photo-${draft.key}`}
+        label="Photo only when something is missing"
+        hint={draft.auditPhotoOnlyOnMiss ? 'No photo for people with everything ticked, so there is less proof.' : 'Everyone needs a photo.'}
+        checked={draft.auditPhotoOnlyOnMiss}
+        onChange={(auditPhotoOnlyOnMiss) => onChange({ auditPhotoOnlyOnMiss })}
+      />
 
-      <div className="flex flex-col gap-3 p-3 rounded-lg border border-border bg-surface-hover/30">
-        <p className="t-meta font-display text-text-muted leading-relaxed">
-          Each person is checked against the list of their dress type. People with no type, or a type
-          with an empty list here, get their gender&rsquo;s list, then the main list.
-        </p>
+      <div className="flex flex-col gap-3 border-t border-border/60 pt-3">
+        <div className="flex flex-col gap-0.5">
+          <span className="t-label">Different lists for different people</span>
+          <span className="t-meta text-text-muted">The dress type list is used first, then women or men, then the main list.</span>
+        </div>
 
         <AccessoriesListEditor
-          label="Women (default)"
-          placeholder="e.g. Coat, formal pant, heels, name badge"
+          label="Women"
+          placeholder="e.g. Coat, name badge"
           accessories={draft.accessoriesFemale}
           onChange={(accessoriesFemale) => onChange({ accessoriesFemale })}
           labelAction={copyMenu(FEMALE, (accessoriesFemale) => onChange({ accessoriesFemale }))}
           {...criticalProps}
         />
         <AccessoriesListEditor
-          label="Men (default)"
+          label="Men"
           placeholder="e.g. Tie, formal shoes"
           accessories={draft.accessoriesMale}
           onChange={(accessoriesMale) => onChange({ accessoriesMale })}
@@ -149,14 +148,14 @@ export const AuditUniformLists = ({ draft, onChange }: AuditUniformListsProps) =
           {...criticalProps}
         />
 
-        <div className="flex flex-col gap-2.5 pt-3 border-t border-border/60">
-          <span className="t-meta font-display font-medium text-text-muted">Dress types</span>
+        <div className="flex flex-col gap-3">
+          <span className="t-label">Dress types</span>
 
           {addedIds.map((id) => {
             const type = typeById(id);
             const name = type?.name ?? (isLoading ? 'Loading type' : 'Removed type');
             return (
-              <div key={id} className="flex flex-col gap-2.5 p-3 rounded-lg border border-border bg-surface">
+              <div key={id} className="flex flex-col gap-3 p-3 rounded-xl border border-border/60 bg-surface">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0 flex-wrap">
                     <Shirt size={14} className="shrink-0 text-text-light" aria-hidden />
@@ -171,12 +170,12 @@ export const AuditUniformLists = ({ draft, onChange }: AuditUniformListsProps) =
                     aria-label={`Remove ${name}`}
                     className="shrink-0 pointer-coarse:min-h-11 text-text-muted hover:text-danger hover:bg-danger/10"
                   >
-                    <X size={14} aria-hidden /> Remove
+                    <X size={16} aria-hidden /> Remove
                   </Button>
                 </div>
                 <AccessoriesListEditor
                   label={`Items for ${name}`}
-                  placeholder="e.g. Saree, blouse, name badge"
+                  placeholder="e.g. Saree, name badge"
                   accessories={byType[id]}
                   onChange={(items) => setTypeList(id, items)}
                   labelAction={copyMenu(id, (items) => setTypeList(id, items))}

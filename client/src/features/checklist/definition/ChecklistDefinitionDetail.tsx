@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { ArrowLeft, CalendarPlus, ListTodo, ClipboardX } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, ClipboardX, Copy, ListTodo, Pencil } from 'lucide-react';
 import { Link, useParams, useNavigate } from 'react-router';
 import { Skeleton, Breadcrumbs, Button, EmptyState, InlineError, Loader, Switch, PANEL_CLASS, formatWeekdays } from '../../../components';
 import { definitionState, STATE_LABEL, addPeoplePath } from './definitionState';
@@ -9,6 +9,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useChecklistDefinitionQuery, useInstancesForDefinitionQuery, useStoresQuery, useSetChecklistDefinitionActiveMutation } from '../hook';
 import { ApiError } from '../../../api/http';
 import { DefinitionRunRow } from './DefinitionRunRow';
+import { DefinitionStatePill } from './DefinitionStatePill';
 import {
   formatDate,
   instanceProgressStatus,
@@ -43,22 +44,22 @@ const noRunReason = (definition: ChecklistDefinition): string => {
   const todayKey = orgDayKey(Date.now());
   const startKey = orgDayKey(new Date(definition.startDate).getTime());
   const weekday = orgWeekday();
-  if (!definition.isActive && !definition.assigneeIds.length) return 'This checklist is a draft. Nobody is assigned yet. Add people and it goes live.';
-  if (!definition.isActive) return 'This checklist is paused. Resume it with the status button at the top of this page to start creating runs.';
+  if (!definition.isActive && !definition.assigneeIds.length) return 'This is a draft. Add people and it goes live.';
+  if (!definition.isActive) return 'It is paused. Switch it on at the top to start again.';
   if (startKey > todayKey) {
     return definition.recurrence === 'DAILY' || definition.recurrence === 'ONE_TIME'
-      ? `It starts on ${formatDate(definition.startDate)}, and the first run is created that day.`
-      : `It starts on ${formatDate(definition.startDate)}. The first run shows to staff 3 days before that.`;
+      ? `It starts on ${formatDate(definition.startDate)}.`
+      : `It starts on ${formatDate(definition.startDate)}. Staff see the first run 3 days before.`;
   }
-  if (!definition.assigneeIds.length) return 'Nobody is assigned yet. Edit it and pick who fills it in.';
+  if (!definition.assigneeIds.length) return 'Nobody is added yet. Edit it and pick who fills it in.';
   if (definition.recurrence === 'DAILY' && definition.activeWeekdays && !definition.activeWeekdays.includes(weekday)) {
-    return `${DAY_NAMES[weekday]} isn't one of its working days (${formatWeekdays(definition.activeWeekdays)}). The next run is created on the next working day.`;
+    return `${DAY_NAMES[weekday]} is off for this checklist. It runs ${formatWeekdays(definition.activeWeekdays)}.`;
   }
-  return `Today's run is created within the hour. If everyone assigned is on their week off today, there's no run today.`;
+  return `Today's run shows within the hour, unless everyone on it has the day off.`;
 };
 
 // Short enough to sit beside its label on a 320px phone.
-const COPIES_LABEL = { SHARED: 'One shared', PER_DEPARTMENT: 'Per department', PER_USER: 'Per person' } as const;
+const COPIES_LABEL = { SHARED: 'One per store', PER_DEPARTMENT: 'Per department', PER_USER: 'Per person' } as const;
 
 interface RateTileProps {
   label: string;
@@ -141,7 +142,6 @@ export const ChecklistDefinitionDetail = () => {
     refetch: refetchInstances,
   } = useInstancesForDefinitionQuery(definitionId, { limit: INSTANCE_LIMIT });
   const { data: stores } = useStoresQuery();
-  
   const { user } = useAuth();
   const setActiveMutation = useSetChecklistDefinitionActiveMutation();
   const canManage = user?.role === 'ADMIN' || user?.role === 'PC';
@@ -189,16 +189,16 @@ export const ChecklistDefinitionDetail = () => {
       ? []
       : [
           ...(currentRate !== null
-            ? [{ label: definition.recurrence === 'DAILY' ? 'Today' : 'This run', caption: multiStore ? 'All stores together. See each store below' : undefined, rate: currentRate, emptyLabel: '', live: true }]
+            ? [{ label: definition.recurrence === 'DAILY' ? 'Today' : 'This run', caption: multiStore ? 'All stores together' : undefined, rate: currentRate, emptyLabel: '', live: true }]
             : []),
           {
             label: 'All time',
-            caption: multiStore ? 'Every run since it started, all stores together' : 'Every run since it started',
+            caption: multiStore ? 'Every run, all stores together' : 'Every run so far',
             rate: completionRate,
             emptyLabel: 'No runs done yet',
           },
           ...(qualityRate !== null ? [{ label: 'Photo proof', rate: qualityRate, emptyLabel: '', caption: 'Photo checks that passed' }] : []),
-          ...(issueRate !== null ? [{ label: 'Flagged', rate: issueRate, emptyLabel: '', invert: true, caption: 'Yes/No answers that raised an issue' }] : []),
+          ...(issueRate !== null ? [{ label: 'Flagged', rate: issueRate, emptyLabel: '', invert: true, caption: 'Answers that raised an issue' }] : []),
         ];
 
   return (
@@ -232,11 +232,12 @@ export const ChecklistDefinitionDetail = () => {
           title="Make a new checklist with the same stores, people, schedule and questions"
           onClick={() => navigate(`${LIST_PATH}/builder?copyFrom=${definition.id}`)}
         >
+          <Copy size={16} aria-hidden="true" />
           Duplicate
         </Button>
         <Button variant="primary" size="sm" className="pointer-coarse:h-11" onClick={() => navigate(`${LIST_PATH}/builder/${definition.id}`)}>
-          <span className="sm:hidden">Edit</span>
-          <span className="hidden sm:inline">Edit in builder</span>
+          <Pencil size={16} aria-hidden="true" />
+          Edit
         </Button>
       </div>
 
@@ -250,16 +251,12 @@ export const ChecklistDefinitionDetail = () => {
                 <p className="t-meta sm:text-sm font-display text-text-muted leading-relaxed">
                   {definition.description}
                 </p>
-              ) : (
-                <p className="hidden t-meta font-display italic text-text-muted sm:block">
-                  No description yet.
-                </p>
-              )}
+              ) : null}
           </div>
 
           {canManage && definitionState(definition) === 'draft' ? (
             <div className="flex items-center gap-2 shrink-0">
-              <span className="rounded-full border border-warning/40 px-2.5 py-1 t-meta font-display font-semibold text-warning">Draft</span>
+              <DefinitionStatePill state="draft" />
               <Button variant="primary" size="sm" className="pointer-coarse:h-11" onClick={() => navigate(addPeoplePath(definition.id))}>
                 Add people
               </Button>
@@ -287,7 +284,7 @@ export const ChecklistDefinitionDetail = () => {
           {[
             { label: 'Stores', value: definition.storeIds.length === 0 ? 'None' : String(definition.storeIds.length), title: storeNames ?? undefined },
             { label: 'Repeats', value: definition.exhibitionRanges?.length ? EXHIBITION_RESET_COPY[definition.exhibitionReset ?? 'EXHIBITION'].repeats : RECURRENCE_LABEL[definition.recurrence] ?? definition.recurrence },
-            { label: 'Assigned', value: String(definition.assigneeIds.length) },
+            { label: 'People', value: String(definition.assigneeIds.length) },
             { label: 'Starts', value: formatDate(definition.startDate) },
             { label: 'Due', value: definition.recurrence === 'MONTHLY' ? `${monthlyDueLabel(definition.occurrenceDays ?? [])} of the month` : '' },
             { label: 'Shows early', value: isDatedRecurrence(definition.recurrence) ? plural(runEarlyDays(definition), 'day') : '' },
@@ -327,7 +324,7 @@ export const ChecklistDefinitionDetail = () => {
               to="/team/fill/compliance"
               className="inline-flex items-center min-h-11 sm:min-h-0 t-meta font-display font-medium text-primary-600 dark:text-primary-400 hover:underline underline-offset-2"
             >
-              Showing the latest {INSTANCE_LIMIT}. See every run on the Compliance board
+              Latest {INSTANCE_LIMIT} shown. See all on Compliance
             </Link>
           )}
         </div>

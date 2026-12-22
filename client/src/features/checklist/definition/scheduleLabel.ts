@@ -11,7 +11,7 @@ type Schedule = Pick<ChecklistDefinition, 'recurrence' | 'activeWeekdays' | 'occ
 
 const detailOf = (d: Schedule): string | null => {
   const { picker } = RECURRENCE_REGISTRY[d.recurrence];
-  if (picker) return [...(d.occurrenceDays ?? [])].sort((a, b) => a - b).map(PICKED_FORMAT[picker]).join(' & ') || null;
+  if (picker) return [...(d.occurrenceDays ?? [])].sort((a, b) => a - b).map(PICKED_FORMAT[picker]).join(' and ') || null;
   return d.recurrence === 'DAILY' ? formatWeekdays(d.activeWeekdays) : null;
 };
 
@@ -20,7 +20,7 @@ export const scheduleDetail = detailOf;
 const endNote = (d: Schedule): string | null => {
   if (d.recurrence !== 'DAILY' || !d.endDate) return null;
   const day = new Date(d.endDate);
-  return Number.isNaN(day.getTime()) ? null : `until ${day.toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
+  return Number.isNaN(day.getTime()) ? null : `until ${day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
 };
 
 export const scheduleLabel = (d: Schedule): string => [RECURRENCE_REGISTRY[d.recurrence].label, detailOf(d), endNote(d)].filter(Boolean).join(' · ');

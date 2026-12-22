@@ -34,7 +34,7 @@ export const BuilderQuestionsAside = ({ onPick, name, itemDrafts, activeKey }: B
   return (
     <aside
       aria-label="Add and preview questions"
-      className={cn(PANEL_CLASS, 'sticky hidden min-h-0 flex-col gap-3 border-border/60 p-3 @3xl/questions:flex', ASIDE_HEIGHT[embedded ? 'popup' : 'page'])}
+      className={cn(PANEL_CLASS, 'sticky hidden min-h-0 flex-col gap-3 border-border/60 p-3 @3xl/step:flex', ASIDE_HEIGHT[embedded ? 'popup' : 'page'])}
     >
       <SlidingTabs<AsideTab> label="Add or preview" value={tab} options={TABS} onChange={setTab} size="sm" fill className="shrink-0" />
       {tab === 'add' ? (

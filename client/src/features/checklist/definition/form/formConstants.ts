@@ -4,7 +4,7 @@ import type { ChecklistResponseMode } from '../../../../api/checklistDefinitions
 export const LABEL_CLASS = 'flex items-center gap-1.5 t-label';
 
 export const RESPONSE_MODE_LABEL: Record<ChecklistResponseMode, string> = {
-  SHARED: 'One shared checklist',
+  SHARED: 'One per store',
   PER_DEPARTMENT: 'One per department',
   PER_USER: 'One per person',
 };

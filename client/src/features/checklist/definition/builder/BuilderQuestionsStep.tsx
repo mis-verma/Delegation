@@ -1,6 +1,5 @@
 import { useState, type Dispatch, type FocusEvent, type SetStateAction } from 'react';
-import { PANEL_CLASS, Segmented } from '../../../../components';
-import { cn } from '@/lib/utils';
+import { Gauge, Percent, ThumbsUp } from 'lucide-react';
 import type { ChecklistTemplate } from '../../../../api/checklistTemplates';
 import type { ChecklistScoringMode } from '../../../../api/checklistDefinitions';
 import { ImportFromTemplateField } from '../form/ImportFromTemplateField';
@@ -9,17 +8,16 @@ import { AddQuestionModal } from './AddQuestionModal';
 import { BuilderItemsList } from './BuilderItemsList';
 import { BuilderQuestionsAside } from './BuilderQuestionsAside';
 import { ChecklistPreviewSheet } from './ChecklistPhonePreview';
-import { SettingList, SettingRow } from './SettingRow';
+import { BuilderSection } from './BuilderSection';
+import { STEPS } from './builderModel';
+import { ChoiceTiles, type ChoiceOption } from './ChoiceTile';
 import { QUESTION_TYPES, type QuestionTypeEntry } from './questionTypes';
 
-const SCORING_HINT: Record<ChecklistScoringMode, string> = {
-  RULE: 'Each answer is judged against what you marked good.',
-  POINTS: 'Ratings are added up into a percentage of the points on offer.',
-};
+const TONE = STEPS[2].tone;
 
-const SCORING_OPTIONS: { value: ChecklistScoringMode; label: string; shortLabel?: string }[] = [
-  { value: 'RULE', label: 'Good answers' },
-  { value: 'POINTS', label: 'Points out of 100', shortLabel: 'Points /100' },
+const SCORING_OPTIONS: readonly ChoiceOption<ChecklistScoringMode>[] = [
+  { value: 'RULE', label: 'By good answers', hint: 'You mark which answers are good', icon: ThumbsUp },
+  { value: 'POINTS', label: 'By points', hint: 'Ratings add up to a score out of 100', icon: Percent },
 ];
 
 interface BuilderQuestionsStepProps {
@@ -60,17 +58,13 @@ export const BuilderQuestionsStep = ({
   };
 
   return (
-    <div className="@container/questions flex flex-col gap-4 sm:gap-6">
-      <SettingList className={cn(PANEL_CLASS, 'border-border/60 px-4')}>
-        <SettingRow label="How this scores">
-          <Segmented label="How this scores" value={scoringMode} onChange={onScoringModeChange} options={SCORING_OPTIONS} />
-          <p className="t-meta text-text-muted">{SCORING_HINT[scoringMode]}</p>
-        </SettingRow>
-        <ImportFromTemplateField templates={templates} onImport={onImportTemplate} />
-      </SettingList>
-
-      <div className="grid grid-cols-1 items-start gap-6 @3xl/questions:grid-cols-[minmax(0,1fr)_16rem] @5xl/questions:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0" onFocusCapture={trackFocus}>
+    <>
+      <div className="grid grid-cols-1 items-start gap-4 @3xl/step:grid-cols-[minmax(0,1fr)_16rem] @5xl/step:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="flex min-w-0 flex-col gap-4" onFocusCapture={trackFocus}>
+          <BuilderSection title="How it is scored" icon={Gauge} tone={TONE}>
+            <ChoiceTiles label="How it is scored" options={SCORING_OPTIONS} value={scoringMode} tone={TONE} onChange={onScoringModeChange} className="grid-cols-1 @lg/step:grid-cols-2" />
+            <ImportFromTemplateField templates={templates} onImport={onImportTemplate} />
+          </BuilderSection>
           <BuilderItemsList
             itemDrafts={itemDrafts}
             setItemDrafts={setItemDrafts}
@@ -99,6 +93,6 @@ export const BuilderQuestionsStep = ({
         />
       )}
       {previewingAll && <ChecklistPreviewSheet open onClose={() => setPreviewingAll(false)} name={name} itemDrafts={itemDrafts} />}
-    </div>
+    </>
   );
 };

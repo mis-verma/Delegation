@@ -19,7 +19,7 @@ export const SettingSpreadPrompt = ({ spread }: { spread: SettingSpread }) => {
     <div className="pointer-events-none absolute inset-x-0 bottom-full flex justify-end px-3 pb-3 sm:px-5">
       <section
         aria-label="Use this setting on other questions"
-        className="pointer-events-auto view-enter flex w-full flex-col gap-3 rounded-2xl border border-primary-500/40 bg-surface p-3 shadow-lg sm:max-w-sm sm:p-4"
+        className="pointer-events-auto view-enter flex w-full flex-col gap-3 rounded-2xl border border-border bg-surface p-3 shadow-lg sm:max-w-sm sm:p-4"
       >
         <div className="flex items-start gap-2">
           <div role="status" className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -31,8 +31,8 @@ export const SettingSpreadPrompt = ({ spread }: { spread: SettingSpread }) => {
           </Button>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" size="sm" onClick={() => setChoosing(true)} className="h-9">Choose questions</Button>
-          <Button size="sm" onClick={() => applyTo(new Set(targets.map((target) => target.draft.key)))} className="h-9 tabular-nums">
+          <Button variant="outline" size="sm" onClick={() => setChoosing(true)} className="h-9 pointer-coarse:h-11">Choose questions</Button>
+          <Button size="sm" onClick={() => applyTo(new Set(targets.map((target) => target.draft.key)))} className="h-9 tabular-nums pointer-coarse:h-11">
             {targets.length === 1 ? 'Change 1 other' : `Change all ${targets.length}`}
           </Button>
         </div>

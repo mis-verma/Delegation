@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, ClipboardPaste, Plus, Trash2 } from 'lucide-react';
+import { ClipboardPaste, Plus, Trash2 } from 'lucide-react';
 import { Button, DatePicker } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { parseDateStr, toDateStr } from './scheduleDates';
 import { BLANK_EXHIBITION, MAX_EXHIBITIONS, rosterEnvelope, rosterRowProblems, rosterRunDays, type ExhibitionDraft } from './exhibitionRange';
 import { parseRosterText } from './rosterPaste';
+import { ScheduleNote } from './ScheduleNote';
 
 interface ExhibitionRosterProps {
   rows: ExhibitionDraft[];
@@ -49,7 +50,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
     <div className="flex flex-col gap-3" aria-label="Exhibition roster">
       {rows.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-border/60">
-          <div className={cn(ROW_GRID, 'hidden border-b border-border/60 bg-surface-hover/50 px-3 py-1.5 sm:grid')} aria-hidden="true">
+          <div className={cn(ROW_GRID, 'hidden border-b border-border/60 bg-surface-hover/40 px-3 py-1.5 sm:grid')} aria-hidden="true">
             <span />
             <Heading>Location</Heading>
             <Heading>Venue</Heading>
@@ -62,9 +63,9 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
             {rows.map((row, index) => {
               const problem = problems[index];
               return (
-                <li key={index} className="flex animate-in flex-col gap-1.5 px-3 py-2.5 duration-200 ease-out fade-in slide-in-from-bottom-1 motion-reduce:animate-none transition-colors hover:bg-surface-hover/40 sm:py-2">
+                <li key={index} className="flex animate-in flex-col gap-1.5 px-3 py-3 duration-200 ease-out fade-in slide-in-from-bottom-1 motion-reduce:animate-none transition-colors hover:bg-surface-hover/40 sm:py-2">
                   <div className={ROW_GRID}>
-                    <span className="order-1 flex size-7 items-center justify-center rounded-lg bg-primary-500/10 ring-1 ring-primary-500/20 t-meta font-display font-bold tabular-nums text-primary-800 dark:text-primary-200" aria-hidden="true">{index + 1}</span>
+                    <span className="order-1 flex size-7 items-center justify-center rounded-full bg-status-approve t-meta font-bold tabular-nums text-white" aria-hidden="true">{index + 1}</span>
                     <input aria-label={`Exhibition ${index + 1} location`} className={cn(FIELD, 'order-2')} value={row.location} maxLength={80} placeholder="Location" onChange={(e) => patch(index, { location: e.target.value })} />
                     <input aria-label={`Exhibition ${index + 1} venue`} className={cn(FIELD, 'order-5 col-span-full sm:order-3 sm:col-span-1')} value={row.venue} maxLength={120} placeholder="Venue" onChange={(e) => patch(index, { venue: e.target.value })} />
                     <input aria-label={`Exhibition ${index + 1} class`} className={cn(FIELD, 'order-3 text-center sm:order-4')} value={row.venueClass} maxLength={10} placeholder="Class" onChange={(e) => patch(index, { venueClass: e.target.value })} />
@@ -101,14 +102,11 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
                       onClick={() => onChange(rows.filter((_, i) => i !== index))}
                       className="order-4 size-8 shrink-0 p-0 text-text-muted transition-colors duration-200 hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-danger/30 pointer-coarse:size-11 sm:order-7"
                     >
-                      <Trash2 size={15} aria-hidden="true" />
+                      <Trash2 size={16} aria-hidden="true" />
                     </Button>
                   </div>
                   {problem && (
-                    <p className="flex items-start gap-1.5 t-meta font-display font-medium text-danger">
-                      <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                      <span className="min-w-0">{problem}</span>
-                    </p>
+                    <ScheduleNote tone="danger">{problem}</ScheduleNote>
                   )}
                 </li>
               );
@@ -120,7 +118,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
       {pasting && (
         <div className="flex animate-in flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/40 p-3 duration-200 ease-out fade-in slide-in-from-bottom-1 motion-reduce:animate-none">
           <label htmlFor="roster-paste" className="t-label">
-            Paste the roster: Location, Venue, Class and Dates (like 2-5 Dec), one exhibition per line
+            Paste the roster, one exhibition per line: location, venue, class, dates
           </label>
           <textarea
             id="roster-paste"
@@ -148,10 +146,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
             </span>
           </div>
           {preview.skipped.map((s) => (
-            <p key={s.line} className="flex items-start gap-1.5 t-meta font-display font-medium text-danger">
-              <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span className="min-w-0">Line {s.line}: {s.reason}</span>
-            </p>
+            <ScheduleNote key={s.line} tone="danger">Line {s.line}: {s.reason}</ScheduleNote>
           ))}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => { setPasting(false); setPasted(''); }}>Cancel</Button>
@@ -165,18 +160,16 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" disabled={rows.length >= MAX_EXHIBITIONS} onClick={() => onChange([...rows, { ...BLANK_EXHIBITION }])}>
-            <Plus size={14} aria-hidden="true" />
+            <Plus size={16} aria-hidden="true" />
             Add exhibition
           </Button>
           <Button variant="outline" size="sm" aria-expanded={pasting} onClick={() => setPasting((v) => !v)}>
-            <ClipboardPaste size={14} aria-hidden="true" />
+            <ClipboardPaste size={16} aria-hidden="true" />
             Paste roster
           </Button>
         </div>
-        <span className="rounded-lg border border-border/60 bg-surface-hover/50 px-2.5 py-1 t-meta font-display font-semibold tabular-nums text-text-secondary">
-          {plan && <span className="text-text">{plan} plan · </span>}
-          {rows.length} {rows.length === 1 ? 'exhibition' : 'exhibitions'}
-          <span className="font-medium text-text-muted"> · {runDays} run {runDays === 1 ? 'day' : 'days'}</span>
+        <span className="t-meta tabular-nums text-text-muted">
+          {[plan, `${rows.length} ${rows.length === 1 ? 'exhibition' : 'exhibitions'}`, `${runDays} ${runDays === 1 ? 'day' : 'days'}`].filter(Boolean).join(' · ')}
         </span>
       </div>
     </div>

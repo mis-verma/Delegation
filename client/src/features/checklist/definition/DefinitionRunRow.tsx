@@ -27,9 +27,9 @@ const TONE_BAR: Record<Tone, string> = {
 const STATE_RULES: readonly { when: (v: InstanceView, run: ChecklistInstance) => boolean; label: (v: InstanceView) => string; tone: Tone }[] = [
   { when: (v) => v.closed, label: () => 'Missed', tone: 'bad' },
   { when: (v, r) => v.isComplete && r.verificationStatus === 'APPROVED', label: () => 'Approved', tone: 'good' },
-  { when: (v, r) => v.isComplete && r.verificationStatus === 'PENDING_APPROVAL', label: () => 'Waiting approval', tone: 'info' },
+  { when: (v, r) => v.isComplete && r.verificationStatus === 'PENDING_APPROVAL', label: () => 'Waiting for approval', tone: 'info' },
   { when: (_v, r) => r.verificationStatus === 'REJECTED', label: () => 'Sent back', tone: 'warn' },
-  { when: (v) => v.isComplete, label: () => 'Ready to submit', tone: 'warn' },
+  { when: (v) => v.isComplete, label: () => 'Ready to submit', tone: 'info' },
   { when: (v) => v.inLateWindow, label: (v) => (v.lateUntil ? `Late, until ${v.lateUntil}` : 'Late'), tone: 'bad' },
   { when: (v) => v.overdue, label: () => 'Overdue', tone: 'bad' },
   { when: (v) => !!v.opensOn, label: (v) => `Opens ${v.opensOn}`, tone: 'muted' },
@@ -67,9 +67,9 @@ export const DefinitionRunRow = memo(function DefinitionRunRow({ instance, store
       )}
     >
       <span className="line-clamp-2 t-card font-display font-semibold leading-snug text-text">{storeName || formatPeriodSpan(instance)}</span>
-      <span className={cn('t-meta font-display font-semibold', TONE_TEXT[rule.tone])}>{rule.label(view)}</span>
+      <span className={cn('text-right t-meta font-semibold', TONE_TEXT[rule.tone])}>{rule.label(view)}</span>
       <span className="truncate t-meta text-text-muted">{meta || ' '}</span>
-      <span className="t-meta font-display font-semibold tabular-nums text-text-secondary">{view.done}/{view.total}</span>
+      <span className="text-right t-meta font-semibold tabular-nums text-text-secondary">{view.done}/{view.total}</span>
       <span className="col-span-2 h-1 overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">
         <span className={cn('block h-full rounded-full', TONE_BAR[rule.tone])} style={{ width: `${pct}%` }} />
       </span>

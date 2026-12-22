@@ -41,17 +41,18 @@ export const WindowTimeline = ({ opensTime, cutoffTime, lateUntilTime }: WindowT
     ...(close !== null && late !== null && late !== close ? spans(close, late, 'late') : []),
   ];
 
-  const summary = open === null && close === null
+  const hasLate = late !== null && close !== null && late !== close;
+  const openText = open === null && close === null
     ? 'Open all day'
-    : `Open ${open === null ? 'from the start of the day' : clock(opensTime)} to ${close === null ? 'the end of the day' : clock(cutoffTime)}${late !== null && close !== null && late !== close ? `, late until ${clock(lateUntilTime)}` : ''}`;
+    : `Open ${open === null ? 'from the start of the day' : clock(opensTime)} to ${close === null ? 'the end of the day' : clock(cutoffTime)}`;
 
   return (
-    <figure className="flex flex-col gap-1.5 rounded-xl border border-border/60 bg-surface-hover/40 p-3" aria-label={summary}>
-      <div className="relative h-3 overflow-hidden rounded-full bg-border/60">
+    <figure className="flex flex-col gap-1.5" aria-label={hasLate ? `${openText}, late until ${clock(lateUntilTime)}` : openText}>
+      <div className="relative h-2.5 overflow-hidden rounded-full bg-border/60">
         {segments.map((seg, i) => (
           <span
             key={i}
-            className={cn('absolute inset-y-0 rounded-full', seg.tone === 'open' ? 'bg-success' : 'bg-danger/80')}
+            className={cn('absolute inset-y-0 rounded-full', seg.tone === 'open' ? 'bg-success' : 'bg-late')}
             style={{ left: `${(seg.from / MINUTES_IN_DAY) * 100}%`, width: `${((seg.to - seg.from) / MINUTES_IN_DAY) * 100}%` }}
           />
         ))}
@@ -60,7 +61,7 @@ export const WindowTimeline = ({ opensTime, cutoffTime, lateUntilTime }: WindowT
         {TICKS.map((tick) => (
           <span
             key={tick.at}
-            className={cn('absolute t-meta font-display tabular-nums text-text-light', tick.at === 0 ? 'left-0' : tick.at === 24 ? 'right-0' : '-translate-x-1/2')}
+            className={cn('absolute t-meta font-display tabular-nums text-text-muted', tick.at === 0 ? 'left-0' : tick.at === 24 ? 'right-0' : '-translate-x-1/2')}
             style={tick.at === 0 || tick.at === 24 ? undefined : { left: `${(tick.at / 24) * 100}%` }}
           >
             {tick.label}
@@ -68,8 +69,8 @@ export const WindowTimeline = ({ opensTime, cutoffTime, lateUntilTime }: WindowT
         ))}
       </div>
       <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 t-meta font-display text-text-secondary">
-        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-success" aria-hidden="true" />{summary}</span>
-        {late !== null && close !== null && late !== close && <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-danger/80" aria-hidden="true" />Late window</span>}
+        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-success" aria-hidden="true" />{openText}</span>
+        {hasLate && <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-late" aria-hidden="true" />Late until {clock(lateUntilTime)}</span>}
       </figcaption>
     </figure>
   );

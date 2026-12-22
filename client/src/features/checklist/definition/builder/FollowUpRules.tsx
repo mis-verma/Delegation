@@ -32,8 +32,8 @@ const AnswerRules = ({ side, answer, actions, onChange }: {
     <SettingRow
       label={
         <>
-          <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-md text-white', tile)} aria-hidden="true">
-            <AnswerIcon size={12} strokeWidth={3} />
+          <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-white', tile)} aria-hidden="true">
+            <AnswerIcon size={12} />
           </span>
           If {answer}
         </>
@@ -45,7 +45,7 @@ const AnswerRules = ({ side, answer, actions, onChange }: {
           const ChipIcon = on ? Check : Icon;
           return (
             <ToggleChip key={value} on={on} onClick={() => toggle(value)}>
-              <ChipIcon size={14} strokeWidth={on ? 2.75 : 2} aria-hidden />
+              <ChipIcon size={14} aria-hidden />
               <span title={hint}>{label}</span>
             </ToggleChip>
           );
@@ -61,9 +61,9 @@ const ruleNotes = (draft: ItemDraft) => {
   const hasNo = draft.noActions.length > 0;
   const alertsOnGood = draft.yesActions.includes('CREATE_ISSUE') || draft.yesActions.includes('NOTIFY_AREA_MANAGER');
   return [
-    { show: hasYes !== hasNo, warn: false, text: `Answering ${hasYes ? yes : no} counts against compliance, even with a reason or photo.` },
-    { show: hasYes && hasNo, warn: false, text: 'Both answers have rules, so neither one counts against compliance. Staff always see a follow-up.' },
-    { show: alertsOnGood, warn: true, text: `A ticket or alert on ${yes} is unusual. Check this is what you want.` },
+    { show: hasYes !== hasNo, warn: false, text: `Answering ${hasYes ? yes : no} lowers the score, even with a reason or photo.` },
+    { show: hasYes && hasNo, warn: false, text: 'Both answers have a follow-up, so neither lowers the score.' },
+    { show: alertsOnGood, warn: true, text: `This raises a ticket or alert when the answer is ${yes}. Is that right?` },
   ].filter((note) => note.show);
 };
 

@@ -6,20 +6,20 @@ export const BuilderSkeleton = ({ embedded }: { embedded: boolean }) => (
   <div className={cn('flex w-full flex-col', !embedded && 'gap-4 pt-1 sm:pt-2.5')} aria-busy="true">
     {!embedded && <Skeleton className="h-4 w-72 max-w-full rounded max-sm:hidden" />}
     <div className={cn('flex flex-col', !embedded && PANEL_CLASS)}>
-      <div className="flex flex-col gap-4 border-b border-border/60 px-4 py-4 sm:px-6">
+      <div className="flex flex-col gap-4 border-b border-border/60 px-4 py-3 sm:px-5 sm:py-4">
         {!embedded && (
           <div className="flex items-center gap-3">
             <Skeleton className="size-11 shrink-0 rounded-full" />
             <Skeleton className="h-6 w-56 max-w-full rounded" />
           </div>
         )}
-        <div className="grid gap-1 sm:gap-2" style={{ gridTemplateColumns: `repeat(${STEPS.length}, minmax(0, 1fr))` }}>
-          {STEPS.map((step) => <Skeleton key={step.key} className="h-1 rounded-full sm:h-11 sm:rounded-lg" />)}
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {STEPS.map((step) => <Skeleton key={step.key} className="h-12 rounded-xl" />)}
         </div>
       </div>
-      <div className="flex min-h-80 flex-col gap-4 p-4 sm:p-6">
-        <Skeleton className="h-6 w-40 rounded" />
-        {['q1', 'q2', 'q3'].map((row) => <Skeleton key={row} className="h-16 w-full rounded-xl" />)}
+      <div className="flex min-h-80 flex-col gap-4 px-3 py-4 sm:px-5 sm:py-5">
+        <Skeleton className="h-64 w-full rounded-2xl" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
       </div>
     </div>
   </div>

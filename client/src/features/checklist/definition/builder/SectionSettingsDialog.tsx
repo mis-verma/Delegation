@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Building2 } from 'lucide-react';
-import { Button, Modal } from '../../../../components';
+import { Button, Input, Modal } from '../../../../components';
 import { AssigneeField } from '../../../assignees/AssigneeField';
 import { useAssignableUsersQuery } from '../../hook';
 
@@ -35,34 +34,24 @@ export const SectionSettingsDialog = ({ open, section, value, storeIds, onClose,
       open={open}
       onClose={onClose}
       size="md"
-      icon={<Building2 className="size-5" />}
-      title={`Settings for ${section}`}
-      description="Applies to every question in this section."
+      title="Floor and owner"
+      description={`For every question in ${section}`}
       footer={
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
-          <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto pointer-coarse:h-11">Cancel</Button>
-          <Button onClick={save} className="w-full sm:w-auto pointer-coarse:h-11">Save section</Button>
+          <Button variant="outline" onClick={onClose} className="w-full sm:w-auto pointer-coarse:h-11">Cancel</Button>
+          <Button onClick={save} className="w-full sm:w-auto pointer-coarse:h-11">Save</Button>
         </div>
       }
     >
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="section-floor" className="t-label">
-            Floor
-          </label>
-          <input
-            id="section-floor"
-            type="text"
-            value={floor}
-            maxLength={FLOOR_MAX}
-            onChange={(e) => setFloor(e.target.value)}
-            placeholder="For example: Floor 1, Ground, Basement"
-            className="field-box"
-          />
-          <p className="t-meta text-text-muted">
-            Leave blank if the checklist is on one floor.
-          </p>
-        </div>
+        <Input
+          id="section-floor"
+          label={<>Floor <span className="font-normal text-text-muted">(optional)</span></>}
+          value={floor}
+          maxLength={FLOOR_MAX}
+          onChange={(e) => setFloor(e.target.value)}
+          placeholder="e.g. Ground floor"
+        />
 
         <AssigneeField
           single

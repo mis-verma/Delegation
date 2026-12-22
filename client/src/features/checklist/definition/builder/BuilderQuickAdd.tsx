@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { toast } from 'sonner';
-import { Building2, Plus, Store as StoreIcon, UserPlus, type LucideIcon } from 'lucide-react';
+import { Building2, Store as StoreIcon, UserPlus, type LucideIcon } from 'lucide-react';
 import { Button } from '../../../../components';
 import { useAuth } from '../../../../context/AuthContext';
 import type { Store } from '../../../../api/stores';
@@ -46,16 +46,13 @@ export const BuilderQuickAdd = ({ kinds, storeIds = [], onStoreCreated, onPerson
   };
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-      <span className="col-span-2 flex items-center gap-1.5 t-meta font-display font-medium text-text-muted">
-        <Plus size={14} aria-hidden />
-        Not in the list? Add them
-      </span>
+    <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-4">
+      <span className="t-meta text-text-muted">Not in the list?</span>
       {allowed.map((kind) => {
         const { label, icon: Icon } = KIND_META[kind];
         return (
-          <Button key={kind} type="button" variant="outline" size="sm" onClick={() => setOpen(kind)} className="w-full pointer-coarse:min-h-11 sm:w-auto">
-            <Icon size={14} aria-hidden />
+          <Button key={kind} type="button" variant="outline" size="sm" onClick={() => setOpen(kind)} className="pointer-coarse:min-h-11">
+            <Icon size={16} aria-hidden />
             {label}
           </Button>
         );

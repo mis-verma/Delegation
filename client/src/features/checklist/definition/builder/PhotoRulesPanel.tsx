@@ -19,11 +19,11 @@ const toCount = (raw: string, fallback: number) => {
 export const PhotoSourceChips = ({ live, onChange, noun = 'photos' }: { live: boolean; onChange: (live: boolean) => void; noun?: 'photos' | 'videos' }) => (
   <div role="group" aria-label="Where the file may come from" className="flex flex-wrap gap-1.5">
     <ToggleChip on={live} onClick={() => onChange(true)}>
-      {live ? <Check size={14} strokeWidth={2.75} /> : <Camera size={14} />}
+      {live ? <Check size={14} /> : <Camera size={14} />}
       {noun === 'videos' ? 'Record live only' : 'Live camera only'}
     </ToggleChip>
     <ToggleChip on={!live} onClick={() => onChange(false)}>
-      {!live ? <Check size={14} strokeWidth={2.75} /> : <ImageUp size={14} />}
+      {!live ? <Check size={14} /> : <ImageUp size={14} />}
       {noun === 'videos' ? 'Record or upload' : 'Camera or gallery'}
     </ToggleChip>
   </div>
@@ -56,7 +56,7 @@ export const PhotoRulesPanel = ({ draft, onChange, noun }: PhotoRulesPanelProps)
       <SettingRow label="Source">
         <PhotoSourceChips live={draft.requiresLivePhoto} onChange={(requiresLivePhoto) => onChange({ requiresLivePhoto })} noun={noun} />
         {draft.requiresLivePhoto && (
-          <p className="t-meta text-text-muted">On a computer a camera window opens, so old files can’t be picked.</p>
+          <p className="t-meta text-text-muted">Old photos can’t be used. A computer opens its camera instead.</p>
         )}
       </SettingRow>
       {!isVideo && (
