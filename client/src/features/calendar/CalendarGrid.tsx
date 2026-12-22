@@ -108,7 +108,7 @@ export const CalendarGrid = ({ days, month, today, selectedDay, itemsByDay, onSe
                 aria-pressed={isSelected}
                 aria-current={isToday ? 'date' : undefined}
                 aria-label={`${longDate}, ${dayItems.length === 0 ? 'nothing due' : `${dayItems.length} ${dayItems.length === 1 ? 'item' : 'items'}`}${isToday ? ', today' : ''}`}
-                className={cn('flex h-12 @min-[38rem]:h-auto @min-[38rem]:min-h-24 w-full flex-col items-center @min-[38rem]:items-stretch gap-0.5 @min-[38rem]:gap-1 p-1 @min-[38rem]:p-1.5 text-left cursor-pointer touch-manipulation transition-colors duration-150 ease-out active:scale-[0.97] @min-[38rem]:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500', CELL_CLASS[cellTone])}
+                className={cn('flex h-12 @min-[38rem]:h-full @min-[38rem]:min-h-24 w-full flex-col items-center @min-[38rem]:items-stretch gap-0.5 @min-[38rem]:gap-1 p-1 @min-[38rem]:p-1.5 text-left cursor-pointer touch-manipulation transition-colors duration-150 ease-out active:scale-[0.97] @min-[38rem]:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500', CELL_CLASS[cellTone])}
               >
                 <span className="flex justify-center @min-[38rem]:justify-start">
                   <span className={cn('inline-flex size-7 items-center justify-center rounded-full t-meta font-display font-semibold tabular-nums transition-colors duration-150 @min-[38rem]:t-card', NUMBER_CLASS[numberTone])}>
@@ -132,10 +132,11 @@ export const CalendarGrid = ({ days, month, today, selectedDay, itemsByDay, onSe
                       {chips.map((item) => (
                         <span
                           key={item.id}
-                          className={cn('flex items-center gap-1.5 min-w-0 h-5 px-1.5 rounded-md t-meta font-medium', item.overdue ? 'bg-alert text-white' : 'bg-surface-hover text-text-secondary')}
+                          title={item.title}
+                          className={cn('flex items-center gap-1.5 min-w-0 min-h-5 px-1.5 py-0.5 rounded-md t-meta font-medium', item.overdue ? 'bg-alert text-white' : 'bg-surface-hover text-text-secondary')}
                         >
                           <span className={`size-1.5 rounded-full shrink-0 ${CALENDAR_ITEM_DOT_CLASS[item.type]}`} />
-                          <span className="truncate">{item.title}</span>
+                          <span className="min-w-0 line-clamp-2 leading-tight wrap-break-word">{item.title}</span>
                         </span>
                       ))}
                       {chipOverflow > 0 && (

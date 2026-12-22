@@ -17,7 +17,7 @@ import { NotificationBell } from '../notifications/NotificationBell';
 import { ViewAsPicker } from '../viewAs/ViewAsPicker';
 import { Dropdown, type DropdownAction } from '../../components/dropdown';
 import { HeaderHeading } from '../../components/layout/HeaderHeading';
-import { greeting, headerDate } from '../dashboard/dashboardDisplay';
+import { headerDate } from '../dashboard/dashboardDisplay';
 import { useIsMobile } from '../../lib/useMediaQuery';
 import { ROLE_META } from './roleBadge';
 import { cn } from '@/lib/utils';
@@ -49,7 +49,6 @@ export const AdminHeader = ({ onToggleSidebar, pageLabel }: AdminHeaderProps) =>
     .slice(0, 2)
     .join('')
     .toUpperCase();
-  const firstName = user?.name?.split(' ')[0];
 
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -92,10 +91,10 @@ export const AdminHeader = ({ onToggleSidebar, pageLabel }: AdminHeaderProps) =>
           <span className="hidden sm:block h-7 w-px shrink-0 bg-border/70" aria-hidden="true" />
 
           <div className="sm:hidden flex flex-col min-w-0 leading-tight">
-            <span className="t-card font-display font-bold text-text tracking-tight truncate">{pageLabel || 'Admin'}</span>
+            <span className="t-card font-display font-bold text-text tracking-tight truncate">{pageLabel}</span>
             <span className="t-meta font-medium text-text-muted">{currentDate}</span>
           </div>
-          <HeaderHeading title={`${greeting(now)}${firstName ? `, ${firstName}` : ''}`} date={currentDate} />
+          <HeaderHeading title={pageLabel} date={currentDate} />
         </div>
 
         <div className="flex items-center gap-1 sm:gap-3 ml-auto shrink-0">
