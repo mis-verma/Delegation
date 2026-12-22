@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from 'react';
 import { ClipboardList, TicketCheck, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { LabelNameChip, LabelStatus, LabelTile, SelectBox, type LabelItemProps } from './labelParts';
+import { LabelStatus, LabelTile, SelectBox, type LabelItemProps } from './labelParts';
 import { itemShell } from './labelUsage';
 
 const Figure = ({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) => (
@@ -20,7 +20,7 @@ export const LabelCard = memo(({ tag, selected, selectable, duplicate, onToggle 
         {selectable && <SelectBox selected={selected} />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-        <LabelNameChip tag={tag} />
+        <span className="line-clamp-2 break-words t-card font-display font-bold text-text">{tag.name}</span>
         <LabelStatus tag={tag} duplicate={duplicate} />
       </span>
       <span className="grid grid-cols-2 gap-1.5">

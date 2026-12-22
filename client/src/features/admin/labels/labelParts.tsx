@@ -1,7 +1,7 @@
 import { Check, Merge, Tag as TagIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { IconChip, StateChip } from '../../../components';
-import { labelChipClass, labelDotClass } from '../../../lib/labelColors';
+import { labelDotClass } from '../../../lib/labelColors';
 import type { TagUsage } from '../../../api/tags';
 import { isUnused } from './labelUsage';
 
@@ -42,10 +42,12 @@ export const LabelStatus = ({ tag, duplicate }: { tag: TagUsage; duplicate: bool
   return <StateChip active={!unused} label={unused ? 'Unused' : 'In use'} />;
 };
 
-/** The label's name in its own colour, the way it looks on a ticket, so each one reads as itself. */
-export const LabelNameChip = ({ tag, size = 'md' }: { tag: Pick<TagUsage, 'name' | 'color'>; size?: 'sm' | 'md' }) => (
-  <span className={cn('inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border', size === 'md' ? 'py-1 pr-3 pl-2' : 'py-0.5 pr-2.5 pl-1.5', labelChipClass(tag))}>
-    <span aria-hidden className={cn('size-2 shrink-0 rounded-full ring-2 ring-white/60 dark:ring-black/20', labelDotClass(tag))} />
-    <span className={cn('line-clamp-2 break-words font-display font-semibold leading-snug', size === 'md' ? 't-card' : 't-meta')}>{tag.name}</span>
+/** The label the way it looks on a ticket. A long name wraps here, because this page is where people read it in full. */
+export const LabelNameChip = ({ tag }: { tag: Pick<TagUsage, 'name' | 'color'> }) => (
+  <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border border-border/60 bg-surface py-0.5 pl-1 pr-2.5 text-text">
+    <span aria-hidden className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-white', labelDotClass(tag))}>
+      <TagIcon className="size-3" strokeWidth={2.5} />
+    </span>
+    <span className="line-clamp-2 break-words t-meta font-display font-semibold leading-snug">{tag.name}</span>
   </span>
 );
