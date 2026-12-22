@@ -1,22 +1,20 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
-import { Ban, Check, ClipboardCheck, History, ListChecks, SearchX, Store, TriangleAlert, User } from 'lucide-react';
+import { Ban, Check, ClipboardCheck, ListChecks, SearchX, Store, TriangleAlert, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { parseDateParam, toDateParam } from '../../admin/analytics/analyticsDisplay';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  DateRangePicker, EmptyState, IconChip, ImageLightbox, InlineError, PageHeader, PageNav, PANEL_CLASS, SelectDropdown, Skeleton,
-  type DateRangeValue,
+  DateRangePicker, EmptyState, IconChip, ImageLightbox, InlineError, PageNav, PANEL_CLASS, SelectDropdown, Skeleton, SlidingTabs,
+  type DateRangeValue, type SlidingTabOption,
 } from '../../../components';
-import { useAuth } from '../../../context/AuthContext';
-import { ADMIN_AREA_ROLES } from '../../../api/auth';
 import { UPLOADS_BASE } from '../../../lib/uploadsBase';
 import { PhotoTile } from '../../../components/thumbImage';
 import { useAuditHistoryQuery, useChecklistInstancesBoardQuery, useStoresQuery } from '../hook';
 import { useAssignableUsersQuery } from '../../tickets/hook';
 import { AccessoryTile } from './ChecklistInstanceItemAuditCard';
-import { ChecklistInstanceRow } from './ChecklistInstanceRow';
+import { ChecklistInstanceCard } from './ChecklistInstanceCard';
+import { assigneeNames } from './assigneeNames';
 import { formatDate, formatTimeOnly } from '../checklistDisplay';
 import type { AuditHistoryRow } from '../../../api/checklistInstances';
 
@@ -68,11 +66,12 @@ export const AuditRowCard = memo(({ row }: { row: AuditHistoryRow }) => {
           </p>
         </div>
         {row.isNotApplicable ? (
-          <IconChip icon={Ban} tone="bg-text-muted" label="Not applicable" className="shrink-0" />
+          <IconChip disc icon={Ban} tone="bg-text-muted" label="Not applicable" className="shrink-0" />
         ) : row.accessories.length > 0 && (
           <IconChip
+            disc
             icon={missing === 0 ? Check : TriangleAlert}
-            tone={missing === 0 ? 'bg-success' : 'bg-danger'}
+            tone={missing === 0 ? 'bg-success-strong' : 'bg-alert'}
             label={missing === 0 ? 'All in order' : `${missing} missing`}
             labelClassName="tabular-nums"
             className="shrink-0"
@@ -136,13 +135,12 @@ const ListSkeleton = () => (
   </div>
 );
 
-const TAB_TRIGGER_CLASS =
-  'min-h-11 sm:min-h-8 px-3.5 t-meta border border-transparent data-[state=active]:border-border data-[state=active]:shadow-none';
+const TAB_OPTIONS: readonly SlidingTabOption<Tab>[] = [
+  { value: 'checklists', label: 'Checklists', icon: ListChecks },
+  { value: 'audits', label: 'Audits', icon: ClipboardCheck },
+];
 
 export const ChecklistHistory = () => {
-  const { user } = useAuth();
-  const orgWide = !!user && ADMIN_AREA_ROLES.includes(user.role);
-
   const [urlParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>(() => (urlParams.get('tab') === 'audits' ? 'audits' : 'checklists'));
   const [range, setRangeState] = useState<DateRangeValue>(() => {
@@ -162,7 +160,7 @@ export const ChecklistHistory = () => {
   const setStoreId = (value: string) => { setStoreIdState(value); setPage(1); };
   const setPersonId = (value: string) => { setPersonIdState(value); setPage(1); };
   const setStatus = (value: string) => { setStatusState(value as HistoryStatus); setPage(1); };
-  const changeTab = (next: string) => { setTab(next as Tab); setPage(1); };
+  const changeTab = (next: Tab) => { setTab(next); setPage(1); };
   const clearFilters = () => { setRangeState(ALL_TIME); setStoreIdState(''); setPersonIdState(''); setStatusState(''); setPage(1); };
 
   const from = range.from ? toDateParam(range.from) : undefined;
@@ -171,6 +169,7 @@ export const ChecklistHistory = () => {
   const { data: stores = [], isLoading: storesLoading } = useStoresQuery();
   const storeNameById = useMemo(() => new Map(stores.map(s => [s.id, s.name])), [stores]);
   const { data: assignable } = useAssignableUsersQuery();
+  const peopleNames = useMemo(() => new Map((assignable ?? []).map(u => [u.id, `${u.firstName} ${u.lastName ?? ''}`.trim()])), [assignable]);
   const personOptions = useMemo(
     () => [{ value: '', label: 'Everyone' }, ...(assignable ?? []).map(u => ({ value: u.id, label: `${u.firstName} ${u.lastName ?? ''}`.trim() }))],
     [assignable],
@@ -227,10 +226,11 @@ export const ChecklistHistory = () => {
           {tab === 'audits'
             ? auditRows?.map(row => <AuditRowCard key={row.id} row={row} />)
             : checklistRows?.map(instance => (
-              <ChecklistInstanceRow
+              <ChecklistInstanceCard
                 key={instance.id}
                 instance={instance}
-                storeName={storeNameById.get(instance.storeId) ?? (storesLoading ? '' : 'Unknown store')}
+                assignees={assigneeNames(instance.assigneeIds, peopleNames)}
+                storeName={storeNameById.get(instance.storeId) ?? (storesLoading ? undefined : 'Unknown store')}
               />
             ))}
         </div>
@@ -243,68 +243,22 @@ export const ChecklistHistory = () => {
   );
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      <PageHeader
-        icon={History}
-        title="History"
-        subtitle={orgWide
-          ? 'Past audits and checklists across every store.'
-          : 'Past audits and checklists you are picked to review.'}
-      />
+    <div className="mx-auto flex w-full max-w-(--container-width) flex-col gap-4 pt-2.5">
+      <h1 className="sr-only">Checklist history</h1>
 
-      <Tabs value={tab} onValueChange={changeTab} className="gap-6">
-        <div className={cn(PANEL_CLASS, 'flex flex-col gap-4 p-4 sm:p-5')}>
-          <TabsList aria-label="History type" className="self-start">
-            <TabsTrigger value="checklists" className={TAB_TRIGGER_CLASS}>
-              <ListChecks size={14} aria-hidden />
-              Checklists
-            </TabsTrigger>
-            <TabsTrigger value="audits" className={TAB_TRIGGER_CLASS}>
-              <ClipboardCheck size={14} aria-hidden />
-              Audits
-            </TabsTrigger>
-          </TabsList>
-
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-1.5 w-full sm:w-64">
-              <span className="t-label">Dates</span>
-              <DateRangePicker value={range} onChange={setRange} placeholder="All time" placeholderIsValue />
-            </div>
-            <div className="flex flex-col gap-1.5 w-full sm:w-48">
-              <span className="t-label">Store</span>
-              <SelectDropdown
-                value={storeId}
-                onChange={setStoreId}
-                options={storeOptions}
-                aria-label="Filter by store"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5 w-full sm:w-56">
-              <span className="t-label">Person</span>
-              <SelectDropdown
-                value={personId}
-                onChange={setPersonId}
-                options={personOptions}
-                aria-label="Filter by person"
-              />
-            </div>
-            {tab === 'checklists' && (
-              <div className="flex flex-col gap-1.5 w-full sm:w-44">
-                <span className="t-label">Status</span>
-                <SelectDropdown
-                  value={status}
-                  onChange={setStatus}
-                  options={STATUS_OPTIONS}
-                  aria-label="Filter by status"
-                />
-              </div>
-            )}
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <SlidingTabs label="History type" value={tab} options={TAB_OPTIONS} onChange={changeTab} size="sm" fill="phone" className="self-start max-sm:self-stretch" />
+        <div className={cn('grid grid-cols-2 gap-2', tab === 'checklists' ? 'sm:grid-cols-4' : 'sm:grid-cols-3', 'xl:w-[52rem]')}>
+          <div className={cn('min-w-0', tab === 'audits' && 'max-sm:col-span-2')}>
+            <DateRangePicker value={range} onChange={setRange} placeholder="All time" placeholderIsValue />
           </div>
+          <SelectDropdown value={storeId} onChange={setStoreId} options={storeOptions} aria-label="Filter by store" />
+          <SelectDropdown value={personId} onChange={setPersonId} options={personOptions} aria-label="Filter by person" />
+          {tab === 'checklists' && <SelectDropdown value={status} onChange={setStatus} options={STATUS_OPTIONS} aria-label="Filter by status" />}
         </div>
+      </div>
 
-        <TabsContent value="checklists" className="flex flex-col gap-4">{panel}</TabsContent>
-        <TabsContent value="audits" className="flex flex-col gap-4">{panel}</TabsContent>
-      </Tabs>
+      {panel}
     </div>
   );
 };

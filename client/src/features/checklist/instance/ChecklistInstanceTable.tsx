@@ -1,12 +1,14 @@
 import { memo, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { AlarmClock, AlarmClockOff, CalendarClock, Clock } from 'lucide-react';
-import { IconChip, Skeleton, StatusChip, ApprovalStatusChip, VerifiedAtChip } from '../../../components';
+import { AlarmClock } from 'lucide-react';
+import { IconChip, Skeleton, VerifiedAtChip } from '../../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TD_STICKY_CLASS, NUM_CLASS } from '../../../components/dataTable';
 import { cn } from '@/lib/utils';
 import {
   getInstanceView,
   runCadenceLabel, formatPeriodSpan, displayTitle } from '../checklistDisplay';
+import { RunStatusChips } from './RunStatusChips';
+import { RunVerificationChip } from './RunVerificationChip';
 import { useSharedNow } from '../../../lib/useSharedNow';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
 
@@ -32,7 +34,7 @@ interface TableRowProps {
 const TableRow = memo(({ instance, storeName, assignees, assigneeCount, storePending, assigneesPending }: TableRowProps) => {
   const navigate = useNavigate();
   const now = useSharedNow();
-  const { done, total, isComplete, chipStatus, deadlineTime, verification, doneLate, inLateWindow, lateUntil, closed, closedAt, opensOn } = getInstanceView(instance, now);
+  const { done, total, isComplete, deadlineTime, inLateWindow, lateUntil } = getInstanceView(instance, now);
   const href = `/checklists/${instance.id}`;
 
   const onRowClick = (e: MouseEvent<HTMLTableRowElement>) => {
@@ -50,24 +52,14 @@ const TableRow = memo(({ instance, storeName, assignees, assigneeCount, storePen
 
       <td className={CELL_CLASS}>
         <div className="flex flex-wrap items-center gap-1.5">
-          {!closed && <StatusChip status={chipStatus} />}
-          {opensOn && <IconChip icon={CalendarClock} tone="bg-primary-600" label={`Opens ${opensOn}`} />}
-          {closed && <IconChip icon={AlarmClockOff} tone="bg-danger" label={closedAt ? `Missed, closed ${closedAt}` : 'Missed'} />}
-          {inLateWindow && lateUntil && <IconChip icon={AlarmClock} tone="bg-danger" label={`Fill by ${lateUntil}`} />}
-          {doneLate && <IconChip icon={Clock} tone="bg-warning" label="Done late" />}
+          <RunStatusChips instance={instance} now={now} withVerification={false} />
+          {inLateWindow && lateUntil && <IconChip disc icon={AlarmClock} tone="bg-alert" label={`Fill by ${lateUntil}`} />}
         </div>
       </td>
 
       <td className={CELL_CLASS}>
         <div className="flex flex-col gap-1 items-start">
-          <ApprovalStatusChip
-            status={
-              isComplete && (instance.verificationStatus === 'NOT_SUBMITTED' || instance.verificationStatus === 'REJECTED')
-                ? 'READY_TO_SUBMIT'
-                : instance.verificationStatus
-            }
-            label={verification.label}
-          />
+          <RunVerificationChip instance={instance} />
           {instance.verifiedAt && instance.verificationStatus === 'APPROVED' && (
             <VerifiedAtChip timestamp={instance.verifiedAt} format="short" showLabel={false} />
           )}

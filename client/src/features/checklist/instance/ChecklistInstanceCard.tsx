@@ -1,23 +1,23 @@
-import { OpensChip } from './OpensChip';
 import { KeyDates } from './KeyDates';
-import { AlarmClockOff, Clock, Eye, User } from 'lucide-react';
-import { memo, useState } from 'react';
+import { Clock, Eye, ShieldCheck, Store, User, type LucideIcon } from 'lucide-react';
+import { memo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
-import { ENTITY_CARD_CLASS, IconChip, StatusChip, VerifiedAtChip } from '../../../components';
-import { ICON_WINDOW_CLASS } from './iconWindow';
+import { ENTITY_CARD_CLASS } from '../../../components';
 import {
   complianceToneClass,
-  dueTooltip,
+  formatDueShort,
   getInstanceView,
   instanceProgressToneClass,
+  isNotOpenYet,
   runCadenceLabel, formatPeriodSpan, splitRunTitle } from '../checklistDisplay';
 import { useAuth } from '../../../context/AuthContext';
+import { formatDayTime } from '../../../lib/dateFormat';
 import { useSharedNow } from '../../../lib/useSharedNow';
 import { LateWindowOverlay } from './LateWindowOverlay';
 import { SubmissionPreviewDialog } from './SubmissionPreviewDialog';
 import { AdminRunActionsDialog } from './AdminRunActionsDialog';
-import { RunVerificationChip } from './RunVerificationChip';
+import { RunStatusChips } from './RunStatusChips';
 import { revokeMsLeft } from './revokeWindow';
 import { isDatedRecurrence } from '../recurrenceRegistry';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
@@ -43,16 +43,23 @@ interface ChecklistInstanceCardProps {
   instance: ChecklistInstance;
   /** Whose run it is. Team views pass it; a person's own list leaves it out. */
   assignees?: string;
+  storeName?: string;
 }
 
-export const ChecklistInstanceCard = memo(({ instance, assignees }: ChecklistInstanceCardProps) => {
+const Fact = ({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) => (
+  <span className="flex min-w-0 items-center gap-1.5">
+    <Icon className="size-3.5 shrink-0 text-text-muted" aria-hidden="true" />
+    <span className="min-w-0 truncate">{children}</span>
+  </span>
+);
+
+export const ChecklistInstanceCard = memo(({ instance, assignees, storeName }: ChecklistInstanceCardProps) => {
   const now = useSharedNow();
-  const { done, total, progress, isComplete, overdue, chipStatus, compliance, deadlineTime, doneLate, inLateWindow, closed, closedAt, opensOn, dueInDays } = getInstanceView(instance, now);
-  const showVerification = isComplete || instance.verificationStatus !== 'NOT_SUBMITTED';
-  // Not open yet (a run given ahead of its opening day): no due or overdue signal, just when it opens. Exhibition runs only appear on their first day.
-  const notOpenYet = !!opensOn && dueInDays === null;
+  const view = getInstanceView(instance, now);
+  const { done, total, progress, isComplete, overdue, compliance, inLateWindow, closed, closedAt } = view;
+  const notOpenYet = isNotOpenYet(view);
   const titleParts = splitRunTitle(instance.title);
-  const opensText = dueInDays !== null ? `Opens early · Due in ${dueInDays}d` : opensOn ? `Opens ${opensOn}` : null;
+  const due = formatDueShort(instance);
   const { user } = useAuth();
   const [previewOpen, setPreviewOpen] = useState(false);
   const isAdmin = user?.role === 'ADMIN';
@@ -64,7 +71,8 @@ export const ChecklistInstanceCard = memo(({ instance, assignees }: ChecklistIns
   const showAdminDialog = isAdmin && !isSubmitter;
   const canChange = showAdminDialog || submitterCanChange;
   const doneByOthers = (() => {
-    if (!isComplete || !user) return null;
+    // Only on a person's own list: a team view is not asking the reader to fill anything.
+    if (assignees !== undefined || !isComplete || !user) return null;
     const names = new Set<string>();
     for (const item of instance.items) {
       if (item.completedBy === user.id) return null;
@@ -77,39 +85,30 @@ export const ChecklistInstanceCard = memo(({ instance, assignees }: ChecklistIns
     <div className="relative h-full">
     <Link
       to={`/checklists/${instance.id}`}
-      className={cn(ENTITY_CARD_CLASS, 'relative h-full justify-start gap-2.5 p-3 sm:p-4 active:bg-surface-hover/50 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 [-webkit-tap-highlight-color:transparent]', (inLateWindow || closed) && 'border-danger/50 bg-danger/5 hover:border-danger')}
+      className={cn(ENTITY_CARD_CLASS, 'relative h-full justify-start gap-3 p-3 sm:p-4 active:bg-surface-hover/50 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 [-webkit-tap-highlight-color:transparent]', (inLateWindow || closed) && 'border-danger/40 hover:border-danger/70')}
     >
-      {inLateWindow && <LateWindowOverlay instance={instance} now={now} />}
-      <div className="flex flex-col gap-1 min-w-0">
-        <p className={cn('flex flex-col max-sm:pr-20', canPreview && 'pr-11')}>
-          <span className="t-meta sm:t-card font-display font-semibold text-text leading-snug line-clamp-2">{titleParts.name}</span>
-          {titleParts.place && <span className="t-meta font-medium text-text-secondary leading-snug line-clamp-1" title={titleParts.place}>{titleParts.place}</span>}
-        </p>
-        {assignees && (
-          <p className="flex min-w-0 items-center gap-1.5 t-meta font-medium text-text-secondary">
-            <User className="size-3.5 shrink-0 text-text-muted" aria-hidden="true" />
-            <span className="line-clamp-1">{assignees}</span>
-          </p>
-        )}
-        <p className="t-meta font-medium text-text-muted">
-          {/* Weekly and longer runs list Opens, Due and Late till just below, so the date isn't repeated here. */}
+      {/* The preview button sits over this row's right end, so the row leaves room for it. */}
+      <div className={cn('flex min-h-7 items-center justify-between gap-2', canPreview && 'sm:pr-9 sm:pointer-coarse:pr-11')}>
+        <span className="shrink-0 t-meta font-medium text-text-muted">
           {runCadenceLabel(instance)}{!isDatedRecurrence(instance.recurrence) && <> · {formatPeriodSpan(instance, true)}</>}
-          {!isComplete && deadlineTime && !notOpenYet && <> · Due {deadlineTime}</>}
-          {/* Phones keep the corner for small icons, so the opening day reads here instead of in a wide chip. */}
-          {opensText && <span className="font-semibold text-primary-700 dark:text-primary-300 sm:hidden"> · {opensText}</span>}
-        </p>
-        <KeyDates instance={instance} />
+        </span>
+        <span className="flex min-w-0 flex-wrap items-center justify-end gap-1.5"><RunStatusChips instance={instance} now={now} /></span>
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap max-sm:absolute max-sm:top-3 max-sm:right-3 max-sm:z-[1]">
-        {!closed && !notOpenYet && <StatusChip status={chipStatus} title={dueTooltip(instance, chipStatus, now)} iconOnlyOnMobile className={cn(ICON_WINDOW_CLASS, inLateWindow && 'max-sm:hidden')} />}
-        <span className="max-sm:hidden"><OpensChip opensOn={opensOn} dueInDays={dueInDays} /></span>
-        {closed && <IconChip icon={AlarmClockOff} tone="bg-danger" label={closedAt ? `Missed, closed ${closedAt}` : 'Missed'} iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
-        {doneLate && <IconChip icon={Clock} tone="bg-warning" label="Done late" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
-        {showVerification && <RunVerificationChip instance={instance} compactOnMobile className={ICON_WINDOW_CLASS} />}
-        {instance.verificationStatus === 'APPROVED' && instance.verifiedAt && isAdminOrPC && (
-          <VerifiedAtChip timestamp={instance.verifiedAt} format="short" className="max-sm:hidden" />
-        )}
+      {inLateWindow && <LateWindowOverlay instance={instance} now={now} />}
+
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <p className="flex flex-col gap-0.5">
+          <span className="t-card font-display font-semibold text-text leading-snug line-clamp-2">{titleParts.name}</span>
+          {titleParts.place && <span className="t-meta font-medium text-text-secondary leading-snug line-clamp-1" title={titleParts.place}>{titleParts.place}</span>}
+        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 t-meta font-medium text-text-secondary">
+          {storeName && <Fact icon={Store}>{storeName}</Fact>}
+          {assignees && <Fact icon={User}>{assignees}</Fact>}
+          {closed && closedAt ? <Fact icon={Clock}>Closed {closedAt}</Fact> : !isComplete && due && !notOpenYet && <Fact icon={Clock}>{isDatedRecurrence(instance.recurrence) ? 'By' : 'Due'} {due}</Fact>}
+          {instance.verificationStatus === 'APPROVED' && instance.verifiedAt && isAdminOrPC && <Fact icon={ShieldCheck}>Verified {formatDayTime(new Date(instance.verifiedAt))}</Fact>}
+        </div>
+        <KeyDates instance={instance} />
       </div>
 
       {doneByOthers && (
@@ -121,7 +120,7 @@ export const ChecklistInstanceCard = memo(({ instance, assignees }: ChecklistIns
           {total} {total === 1 ? 'question' : 'questions'} · not open yet
         </p>
       ) : (
-      <div className="mt-auto grid grid-cols-2 gap-3 border-t border-border/50 pt-2.5">
+      <div className={cn('mt-auto grid gap-4 border-t border-border/50 pt-2.5', compliance !== null && 'grid-cols-2')}>
         <Metric
           label="Done"
           value={`${progress}%`}
@@ -130,14 +129,9 @@ export const ChecklistInstanceCard = memo(({ instance, assignees }: ChecklistIns
           bar={overdue ? 'bg-danger' : isComplete ? 'bg-success' : 'bg-linear-to-r from-primary-400 to-primary-600'}
           text={instanceProgressToneClass(overdue, isComplete)}
         />
-        <Metric
-          label="Compliance"
-          value={compliance === null ? '-' : `${compliance}%`}
-          sub={compliance === null ? 'Not scored' : undefined}
-          pct={compliance ?? 0}
-          bar={compliance === null ? 'bg-border-hover' : complianceBar(compliance)}
-          text={compliance === null ? 'text-text-light' : complianceToneClass(compliance)}
-        />
+        {compliance !== null && (
+          <Metric label="Compliance" value={`${compliance}%`} pct={compliance} bar={complianceBar(compliance)} text={complianceToneClass(compliance)} />
+        )}
       </div>
       )}
     </Link>
@@ -147,10 +141,10 @@ export const ChecklistInstanceCard = memo(({ instance, assignees }: ChecklistIns
         onClick={() => setPreviewOpen(true)}
         aria-label={`Preview submitted answers: ${instance.title}${canChange ? '. Actions available' : ''}`}
         title={canChange ? (showAdminDialog ? 'Preview. Revoke or send questions back' : 'Preview. You can still take it back or correct it') : 'Preview what was submitted'}
-        className="absolute right-2 top-2 hidden size-9 cursor-pointer sm:flex items-center justify-center rounded-full border border-border/60 bg-surface/90 text-text-muted outline-none backdrop-blur-sm transition-[color,background-color,border-color,transform] duration-150 ease-out hover:border-primary-500/40 hover:bg-primary-500/[0.06] hover:text-primary-700 focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-95 pointer-coarse:size-11 dark:hover:text-primary-300"
+        className="absolute right-3 top-3 hidden size-9 cursor-pointer sm:flex items-center justify-center rounded-full border border-border/60 bg-surface/90 text-text-muted outline-none backdrop-blur-sm transition-[color,background-color,border-color,transform] duration-150 ease-out hover:border-primary-500/40 hover:bg-primary-500/[0.06] hover:text-primary-700 focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-95 pointer-coarse:size-11 dark:hover:text-primary-300"
       >
         <Eye size={16} aria-hidden />
-        {canChange && <span className="absolute -right-1 -top-1 size-2.5 rounded-full border-2 border-surface bg-warning" aria-hidden />}
+        {canChange && <span className="absolute right-0 top-0 size-2.5 rounded-full border-2 border-surface bg-status-progress" aria-hidden />}
       </button>
     )}
     {previewOpen && canPreview && (showAdminDialog

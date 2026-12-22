@@ -142,7 +142,7 @@ const StatTile = memo(({ schema, snapshot, loading, index }: StatTileProps) => {
       <span className="pointer-events-none flex min-w-0 items-center gap-3 max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:text-center">
         <span
           // An alert tile with nothing to flag (no one to place) goes grey instead of shouting red at zero.
-          className={cn('flex size-7 shrink-0 items-center justify-center rounded-lg text-white sm:size-9', schema.alertWhenAny && !alert ? 'bg-text-light' : schema.tile, alert && 'live-dot')}
+          className={cn('flex size-7 shrink-0 items-center justify-center rounded-lg text-white sm:size-9', schema.alertWhenAny && !alert ? 'bg-text-light' : schema.tile)}
           aria-hidden="true"
         >
           <Icon size={16} strokeWidth={2.5} />
