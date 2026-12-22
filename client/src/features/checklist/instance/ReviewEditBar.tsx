@@ -20,7 +20,7 @@ export const ReviewEditBar = ({ locked, filling = false, className = DIVIDED }: 
   if (locked) {
     return (
       <p className={cn('flex items-start gap-2 t-meta font-display text-text-muted', className)}>
-        <Lock size={13} className="mt-px shrink-0" aria-hidden />
+        <Lock size={14} className="mt-px shrink-0" aria-hidden />
         This run is approved and locked. An admin can reopen it if an answer has to change.
       </p>
     );

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AlertCircle } from 'lucide-react';
 
 interface FormFieldProps {
   label: string;
@@ -13,7 +14,7 @@ interface FormFieldProps {
 
 export const FormField = ({ label, icon, required, optional, hint, error, htmlFor, children }: FormFieldProps) => (
   <div className="flex flex-col gap-1.5">
-    <label htmlFor={htmlFor} className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary [&_svg]:size-3.5">
+    <label htmlFor={htmlFor} className="flex items-center gap-1.5 t-label [&_svg]:size-4">
       {icon}
       {label}
       {required && <span className="text-danger" aria-hidden>*</span>}
@@ -21,7 +22,7 @@ export const FormField = ({ label, icon, required, optional, hint, error, htmlFo
     </label>
     {children}
     {error ? (
-      <p className="t-meta text-danger font-display" role="alert">{error}</p>
+      <p className="flex items-center gap-1.5 text-sm font-medium text-danger" role="alert"><AlertCircle className="size-4 shrink-0" aria-hidden />{error}</p>
     ) : hint ? (
       <p className="hidden sm:block t-meta text-text-muted font-display">{hint}</p>
     ) : null}

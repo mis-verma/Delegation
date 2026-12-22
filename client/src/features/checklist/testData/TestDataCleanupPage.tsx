@@ -237,7 +237,7 @@ export const TestDataCleanupPage = () => {
                           )}
                         >
                           <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-md border', on ? 'border-danger bg-danger text-white' : 'border-border-hover text-transparent')} aria-hidden>
-                            <Check size={13} strokeWidth={3} />
+                            <Check size={14} strokeWidth={3} />
                           </span>
                           <Avatar name={p.name} size="sm" />
                           <span className="flex min-w-0 flex-1 flex-col">
@@ -280,7 +280,7 @@ export const TestDataCleanupPage = () => {
               <div className="max-sm:hidden">
                 <Segmented
                   label="Runs layout"
-                  options={LAYOUT_OPTIONS.map((o) => ({ value: o.value, label: o.label, icon: <o.icon size={13} aria-hidden="true" /> }))}
+                  options={LAYOUT_OPTIONS.map((o) => ({ value: o.value, label: o.label, icon: <o.icon size={14} aria-hidden="true" /> }))}
                   value={layout}
                   onChange={setLayout}
                 />
@@ -302,7 +302,7 @@ export const TestDataCleanupPage = () => {
 
       <section className="flex flex-col gap-3 rounded-2xl border border-danger/30 bg-danger/5 p-4 sm:p-5" aria-label="Delete">
         <p className="flex items-start gap-2 t-meta text-text">
-          <AlertTriangle size={15} className="mt-0.5 shrink-0 text-danger" aria-hidden />
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden />
           <span><span className="font-semibold">Deleting is permanent.</span> Only admins can do this, and the reason is kept in the audit log.</span>
         </p>
         <Textarea

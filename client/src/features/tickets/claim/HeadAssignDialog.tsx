@@ -53,7 +53,7 @@ export const HeadAssignDialog = ({ ticket, departmentName, onClose }: HeadAssign
           hint={hasPerson ? 'Their clock starts when they claim it.' : 'The clock starts when someone claims it.'}
         />
         <div className="flex flex-col gap-1.5">
-          <span className="t-meta font-display font-semibold text-text-secondary">Who should handle it?</span>
+          <span className="t-label">Who should handle it?</span>
           <AssigneeField
             single
             hideLabel

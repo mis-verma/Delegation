@@ -12,7 +12,7 @@ import type { Todo } from '../../api/todos';
 
 const ACTION_CLASS = 'flex size-8 items-center justify-center rounded-lg text-text-muted outline-none transition-colors duration-150 cursor-pointer hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:size-11';
 
-const PRIORITY_PILL: Record<Todo['priority'], WorkPillTone> = { low: 'neutral', medium: 'warning', high: 'urgent' };
+const PRIORITY_PILL: Record<Todo['priority'], WorkPillTone> = { low: 'neutral', medium: 'priorityMedium', high: 'priorityHigh' };
 
 const TAT_OF: Record<TodoStatusKey, TatState> = { done: 'none', overdue: 'late', today: 'due_today', open: 'on_track' };
 
@@ -32,7 +32,7 @@ export const TodoCheck = ({ todo, onToggle, className }: { todo: Todo; onToggle:
         todo.completed ? 'bg-success border-success text-white' : 'border-border-hover text-transparent hover:border-success hover:text-success',
       )}
     >
-      <Check key={todo.completed ? 'done' : 'undone'} size={13} strokeWidth={3.25} className="animate-in zoom-in-50 duration-200 motion-reduce:animate-none" />
+      <Check key={todo.completed ? 'done' : 'undone'} size={14} strokeWidth={3.25} className="animate-in zoom-in-50 duration-200 motion-reduce:animate-none" />
     </span>
   </button>
 );
@@ -69,14 +69,14 @@ export const TodoRowActions = ({ todo, actions, className }: TodoRowActionsProps
         title={todo.completed ? 'Reopen' : 'Mark as done'}
         className={ACTION_CLASS}
       >
-        {todo.completed ? <RotateCcw size={15} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+        {todo.completed ? <RotateCcw size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
       </button>
       <button type="button" onClick={() => actions.onEdit(todo)} aria-label={`Edit "${todo.text}"`} title="Edit" className={ACTION_CLASS}>
-        <Pencil size={15} aria-hidden="true" />
+        <Pencil size={16} aria-hidden="true" />
       </button>
       <TodoDueMenu value={todo.dueDate ? new Date(todo.dueDate) : null} onChange={(date) => actions.onSetDue(todo, date)}>
         <button type="button" aria-label={`Set a due date for "${todo.text}"`} title="Set due date" className={ACTION_CLASS}>
-          <CalendarClock size={15} aria-hidden="true" />
+          <CalendarClock size={16} aria-hidden="true" />
         </button>
       </TodoDueMenu>
       <button
@@ -98,7 +98,7 @@ export const TodoRowActions = ({ todo, actions, className }: TodoRowActionsProps
           aria-label={`More actions for "${todo.text}"`}
           className="sm:hidden shrink-0 flex items-center justify-center size-11 -my-2 -mr-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]"
         >
-          <MoreVertical size={17} />
+          <MoreVertical size={18} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44 rounded-xl p-1.5" onClick={stop}>

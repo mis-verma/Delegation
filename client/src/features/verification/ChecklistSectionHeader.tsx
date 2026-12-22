@@ -31,14 +31,14 @@ export const ChecklistSectionHeader = ({ section, open, busy, onToggle, onApprov
             className="flex min-h-9 pointer-coarse:min-h-11 min-w-0 items-center gap-2 rounded-lg pr-1 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
           >
             <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-surface text-text">
-              <CalendarDays size={15} strokeWidth={2.25} />
+              <CalendarDays size={16} strokeWidth={2.25} />
             </span>
             <span className="t-card font-display font-bold leading-tight text-text">{label}</span>
             <span className="shrink-0 t-meta font-display font-medium text-text-muted">{detail}</span>
             <span className="shrink-0 rounded-full bg-border/50 px-2 py-0.5 t-meta font-display font-semibold tabular-nums text-text-secondary">
               {rows.length}<span className="sr-only"> waiting</span>
             </span>
-            <ChevronDown size={15} aria-hidden="true" className={cn('shrink-0 text-text-muted transition-transform duration-200 ease-out', open && 'rotate-180')} />
+            <ChevronDown size={16} aria-hidden="true" className={cn('shrink-0 text-text-muted transition-transform duration-200 ease-out', open && 'rotate-180')} />
           </button>
         </h3>
         {found.length > 0 && (

@@ -86,7 +86,7 @@ const AnswerMark = ({ tone }: { tone: 'good' | 'bad' }) => (
       tone === 'good' ? 'bg-success/15 text-success-strong dark:text-success' : 'bg-alert text-white',
     )}
   >
-    {tone === 'good' ? <Check size={11} strokeWidth={3.25} /> : <X size={11} strokeWidth={3.25} />}
+    {tone === 'good' ? <Check size={12} strokeWidth={3.25} /> : <X size={12} strokeWidth={3.25} />}
   </span>
 );
 
@@ -114,7 +114,7 @@ const Body = ({ draft }: { draft: ItemDraft }) => {
             <span className={ANSWER}><AnswerMark tone="bad" /><span className="truncate">{no}</span></span>
             {draft.allowNotApplicable && (
               <span className={cn(ANSWER, 'max-w-20 flex-none border-border/60 bg-surface-hover/50 px-2.5 text-text-secondary')}>
-                <CircleSlash size={13} className="shrink-0 text-text-light @max-[15rem]/phone:hidden" aria-hidden />N/A
+                <CircleSlash size={14} className="shrink-0 text-text-light @max-[15rem]/phone:hidden" aria-hidden />N/A
               </span>
             )}
           </div>
@@ -140,7 +140,7 @@ const Body = ({ draft }: { draft: ItemDraft }) => {
       return (
         <span className={cn(FIELD, 'justify-between gap-2')}>
           Select an option
-          <ChevronDown size={14} className="shrink-0 text-text-light" aria-hidden />
+          <ChevronDown size={16} className="shrink-0 text-text-light" aria-hidden />
         </span>
       );
     case 'RATING':
@@ -193,7 +193,7 @@ const Body = ({ draft }: { draft: ItemDraft }) => {
       return (
         <div className="flex flex-col gap-3">
           <span className="flex min-h-12 items-center gap-3 rounded-xl border border-border px-3">
-            <span className="flex size-6 items-center justify-center rounded-full border-2 border-text-light text-transparent"><Check size={13} /></span>
+            <span className="flex size-6 items-center justify-center rounded-full border-2 border-text-light text-transparent"><Check size={14} /></span>
             <span className="text-sm font-display font-medium text-text">Tap to mark done</span>
           </span>
         </div>

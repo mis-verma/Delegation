@@ -292,7 +292,7 @@ export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDom
                 {delta !== null && (
                   // Plain coloured words, so the change reads as a note on the figure rather than a second badge.
                   <span className={cn('inline-flex items-center gap-0.5 t-meta font-display font-semibold tabular-nums', deltaTone)} title="Compared with the previous period">
-                    <DeltaIcon size={13} aria-hidden="true" />
+                    <DeltaIcon size={14} aria-hidden="true" />
                     {formatDelta(delta, valueSuffix)}
                   </span>
                 )}

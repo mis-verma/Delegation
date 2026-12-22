@@ -239,7 +239,7 @@ export const UserToolbar = ({
           />
         ) : onImport && (
           <Button variant="outline" size="sm" onClick={onImport} className="hidden md:inline-flex gap-1.5 pointer-coarse:h-11">
-            <Upload size={15} aria-hidden="true" />
+            <Upload size={16} aria-hidden="true" />
             Import
           </Button>
         )}

@@ -73,7 +73,7 @@ const RunAnswers = ({ run, personName }: { run: ChecklistInstance; personName: s
         className="inline-flex min-h-11 w-fit items-center gap-1 rounded-lg t-meta font-display font-semibold text-primary-700 outline-none hover:text-primary-900 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:min-h-9 dark:text-primary-300"
       >
         Open checklist
-        <ChevronRight size={14} aria-hidden="true" />
+        <ChevronRight size={16} aria-hidden="true" />
       </Link>
     </section>
   );
@@ -94,7 +94,7 @@ export const FillDayCell = memo(({ userId, personName, cell, future = false }: F
   const label = `${dayMonthOf(cell.date)}: ${look.label}${cell.total ? ` (${cell.done} of ${cell.total} done)` : ''}`;
   const mark = (
     <span aria-hidden="true" className={cn('flex size-6 items-center justify-center sm:size-7', RING[cell.state])}>
-      {Glyph && <Glyph size={13} strokeWidth={3} />}
+      {Glyph && <Glyph size={14} strokeWidth={3} />}
     </span>
   );
 

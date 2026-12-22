@@ -52,7 +52,7 @@ export const AppearanceSettings = () => {
                   </span>
                   <span className="flex items-center gap-1.5 sm:gap-2.5">
                     <span className={cn('hidden sm:flex items-center justify-center size-8 rounded-lg shrink-0', selected ? 'bg-primary-600 text-white' : 'bg-surface-hover text-text-muted')}>
-                      <Icon size={15} />
+                      <Icon size={16} />
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="t-card font-display font-semibold text-text">{label}</span>

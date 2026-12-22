@@ -47,7 +47,7 @@ export const ClaimBanner = ({ ticket, departmentName }: ClaimBannerProps) => {
     <section aria-label="Waiting to be claimed" className="flex flex-col gap-3 rounded-xl border border-primary-500/30 bg-primary-500/5 p-3.5 sm:flex-row sm:items-center sm:p-4">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white" aria-hidden="true">
-          {mine ? <Hand size={19} strokeWidth={2.3} /> : <Hourglass size={18} strokeWidth={2.3} />}
+          {mine ? <Hand size={20} strokeWidth={2.3} /> : <Hourglass size={18} strokeWidth={2.3} />}
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="t-section font-display font-bold leading-snug text-text">{copy.title}</h2>

@@ -101,8 +101,8 @@ export const StatusRemarkDialog = ({
         </section>
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="status-remark" className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
-            <PenLine size={13} className="text-text-light" /> {optional ? 'Note (optional)' : 'What changed?'}
+          <label htmlFor="status-remark" className="flex items-center gap-1.5 t-label">
+            <PenLine size={14} className="text-text-light" /> {optional ? 'Note (optional)' : 'What changed?'}
           </label>
 
           {suggestions && suggestions.length > 0 && (
@@ -119,7 +119,7 @@ export const StatusRemarkDialog = ({
                       : 'border-border/60 bg-surface text-text-secondary font-medium hover:border-border-hover active:bg-surface-hover'
                   }`}
                 >
-                  {remark === s && <Check size={13} strokeWidth={2.75} aria-hidden="true" />}
+                  {remark === s && <Check size={14} strokeWidth={2.75} aria-hidden="true" />}
                   {s}
                 </button>
               ))}

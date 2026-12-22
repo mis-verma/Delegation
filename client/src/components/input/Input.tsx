@@ -41,14 +41,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <label
             htmlFor={id}
             className={cn(
-              "flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary",
+              "flex items-center gap-1.5 t-label",
               labelClassName
             )}
           >
             {Icon && (
               <Icon
-                className={cn("w-3.5 h-3.5 text-text-light group-focus-within/input:text-primary-500 transition-colors", iconClassName)}
-                strokeWidth={2.5}
+                className={cn("size-4 text-text-light group-focus-within/input:text-primary-500 transition-colors", iconClassName)}
               />
             )}
             {label}
@@ -62,14 +61,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={!!error}
             aria-describedby={errorId}
             className={cn(
-              "w-full h-12 rounded-xl border px-4 text-sm font-medium transition-colors duration-150",
-              "bg-surface text-text placeholder:text-text-light",
-              "outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20",
-              "disabled:bg-muted disabled:text-text-light disabled:cursor-not-allowed disabled:border-border",
+              "field-box",
               suffix && "pr-11",
-              error
-                ? "border-danger focus:border-danger focus-visible:ring-danger/20 bg-danger/5"
-                : "border-border hover:border-border-hover focus:border-primary-500",
               className
             )}
             {...props}
@@ -90,9 +83,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <p
             id={errorId}
             role="alert"
-            className="flex items-center gap-1.5 t-meta font-semibold text-danger animate-in slide-in-from-top-1 fade-in duration-200 px-1"
+            className="flex items-center gap-1.5 text-sm font-medium text-danger animate-in slide-in-from-top-1 fade-in duration-200"
           >
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+            <AlertCircle className="size-4 shrink-0" />
             {error}
           </p>
         )}

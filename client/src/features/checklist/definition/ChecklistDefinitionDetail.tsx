@@ -221,7 +221,7 @@ export const ChecklistDefinitionDetail = () => {
             title="End the running exhibition yesterday and start a new one today"
             onClick={() => setNextExhibitionOpen(true)}
           >
-            <CalendarPlus size={15} aria-hidden="true" />
+            <CalendarPlus size={16} aria-hidden="true" />
             Next exhibition
           </Button>
         )}

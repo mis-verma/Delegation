@@ -70,7 +70,7 @@ const Toggle = ({ entry, open, onToggle }: { entry: ChartEntry; open: boolean; o
     )}
   >
     {!open && entry.children.length}
-    <ChevronDown className={cn('size-3.5 transition-transform duration-150 ease-out', open && 'rotate-180')} aria-hidden />
+    <ChevronDown className={cn('size-4 transition-transform duration-150 ease-out', open && 'rotate-180')} aria-hidden />
   </button>
 );
 

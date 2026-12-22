@@ -155,7 +155,7 @@ export const DressTypesPage = () => {
         subtitle="Types of dress an audit can check, like Saree or Coat and pant. Each has its own list of items on the question."
         actions={
           <Button variant="primary" size="md" className="pointer-coarse:h-11" onClick={() => setShowForm(true)}>
-            <Plus size={15} aria-hidden /> New type
+            <Plus size={16} aria-hidden /> New type
           </Button>
         }
       />

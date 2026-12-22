@@ -6,7 +6,6 @@ import { useAuth } from '../../context/AuthContext';
 import { ListTodo, Check, CalendarDays, Lock, Flag, Trash2, CircleCheck } from 'lucide-react';
 import { Button, Modal, DateRangePicker, type DateRangeValue } from '../../components';
 import { FormField } from '../tickets/form/FormField';
-import { QUIET_FIELD_CLASS } from '../tickets/form/formConstants';
 import { QuickDueOptions } from '../tickets/form/QuickDueOptions';
 import { cn } from '@/lib/utils';
 import { TaskPriorityChipPicker } from '../tasks/TaskPriorityChipPicker';
@@ -132,7 +131,7 @@ export const TodoFormModal = ({ todo, onClose }: TodoFormModalProps) => {
             Cancel
           </Button>
           <Button type="submit" form="todo-form" variant="primary" size="sm" isLoading={isBusy} className="max-sm:flex-1 max-sm:h-11 font-display">
-            {!isBusy && <Check size={15} strokeWidth={2.5} />}
+            {!isBusy && <Check size={16} strokeWidth={2.5} />}
             {isEdit ? 'Save' : 'Add to-do'}
           </Button>
         </div>
@@ -150,10 +149,7 @@ export const TodoFormModal = ({ todo, onClose }: TodoFormModalProps) => {
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
             maxLength={MAX_LENGTH}
             aria-invalid={!!error}
-            className={cn(
-              'w-full min-h-12 max-h-48 resize-none rounded-xl border px-4 py-3 text-sm font-medium leading-relaxed [field-sizing:content] text-text placeholder:text-text-light outline-none transition-colors duration-150 focus:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/20',
-              error ? 'border-danger bg-danger/5 font-display' : QUIET_FIELD_CLASS,
-            )}
+            className="field-box max-h-48 resize-none [field-sizing:content]"
           />
           {text.length > COUNT_FROM && <span className="self-end t-meta tabular-nums text-text-muted">{text.length}/{MAX_LENGTH}</span>}
         </FormField>
@@ -201,7 +197,7 @@ export const TodoFormModal = ({ todo, onClose }: TodoFormModalProps) => {
         </FormField>
 
         <p className="flex items-center gap-1.5 t-meta text-text-muted sm:hidden">
-          <Lock size={11} aria-hidden="true" />
+          <Lock size={12} aria-hidden="true" />
           Only you see your to-dos.
         </p>
       </form>

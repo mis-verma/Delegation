@@ -31,7 +31,7 @@ import { DueDateField } from './form/DueDateField';
 import { FormField, StepHeading } from './form/FormField';
 import { FormProgress } from './form/FormProgress';
 import { TicketPriorityChipPicker } from './form/TicketPriorityChipPicker';
-import { FIELD_TRIGGER_CLASS, FORM_GRID_CLASS, FORM_PANEL_CLASS, QUIET_BOX_CLASS, QUIET_FIELD_CLASS } from './form/formConstants';
+import { FORM_GRID_CLASS, FORM_PANEL_CLASS } from './form/formConstants';
 import { hoursUntil, PRIORITY_CONFIG } from './ticketDisplay';
 import { TaskDescriptionField } from '../tasks/TaskDescriptionField';
 import { StagedFileChips } from '../tasks/StagedFileChips';
@@ -426,7 +426,7 @@ Who is affected: `;
           Cancel
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={() => void handleSaveDraft()} isLoading={saveDraft.isPending} disabled={submitting} className="max-sm:h-11 font-display">
-          {!saveDraft.isPending && <FileClock size={15} aria-hidden />}
+          {!saveDraft.isPending && <FileClock size={16} aria-hidden />}
           {draft ? 'Update draft' : 'Save draft'}
         </Button>
         <Button type="submit" form="ticket-form" variant="primary" size="sm" isLoading={submitting} disabled={saveDraft.isPending || !modeChosen} className="max-sm:flex-1 max-sm:h-11 font-display">
@@ -568,7 +568,7 @@ Who is affected: `;
           options={categoryOptions}
           onCreateNew={isVerifier ? () => setCreating('category') : undefined}
           createNewLabel="New category"
-          className={`w-full ${FIELD_TRIGGER_CLASS} ${errors.categoryId ? 'border-danger/60' : ''}`}
+          className={`w-full ${errors.categoryId ? 'border-danger/60' : ''}`}
         />
       </FormField>
     </div>
@@ -591,7 +591,7 @@ Who is affected: `;
           searchPlaceholder="Search the problem"
           emptyOptionLabel="Choose one"
           options={subcategoryOptions}
-          className={`w-full ${FIELD_TRIGGER_CLASS} ${errors.subcategoryId ? 'border-danger/60' : ''}`}
+          className={`w-full ${errors.subcategoryId ? 'border-danger/60' : ''}`}
         />
       </FormField>
     </div>
@@ -783,7 +783,6 @@ Who is affected: `;
                 <Input
                   id="title"
                   placeholder="e.g. Card machine at counter 2 not printing"
-                  className={errors.title ? 'font-display' : QUIET_FIELD_CLASS}
                   {...register('title')}
                   autoFocus={autoFocusTitle}
                 />
@@ -812,7 +811,7 @@ Who is affected: `;
                       rows={5}
                       placeholder="e.g. Since this morning the printer shows an error light and no bills come out. Customers are waiting at the counter."
                       toolbar={<PhotoToolbar onAdd={addPhotos} />}
-                      containerClassName={errors.description ? 'border-danger' : QUIET_BOX_CLASS}
+                      containerClassName={errors.description ? 'border-danger' : undefined}
                     >
                       {photos.length > 0 && <StagedFileChips files={photos} onRemove={removePhoto} />}
                     </TaskDescriptionField>
@@ -881,10 +880,10 @@ const PhotoToolbar = ({ onAdd }: { onAdd: (files: FileList | null) => void }) =>
     <div className="flex items-center gap-0.5">
       <input ref={galleryRef} type="file" accept="image/*" multiple className="hidden" onChange={handle} />
       <LivePhotoTrigger className={btn} onFiles={onAdd}>
-        <Camera size={15} aria-label="Take photo" />
+        <Camera size={16} aria-label="Take photo" />
       </LivePhotoTrigger>
       {!liveOnly && <button type="button" title="Add photo from gallery" aria-label="Add photo from gallery" className={btn} onClick={() => galleryRef.current?.click()}>
-        <ImageIcon size={15} />
+        <ImageIcon size={16} />
       </button>}
     </div>
   );

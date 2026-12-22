@@ -90,7 +90,7 @@ export function DatePicker({
   const dateColumn = (
     <div className="flex flex-col gap-3 w-full sm:w-[17.5rem] min-w-0">
       {!hideQuickPicks && (
-      <div className="grid grid-cols-4 gap-1" role="group" aria-label="Quick choices">
+      <div className="flex gap-1" role="group" aria-label="Quick choices">
         {QUICK_PICKS.map((pick) => {
           const target = startOfDay(pick.resolve(today));
           const isActive = isSameDay(value, target);
@@ -103,8 +103,8 @@ export function DatePicker({
               aria-pressed={isActive}
               onClick={() => { selectDay(target); setViewMonth(target); }}
               className={cn(
-                'h-9 pointer-coarse:h-11 px-1 rounded-lg t-meta font-display font-semibold whitespace-nowrap transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-40 [-webkit-tap-highlight-color:transparent]',
-                isActive ? 'bg-primary-800 text-white dark:from-primary-400 dark:to-primary-600' : 'bg-surface-hover/80 text-text-secondary hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-300',
+                'h-9 pointer-coarse:h-11 flex-auto px-1 rounded-lg t-meta font-semibold whitespace-nowrap transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-40 [-webkit-tap-highlight-color:transparent]',
+                isActive ? 'bg-primary-800 text-white dark:bg-primary-600' : 'bg-surface-hover/80 text-text-secondary hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-300',
               )}
             >
               {pick.label}
@@ -114,7 +114,7 @@ export function DatePicker({
       </div>
       )}
 
-      <CalendarGrid month={viewMonth} onMonthChange={setViewMonth} getDayState={getDayState} onSelect={selectDay} today={today} />
+      <CalendarGrid month={viewMonth} onMonthChange={setViewMonth} getDayState={getDayState} onSelect={selectDay} today={today} minDate={minDate} />
     </div>
   );
 
@@ -129,7 +129,7 @@ export function DatePicker({
         type="button"
         disabled={!value}
         onClick={() => setOpen(false)}
-        className="w-full h-9 pointer-coarse:h-11 rounded-lg bg-primary-800 hover:brightness-110 text-white text-sm font-display font-semibold tabular-nums transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full h-9 pointer-coarse:h-11 rounded-lg bg-primary-800 dark:bg-primary-600 hover:brightness-110 text-white text-sm font-display font-semibold tabular-nums transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {value ? `Set ${formatDay(value)}, ${formatClock(value)}` : 'Set date and time'}
       </button>
@@ -175,16 +175,14 @@ export function DatePicker({
           type="button"
           disabled={disabled}
           className={cn(
-            'w-full flex items-center gap-2.5 h-10 pointer-coarse:min-h-11 px-2.5 rounded-xl border bg-surface text-sm transition-all cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-primary-500/15 focus-visible:border-primary-400',
-            'disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-surface-hover',
-            open ? 'border-primary-500' : 'border-border/70 hover:border-primary-400/70',
+            'field-box flex items-center gap-2 text-left cursor-pointer',
             value && 'pr-9 pointer-coarse:pr-11',
             className,
             triggerClassName,
           )}
         >
-          <span className="flex items-center justify-center size-6 rounded-lg bg-primary-500/10 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300 shrink-0"><CalendarIcon size={14} strokeWidth={2.4} /></span>
-          <span className={cn('truncate', value ? 'text-text font-medium' : 'text-text-light font-medium')}>
+          <CalendarIcon size={16} className="shrink-0 text-text-muted" aria-hidden />
+          <span className={cn('min-w-0 line-clamp-2 leading-snug', value ? 'text-text' : 'text-text-light font-normal')}>
             {value ? formatDay(value) + (showTime ? `, ${formatClock(value)}` : '') : placeholder}
           </span>
         </button>
@@ -193,21 +191,22 @@ export function DatePicker({
         <button
           type="button"
           aria-label="Clear date"
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 text-text-light bg-surface-hover hover:bg-danger/10 hover:text-danger rounded-full transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
+          className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-text-muted transition-colors duration-150 cursor-pointer outline-none hover:bg-surface-hover hover:text-danger focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:after:absolute pointer-coarse:after:-inset-2"
           onClick={(e) => {
             e.stopPropagation();
             onChange(null);
           }}
         >
-          <X size={14} strokeWidth={2.5} />
+          <X size={16} />
         </button>
       )}
     >
       {phoneTabs}
-      <div className="flex flex-col sm:flex-row sm:gap-5">
-        <div className={cn(showTime && panel === 'time' && 'max-sm:hidden')}>{dateColumn}</div>
+      {/* On a phone both panels share one cell, so the sheet keeps its height when the tab changes. */}
+      <div className="grid sm:flex sm:gap-5">
+        <div className={cn('min-w-0 max-sm:[grid-area:1/1]', showTime && panel === 'time' && 'max-sm:invisible')}>{dateColumn}</div>
 
-        {showTime && isPhone && panel === 'time' && clock}
+        {showTime && isPhone && <div className={cn('min-w-0 [grid-area:1/1]', panel === 'date' && 'invisible')}>{clock}</div>}
 
         {desktopClock}
       </div>

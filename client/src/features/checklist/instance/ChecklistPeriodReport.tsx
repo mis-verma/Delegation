@@ -447,7 +447,7 @@ export const ChecklistPeriodReport = ({ storeId, departmentId, storeName, depart
       <details className="group t-meta font-display text-text-muted">
         <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1 font-semibold text-text-secondary select-none hover:text-text pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
           How these figures are counted
-          <ChevronRight className="size-3.5 transition-transform duration-200 group-open:rotate-90" aria-hidden />
+          <ChevronRight className="size-4 transition-transform duration-200 group-open:rotate-90" aria-hidden />
         </summary>
         <ul className="flex list-disc flex-col gap-1 pb-1 pl-5 leading-relaxed">
           {(data?.notes ?? []).map((n) => <li key={n}>{n}</li>)}

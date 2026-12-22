@@ -8,7 +8,7 @@ import type { ReportFormat } from '../../api/reports';
 
 export const ExportField = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
   <div className="flex flex-col gap-2">
-    <span className="t-meta font-display font-semibold text-text-secondary">{label}</span>
+    <span className="t-label">{label}</span>
     {children}
     {hint && <p className="t-meta text-text-muted">{hint}</p>}
   </div>
@@ -85,7 +85,7 @@ export const ExportSummary = ({ period, format, scope, ready, isPending, onDownl
         isLoading={isPending}
         disabled={!ready || isPending}
       >
-        {!isPending && <Download size={15} aria-hidden="true" />}
+        {!isPending && <Download size={16} aria-hidden="true" />}
         {isPending ? 'Preparing download' : `Download ${period}`}
       </Button>
     </section>

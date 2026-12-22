@@ -42,7 +42,7 @@ const PILL_ON = 'border-primary-500/50 bg-primary-500/10 text-primary-700 dark:t
 const PILL_OFF = 'border-border/60 bg-surface text-text-secondary hover:border-border-hover';
 
 const FieldLabel = ({ icon: Icon, htmlFor, children, optional }: { icon: LucideIcon; htmlFor?: string; children: string; optional?: boolean }) => (
-  <label htmlFor={htmlFor} className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
+  <label htmlFor={htmlFor} className="flex items-center gap-1.5 t-label">
     <Icon className="size-3.5 text-text-light" strokeWidth={2.5} aria-hidden />
     {children}
     {optional && <span className="font-medium text-text-light">(optional)</span>}

@@ -22,8 +22,6 @@ const NAME_COUNT_FROM = NAME_MAX - 40;
 // A phone opens the keyboard on autofocus and hides half the form, so only a mouse-and-keyboard screen starts in the field.
 const finePointer = () => typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
 
-const QUIET_FIELD_CLASS = 'font-display border-transparent bg-surface-hover/50 hover:bg-surface-hover focus:bg-surface';
-
 const SUGGESTIONS: { name: string; icon: ChecklistIcon; label: string }[] = [
   { name: 'Store opening check', icon: 'sun', label: 'Opening' },
   { name: 'Store closing check', icon: 'moon', label: 'Closing' },
@@ -63,7 +61,6 @@ export const ChecklistDetailsFields = ({
               value={name}
               onChange={(e) => onNameChange(e.target.value)}
               maxLength={NAME_MAX}
-              className={QUIET_FIELD_CLASS}
               autoFocus={!name && finePointer()}
             />
             {name.length >= NAME_COUNT_FROM && (
@@ -72,7 +69,7 @@ export const ChecklistDetailsFields = ({
           </div>
 
           {showIdeas && <div className="flex flex-col gap-2">
-            <span className="t-meta font-display font-semibold text-text-secondary">Or start from an idea</span>
+            <span className="t-label">Or start from an idea</span>
             <div role="group" aria-label="Name ideas" className="flex flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (
                 <ToggleChip key={s.name} on={name === s.name} onClick={() => { onNameChange(s.name); onIconChange(s.icon); }}>
@@ -90,7 +87,6 @@ export const ChecklistDetailsFields = ({
             placeholder="What it's for, and anything staff should know before they start"
             value={description}
             onChange={(e) => onDescriptionChange(e.target.value)}
-            className={QUIET_FIELD_CLASS}
           />
         </BuilderSection>
 

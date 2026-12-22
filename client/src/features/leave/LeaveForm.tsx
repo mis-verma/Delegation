@@ -26,7 +26,7 @@ const DAY_MS = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-const PILL = 'h-11 pointer-fine:h-9 px-3 rounded-lg border t-meta font-display font-semibold touch-manipulation transition-[border-color,background-color,color,transform] duration-150 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.97]';
+const PILL = 'h-11 pointer-fine:h-9 px-3 rounded-lg border text-sm font-medium touch-manipulation transition-[border-color,background-color,color,transform] duration-150 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.97]';
 const PILL_ON = 'border-primary-500/50 bg-primary-500/10 text-primary-700 dark:text-primary-300';
 const PILL_OFF = 'border-border/60 bg-surface text-text-secondary hover:border-border-hover';
 
@@ -122,7 +122,7 @@ export const LeaveForm = ({ onClose, defaultUserId }: LeaveFormProps) => {
       <div className="flex flex-col gap-4">
         {canRecordOthers && (
           <div className="flex flex-col gap-1.5">
-            <span className="t-meta font-display font-semibold text-text-secondary">Person</span>
+            <span className="t-label">Person</span>
             <AssigneeField
               single
               hideLabel
@@ -139,7 +139,7 @@ export const LeaveForm = ({ onClose, defaultUserId }: LeaveFormProps) => {
         )}
 
         <div className="flex flex-col gap-1.5">
-          <span className="t-meta font-display font-semibold text-text-secondary">Days off</span>
+          <span className="t-label">Days off</span>
           <div role="group" aria-label="Quick choices" className="flex flex-wrap gap-1.5">
             {QUICK_RANGES.map((q) => (
               <button key={q.label} type="button" onClick={() => pickQuick(q)} className={cn(PILL, PILL_OFF)}>{q.label}</button>
@@ -150,7 +150,7 @@ export const LeaveForm = ({ onClose, defaultUserId }: LeaveFormProps) => {
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="t-meta font-display font-semibold text-text-secondary">Reason <span className="font-medium text-text-light">(optional)</span></span>
+          <span className="t-label">Reason <span className="font-medium text-text-light">(optional)</span></span>
           <div role="group" aria-label="Reason" className="flex flex-wrap gap-1.5">
             {REASONS.map((r) => {
               const on = kind === r;
@@ -164,7 +164,6 @@ export const LeaveForm = ({ onClose, defaultUserId }: LeaveFormProps) => {
         <Textarea
           id="leave-remark"
           label={<>Remark <span className="font-medium text-text-light">(optional)</span></>}
-          labelClassName="t-meta font-display font-semibold text-text-secondary"
           placeholder="Anything your approver should know, e.g. back on Monday, reachable on phone"
           rows={2}
           value={remark}

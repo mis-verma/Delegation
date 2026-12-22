@@ -4,7 +4,7 @@ import { Segmented } from '../../components';
 import type { GroupBy } from './verificationModel';
 
 const OPTIONS: { value: GroupBy; label: string; icon: ReactNode }[] = [
-  { value: 'date', label: 'By date', icon: <CalendarDays size={13} aria-hidden /> },
+  { value: 'date', label: 'By date', icon: <CalendarDays size={14} aria-hidden /> },
   { value: 'department', label: 'By department', icon: <Building2 size={13} aria-hidden /> },
 ];
 

@@ -13,8 +13,8 @@ interface ExhibitionRosterProps {
 }
 
 const ROW_GRID = 'grid grid-cols-[1.75rem_minmax(0,1fr)_4rem_2rem] items-center gap-x-2 gap-y-2 sm:grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1.4fr)_4rem_9rem_9rem_2rem]';
-const FIELD = 'h-9 w-full min-w-0 rounded-lg border border-border/70 bg-surface px-2.5 text-sm font-medium text-text outline-none transition-[border-color,box-shadow] duration-200 ease-out placeholder:text-text-light hover:border-border-hover focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:h-11';
-const DATE_TRIGGER = 'h-9 rounded-lg px-2 pointer-coarse:h-11';
+const FIELD = 'field-box min-w-0';
+const DATE_TRIGGER = 'px-2';
 
 const planMonth = (key: string) => new Date(`${key}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -106,7 +106,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
                   </div>
                   {problem && (
                     <p className="flex items-start gap-1.5 t-meta font-display font-medium text-danger">
-                      <AlertCircle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+                      <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                       <span className="min-w-0">{problem}</span>
                     </p>
                   )}
@@ -119,7 +119,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
 
       {pasting && (
         <div className="flex animate-in flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/40 p-3 duration-200 ease-out fade-in slide-in-from-bottom-1 motion-reduce:animate-none">
-          <label htmlFor="roster-paste" className="t-meta font-display font-semibold text-text-secondary">
+          <label htmlFor="roster-paste" className="t-label">
             Paste the roster: Location, Venue, Class and Dates (like 2-5 Dec), one exhibition per line
           </label>
           <textarea
@@ -128,10 +128,10 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
             onChange={(e) => setPasted(e.target.value)}
             rows={4}
             placeholder={'Manali\tHotel Kunzum Hptdc\tA\t8-11 Dec'}
-            className="w-full resize-y rounded-lg border border-border/70 bg-surface p-2.5 text-sm font-medium text-text outline-none transition-colors duration-150 placeholder:text-text-light hover:border-border-hover focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+            className="field-box resize-y"
           />
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <label className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
+            <label className="flex items-center gap-1.5 t-label">
               Year
               <input
                 inputMode="numeric"
@@ -149,7 +149,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
           </div>
           {preview.skipped.map((s) => (
             <p key={s.line} className="flex items-start gap-1.5 t-meta font-display font-medium text-danger">
-              <AlertCircle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span className="min-w-0">Line {s.line}: {s.reason}</span>
             </p>
           ))}

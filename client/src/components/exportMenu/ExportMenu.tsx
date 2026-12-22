@@ -41,7 +41,7 @@ const FORMATS: { format: ExportFormat; label: string; hint: string; icon: typeof
 const FormatItem = ({ label, hint, icon: Icon, tile, onSelect }: { label: string; hint: string; icon: LucideIcon; tile: string; onSelect: () => void }) => (
   <DropdownMenuItem onClick={onSelect} className="gap-3 py-2">
     <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', tile)} aria-hidden="true">
-      <Icon size={17} strokeWidth={2.25} className="text-white!" />
+      <Icon size={18} strokeWidth={2.25} className="text-white!" />
     </span>
     <span className="flex min-w-0 flex-col">
       <span className="t-card font-display font-semibold text-text">{label}</span>

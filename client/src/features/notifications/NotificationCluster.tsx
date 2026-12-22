@@ -40,7 +40,7 @@ export const NotificationCluster = ({ items, onOpen, onSwipeRead, onMarkAllRead,
         )}
       >
         <span className={cn('relative flex items-center justify-center size-8 rounded-lg shrink-0', look.tile)}>
-          <Icon size={15} strokeWidth={2.25} />
+          <Icon size={16} strokeWidth={2.25} />
         </span>
 
         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -71,7 +71,7 @@ export const NotificationCluster = ({ items, onOpen, onSwipeRead, onMarkAllRead,
               onClick={() => onMarkAllRead(unread)}
               className="self-start inline-flex items-center gap-1.5 min-h-11 pointer-fine:min-h-8 px-2.5 rounded-lg t-meta font-display font-semibold text-primary-700 dark:text-primary-300 hover:bg-primary-500/10 transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
             >
-              <CheckCheck size={13} aria-hidden />
+              <CheckCheck size={14} aria-hidden />
               Mark these {unread.length} as read
             </button>
           )}

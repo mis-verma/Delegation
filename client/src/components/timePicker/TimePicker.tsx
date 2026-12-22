@@ -188,15 +188,13 @@ export function TimePicker({
       onClick={popover ? undefined : toggleOpen}
       aria-expanded={open}
       className={cn(
-        'flex items-center gap-2.5 w-full h-11 px-4 rounded-xl border bg-surface text-sm transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30',
-        'disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-surface-hover',
-        open ? 'border-primary-500' : 'border-border hover:border-border-hover',
+        'field-box flex items-center gap-2 text-left cursor-pointer',
         popover && className,
         triggerClassName,
       )}
     >
-      <ClockIcon size={16} className="text-text-light shrink-0" />
-      <span className={cn('truncate', hasValue ? 'text-text font-medium' : 'text-text-muted font-medium')}>
+      <ClockIcon size={16} className="shrink-0 text-text-muted" aria-hidden />
+      <span className={cn('truncate', hasValue ? 'text-text' : 'text-text-light font-normal')}>
         {prefix && <span className="text-text-muted font-medium">{prefix} </span>}
         {hasValue ? formatDisplay(draft.h, draft.m) : placeholder}
       </span>
@@ -205,7 +203,7 @@ export function TimePicker({
           role="button"
           tabIndex={0}
           aria-label="Clear time"
-          className="ml-auto p-1.5 text-text-light bg-surface-hover hover:bg-danger/10 hover:text-danger rounded-full transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
+          className="relative ml-auto -my-1 -mr-1 flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 outline-none hover:bg-surface-hover hover:text-danger focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:after:absolute pointer-coarse:after:-inset-2"
           onClick={(e) => {
             e.stopPropagation();
             onChange('');
@@ -217,7 +215,7 @@ export function TimePicker({
             }
           }}
         >
-          <X size={14} />
+          <X size={16} />
         </span>
       )}
     </button>

@@ -370,7 +370,7 @@ export const BuilderReviewStep = ({
                   )}
                   {droppedReviewers > 0 && (
                     <p className="flex items-center gap-1.5 t-meta font-display font-medium text-warning">
-                      <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
+                      <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
                       {plural(droppedReviewers, 'person is', 'people are')} no longer active and will be left out.
                     </p>
                   )}
@@ -400,7 +400,7 @@ export const BuilderReviewStep = ({
                   )}
                   {droppedAssignees > 0 && (
                     <p className="flex items-center gap-1.5 t-meta font-display font-medium text-warning">
-                      <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
+                      <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
                       {plural(droppedAssignees, 'person is', 'people are')} not in the selected stores and will be left out.
                     </p>
                   )}
@@ -437,7 +437,7 @@ export const BuilderReviewStep = ({
                 onClick={() => setPreviewOpen(true)}
                 className="self-start gap-1.5 pointer-coarse:h-11"
               >
-                <Smartphone size={13} aria-hidden />
+                <Smartphone size={14} aria-hidden />
                 See it as staff do
               </Button>
               <ol aria-label="Questions in order" className={cn('flex flex-col', !embedded && 'max-h-72 overflow-y-auto pr-1')}>
@@ -454,7 +454,7 @@ export const BuilderReviewStep = ({
                       <li className="flex items-center gap-3 border-b border-border/40 py-2 last:border-0">
                         <span className="w-5 shrink-0 t-meta font-display font-semibold tabular-nums text-text-light">{index + 1}</span>
                         <span className="min-w-0 flex-1 line-clamp-2 text-sm font-display font-medium leading-snug text-text" title={item.label}>{item.label}</span>
-                        {item.isCritical && <Flag size={13} className="shrink-0 text-danger" aria-label="Critical" />}
+                        {item.isCritical && <Flag size={14} className="shrink-0 text-danger" aria-label="Critical" />}
                         <IconChip icon={false} label={shortQuestionLabel(type)} title={type.label} className="shrink-0" />
                       </li>
                     </Fragment>

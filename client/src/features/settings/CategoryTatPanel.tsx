@@ -68,7 +68,7 @@ const TatRowCard = ({ row, applying, onApply }: TatRowCardProps) => {
           {row.total} {row.total === 1 ? 'ticket' : 'tickets'}, {row.closed} closed, {row.rejected} declined, {row.open} open
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="t-meta font-display font-semibold text-text-secondary">
+          <span className="t-label">
             {row.categoryId === null ? 'No due time' : `Due in ${formatTatHours(row.configuredTatHours)}`}
           </span>
           {row.categoryId !== null && differs && (

@@ -55,7 +55,7 @@ export const TicketDescription = ({ description }: TicketDescriptionProps) => {
               className="self-start inline-flex items-center gap-1 min-h-11 sm:min-h-8 t-meta font-semibold text-text-secondary hover:text-text cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 rounded"
             >
               {isExpanded ? 'Show less' : 'Show more'}
-              {isExpanded ? <ChevronUp size={14} strokeWidth={2.5} /> : <ChevronDown size={14} strokeWidth={2.5} />}
+              {isExpanded ? <ChevronUp size={16} strokeWidth={2.5} /> : <ChevronDown size={16} strokeWidth={2.5} />}
             </button>
           )}
         </div>

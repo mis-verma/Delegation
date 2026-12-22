@@ -108,7 +108,7 @@ const DepartmentCard = ({ group, index, section, now, busy, onOpen, onApprove, o
 
       {hidden > 0 && (
         <button type="button" onClick={() => setExpanded(true)} className={ROW_LINK}>
-          <ChevronDown size={14} aria-hidden="true" />
+          <ChevronDown size={16} aria-hidden="true" />
           {group.clean ? `${hidden} more ready` : `${hidden} more ${hidden === 1 ? 'checklist' : 'checklists'}`}
         </button>
       )}

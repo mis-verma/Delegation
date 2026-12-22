@@ -33,7 +33,7 @@ export const TaskMoveMenu = ({ task, onMove }: TaskMoveMenuProps) => {
           title="Move to another status"
           className="flex items-center justify-center size-8 pointer-coarse:size-11 rounded-md text-text-light hover:text-primary-600 hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500/40 transition-colors duration-200 ease-out cursor-pointer outline-none"
         >
-          <MoveRight size={15} strokeWidth={2.5} />
+          <MoveRight size={16} strokeWidth={2.5} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52 rounded-xl" onClick={(e) => e.stopPropagation()}>

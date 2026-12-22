@@ -43,7 +43,7 @@ const HistoryPreview = ({ statusUpdates }: { statusUpdates: Ticket['statusUpdate
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
+      <span className="flex items-center gap-1.5 t-label">
         <History size={14} className="text-text-light" aria-hidden />
         Recent history
       </span>
@@ -82,7 +82,7 @@ export const PhotoAttachments = ({
   const liveOnly = useLiveOnlyAttachments();
   return (
   <div className="flex flex-col gap-1.5">
-    <span className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
+    <span className="flex items-center gap-1.5 t-label">
       <ImagePlus size={14} className="text-text-light" aria-hidden /> Photo (optional)
     </span>
     <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">

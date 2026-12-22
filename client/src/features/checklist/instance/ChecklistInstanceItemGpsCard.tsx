@@ -96,7 +96,7 @@ export const ChecklistInstanceItemGpsCard = memo(function ChecklistInstanceItemG
           {!item.isDone && (
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" variant="outline" onClick={capture} isLoading={isCapturing}>
-                {!isCapturing && <LocateFixed size={13} aria-hidden />}
+                {!isCapturing && <LocateFixed size={14} aria-hidden />}
                 {captured ? 'Recapture location' : 'Capture location'}
               </Button>
               {captured && (

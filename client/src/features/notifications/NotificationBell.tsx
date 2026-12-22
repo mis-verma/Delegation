@@ -207,7 +207,7 @@ export const NotificationBell = ({ tone = 'light', badgeRing = true, accent = fa
               <SheetTitle className="t-card font-display font-bold text-text">Notifications</SheetTitle>
             </div>
             <SheetClose className="relative flex items-center justify-center size-8 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 after:absolute after:-inset-1.5">
-              <X size={17} strokeWidth={2.5} />
+              <X size={18} strokeWidth={2.5} />
               <span className="sr-only">Close</span>
             </SheetClose>
           </div>

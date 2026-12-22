@@ -22,9 +22,9 @@ import { TONE_TEXT, TONE_WORD, toneOf } from './scoreTone';
 const SIMPLE_PERIODS: readonly ScorePeriod[] = ['week', 'month'];
 
 const MODULES: readonly { key: ModuleKey; icon: LucideIcon; tile: string }[] = [
-  { key: 'checklist', icon: ClipboardCheck, tile: 'from-primary-500 to-primary-600' },
-  { key: 'ticket', icon: TicketCheck, tile: 'from-success to-success-strong' },
-  { key: 'delegation', icon: ClipboardList, tile: 'from-coral-500 to-coral-600' },
+  { key: 'checklist', icon: ClipboardCheck, tile: 'bg-primary-600' },
+  { key: 'ticket', icon: TicketCheck, tile: 'bg-success-strong' },
+  { key: 'delegation', icon: ClipboardList, tile: 'bg-coral-600' },
 ];
 
 const COUNT_WORD: Record<ModuleKey, string> = { checklist: 'not filled', ticket: 'still open', delegation: 'past due' };
@@ -159,7 +159,7 @@ export const SimpleScoresView = ({
                   className="stat-rise group flex h-full w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-xl border border-border/60 bg-surface p-3 text-left outline-none transition-colors duration-150 hover:border-primary-400/60 focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.99] disabled:cursor-default @lg:p-3.5"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white', tile)} aria-hidden="true">
+                    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl text-white', tile)} aria-hidden="true">
                       <Icon className="size-[1.125rem]" strokeWidth={2.25} />
                     </span>
                     <span className="min-w-0 flex-1 flex flex-col gap-0.5">

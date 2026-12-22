@@ -43,7 +43,7 @@ export const PageMaintenance = ({
           Try again
         </Button>
         <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate('/')}>
-          <ArrowLeft size={14} />
+          <ArrowLeft size={16} />
           Back to dashboard
         </Button>
       </div>

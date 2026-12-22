@@ -282,7 +282,7 @@ export const LiveCameraDialog = ({ open, onClose, onCapture, multi = false, limi
                   </Button>
                 )}
                 <Button onClick={() => { setState('starting'); setAttempt((n) => n + 1); }} className="h-11">
-                  <RefreshCw size={15} aria-hidden />
+                  <RefreshCw size={16} aria-hidden />
                   Try again
                 </Button>
               </div>

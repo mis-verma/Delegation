@@ -55,7 +55,7 @@ export const TodoQuickAdd = () => {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Add a to-do"
-          className="min-w-0 flex-1 bg-transparent text-sm font-display font-medium text-text placeholder:text-text-muted outline-none"
+          className="min-w-0 flex-1 bg-transparent text-base sm:text-sm font-display font-medium text-text placeholder:text-text-muted outline-none"
         />
         {trimmed && (
           <span className="hidden lg:flex items-center gap-1 shrink-0 t-meta font-display font-semibold text-text-muted" aria-hidden="true">

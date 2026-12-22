@@ -306,7 +306,7 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
           note="The template has dropdown lists for category, team, person and priority."
           actions={(
             <Button variant="outline" size="sm" onClick={() => void handleTemplate()} isLoading={downloading}>
-              {!downloading && <Download size={15} aria-hidden="true" />}
+              {!downloading && <Download size={16} aria-hidden="true" />}
               Download template
             </Button>
           )}

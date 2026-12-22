@@ -16,7 +16,7 @@ interface SendBackSummaryProps {
 
 const KindTag = ({ photoOnly }: { photoOnly: boolean }) => (
   <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 t-meta font-display font-semibold text-text-secondary ring-1 ring-inset ring-border/60">
-    {photoOnly ? <Camera size={11} aria-hidden /> : <PencilLine size={11} aria-hidden />}
+    {photoOnly ? <Camera size={12} aria-hidden /> : <PencilLine size={12} aria-hidden />}
     {photoOnly ? 'New photo only' : 'Fix the answer'}
   </span>
 );
@@ -96,7 +96,7 @@ export const SendBackSummary = ({ instance, now, showLockNote, onGoTo }: SendBac
                       )}
                       aria-hidden="true"
                     >
-                      {done ? <Check size={13} strokeWidth={3} /> : index + 1}
+                      {done ? <Check size={14} strokeWidth={3} /> : index + 1}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className={cn('t-card font-display font-semibold leading-snug line-clamp-2 break-words', done ? 'text-text-muted' : 'text-text')}>{item.label}</span>

@@ -176,7 +176,7 @@ export const OrgOverview = () => {
     <>
       <Button variant="ghost" size="sm" onClick={openRankings} className="pointer-coarse:min-h-11">
         Scores
-        <ArrowRight size={14} aria-hidden="true" />
+        <ArrowRight size={16} aria-hidden="true" />
       </Button>
       {reportsButton}
     </>

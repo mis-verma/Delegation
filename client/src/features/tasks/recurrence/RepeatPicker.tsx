@@ -41,7 +41,7 @@ type DateFieldProps = { label: string; value: string; onChange: (key: string) =>
 
 const DateField = ({ label, value, onChange, minDate }: DateFieldProps) => (
   <div className="flex min-w-0 flex-col gap-1.5">
-    <span className="t-meta font-display font-semibold text-text-secondary">{label}</span>
+    <span className="t-label">{label}</span>
     <DatePicker
       value={value ? dateOfKey(value) : null}
       onChange={(date) => onChange(date ? dateKeyOf(date) : '')}

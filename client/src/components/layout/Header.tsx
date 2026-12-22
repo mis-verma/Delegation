@@ -189,7 +189,7 @@ const HeaderImpl = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
                       <span className="max-w-[120px] truncate t-meta font-medium text-text-muted">{titleCase(user.role)}</span>
                     )}
                   </span>
-                  <ChevronDown size={14} className="hidden sm:inline text-text-light shrink-0 ml-1 group-hover:text-text-muted transition-colors" strokeWidth={2.5} />
+                  <ChevronDown size={16} className="hidden sm:inline text-text-light shrink-0 ml-1 group-hover:text-text-muted transition-colors" strokeWidth={2.5} />
                 </button>
               }
             />

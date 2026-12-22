@@ -22,7 +22,7 @@ export const BuilderSection = ({ title, hint, aside, children }: BuilderSectionP
 
 export const BuilderField = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
   <div className="flex min-w-0 flex-col gap-1.5">
-    <span className="t-meta font-display font-semibold text-text-secondary">{label}</span>
+    <span className="t-label">{label}</span>
     {children}
     {hint && <span className="t-meta font-display font-medium text-primary-700 dark:text-primary-300">{hint}</span>}
   </div>

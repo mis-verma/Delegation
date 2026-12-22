@@ -191,7 +191,7 @@ export const TodoPage = () => {
             aria-label={`Clear the due date filter: ${dueRange.range.label}`}
           >
             Due {dueRange.range.label}
-            <X size={13} aria-hidden="true" />
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
       )}

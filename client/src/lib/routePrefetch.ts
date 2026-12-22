@@ -62,12 +62,16 @@ PREFETCHERS['/admin/directory'] = (qc) => {
 };
 
 PREFETCHERS['/checklists'] = (qc) => {
-  void import('../features/checklist');
+  void import('../features/checklist/instance/MyChecklists');
   void qc.prefetchQuery(storesQueryOptions());
   void qc.prefetchQuery(departmentsQueryOptions());
 };
 
-PREFETCHERS['/checklists/team'] = PREFETCHERS['/checklists'];
+PREFETCHERS['/checklists/team'] = (qc) => {
+  void import('../features/checklist/instance/TeamChecklists');
+  void qc.prefetchQuery(storesQueryOptions());
+  void qc.prefetchQuery(departmentsQueryOptions());
+};
 PREFETCHERS['/verify'] = () => {
   void import('../features/verification');
 };

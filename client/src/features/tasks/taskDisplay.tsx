@@ -12,22 +12,21 @@ export const PRIORITY_MAP = {
     className: 'bg-surface-hover text-text-muted transition-colors duration-200',
     accent: 'bg-text-light',
     stripe: 'bg-text-light/40',
-    bar: 'bg-info',
+    bar: 'bg-priority-low',
   },
   medium: {
     ...PRIORITY_CHIP_META.medium,
-    // Medium is amber: warning is red in this theme, and red is kept for high and late.
-    className: 'bg-gold/15 text-gold-deep dark:text-gold transition-colors duration-200',
-    accent: 'bg-gold/45',
-    stripe: 'bg-gold/40',
-    bar: 'bg-gold',
+    className: 'bg-priority-medium/10 text-priority-medium-ink transition-colors duration-200',
+    accent: 'bg-priority-medium/35',
+    stripe: 'bg-priority-medium/35',
+    bar: 'bg-priority-medium',
   },
   high: {
     ...PRIORITY_CHIP_META.high,
-    className: 'bg-danger/10 text-danger transition-colors duration-200',
-    accent: 'bg-danger/35',
-    stripe: 'bg-danger/35',
-    bar: 'bg-danger',
+    className: 'bg-priority-high/10 text-priority-high-ink transition-colors duration-200',
+    accent: 'bg-priority-high/35',
+    stripe: 'bg-priority-high/35',
+    bar: 'bg-priority-high',
   },
 } satisfies Record<Task['priority'], { label: string; className: string; accent: string; stripe: string; bar: string; solid: string; icon: LucideIcon }>;
 

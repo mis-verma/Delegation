@@ -6,6 +6,10 @@
   "license": "ISC",
   "author": "",
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./src/main.tsx"
+  ],
   "main": "eslint.config.js",
   "scripts": {
     "dev": "vite",

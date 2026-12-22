@@ -9,10 +9,10 @@ export const CATEGORY_ICON: Record<ActivityCategory, LucideIcon> = {
 };
 
 export const CATEGORY_TILE: Record<ActivityCategory, string> = {
-  checklist: 'bg-linear-to-br from-vivid-blue to-vivid-blue/70',
-  delegation: 'bg-linear-to-br from-vivid-green to-vivid-green/70',
-  ticket: 'bg-linear-to-br from-vivid-sky to-vivid-sky/70',
-  todo: 'bg-linear-to-br from-text-muted to-text-secondary',
+  checklist: 'bg-vivid-blue',
+  delegation: 'bg-vivid-green',
+  ticket: 'bg-vivid-sky',
+  todo: 'bg-text-muted',
 };
 
 export const CATEGORY_PILL: Record<ActivityCategory, string> = {

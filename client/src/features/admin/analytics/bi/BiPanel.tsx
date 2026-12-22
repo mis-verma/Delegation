@@ -189,7 +189,7 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
         className="pointer-coarse:min-h-11"
         aria-label={prefs.lowestFirst ? 'Sorted lowest first. Switch to highest first' : 'Sorted highest first. Switch to lowest first'}
       >
-        {prefs.lowestFirst ? <ArrowUpNarrowWide size={14} aria-hidden="true" /> : <ArrowDownWideNarrow size={14} aria-hidden="true" />}
+        {prefs.lowestFirst ? <ArrowUpNarrowWide size={16} aria-hidden="true" /> : <ArrowDownWideNarrow size={16} aria-hidden="true" />}
         {prefs.lowestFirst ? 'Lowest first' : 'Highest first'}
       </Button>
       {(chart === 'bars' || chart === 'rings') && (
@@ -237,7 +237,7 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
             className="inline-flex min-h-11 items-center gap-1 rounded-md font-display font-semibold text-primary-700 outline-none transition-colors duration-150 hover:text-primary-800 focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-fine:min-h-8 dark:text-primary-300 dark:hover:text-primary-200"
           >
             Open Scores for the full list
-            <ChevronRight className="size-3.5" aria-hidden="true" />
+            <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
         </p>
       )}
@@ -336,7 +336,7 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
         {trail.length > 0 && (
           <nav aria-label="Where you are" className="flex items-center gap-2">
             <Button type="button" variant="outline" size="sm" onClick={goBack} className="shrink-0 pointer-coarse:min-h-11" aria-label="Go up one level">
-              <ArrowLeft size={14} aria-hidden="true" />
+              <ArrowLeft size={16} aria-hidden="true" />
               Back
             </Button>
             <ol className="flex min-w-0 flex-wrap items-center gap-1">
@@ -344,7 +344,7 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
                 const last = i === crumbs.length - 1;
                 return (
                   <li key={`${c.name}-${i}`} className="flex min-w-0 items-center gap-1">
-                    {i > 0 && <ChevronRight className="size-3.5 text-text-muted" aria-hidden="true" />}
+                    {i > 0 && <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />}
                     {last ? (
                       <span aria-current="page" className="t-meta font-display font-bold text-text">{c.name}</span>
                     ) : (

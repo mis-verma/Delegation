@@ -214,7 +214,7 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
                           title="Go to this question"
                           className="inline-flex min-h-11 min-w-11 md:min-w-0 sm:min-h-8 sm:pointer-coarse:min-h-11 items-center justify-center gap-1 rounded-full border border-border bg-surface px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 ease-out hover:border-border-hover hover:text-text active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40"
                         >
-                          <ArrowDownToLine size={13} aria-hidden />
+                          <ArrowDownToLine size={16} aria-hidden />
                           <span className="sm:hidden md:inline">Go to</span>
                         </button>
                         <button
@@ -228,7 +228,7 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
                             isPicked ? 'border-danger/40 bg-danger/10 text-danger' : 'border-border bg-surface text-text-secondary hover:border-border-hover hover:text-text',
                           )}
                         >
-                          <CornerUpLeft size={13} aria-hidden />
+                          <CornerUpLeft size={14} aria-hidden />
                           <span className="sm:hidden md:inline">{isPicked ? 'Sending back' : 'Send back'}</span>
                         </button>
                       </span>

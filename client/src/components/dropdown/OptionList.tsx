@@ -87,7 +87,7 @@ export const OptionList = ({
       {showSearch && (
         <div className="sticky top-0 z-10 shrink-0 bg-surface pb-1">
           <div className="relative">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-light pointer-events-none" aria-hidden />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-light pointer-events-none" aria-hidden />
           <input
             ref={searchRef}
             type="search"
@@ -97,7 +97,7 @@ export const OptionList = ({
             aria-label={searchPlaceholder}
             autoComplete="off"
             enterKeyHint="search"
-            className="w-full h-11 rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-text placeholder:text-text-light outline-none focus:border-primary-400 focus:ring-4 focus:ring-primary-500/12"
+            className="field-box pl-9 pr-3"
           />
           </div>
         </div>
@@ -110,7 +110,7 @@ export const OptionList = ({
           <li className="px-3 py-3 text-sm font-display text-text-muted">Loading…</li>
         ) : shown.length === 0 ? (
           <li className="flex items-center gap-2 px-3 py-3 text-sm font-display text-text-muted">
-            <SearchX size={15} className="shrink-0 text-text-light" aria-hidden />
+            <SearchX size={16} className="shrink-0 text-text-light" aria-hidden />
             <span className="truncate">{needle ? `No match for "${needle}"` : emptyText}</span>
           </li>
         ) : (
@@ -149,7 +149,7 @@ export const OptionList = ({
                         isSelected ? 'bg-primary-600 border-primary-600 text-white' : 'border-border-hover text-transparent',
                       )}
                     >
-                      <Check size={13} strokeWidth={3} />
+                      <Check size={14} strokeWidth={3} />
                     </span>
                   ) : (
                     isSelected && (

@@ -386,7 +386,7 @@ export const AdminLayout = () => {
               className="shrink-0 flex items-center justify-center size-11 lg:size-8 rounded-lg text-text-light hover:text-text hover:bg-surface-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               <ChevronDown
-                size={15}
+                size={16}
                 strokeWidth={2.5}
                 className={cn("transition-transform duration-300 ease-out", isExpanded ? "rotate-180 text-text" : "rotate-0 text-text-light")}
               />

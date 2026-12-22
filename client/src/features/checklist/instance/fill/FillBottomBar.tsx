@@ -45,7 +45,7 @@ export const PhotosMissingBadge = ({ progress, onGoTo, className }: { progress: 
     >
       <Camera className="size-3.5 shrink-0" aria-hidden />
       {label}
-      <ArrowDown className="size-3.5 shrink-0" aria-hidden />
+      <ArrowDown className="size-4 shrink-0" aria-hidden />
     </button>
   );
 };
@@ -91,7 +91,7 @@ export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, o
       ) : progress.left > 0 && onNext ? (
         <Button variant="outline" size="md" className="h-11 shrink-0 font-display" onClick={onNext}>
           Next
-          <ArrowDown size={14} aria-hidden />
+          <ArrowDown size={16} aria-hidden />
         </Button>
       ) : null}
     </div>

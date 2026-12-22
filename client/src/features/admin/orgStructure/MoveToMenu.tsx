@@ -52,7 +52,7 @@ export const MoveToMenu = ({ userId, userName, currentDepartmentId }: MoveToMenu
       aria-label={`Move ${userName} to another department`}
       className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 @md:px-2.5 rounded-lg border border-transparent t-meta font-display font-medium text-text-muted cursor-pointer transition-colors duration-150 hover:bg-surface-active hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     >
-      <ArrowRightLeft className="size-3.5" aria-hidden />
+      <ArrowRightLeft className="size-4" aria-hidden />
       <span className="hidden @md:inline">Move to...</span>
     </button>
   );

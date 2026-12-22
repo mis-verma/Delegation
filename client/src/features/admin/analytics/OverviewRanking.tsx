@@ -162,7 +162,7 @@ export const OverviewRanking = memo(({ scoreWindow, fixedGroup, limit }: Overvie
             {hiddenCount > 0 && (
               <button type="button" onClick={() => void navigate(allScoresHref, { viewTransition: true })} className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-1 rounded-xl t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:bg-surface-hover/50 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40">
                 See all {rows.length}
-                <ChevronRight className="size-3.5" aria-hidden="true" />
+                <ChevronRight className="size-4" aria-hidden="true" />
               </button>
             )}
           </div>

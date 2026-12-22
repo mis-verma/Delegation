@@ -60,7 +60,7 @@ export const ChecklistScoreBreakdown = ({ definitionId, title }: ChecklistScoreB
         <span className="t-card font-display">
           <ScorePct value={headline.row?.overall ?? null} strong />
         </span>
-        <ChevronRight className="size-3.5 text-text-muted" aria-hidden="true" />
+        <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>

@@ -150,7 +150,7 @@ export const PcListModal = ({ open, onClose, title, description, icon: Icon, ite
       description={description}
       icon={
         <div className="flex size-9 items-center justify-center rounded-xl border border-primary-500/20 bg-primary-500/10 text-primary-600 dark:text-primary-400">
-          <Icon size={17} strokeWidth={2.5} />
+          <Icon size={18} strokeWidth={2.5} />
         </div>
       }
       size="md"
@@ -161,7 +161,7 @@ export const PcListModal = ({ open, onClose, title, description, icon: Icon, ite
       footer={viewAllHref && (
         <Button type="button" variant="outline" size="sm" className="w-full max-sm:h-11" onClick={() => open_(viewAllHref)}>
           {viewAllLabel}
-          <ArrowUpRight size={15} strokeWidth={2.5} />
+          <ArrowUpRight size={16} strokeWidth={2.5} />
         </Button>
       )}
       draggable

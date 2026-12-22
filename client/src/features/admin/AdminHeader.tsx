@@ -77,7 +77,7 @@ export const AdminHeader = ({ onToggleSidebar, pageLabel }: AdminHeaderProps) =>
             title="Toggle navigation sidebar"
             aria-label="Toggle navigation sidebar"
           >
-            <PanelLeft size={19} strokeWidth={2} />
+            <PanelLeft size={20} strokeWidth={2} />
           </button>
 
           <Link
@@ -108,7 +108,7 @@ export const AdminHeader = ({ onToggleSidebar, pageLabel }: AdminHeaderProps) =>
                 title="Preview the app as someone else"
                 aria-label="Preview as a person"
               >
-                <Eye size={17} strokeWidth={2.25} />
+                <Eye size={18} strokeWidth={2.25} />
               </button>
             )}
             <NotificationBell badgeRing={false} />
@@ -145,7 +145,7 @@ export const AdminHeader = ({ onToggleSidebar, pageLabel }: AdminHeaderProps) =>
                       <span className="max-w-[120px] truncate t-meta font-medium text-text-muted">{roleLabel(user.role)}</span>
                     )}
                   </span>
-                  <ChevronDown size={14} className="hidden sm:inline text-text-light shrink-0 ml-1 group-hover:text-text-muted transition-colors" strokeWidth={2.5} />
+                  <ChevronDown size={16} className="hidden sm:inline text-text-light shrink-0 ml-1 group-hover:text-text-muted transition-colors" strokeWidth={2.5} />
                 </button>
               }
             />

@@ -32,7 +32,7 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
       {/* Phones skip the totals here (each card below carries its own); the note gets a quiet line of its own instead. */}
       {note && (
         <p className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 t-meta text-text-secondary sm:hidden">
-          <Info size={15} className="shrink-0 text-text-muted" aria-hidden="true" />
+          <Info size={16} className="shrink-0 text-text-muted" aria-hidden="true" />
           {note}
         </p>
       )}
@@ -45,7 +45,7 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
           <span className="flex min-w-0 flex-col gap-1">
             <span className="inline-flex items-center gap-2 t-meta font-display font-semibold text-white/80">
               <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/15" aria-hidden="true">
-                <SummaryIcon size={15} strokeWidth={2.5} />
+                <SummaryIcon size={16} strokeWidth={2.5} />
               </span>
               {summary.label}
             </span>
@@ -65,12 +65,12 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
                   aria-label={`${summary.label}, ${p.label}: ${p.loading ? 'loading' : p.missing ? 'could not load' : p.value}. Open`}
                   className="group flex min-h-11 items-center gap-2.5 px-3 py-1.5 outline-none transition-colors duration-150 hover:bg-white/10 focus-visible:bg-white/10 active:bg-white/15"
                 >
-                  <Icon size={15} className="shrink-0 text-white/70" aria-hidden="true" />
+                  <Icon size={16} className="shrink-0 text-white/70" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate t-card font-display font-semibold">{p.label}</span>
                   {p.loading
                     ? <Skeleton className="h-4 w-6 bg-white/15" />
                     : <span className="t-card font-figure font-extrabold tabular-nums">{p.missing ? '-' : p.value}</span>}
-                  <ChevronRight size={15} className="shrink-0 text-white/60 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                  <ChevronRight size={16} className="shrink-0 text-white/60 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                 </StatLink>
               </li>
             );
@@ -84,12 +84,12 @@ export const StatBoard = memo(({ summary, columns, label, note }: StatBoardProps
               aria-label={`${approvals.label}: ${approvals.failed ? 'could not load' : approvals.value}. Open`}
               className="group -mx-1 flex min-h-11 items-center gap-2.5 rounded-lg px-1 outline-none sm:min-h-8 transition-colors duration-150 hover:bg-white/10 focus-visible:bg-white/10 active:bg-white/15"
             >
-              <ShieldCheck size={15} className="shrink-0 text-white/70" aria-hidden="true" />
+              <ShieldCheck size={16} className="shrink-0 text-white/70" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate t-card font-display font-semibold">{approvals.label}</span>
               {approvals.loading
                 ? <Skeleton className="h-4 w-6 bg-white/15" />
                 : <span className="t-card font-figure font-extrabold tabular-nums">{approvals.failed ? '-' : approvals.value}</span>}
-              <ChevronRight size={15} className="shrink-0 text-white/60 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+              <ChevronRight size={16} className="shrink-0 text-white/60 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
             </StatLink>
           </div>
         )}

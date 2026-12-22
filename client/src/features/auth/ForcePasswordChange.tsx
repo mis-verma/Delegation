@@ -18,7 +18,7 @@ const VisibilityToggle = ({ shown, onToggle }: { shown: boolean; onToggle: () =>
     className="flex items-center justify-center size-8 -mr-2 rounded-md text-text-light hover:text-text transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50"
     aria-label={shown ? 'Hide password' : 'Show password'}
   >
-    {shown ? <EyeOff size={15} /> : <Eye size={15} />}
+    {shown ? <EyeOff size={16} /> : <Eye size={16} />}
   </button>
 );
 
@@ -86,7 +86,7 @@ export const ForcePasswordChange = () => {
               const ok = r.test(next);
               return (
                 <li key={r.key} className={cn('flex items-center gap-2 t-meta font-display', ok ? 'text-success' : 'text-text-muted')}>
-                  {ok ? <Check size={13} strokeWidth={3} aria-hidden /> : <Circle size={13} aria-hidden />}
+                  {ok ? <Check size={14} strokeWidth={3} aria-hidden /> : <Circle size={14} aria-hidden />}
                   {r.label}
                 </li>
               );
@@ -106,7 +106,7 @@ export const ForcePasswordChange = () => {
 
           <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2 pt-1">
             <Button type="button" variant="ghost" size="lg" onClick={logout} disabled={change.isPending} className="gap-2">
-              <LogOut size={15} aria-hidden />
+              <LogOut size={16} aria-hidden />
               Sign out
             </Button>
             <span className="hidden sm:block flex-1" />

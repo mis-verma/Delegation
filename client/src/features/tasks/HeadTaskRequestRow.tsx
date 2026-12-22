@@ -20,7 +20,7 @@ interface HeadTaskRequestRowProps {
   departmentName?: string;
 }
 
-const PRIORITY_PILL: Record<Task['priority'], WorkPillTone> = { low: 'neutral', medium: 'warning', high: 'urgent' };
+const PRIORITY_PILL: Record<Task['priority'], WorkPillTone> = { low: 'neutral', medium: 'priorityMedium', high: 'priorityHigh' };
 
 export const HeadTaskRequestRow = ({ task, index, now, raiserName, assigneeName, departmentName }: HeadTaskRequestRowProps) => {
   const [open, setOpen] = useState(false);

@@ -39,7 +39,7 @@ export const BoardColumn = ({ nodeRef, label, noun, count, overdueCount, icon, i
           title={`${overdueCount} of these ${overdueCount === 1 ? 'is' : 'are'} past its due date`}
           className="bg-danger/10 tabular-nums shrink-0"
         >
-          <AlertTriangle size={11} strokeWidth={2.5} />
+          <AlertTriangle size={12} strokeWidth={2.5} />
           {overdueCount}
         </Badge>
       )}

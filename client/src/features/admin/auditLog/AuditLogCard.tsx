@@ -34,7 +34,7 @@ export const AuditLogCard = memo(({ log, resolvers }: { log: AuditLog; resolvers
           <ActionDot entry={entry} size="sm" />
           <span className="t-card font-display font-bold text-text">{action.label}</span>
           <span className="flex min-w-0 items-center gap-1 t-meta font-display text-text-muted">
-            <EntityIcon size={13} strokeWidth={2.25} aria-hidden className="shrink-0" />
+            <EntityIcon size={14} strokeWidth={2.25} aria-hidden className="shrink-0" />
             <span className="truncate">{entity.label}</span>
           </span>
           <span className="ml-auto"><AuditTime log={log} entry={entry} /></span>
@@ -84,7 +84,7 @@ export const AuditLogCard = memo(({ log, resolvers }: { log: AuditLog; resolvers
             className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 border-t border-border/50 t-meta font-display font-bold text-primary-700 outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40 sm:min-h-9 dark:text-primary-300"
           >
             {expanded ? 'Show fewer' : `Show all ${rows.length} ${rows.length === 1 ? 'detail' : 'details'}`}
-            <ChevronDown size={14} strokeWidth={2.5} aria-hidden className={cn('transition-transform duration-200 motion-reduce:transition-none', expanded && 'rotate-180')} />
+            <ChevronDown size={16} strokeWidth={2.5} aria-hidden className={cn('transition-transform duration-200 motion-reduce:transition-none', expanded && 'rotate-180')} />
           </button>
         )}
       </article>

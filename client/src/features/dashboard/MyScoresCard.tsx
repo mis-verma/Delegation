@@ -478,7 +478,7 @@ export const MyScoresCard = ({ initialScope = 'person', window: pageWindow, more
               {moreHref && (
                 <Button type="button" variant="ghost" size="sm" onClick={() => void navigate(moreHref, { viewTransition: true })} className="min-h-11 pointer-fine:min-h-8">
                   All scores
-                  <ChevronRight size={14} aria-hidden="true" />
+                  <ChevronRight size={16} aria-hidden="true" />
                 </Button>
               )}
               <div role="group" aria-label="Show as" className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-hover/40 p-1">

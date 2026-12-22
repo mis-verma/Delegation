@@ -294,7 +294,7 @@ export const VerificationQueue = () => {
 
   const counter = reviewedCount !== null && dayTotal > 0 ? (
     <span role="status" className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-border/60 bg-surface t-meta font-display font-medium text-text-secondary tabular-nums">
-      <CheckCheck size={13} aria-hidden className="text-success" />
+      <CheckCheck size={14} aria-hidden className="text-success" />
       {reviewedCount}/{dayTotal} reviewed
     </span>
   ) : null;
@@ -354,7 +354,7 @@ export const VerificationQueue = () => {
       <div className="view-enter flex flex-col gap-3 sm:gap-4 pt-2.5 w-full max-w-4xl lg:max-w-none mx-auto">
         <div className="flex items-center justify-between gap-3 max-sm:hidden">
           <button type="button" onClick={closeRun} className={cn(BACK_BUTTON, 'max-md:hidden')}>
-            <ArrowLeft size={15} aria-hidden />
+            <ArrowLeft size={16} aria-hidden />
             Back to list
           </button>
           {visibleRows.length > 1 && position > 0 && (
@@ -377,7 +377,7 @@ export const VerificationQueue = () => {
     <div className="view-enter flex flex-col gap-3 sm:gap-4 pt-2.5 w-full max-w-(--container-width) mx-auto">
       <div className="flex items-center justify-between gap-3 max-sm:hidden">
         <button type="button" onClick={goBack} className={cn(BACK_BUTTON, 'max-md:hidden')}>
-          <ArrowLeft size={15} aria-hidden />
+          <ArrowLeft size={16} aria-hidden />
           Back
         </button>
         {counter}

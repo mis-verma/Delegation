@@ -34,7 +34,7 @@ export const ChangeCompare = ({ from, to, icon: Icon, tone = 'primary', note, no
       <>
         <span className="min-w-0 truncate t-meta font-display font-medium text-text-muted line-through decoration-text-light/70">{from}</span>
         <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-hover text-text-muted" aria-label="changed to">
-          <ArrowRight size={11} strokeWidth={2.75} />
+          <ArrowRight size={12} strokeWidth={2.75} />
         </span>
       </>
     )}

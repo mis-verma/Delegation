@@ -55,7 +55,7 @@ export const NotApplicableItemCard = memo(function NotApplicableItemCard({ item,
             isLoading={mutation.isPending}
             title="Take back not applicable and answer this question"
           >
-            {!mutation.isPending && <RotateCcw size={13} aria-hidden />}
+            {!mutation.isPending && <RotateCcw size={14} aria-hidden />}
             Undo
           </Button>
         )}

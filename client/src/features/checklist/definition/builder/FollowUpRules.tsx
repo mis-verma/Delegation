@@ -45,7 +45,7 @@ const AnswerRules = ({ side, answer, actions, onChange }: {
           const ChipIcon = on ? Check : Icon;
           return (
             <ToggleChip key={value} on={on} onClick={() => toggle(value)}>
-              <ChipIcon size={13} strokeWidth={on ? 2.75 : 2} aria-hidden />
+              <ChipIcon size={14} strokeWidth={on ? 2.75 : 2} aria-hidden />
               <span title={hint}>{label}</span>
             </ToggleChip>
           );
@@ -85,7 +85,7 @@ export const FollowUpRules = ({ draft, onChange }: { draft: ItemDraft; onChange:
             const NoteIcon = warn ? TriangleAlert : Info;
             return (
               <li key={text} className={cn('flex items-start gap-1.5 t-meta', warn ? 'text-warning' : 'text-text-secondary')}>
-                <span className="flex h-lh shrink-0 items-center"><NoteIcon size={13} aria-hidden /></span>
+                <span className="flex h-lh shrink-0 items-center"><NoteIcon size={14} aria-hidden /></span>
                 {text}
               </li>
             );

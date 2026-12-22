@@ -151,7 +151,7 @@ export const ProgressUpdatesPanel = ({ ticket, canPost, onPreview }: ProgressUpd
             aria-expanded={showEarlier}
             className="inline-flex min-h-9 w-fit cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-200 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
           >
-            <ChevronDown size={13} strokeWidth={2.5} className={`transition-transform duration-200 ${showEarlier ? 'rotate-180' : ''}`} aria-hidden="true" />
+            <ChevronDown size={16} strokeWidth={2.5} className={`transition-transform duration-200 ${showEarlier ? 'rotate-180' : ''}`} aria-hidden="true" />
             {showEarlier ? 'Show fewer' : `Show ${hiddenCount} earlier ${hiddenCount === 1 ? 'update' : 'updates'}`}
           </button>
         )}
@@ -159,7 +159,7 @@ export const ProgressUpdatesPanel = ({ ticket, canPost, onPreview }: ProgressUpd
 
       {canPost && (
         <div className="flex flex-col gap-2 border-t border-border/60 bg-surface-hover/30 px-3.5 py-3.5 sm:px-4">
-          <label htmlFor={`progress-${ticket.id}`} className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
+          <label htmlFor={`progress-${ticket.id}`} className="flex items-center gap-1.5 t-label">
             <MessageSquarePlus size={14} aria-hidden="true" />
             Add an update
           </label>

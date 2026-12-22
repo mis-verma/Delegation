@@ -222,7 +222,7 @@ export const ScoresPage = () => {
             <summary className="inline-flex min-h-9 pointer-coarse:min-h-11 cursor-pointer list-none items-center gap-1.5 t-meta font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
               <Info size={14} aria-hidden="true" />
               What is counted
-              <ChevronDown size={14} className="transition-transform duration-150 ease-out group-open:rotate-180" aria-hidden="true" />
+              <ChevronDown size={16} className="transition-transform duration-150 ease-out group-open:rotate-180" aria-hidden="true" />
             </summary>
             <ul className="flex list-disc flex-col gap-1.5 pb-1 pl-5">
               {data.notes.map((n) => <li key={n} className="t-meta text-text-muted">{n}</li>)}
@@ -296,12 +296,12 @@ export const ScoresPage = () => {
               // The current name already heads the totals card, so the path lists only where you came from.
               <nav aria-label="Where you are" className="flex flex-wrap items-center gap-1.5">
                 <Button type="button" variant="ghost" size="sm" onClick={goBack} aria-label={`Back to ${crumbs[crumbs.length - 2].name}`} className="pointer-coarse:min-w-11">
-                  <ArrowLeft size={14} aria-hidden="true" />
+                  <ArrowLeft size={16} aria-hidden="true" />
                   {crumbs.length === 2 && <span>{crumbs[0].name}</span>}
                 </Button>
                 {crumbs.length > 2 && crumbs.slice(0, -1).map((item, i) => (
                   <span key={`${item.id}-${i}`} className="inline-flex items-center gap-1.5">
-                    {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-text-light" aria-hidden="true" />}
+                    {i > 0 && <ChevronRight className="size-4 shrink-0 text-text-light" aria-hidden="true" />}
                     <button type="button" onClick={() => goToCrumb(i - 1)} className="min-h-9 pointer-coarse:min-h-11 rounded-md px-1 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 ease-out hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40">
                       {item.name}
                     </button>

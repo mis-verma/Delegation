@@ -54,7 +54,7 @@ export const AdminCodeCheck = ({ open, onCancel, onVerified }: AdminCodeCheckPro
     >
       <div className="flex flex-col gap-3">
         <Button type="button" variant="outline" size="sm" isLoading={sending} onClick={() => void send()} className="w-fit max-sm:h-11">
-          <MailCheck size={15} aria-hidden />
+          <MailCheck size={16} aria-hidden />
           {sentTo ? 'Send another code' : 'Send me a test code'}
         </Button>
         {sentTo && (

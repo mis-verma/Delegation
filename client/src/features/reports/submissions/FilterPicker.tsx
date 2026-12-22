@@ -45,7 +45,7 @@ export const FilterPicker = ({ icon: Icon, title, allLabel, noun, options, selec
       <span className={cn('min-w-0 flex-1 truncate text-sm font-medium', picked.length ? 'text-text' : 'text-text-muted')} title={summary}>
         {summary}
       </span>
-      <ChevronDown className="size-3.5 shrink-0 text-text-light" aria-hidden="true" />
+      <ChevronDown className="size-4 shrink-0 text-text-light" aria-hidden="true" />
     </button>
   );
 

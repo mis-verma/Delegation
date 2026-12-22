@@ -90,7 +90,7 @@ export const TicketCardAvatar = ({ name }: { name: string | null }) => (
       name ? cn('text-white', avatarColorClass(name)) : 'bg-surface-hover text-text-light',
     )}
   >
-    {name ? getInitials(name) : <User size={13} strokeWidth={2.5} aria-hidden="true" />}
+    {name ? getInitials(name) : <User size={14} strokeWidth={2.5} aria-hidden="true" />}
   </span>
 );
 

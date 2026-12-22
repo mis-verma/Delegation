@@ -145,7 +145,7 @@ const StatTile = memo(({ schema, snapshot, loading, index }: StatTileProps) => {
           className={cn('flex size-7 shrink-0 items-center justify-center rounded-lg text-white sm:size-9', schema.alertWhenAny && !alert ? 'bg-text-light' : schema.tile, alert && 'live-dot')}
           aria-hidden="true"
         >
-          <Icon size={15} strokeWidth={2.5} />
+          <Icon size={16} strokeWidth={2.5} />
         </span>
         <span className="flex min-w-0 max-w-full flex-col gap-0.5 max-sm:flex-col-reverse max-sm:items-center max-sm:gap-0">
           <span className="min-w-0 truncate t-meta font-display font-semibold text-text-secondary">

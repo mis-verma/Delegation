@@ -14,7 +14,7 @@ import { useCreateHolidayMutation, useCreateHolidaysMutation, useDeleteHolidayMu
 import type { Holiday } from '../../../api/holidays';
 import { ExtraWorkingDaysSection } from './ExtraWorkingDaysSection';
 import { DateBadge } from './DateBadge';
-import { asUtc, countdownLabel, DAY_MS, dayNumber, daysUntil, FIELD_LABEL, fromDateKey, FULL_DAY, INPUT_LABEL, MONTH_LONG, plural, ROW_CLASS, DELETE_BUTTON_CLASS, toDateKey, utcKey, WEEKDAY, whenLabel } from './holidayDates';
+import { asUtc, countdownLabel, DAY_MS, dayNumber, daysUntil, FIELD_LABEL, fromDateKey, FULL_DAY, MONTH_LONG, plural, ROW_CLASS, DELETE_BUTTON_CLASS, toDateKey, utcKey, WEEKDAY, whenLabel } from './holidayDates';
 
 const FIXED_NATIONAL = [
   { month: '01', day: '26', name: 'Republic Day' },
@@ -299,7 +299,7 @@ export const HolidaysPage = ({ canManage }: { canManage: boolean }) => {
           >
             <CalendarPlus size={16} aria-hidden />
             Add a holiday
-            <ChevronDown size={15} aria-hidden className={cn('transition-transform duration-200 motion-reduce:transition-none', formOpen && 'rotate-180')} />
+            <ChevronDown size={16} aria-hidden className={cn('transition-transform duration-200 motion-reduce:transition-none', formOpen && 'rotate-180')} />
           </Button>
           <form id="holiday-form" onSubmit={submit} className={cn(PANEL_CLASS, 'flex scroll-mt-28 flex-col gap-4 p-4 sm:p-5', !formOpen && 'hidden lg:flex')}>
             <div className="flex items-center gap-2">
@@ -308,17 +308,16 @@ export const HolidaysPage = ({ canManage }: { canManage: boolean }) => {
             </div>
             <div role="group" aria-labelledby="holiday-date-label" className="flex flex-col gap-1.5">
               <span id="holiday-date-label" className={FIELD_LABEL}>Date</span>
-              <DatePicker value={dateValue} onChange={d => { const key = d ? toDateKey(d) : ''; setDate(key); if (endDate && key && endDate < key) setEndDate(''); }} placeholder="Pick a date" triggerClassName="h-11 rounded-xl" />
+              <DatePicker value={dateValue} onChange={d => { const key = d ? toDateKey(d) : ''; setDate(key); if (endDate && key && endDate < key) setEndDate(''); }} placeholder="Pick a date" />
             </div>
             <div role="group" aria-labelledby="holiday-end-label" className="flex flex-col gap-1.5">
               <span id="holiday-end-label" className={FIELD_LABEL}>Last day (only if it runs several days)</span>
-              <DatePicker value={endValue} onChange={d => setEndDate(d ? toDateKey(d) : '')} placeholder="Same day" minDate={dateValue ?? undefined} disabled={!date} triggerClassName="h-11 rounded-xl" />
+              <DatePicker value={endValue} onChange={d => setEndDate(d ? toDateKey(d) : '')} placeholder="Same day" minDate={dateValue ?? undefined} disabled={!date} />
               {pickedDates.length > 1 && <span className="t-meta font-display text-text-muted">{pickedDates.length} days, each added as its own holiday.</span>}
             </div>
             <Input
               id="holiday-name"
               label="Name"
-              labelClassName={INPUT_LABEL}
               value={name}
               onChange={e => setName(e.target.value)}
               maxLength={100}

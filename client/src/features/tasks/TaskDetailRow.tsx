@@ -18,8 +18,8 @@ const PRIORITIES: readonly Task['priority'][] = ['low', 'medium', 'high'];
 
 const PRIORITY_SEGMENT: Record<Task['priority'], { label: string; on: string }> = {
   low: { label: 'Low', on: 'bg-surface text-text ring-1 ring-border/60' },
-  medium: { label: 'Medium', on: 'bg-primary-600 text-white' },
-  high: { label: 'High', on: 'bg-danger text-white' },
+  medium: { label: 'Medium', on: 'bg-priority-medium/10 text-priority-medium-ink ring-1 ring-priority-medium/30' },
+  high: { label: 'High', on: 'bg-priority-high/10 text-priority-high-ink ring-1 ring-priority-high/30' },
 };
 
 export const TaskPrioritySegment = ({ value, onChange, disabled }: { value: Task['priority']; onChange: (next: Task['priority']) => void; disabled: boolean }) => (
@@ -39,7 +39,7 @@ export const TaskPrioritySegment = ({ value, onChange, disabled }: { value: Task
             on ? PRIORITY_SEGMENT[p].on : 'text-text-muted hover:text-text',
           )}
         >
-          {on && p === 'high' && <ArrowUp className="size-3.5" strokeWidth={2.75} aria-hidden="true" />}
+          {on && p === 'high' && <ArrowUp className="size-4" strokeWidth={2.75} aria-hidden="true" />}
           {PRIORITY_SEGMENT[p].label}
         </button>
       );

@@ -126,7 +126,7 @@ const CategoryName = ({ row, expanded, onToggle }: CategoryNameProps) => {
             onClick={onToggle}
             className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md t-meta font-display font-semibold text-primary-700 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11 dark:text-primary-300"
           >
-            <ChevronDown size={14} className={cn('transition-transform duration-150', expanded && 'rotate-180')} aria-hidden />
+            <ChevronDown size={16} className={cn('transition-transform duration-150', expanded && 'rotate-180')} aria-hidden />
             {detailsLabel(expanded, custom)}
           </button>
         </>
@@ -319,11 +319,11 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
           actions={(
             <>
               <Button variant="outline" size="sm" onClick={downloadTemplate}>
-                <Download size={15} aria-hidden="true" />
+                <Download size={16} aria-hidden="true" />
                 Download template
               </Button>
               <Button variant="outline" size="sm" isLoading={download.isPending} onClick={() => download.mutate('xlsx')}>
-                {!download.isPending && <Download size={15} aria-hidden="true" />}
+                {!download.isPending && <Download size={16} aria-hidden="true" />}
                 Download my current list
               </Button>
             </>
@@ -341,7 +341,7 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
 
           {preview.columns.length > 1 && (
             <div role="group" aria-label="Group by" className="flex flex-wrap items-center gap-1.5">
-              <span className="t-meta font-display font-semibold text-text-secondary">Group by</span>
+              <span className="t-label">Group by</span>
               {preview.columns.map((column) => (
                 <ToggleChip key={column} on={preview.nameColumn === column} disabled={reading} onClick={() => file && void read(file, column)}>
                   {column}
@@ -352,7 +352,7 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
 
           <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-surface-hover/40 p-3 sm:flex-row sm:items-end sm:gap-4">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <span className="t-meta font-display font-semibold text-text-secondary">Team for every category</span>
+              <span className="t-label">Team for every category</span>
               <Combobox
                 value={options.departmentId}
                 onChange={(value) => changeOptions({ departmentId: value })}
@@ -363,7 +363,7 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
             </div>
             <label className="flex min-h-11 cursor-pointer items-center gap-2">
               <Switch checked={options.fillHead} onChange={(next) => changeOptions({ fillHead: next })} />
-              <span className="t-meta font-display font-semibold text-text-secondary">Blank person goes to the team head</span>
+              <span className="t-label">Blank person goes to the team head</span>
             </label>
           </div>
 

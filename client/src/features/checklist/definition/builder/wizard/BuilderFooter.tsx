@@ -91,7 +91,7 @@ export const BuilderFooter = ({
           onClick={onBack}
           className={cn(TOUCH, embedded && 'max-sm:px-3')}
         >
-          <ChevronLeft size={15} />
+          <ChevronLeft size={16} />
           <span className={cn(embedded && 'max-sm:sr-only')}>Back</span>
         </Button>
       ) : <span />}
@@ -137,7 +137,7 @@ export const BuilderFooter = ({
             className={cn(TOUCH, 'border-sky-brand bg-sky-brand text-sky-brand-ink hover:bg-sky-brand/90 focus-visible:ring-sky-brand/40', !stepValid && 'opacity-60')}
           >
             <span>Next</span>
-            <ChevronRight size={15} />
+            <ChevronRight size={16} />
           </Button>
         )}
 

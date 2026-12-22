@@ -57,7 +57,7 @@ export const CustomRoleList = () => {
           Give people a role name of your own, built on an existing role's access.
         </p>
         <Button size="sm" onClick={() => setShowForm(true)} className="gap-1.5 shrink-0">
-          <Plus size={15} aria-hidden />
+          <Plus size={16} aria-hidden />
           New role
         </Button>
       </div>

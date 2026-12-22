@@ -132,7 +132,7 @@ export const ItemRow = ({ item, departmentId, assignableUsers, index }: ItemRowP
           </select>
 
           <div className="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-text-muted group-hover/select:text-text-secondary">
-            <ChevronDown className="w-3.5 h-3.5" />
+            <ChevronDown className="size-4" />
           </div>
         </div>
 

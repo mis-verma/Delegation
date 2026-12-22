@@ -97,7 +97,7 @@ const ProgressNote = ({ states }: { states: StepState[] }) => (
 );
 
 const DOT_MARK: Partial<Record<StepState, ReactNode>> = {
-  done: <Check size={13} strokeWidth={3} />,
+  done: <Check size={14} strokeWidth={3} />,
 };
 
 const StepDot = ({ index, state }: { index: number; state: StepState }) => (
@@ -201,7 +201,7 @@ const StepStrip = ({ steps, current, states, onSelect, className }: VariantProps
               <span aria-hidden="true" className="hidden min-w-0 flex-col px-1 sm:flex">
                 <span className={cn('flex items-center gap-1 text-sm font-display', LABEL_TONE[state])}>
                   <span className="truncate">{step.label}</span>
-                  {state === 'done' && <Check size={13} strokeWidth={3} className="shrink-0 text-success-strong dark:text-success" />}
+                  {state === 'done' && <Check size={14} strokeWidth={3} className="shrink-0 text-success-strong dark:text-success" />}
                 </span>
                 <span className={cn('truncate t-meta', state === 'attention' ? 'font-semibold text-warning' : 'text-text-muted')}>{note || '\u00a0'}</span>
               </span>

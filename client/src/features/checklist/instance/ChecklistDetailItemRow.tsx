@@ -170,7 +170,7 @@ export const DetailItemRow = memo(({
         )}
         {item.reviewRemark && (
           <p className="flex items-start gap-2 rounded-xl border border-primary-500/25 bg-primary-500/[0.06] px-3 py-2 t-meta font-display text-text">
-            <MessageSquareText size={13} className="mt-px shrink-0 text-primary-600 dark:text-primary-300" aria-hidden />
+            <MessageSquareText size={14} className="mt-px shrink-0 text-primary-600 dark:text-primary-300" aria-hidden />
             <span><span className="font-semibold text-text-muted">Reviewer: </span>{item.reviewRemark}</span>
           </p>
         )}
@@ -225,7 +225,7 @@ export const DetailItemRow = memo(({
                     title="Looks right"
                     className={cn(ROW_PILL, looksRight ? 'border-success/40 bg-success/10 text-success' : ROW_PILL_NEUTRAL)}
                   >
-                    <Check size={13} strokeWidth={2.75} aria-hidden />
+                    <Check size={14} strokeWidth={2.75} aria-hidden />
                     <ActionLabel>Looks right</ActionLabel>
                   </button>
                   <button
@@ -236,7 +236,7 @@ export const DetailItemRow = memo(({
                     title={picked ? 'Sending back' : 'Send back'}
                     className={cn(ROW_PILL, picked ? 'border-danger/40 bg-danger/10 text-danger' : ROW_PILL_NEUTRAL)}
                   >
-                    <CornerUpLeft size={13} strokeWidth={2.5} aria-hidden />
+                    <CornerUpLeft size={14} strokeWidth={2.5} aria-hidden />
                     <ActionLabel>{picked ? 'Sending back' : 'Send back'}</ActionLabel>
                   </button>
                 </div>
@@ -249,7 +249,7 @@ export const DetailItemRow = memo(({
                   title={picked ? 'Sending back' : 'Send back'}
                   className={cn(ROW_PILL, picked ? 'border-danger/40 bg-danger/10 text-danger' : ROW_PILL_NEUTRAL)}
                 >
-                  <CornerUpLeft size={13} strokeWidth={2.5} aria-hidden />
+                  <CornerUpLeft size={14} strokeWidth={2.5} aria-hidden />
                   <ActionLabel>{picked ? 'Sending back' : 'Send back'}</ActionLabel>
                 </button>
               ) : <span />}
@@ -294,7 +294,7 @@ export const DetailItemRow = memo(({
                 onChange={(e) => onNoteChange(item.id, e.target.value)}
                 placeholder="Note for this question (optional)"
                 aria-label={`Note for: ${item.label}`}
-                className="w-full h-11 sm:h-9 sm:pointer-coarse:h-11 px-3 rounded-lg border border-border bg-surface text-sm font-display text-text placeholder:text-text-light outline-none hover:border-border-hover focus:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/30"
+                className="field-box"
               />
             </div>
             </div>

@@ -67,7 +67,7 @@ export const TicketHeadDecision = ({ ticket, departmentName, canDecide, isDeclin
             hint={hasPerson ? 'Their clock starts when they claim it.' : 'The clock starts when someone claims it.'}
           />
           <div className="flex flex-col gap-1.5">
-            <span className="t-meta font-display font-semibold text-text-secondary">
+            <span className="t-label">
               Give it to someone. Leave it empty and anyone in {departmentName ?? 'your team'} can claim it.
             </span>
             <AssigneeField

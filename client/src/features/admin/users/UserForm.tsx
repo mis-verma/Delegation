@@ -87,7 +87,7 @@ const EditPickedButton = ({ label, onClick }: { label: string; onClick: () => vo
     aria-label={label}
     className="flex items-center justify-center size-11 sm:size-10 shrink-0 rounded-xl border border-border bg-surface text-text-muted hover:text-text hover:border-primary-400/60 transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
   >
-    <Pencil size={15} aria-hidden />
+    <Pencil size={16} aria-hidden />
   </button>
 );
 
@@ -538,7 +538,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                         onClick={() => copyText(passwordValue ?? '')}
                         disabled={!passwordValue}
                       >
-                        <Copy size={13} aria-hidden />
+                        <Copy size={14} aria-hidden />
                         Copy
                       </Button>
                     </div>

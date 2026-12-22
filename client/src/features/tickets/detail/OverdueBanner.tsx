@@ -17,7 +17,7 @@ const scrollToComposer = (id: string) => {
 export const OverdueBanner = ({ since, canPost, composerId }: OverdueBannerProps) => (
   <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 border-l-[3px] border-l-danger bg-danger/8 px-3.5 py-3">
     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-danger text-white" aria-hidden="true">
-      <AlarmClock size={17} strokeWidth={2.4} />
+      <AlarmClock size={18} strokeWidth={2.4} />
     </span>
     <div className="min-w-0 flex-1">
       <p className="t-card font-display font-bold text-danger">This ticket is overdue</p>
@@ -25,7 +25,7 @@ export const OverdueBanner = ({ since, canPost, composerId }: OverdueBannerProps
     </div>
     {canPost && (
       <Button type="button" variant="outline" size="sm" onClick={() => scrollToComposer(composerId)} className="h-11 gap-1.5 font-display font-semibold max-sm:w-full sm:h-9">
-        <MessageSquarePlus size={15} aria-hidden="true" />
+        <MessageSquarePlus size={16} aria-hidden="true" />
         Add update
       </Button>
     )}

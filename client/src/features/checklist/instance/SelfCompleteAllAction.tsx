@@ -22,7 +22,7 @@ export const SelfCompleteAllAction = ({ instanceId, openCount, onDone }: { insta
   return (
     <>
       <Button variant="outline" size="md" onClick={() => setOpen(true)} className="h-11 w-full font-display pointer-coarse:h-11">
-        <ListChecks size={15} aria-hidden="true" />
+        <ListChecks size={16} aria-hidden="true" />
         Close the rest &amp; submit
       </Button>
       <Modal
@@ -42,7 +42,7 @@ export const SelfCompleteAllAction = ({ instanceId, openCount, onDone }: { insta
         }
       >
         <div className="flex flex-col gap-3">
-          <label htmlFor="self-complete-all-reason" className="t-meta font-display font-semibold text-text-secondary">Why are you closing them?</label>
+          <label htmlFor="self-complete-all-reason" className="t-label">Why are you closing them?</label>
           <textarea
             id="self-complete-all-reason"
             value={reason}
@@ -50,7 +50,7 @@ export const SelfCompleteAllAction = ({ instanceId, openCount, onDone }: { insta
             rows={3}
             maxLength={500}
             placeholder="For example: checked everything in person, no issues"
-            className="w-full resize-none rounded-md border border-border bg-surface px-3 py-2 text-base text-text outline-none focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/30 sm:text-sm"
+            className="field-box resize-none"
           />
           <p className="t-meta font-medium text-text-muted">{trimmed.length < MIN_REASON ? `At least ${MIN_REASON} characters.` : `${trimmed.length} of 500`}</p>
         </div>

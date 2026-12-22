@@ -176,7 +176,7 @@ export const ChecklistInstanceDetail = () => {
           It may have been part of a checklist that's since been deleted.
         </p>
         <Button variant="outline" size="sm" onClick={() => navigate('/checklists')}>
-          <ArrowLeft size={13} aria-hidden />
+          <ArrowLeft size={16} aria-hidden />
           Back to My Checklists
         </Button>
       </div>
@@ -308,7 +308,7 @@ export const ChecklistInstanceDetail = () => {
     <div className="flex flex-col gap-6 w-full">
       <div className={'flex items-center justify-between gap-3 max-md:hidden'}>
         <Button variant="ghost" size="sm" className="max-md:hidden" onClick={goBackToList} aria-label="Back">
-          <ArrowLeft size={15} aria-hidden />
+          <ArrowLeft size={16} aria-hidden />
           Back
         </Button>
 
@@ -336,7 +336,7 @@ export const ChecklistInstanceDetail = () => {
                 aria-label="Edit this checklist's template"
                 title="Edit this checklist's template. Changes apply to future runs, not this one."
               >
-                <Pencil size={13} aria-hidden />
+                <Pencil size={14} aria-hidden />
                 <ActionLabel>Edit template</ActionLabel>
               </Button>
             )}
@@ -348,7 +348,7 @@ export const ChecklistInstanceDetail = () => {
                 onClick={() => setActivityOpen(true)}
                 title="See who answered, marked N/A or changed what on this checklist"
               >
-                <History size={13} aria-hidden />
+                <History size={14} aria-hidden />
                 <ActionLabel>Activity</ActionLabel>
               </Button>
             )}
@@ -362,7 +362,7 @@ export const ChecklistInstanceDetail = () => {
                 onClick={() => void resetRun.run(instance)}
                 title="Clear every answer, remark, N/A mark and photo, and send it back to Not started"
               >
-                {!resetRun.isPending && <RotateCcw size={13} aria-hidden />}
+                {!resetRun.isPending && <RotateCcw size={14} aria-hidden />}
                 <ActionLabel>Reset answers</ActionLabel>
               </Button>
             )}
@@ -438,7 +438,7 @@ export const ChecklistInstanceDetail = () => {
                 {editAnswers ? 'You are changing the answers. Changes save straight away.' : 'Answers are read-only while you review.'}
               </p>
               <Button variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => setEditAnswers((v) => !v)} aria-pressed={editAnswers}>
-                {editAnswers ? <Eye size={13} aria-hidden /> : <Pencil size={13} aria-hidden />}
+                {editAnswers ? <Eye size={14} aria-hidden /> : <Pencil size={14} aria-hidden />}
                 {editAnswers ? 'Done editing' : 'Edit answers'}
               </Button>
             </div>
@@ -502,7 +502,7 @@ export const ChecklistInstanceDetail = () => {
                       { onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't take it back. Try again.") },
                     )}
                   >
-                    {!takeBack.isPending && <Pencil size={13} aria-hidden />}
+                    {!takeBack.isPending && <Pencil size={14} aria-hidden />}
                     Change answers
                   </Button>
                 </span>
@@ -574,13 +574,13 @@ export const ChecklistInstanceDetail = () => {
           {show === 'one' && instance.items.length > 1 && (
             <div className="flex items-center justify-between gap-3">
               <Button variant="outline" size="md" disabled={currentIndex <= 0} onClick={() => setOneIndex(currentIndex - 1)} className="pointer-coarse:h-11">
-                <ArrowLeft size={15} aria-hidden />
+                <ArrowLeft size={16} aria-hidden />
                 Back
               </Button>
               <span className="t-meta font-display font-semibold tabular-nums text-text-secondary">Question {currentIndex + 1} of {instance.items.length}</span>
               <Button variant="primary" size="md" disabled={currentIndex >= lastIndex} onClick={() => setOneIndex(currentIndex + 1)} className="pointer-coarse:h-11">
                 Next
-                <ArrowDown size={15} className="-rotate-90" aria-hidden />
+                <ArrowDown size={16} className="-rotate-90" aria-hidden />
               </Button>
             </div>
           )}
@@ -596,7 +596,7 @@ export const ChecklistInstanceDetail = () => {
                 isLoading={resetRun.isPending}
                 onClick={() => void resetRun.run(instance, true)}
               >
-                {!resetRun.isPending && <RotateCcw size={13} aria-hidden />}
+                {!resetRun.isPending && <RotateCcw size={14} aria-hidden />}
                 Start over
               </Button>
             </div>

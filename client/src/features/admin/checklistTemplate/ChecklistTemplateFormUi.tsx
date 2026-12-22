@@ -103,7 +103,7 @@ export const ChecklistTemplateFormUI = ({ departments, isSaving, saveError, onSu
         </Button>
       ) : (
         <Button type="button" variant="outline" onClick={goBack} disabled={isSaving} className="flex-1 sm:flex-none pointer-coarse:h-11">
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="size-4" />
           Back
         </Button>
       )}
@@ -115,7 +115,7 @@ export const ChecklistTemplateFormUI = ({ departments, isSaving, saveError, onSu
       ) : (
         <Button type="button" variant="primary" onClick={goNext} className="flex-1 sm:flex-none pointer-coarse:h-11">
           Next
-          <ArrowRight className="w-3.5 h-3.5" />
+          <ArrowRight className="size-4" />
         </Button>
       )}
     </>
@@ -148,7 +148,7 @@ export const ChecklistTemplateFormUI = ({ departments, isSaving, saveError, onSu
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="template-applies-to" className="flex items-center gap-1.5 t-meta font-medium text-text-secondary">
+              <label htmlFor="template-applies-to" className="flex items-center gap-1.5 t-label">
                 <Layers className="w-3.5 h-3.5 text-text-light" strokeWidth={2.5} />
                 Applies To
               </label>
@@ -164,7 +164,7 @@ export const ChecklistTemplateFormUI = ({ departments, isSaving, saveError, onSu
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="template-department" className="flex items-center gap-1.5 t-meta font-medium text-text-secondary">
+              <label htmlFor="template-department" className="flex items-center gap-1.5 t-label">
                 <Building2 className="w-3.5 h-3.5 text-text-light" strokeWidth={2.5} />
                 Owning Department
               </label>
@@ -269,14 +269,14 @@ export const ChecklistTemplateFormUI = ({ departments, isSaving, saveError, onSu
                       <p className="text-sm font-medium text-text truncate">{d.label}</p>
                       <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary t-meta font-medium">
-                          <User size={11} /> {assignableUsers?.find(u => u.id === d.assigneeId)?.firstName ?? 'Unassigned'}
+                          <User size={12} /> {assignableUsers?.find(u => u.id === d.assigneeId)?.firstName ?? 'Unassigned'}
                         </span>
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary t-meta font-medium">
-                          <ImageIcon size={11} /> {Number(d.requiredImageCount) || 0}{d.maxImageCount ? `–${d.maxImageCount}` : '+'} photos
+                          <ImageIcon size={12} /> {Number(d.requiredImageCount) || 0}{d.maxImageCount ? `–${d.maxImageCount}` : '+'} photos
                         </span>
                         {d.requiresLivePhoto && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary-500/10 text-primary-700 dark:text-primary-400 t-meta font-medium">
-                            <Camera size={11} /> Live capture
+                            <Camera size={12} /> Live capture
                           </span>
                         )}
                       </div>

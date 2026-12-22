@@ -78,7 +78,7 @@ export const ChecklistAlarmBanner = () => {
                 trigger={
                   <Button size="sm" variant="outline" disabled={snooze.isPending} className={ACTION_CLASS}>
                     Snooze
-                    <ChevronDown size={14} aria-hidden="true" />
+                    <ChevronDown size={16} aria-hidden="true" />
                   </Button>
                 }
               />
@@ -107,7 +107,7 @@ export const ChecklistAlarmBanner = () => {
           className="self-start inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1 rounded-lg px-2 t-meta font-display font-semibold text-danger transition-colors hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/30"
         >
           {showAll ? 'Show fewer alarms' : `${hidden} more ${hidden === 1 ? 'alarm' : 'alarms'} ringing`}
-          <ChevronDown size={14} aria-hidden="true" className={showAll ? 'rotate-180 transition-transform' : 'transition-transform'} />
+          <ChevronDown size={16} aria-hidden="true" className={showAll ? 'rotate-180 transition-transform' : 'transition-transform'} />
         </button>
       )}
     </div>

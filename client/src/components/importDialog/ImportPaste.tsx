@@ -29,7 +29,7 @@ export const ImportPaste = ({ id, label, placeholder, value, onChange, status, c
         rows={4}
         spellCheck={false}
         placeholder={placeholder}
-        className="w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 font-mono text-sm text-text outline-none placeholder:font-sans placeholder:text-text-light transition-colors duration-150 hover:border-border-hover focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/30"
+        className="field-box resize-y font-mono placeholder:font-sans"
       />
       <div className="flex items-center justify-between gap-2">
         <p className="t-meta text-text-muted" aria-live="polite">{status}</p>

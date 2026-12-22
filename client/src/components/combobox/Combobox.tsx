@@ -146,23 +146,18 @@ export const Combobox = ({
       disabled={disabled || isLoading}
       aria-expanded={open}
       className={cn(
-        'press-feedback flex items-center gap-2 w-full min-h-10 pointer-coarse:min-h-11 py-1 pl-3 pr-2 rounded-xl border bg-surface text-sm transition-colors cursor-pointer',
-        'focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-500/15 focus-visible:border-primary-400',
-        'disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border',
-        open ? 'border-primary-500' : 'border-border/70 hover:border-primary-400/70',
+        'field-box flex items-center gap-2 cursor-pointer',
         className,
       )}
     >
       {!isLoading && selected?.value && selected.lead}
-      <span className={cn('flex-1 min-w-0 text-left line-clamp-2 break-words leading-snug', selected?.label ? 'text-text font-medium' : 'text-text-muted font-medium')}>
+      <span className={cn('flex-1 min-w-0 text-left line-clamp-2 break-words leading-snug', selected?.label ? 'text-text' : 'text-text-light font-normal')}>
         {isLoading ? 'Loading...' : (selected?.label || placeholder)}
       </span>
       {isLoading ? (
         <Loader size="sm" variant="slate" className="w-3.5 h-3.5 shrink-0" />
       ) : (
-        <span className={cn('flex items-center justify-center size-6 rounded-full shrink-0 transition-colors duration-200', open ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-hover text-text-light')}>
-          <ChevronDown size={14} strokeWidth={2.4} className={cn('transition-transform duration-200', open && 'rotate-180')} />
-        </span>
+        <ChevronDown size={16} className={cn('shrink-0 text-text-muted transition-transform duration-150', open && 'rotate-180')} aria-hidden />
       )}
     </button>
   );
@@ -244,7 +239,7 @@ export const Combobox = ({
               setHighlightedIndex(0);
             }}
             onKeyDown={handleKeyDown}
-            className="h-10 w-full rounded-lg border border-border bg-background pl-8 pr-9 text-sm text-text placeholder:text-text-light focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-400/30 pointer-fine:h-9"
+            className="field-box pl-9 pr-9"
           />
           {query && (
             <button
@@ -320,7 +315,7 @@ export const Combobox = ({
                         <Check size={10} strokeWidth={3.5} />
                       </span>
                     ) : isHighlighted ? (
-                      <CornerDownLeft size={13} className="shrink-0 text-text-light" aria-hidden />
+                      <CornerDownLeft size={14} className="shrink-0 text-text-light" aria-hidden />
                     ) : null}
                   </span>
                 </li>

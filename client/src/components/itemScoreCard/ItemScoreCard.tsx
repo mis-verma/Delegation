@@ -33,7 +33,7 @@ const COMPLIANCE: Record<Compliance, { word: string; tone: Tone; icon: LucideIco
 const Cell = ({ label, word, tone, icon: Icon }: { label: string; word: string; tone: Tone; icon: LucideIcon }) => (
   <div className="flex min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-border/50 bg-surface px-2 py-1.5">
     <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-md', TONE[tone].icon)} aria-hidden="true">
-      <Icon size={13} strokeWidth={2.5} />
+      <Icon size={14} strokeWidth={2.5} />
     </span>
     <span className="flex min-w-0 flex-1 items-baseline justify-between gap-2">
       <span className="truncate t-meta leading-tight text-text-muted">{label}</span>
@@ -64,7 +64,7 @@ export const ItemScoreCard = ({ scoreAt, noun }: ItemScoreCardProps) => {
     <section aria-label="Score" className="@container flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/40 p-2.5">
       <div className="flex items-center gap-2">
         <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-800 text-white" aria-hidden="true">
-          <Gauge size={13} strokeWidth={2.25} />
+          <Gauge size={14} strokeWidth={2.25} />
         </span>
         <span className="t-meta font-display font-semibold text-text-secondary">Score</span>
         {settled ? (

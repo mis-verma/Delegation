@@ -178,7 +178,7 @@ const ItemRow = ({
               onChange={e => setRemarks(e.target.value)}
               placeholder="Add a note, or say why this step can't be done"
               rows={2}
-              className="w-full px-3 py-2.5 text-sm text-text bg-surface rounded-lg border border-border focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 placeholder:text-text-light resize-none transition-all outline-none"
+              className="field-box resize-none"
             />
 
             {(uploadImages.isError || completeItem.isError) && (
@@ -330,7 +330,7 @@ const ChecklistBlock = ({
               aria-expanded={showDone}
               className="inline-flex min-h-9 w-fit cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-200 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
             >
-              <ChevronDown size={13} strokeWidth={2.5} className={`transition-transform duration-200 ${showDone ? '' : '-rotate-90'}`} aria-hidden />
+              <ChevronDown size={16} strokeWidth={2.5} className={`transition-transform duration-200 ${showDone ? '' : '-rotate-90'}`} aria-hidden />
               {showDone ? 'Hide done' : 'Show done'} ({doneItems.length})
             </button>
           )}
@@ -447,7 +447,7 @@ export const ChecklistPanel = ({ ticketId, checklists, workerIds = [] }: Checkli
                   aria-label="Apply a checklist template"
                   value={templateId}
                   onChange={e => setTemplateId(e.target.value)}
-                  className="flex-1 min-w-0 sm:w-56 sm:flex-none px-3 min-h-11 sm:min-h-9 text-sm text-text-secondary bg-surface rounded-lg border border-border focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all cursor-pointer"
+                  className="field-box flex-1 min-w-0 sm:w-56 sm:flex-none cursor-pointer"
                 >
                   <option value="">Select a template…</option>
                   {templates.map(t => (
@@ -478,7 +478,7 @@ export const ChecklistPanel = ({ ticketId, checklists, workerIds = [] }: Checkli
           )}
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="ticket-checklist-title" className="t-meta font-display font-bold text-text-secondary">
+            <label htmlFor="ticket-checklist-title" className="t-label">
               Checklist title
             </label>
             <input
@@ -487,7 +487,7 @@ export const ChecklistPanel = ({ ticketId, checklists, workerIds = [] }: Checkli
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder="e.g. Pre-dispatch quality check"
-              className="w-full px-3.5 py-2.5 min-h-11 text-sm font-medium text-text bg-surface rounded-lg border border-border focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 placeholder:text-text-light outline-none transition-all"
+              className="field-box"
             />
           </div>
 

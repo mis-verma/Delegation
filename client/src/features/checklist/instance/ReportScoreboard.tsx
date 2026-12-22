@@ -58,7 +58,7 @@ const Row = memo(({ item, rank, noun, onOpen }: { item: Ranked; rank: number | n
       <th scope="row" className="px-2 py-2 text-left font-normal max-sm:px-1">
         <button type="button" onClick={open} className="group inline-flex min-h-9 items-center gap-1 rounded text-left t-card font-display font-semibold text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40">
           {item.name}
-          <ChevronRight className="size-3.5 text-text-light" aria-hidden="true" />
+          <ChevronRight className="size-4 text-text-light" aria-hidden="true" />
         </button>
         {item.due + item.open === 0 ? <span className="block t-meta text-text-muted">Nothing due</span> : !item.rankable && <span className="block t-meta text-text-muted">Too few runs<span className="max-sm:hidden"> (fewer than {MIN_RANK_VOLUME} due)</span></span>}
       </th>

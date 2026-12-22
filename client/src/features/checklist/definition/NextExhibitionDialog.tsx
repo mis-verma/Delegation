@@ -34,8 +34,8 @@ const progressOf = (run: ChecklistInstance) => {
   return { done, total: run.items.length, open: !submitted && done < run.items.length };
 };
 
-const FIELD = 'h-10 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-sm font-display text-text outline-none transition-[border-color,box-shadow] duration-200 ease-out placeholder:text-text-light hover:border-border-hover focus:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/30 disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:h-11';
-const LABEL = 't-meta font-display font-semibold text-text-secondary';
+const FIELD = 'field-box min-w-0';
+const LABEL = 't-label';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const shiftKey = (key: string, days: number) => new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
@@ -106,7 +106,7 @@ export const NextExhibitionDialog = ({ open, onClose, definitionId, ranges, rese
     >
       <div className="flex flex-col gap-4">
         <div className={cn('flex items-start gap-2 rounded-xl border p-3', box)}>
-          <Icon size={15} className={cn('mt-0.5 shrink-0', icon)} aria-hidden="true" />
+          <Icon size={16} className={cn('mt-0.5 shrink-0', icon)} aria-hidden="true" />
           <div className="flex min-w-0 flex-col gap-1.5 t-meta font-display leading-snug text-text-secondary">
             {tone === 'info' && (
               <p>{infoText}</p>
@@ -144,7 +144,6 @@ export const NextExhibitionDialog = ({ open, onClose, definitionId, ranges, rese
             minDate={parseDateStr(today) ?? undefined}
             placeholder="Last day"
             className="w-full"
-            triggerClassName="h-10 rounded-lg pointer-coarse:h-11"
             disabled={startedToday}
             hideQuickPicks
           />

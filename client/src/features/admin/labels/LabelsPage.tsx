@@ -203,7 +203,7 @@ export const LabelsPage = () => {
                   onClick={() => setPicked(new Set(unusedShown.map((tag) => tag.id)))}
                   className="h-9 font-display font-semibold max-sm:h-11"
                 >
-                  <CircleOff size={15} aria-hidden />
+                  <CircleOff size={16} aria-hidden />
                   Select unused ({unusedShown.length})
                 </Button>
               )}

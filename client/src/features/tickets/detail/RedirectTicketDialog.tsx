@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Building2 } from 'lucide-react';
 import { Button, Combobox, Modal } from '../../../components';
 import { FormField } from '../form/FormField';
-import { FIELD_TRIGGER_CLASS } from '../form/formConstants';
 
 interface RedirectTicketDialogProps {
   open: boolean;
@@ -51,7 +50,7 @@ export const RedirectTicketDialog = ({ open, ticketTitle, currentDepartmentId, d
             options={options}
             placeholder="Search teams..."
             emptyOptionLabel="Choose a team"
-            className={`w-full ${FIELD_TRIGGER_CLASS}`}
+            className="w-full"
           />
         </FormField>
       </div>

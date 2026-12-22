@@ -59,7 +59,7 @@ export const AttachmentGrid = ({ items, onOpen, canRemove, onRemove, removing = 
                 </button>
                 {item.live && (
                   <span className="pointer-events-none absolute bottom-1 left-1 flex size-5 items-center justify-center rounded-md bg-black/55 text-white" title="Taken with the camera">
-                    <Camera size={11} aria-hidden />
+                    <Camera size={12} aria-hidden />
                     <span className="sr-only">Taken with the camera</span>
                   </span>
                 )}
@@ -71,7 +71,7 @@ export const AttachmentGrid = ({ items, onOpen, canRemove, onRemove, removing = 
                     aria-label={`Remove ${photoNoun} ${name}`}
                     className={TILE_REMOVE_BUTTON}
                   >
-                    <X size={13} strokeWidth={2.75} aria-hidden />
+                    <X size={14} strokeWidth={2.75} aria-hidden />
                   </button>
                 )}
               </div>
@@ -115,7 +115,7 @@ export const AttachmentGrid = ({ items, onOpen, canRemove, onRemove, removing = 
                     title={kind === 'video' ? 'Play' : 'View'}
                     className={cn(ROW_BUTTON, 'hover:text-primary-700 dark:hover:text-primary-300 hover:bg-surface-hover cursor-pointer')}
                   >
-                    <Play size={15} aria-hidden />
+                    <Play size={16} aria-hidden />
                   </button>
                 )}
                 <a
@@ -127,7 +127,7 @@ export const AttachmentGrid = ({ items, onOpen, canRemove, onRemove, removing = 
                   title="Download"
                   className={cn(ROW_BUTTON, 'hover:text-primary-700 dark:hover:text-primary-300 hover:bg-surface-hover')}
                 >
-                  <Download size={15} aria-hidden />
+                  <Download size={16} aria-hidden />
                 </a>
                 {removable(item) && (
                   <button

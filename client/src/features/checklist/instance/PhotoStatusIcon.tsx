@@ -18,7 +18,7 @@ export const PhotoStatusIcon = ({ count }: PhotoStatusIconProps) => {
         done ? 'bg-success' : 'bg-danger',
       )}
     >
-      <Camera size={13} strokeWidth={2.5} aria-hidden />
+      <Camera size={14} strokeWidth={2.5} aria-hidden />
       {count > 1 && (
         <span aria-hidden className="absolute -right-1 -top-1 min-w-4 rounded-full bg-success px-1 text-center t-meta font-display font-semibold leading-4 text-white tabular-nums">
           {count}

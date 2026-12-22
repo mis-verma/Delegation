@@ -102,7 +102,7 @@ const DrilldownList = ({ rows, total, cappedNote, isLoading = false, viewAllHref
 const DrilldownViewAllButton = ({ href, label = 'View all', onSelect }: { href: string; label?: string; onSelect: (link: string) => void }) => (
   <Button size="lg" className="w-full sm:w-auto text-sm" onClick={() => onSelect(href)}>
     {label}
-    <ArrowUpRight size={15} strokeWidth={2.5} />
+    <ArrowUpRight size={16} strokeWidth={2.5} />
   </Button>
 );
 
@@ -153,7 +153,7 @@ export const DrilldownModal = ({
       icon={
         Icon && (
           <div className="flex items-center justify-center size-9 rounded-xl bg-primary-500/10 border border-primary-500/20 text-primary-600 dark:text-primary-400">
-            <Icon size={17} strokeWidth={2.5} />
+            <Icon size={18} strokeWidth={2.5} />
           </div>
         )
       }

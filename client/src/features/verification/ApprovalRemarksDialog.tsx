@@ -84,7 +84,7 @@ export const ApprovalRemarksDialog = ({ open, title, items, approveLabel, busy =
           <span className="flex items-center gap-2">
             <Button variant="ghost" onClick={close} disabled={busy}>Cancel</Button>
             <Button onClick={() => onConfirm(written)} isLoading={busy} className="bg-success-strong text-white hover:bg-success-strong/90 hover:text-white">
-              {!busy && <Check size={15} strokeWidth={2.75} aria-hidden />}
+              {!busy && <Check size={16} strokeWidth={2.75} aria-hidden />}
               {approveLabel}
             </Button>
           </span>
@@ -130,7 +130,7 @@ export const ApprovalRemarksDialog = ({ open, title, items, approveLabel, busy =
                     onChange={(e) => setRemarks((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     placeholder="Remark for this question (optional)"
                     aria-label={`Remark for: ${item.label}`}
-                    className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-base font-display text-text outline-none transition-colors duration-150 placeholder:text-text-light hover:border-border-hover focus:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/30 sm:h-9 sm:text-sm sm:pointer-coarse:h-11"
+                    className="field-box"
                   />
                 </span>
                 {value.trim().length > 0 && (

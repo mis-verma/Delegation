@@ -407,7 +407,7 @@ export const MyChecklists = () => {
             </span>
             <span className="flex shrink-0 items-center gap-0.5 t-meta font-display font-semibold">
               View
-              <ChevronRight size={15} strokeWidth={2.5} aria-hidden />
+              <ChevronRight size={16} strokeWidth={2.5} aria-hidden />
             </span>
           </DangerStrip>
         )}

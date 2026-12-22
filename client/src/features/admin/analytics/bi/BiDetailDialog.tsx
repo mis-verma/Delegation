@@ -267,7 +267,7 @@ export const BiDetailDialog = ({ detail, win, matrixParams, onClose, onDrill, on
                 }}
               >
                 {t.label}
-                <ChevronRight className="size-3.5" aria-hidden="true" />
+                <ChevronRight className="size-4" aria-hidden="true" />
               </Button>
             ))}
           </div>

@@ -105,7 +105,7 @@ export const CorrectionDialog = ({ items, assigneeNames, draft, onSend, busy = f
                     className="flex min-h-11 w-full cursor-pointer items-start gap-3 px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40 disabled:cursor-not-allowed"
                   >
                     <span className={cn('mt-0.5 flex size-5 shrink-0 items-center justify-center rounded border transition-colors duration-150', on ? 'border-danger bg-danger text-white' : 'border-border-hover bg-surface')}>
-                      {on && <Check size={13} strokeWidth={3} aria-hidden />}
+                      {on && <Check size={14} strokeWidth={3} aria-hidden />}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="t-card font-display font-semibold leading-snug text-text">{item.label}</span>
@@ -172,7 +172,7 @@ export const CorrectionDialog = ({ items, assigneeNames, draft, onSend, busy = f
                         onChange={(e) => draft.setItemNote(item.id, e.target.value)}
                         placeholder="Remark for this question"
                         aria-label={`Remark for: ${item.label}`}
-                        className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm font-display text-text outline-none placeholder:text-text-light hover:border-border-hover focus:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/30 disabled:opacity-60 sm:h-9 sm:pointer-coarse:h-11"
+                        className="field-box"
                       />
                     </div>
                   )}
@@ -205,7 +205,7 @@ export const CorrectionDialog = ({ items, assigneeNames, draft, onSend, busy = f
         />
         {allowFixBy && (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Fix within">
-            <span className="t-meta font-display font-semibold text-text-secondary">Fix within</span>
+            <span className="t-label">Fix within</span>
             {FIX_BY_OPTIONS.map((o) => (
               <ToggleChip key={o.label} on={fixByHours === o.hours} disabled={busy} onClick={() => draft.setFixBy(o.hours)}>
                 {o.label}

@@ -79,13 +79,13 @@ export const RequestCard = ({ entry, today, busy, actions }: RequestCardProps) =
           )}
           {onDecline && (
             <Button type="button" variant="outline" size="sm" className={cn(ACTION, 'hover:border-danger/40 hover:text-danger')} onClick={() => onDecline(entry)}>
-              <X size={15} aria-hidden="true" />
+              <X size={16} aria-hidden="true" />
               Decline
             </Button>
           )}
           {onApprove && (
             <Button type="button" variant="primary" size="sm" className={ACTION} onClick={() => onApprove(entry)}>
-              <Check size={15} aria-hidden="true" />
+              <Check size={16} aria-hidden="true" />
               Approve
             </Button>
           )}
@@ -123,7 +123,7 @@ export const DeclineDialog = ({ entry, busy, onClose, onConfirm }: DeclineDialog
       )}
     >
       <div className="flex flex-col gap-2">
-        <span className="t-meta font-display font-semibold text-text-secondary">Note <span className="font-medium text-text-light">(optional)</span></span>
+        <span className="t-label">Note <span className="font-medium text-text-light">(optional)</span></span>
         <div role="group" aria-label="Quick notes" className="flex flex-wrap gap-1.5">
           {DECLINE_REASONS.map((r) => {
             const on = note === r;

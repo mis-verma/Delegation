@@ -83,7 +83,7 @@ export const ApprovalTrail = (props: ApprovalTrailProps) => {
               />
             )}
             <span className={cn('relative z-10 flex size-8 items-center justify-center rounded-full transition-colors duration-200', TILE[step.state])} aria-hidden="true">
-              <Icon size={15} strokeWidth={2.5} />
+              <Icon size={16} strokeWidth={2.5} />
             </span>
             <span className="t-meta font-display font-bold leading-tight text-text">{step.label}</span>
             <span className={cn('t-meta font-display leading-tight', step.state === 'current' ? 'font-semibold text-primary-700 dark:text-primary-300' : 'text-text-muted')}>

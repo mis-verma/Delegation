@@ -712,7 +712,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
                                 onClick={() => setView(view === "transcript" ? "history" : "chat")}
                                 className="flex items-center gap-1.5 h-7 pl-2 pr-2.5 rounded-full border border-border/60 bg-surface t-meta font-medium text-text-secondary hover:text-text hover:bg-surface-hover hover:border-border-hover transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
                             >
-                                <ArrowLeft size={13} />
+                                <ArrowLeft size={16} />
                                 {view === "transcript" ? "Back to history" : "Back to chat"}
                             </button>
                         )}
@@ -722,7 +722,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
                                 onClick={() => setView("history")}
                                 className="flex items-center gap-1.5 h-7 pl-2 pr-2.5 rounded-full border border-border/60 bg-surface t-meta font-medium text-text-secondary hover:text-text hover:bg-surface-hover hover:border-border-hover transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
                             >
-                                <HistoryIcon size={13} />
+                                <HistoryIcon size={14} />
                                 History
                             </button>
                         )}
@@ -797,7 +797,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
                         <div className="flex items-center gap-2 pt-3 border-t border-border/60">
                             <input
                                 type="text"
-                                className="flex-1 h-11 px-3.5 text-sm rounded-xl border border-border bg-surface text-text transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 focus-visible:border-primary-400 disabled:bg-surface-hover disabled:cursor-not-allowed"
+                                className="field-box flex-1"
                                 placeholder={pendingSlot ? `Provide ${pendingSlot}...` : "Type in English or Hinglish, or record a voice note..."}
                                 value={input}
                                 disabled={parseMutation.isPending || isBotThinking || voiceRecorderBusy}

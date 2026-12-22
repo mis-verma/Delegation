@@ -22,7 +22,7 @@ const MODULES: ModuleDef[] = [
     key: 'tickets',
     label: 'Tickets',
     icon: Ticket,
-    tile: 'from-success to-success-strong',
+    tile: 'bg-success-strong',
     description: 'Download tickets by department: a summary, a week or month breakdown, and every ticket in the period.',
     covers: 'By department, TAT',
   },
@@ -30,7 +30,7 @@ const MODULES: ModuleDef[] = [
     key: 'tasks',
     label: 'Delegations',
     icon: ClipboardList,
-    tile: 'from-coral-500 to-coral-600',
+    tile: 'bg-coral-600',
     description: 'Download delegations by department: a summary, a week or month breakdown, and every delegation in the period.',
     covers: 'By department, assignee',
   },
@@ -38,7 +38,7 @@ const MODULES: ModuleDef[] = [
     key: 'checklists',
     label: 'Checklists',
     icon: ListChecks,
-    tile: 'from-primary-500 to-primary-700',
+    tile: 'bg-primary-600',
     description: 'Every recurring checklist instance generated in the selected period, with completion progress per instance.',
     covers: 'Runs and completion',
   },
@@ -116,7 +116,7 @@ export const ReportsPage = () => {
                   selected ? 'border-primary-500/60 bg-primary-500/8 dark:bg-primary-500/12' : 'border-border/60 bg-surface hover:border-border-hover',
                 )}
               >
-                <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br text-white', tile)} aria-hidden="true">
+                <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg text-white', tile)} aria-hidden="true">
                   <Icon className="size-4.5" strokeWidth={2.25} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">

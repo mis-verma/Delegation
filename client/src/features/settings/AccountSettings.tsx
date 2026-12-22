@@ -42,7 +42,7 @@ const PasswordToggle = ({ shown, onToggle }: { shown: boolean; onToggle: () => v
     className="flex items-center justify-center rounded-md text-text-light hover:text-text transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     aria-label={shown ? 'Hide password' : 'Show password'}
   >
-    {shown ? <EyeOff size={15} /> : <Eye size={15} />}
+    {shown ? <EyeOff size={16} /> : <Eye size={16} />}
   </button>
 );
 
@@ -161,7 +161,7 @@ export const AccountSettings = () => {
             {summary.map(({ key, label, value, icon: Icon }) => (
               <div key={key} className="flex min-w-0 items-center gap-2">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">
-                  <Icon size={15} aria-hidden />
+                  <Icon size={16} aria-hidden />
                 </span>
                 <div className="flex min-w-0 flex-col">
                   <dt className="t-meta font-display font-medium text-text-muted">{label}</dt>

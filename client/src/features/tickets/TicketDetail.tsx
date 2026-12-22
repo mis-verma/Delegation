@@ -357,7 +357,7 @@ export const TicketDetail = ({ ticket: initialTicket, onClose }: TicketDetailPro
                   ) : (
                     <span className={cn('inline-flex min-w-0 items-center gap-1.5', DETAIL_VALUE_CLASS)}>
                       <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full t-meta font-bold', assigneeName ? cn('text-white', avatarColorClass(assigneeName)) : 'bg-surface-hover text-text-light')}>
-                        {assigneeName ? getInitials(assigneeName) : <User size={13} />}
+                        {assigneeName ? getInitials(assigneeName) : <User size={14} />}
                       </span>
                       <span className={cn('truncate', !assigneeName && 'text-text-muted')}>{assigneeName ?? 'Nobody yet'}</span>
                     </span>
@@ -388,7 +388,7 @@ export const TicketDetail = ({ ticket: initialTicket, onClose }: TicketDetailPro
                         onClick={() => setMovingDepartment(true)}
                         className="ml-auto inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 t-meta font-display font-semibold text-primary-700 outline-none transition-colors duration-150 hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:text-primary-300 pointer-coarse:h-11"
                       >
-                        <ArrowRightLeft className="size-3.5" aria-hidden="true" />
+                        <ArrowRightLeft className="size-4" aria-hidden="true" />
                         {departmentName ? 'Change' : 'Set'}
                       </button>
                     )}

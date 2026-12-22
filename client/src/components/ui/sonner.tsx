@@ -15,17 +15,17 @@ const PHONE_OFFSET = {
 const DESKTOP_OFFSET = { top: "5.75rem", right: "1.5rem" }
 
 const ToastIcon = ({ icon: Icon, tone, spin = false }: { icon: LucideIcon; tone: string; spin?: boolean }): ReactNode => (
-  <span className={cn("flex size-8 items-center justify-center rounded-lg bg-linear-to-br text-white", tone)}>
+  <span className={cn("flex size-8 items-center justify-center rounded-lg text-white", tone)}>
     <Icon className={cn("size-4", spin && "animate-spin motion-reduce:animate-none")} strokeWidth={2.75} aria-hidden="true" />
   </span>
 )
 
 const ICONS: ToasterProps["icons"] = {
-  success: <ToastIcon icon={Check} tone="from-success to-success-strong" />,
-  error: <ToastIcon icon={X} tone="from-danger to-danger/70" />,
-  warning: <ToastIcon icon={AlertTriangle} tone="from-warning to-warning/70" />,
-  info: <ToastIcon icon={Info} tone="from-primary-500 to-primary-700" />,
-  loading: <ToastIcon icon={Loader2} tone="from-primary-500 to-primary-700" spin />,
+  success: <ToastIcon icon={Check} tone="bg-success-strong" />,
+  error: <ToastIcon icon={X} tone="bg-alert" />,
+  warning: <ToastIcon icon={AlertTriangle} tone="bg-alert" />,
+  info: <ToastIcon icon={Info} tone="bg-primary-600" />,
+  loading: <ToastIcon icon={Loader2} tone="bg-primary-600" spin />,
 }
 
 const Toaster = ({ ...props }: ToasterProps) => {

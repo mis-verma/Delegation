@@ -352,7 +352,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="secondary" className="gap-1 border border-border bg-surface font-display font-semibold max-sm:hidden pointer-coarse:h-11">
               Tools
-              <ChevronDown size={14} className="text-text-muted" aria-hidden />
+              <ChevronDown size={16} className="text-text-muted" aria-hidden />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={6} className="w-72">
@@ -375,7 +375,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         </DropdownMenu>
         {/* Phones and small tablets get the floating + button instead. */}
         <Button size="sm" className="gap-1.5 font-display font-semibold max-md:hidden pointer-coarse:h-11" onClick={() => navigate(BUILDER_PATH)}>
-          <Plus size={15} strokeWidth={2.5} aria-hidden />
+          <Plus size={16} strokeWidth={2.5} aria-hidden />
           New checklist
         </Button>
       </div>

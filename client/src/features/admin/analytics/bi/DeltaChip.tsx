@@ -8,7 +8,7 @@ export const DeltaChip = ({ delta }: { delta: number | null }) => {
   const Icon = ARROW_ICON[sign];
   return (
     <span className={cn('inline-flex items-center gap-0.5 t-meta font-display font-semibold tabular-nums', VERDICT_TEXT[verdictOf(sign)])} title="Compared with the period before">
-      <Icon size={13} aria-hidden="true" />
+      <Icon size={14} aria-hidden="true" />
       {sign === 'flat' ? 'No change' : `${Math.abs(delta)} pts`}
     </span>
   );

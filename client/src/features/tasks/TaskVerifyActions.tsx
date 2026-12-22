@@ -60,7 +60,7 @@ export const TaskVerifyActions = ({ task, compact = false, onDecided, nested = f
           onClick={approve}
           className={iconButtonClass('success')}
         >
-          {verifyMut.isPending && !sendingBack ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} strokeWidth={2.5} />}
+          {verifyMut.isPending && !sendingBack ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={14} strokeWidth={2.5} />}
         </button>
         <button
           type="button"

@@ -40,3 +40,6 @@ export const roundUpToQuarter = (d: Date) => {
 
 export const DEFAULT_START_HOUR = 9;
 export const DEFAULT_DUE_HOUR = 18;
+
+/** Screens that get a sheet instead of a popover: phones, and phones held sideways. */
+export const PICKER_SHEET_QUERY = '(max-width: 639px), (max-height: 500px) and (pointer: coarse)';

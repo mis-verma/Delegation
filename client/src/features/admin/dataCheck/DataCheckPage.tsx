@@ -41,7 +41,7 @@ const CheckRow = ({ check }: { check: ConsistencyCheck }) => {
     <li className={cn('flex flex-col gap-3', CARD_PAD, GRID)}>
       <p className="flex items-start gap-2.5 t-card font-display font-semibold text-text leading-snug">
         <span className={cn('mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-white', bg)} aria-hidden="true">
-          <Icon size={13} strokeWidth={2.75} />
+          <Icon size={14} strokeWidth={2.75} />
         </span>
         <span>{check.label}</span>
       </p>
@@ -115,7 +115,7 @@ export const DataCheckPage = () => {
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button onClick={start} disabled={isRunning} className="h-11 gap-2 sm:h-9">
-          <Play size={15} aria-hidden />
+          <Play size={16} aria-hidden />
           {isRunning ? 'Running' : result ? 'Run again' : 'Run check'}
         </Button>
         <p className="t-meta font-display text-text-muted">Checks {windowLabel(win.from, win.to)}. One year at most.</p>
@@ -162,7 +162,7 @@ export const DataCheckPage = () => {
                 className="h-11 w-fit gap-2 sm:h-9"
               >
                 {showPassed ? 'Hide' : 'Show'} {passed.length} passed {passed.length === 1 ? 'check' : 'checks'}
-                <ChevronDown size={15} aria-hidden className={cn('transition-transform duration-200 motion-reduce:transition-none', showPassed && 'rotate-180')} />
+                <ChevronDown size={16} aria-hidden className={cn('transition-transform duration-200 motion-reduce:transition-none', showPassed && 'rotate-180')} />
               </Button>
               {showPassed && <Group title="Passed" checks={passed} />}
             </section>
@@ -175,7 +175,7 @@ export const DataCheckPage = () => {
         viewTransition
         className="inline-flex items-center gap-1.5 min-h-11 w-fit t-card font-display font-semibold text-text-secondary hover:text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 rounded-lg"
       >
-        <ArrowLeft size={15} aria-hidden />
+        <ArrowLeft size={16} aria-hidden />
         Back to Scores
       </Link>
     </div>

@@ -27,7 +27,7 @@ export const SettingSpreadPrompt = ({ spread }: { spread: SettingSpread }) => {
             <p className="line-clamp-2 t-meta text-text-secondary">{texts.join(' · ')}</p>
           </div>
           <Button variant="ghost" size="sm" onClick={dismiss} aria-label="Only this question" title="Only this question" className="size-8 shrink-0 rounded-full px-0 pointer-coarse:size-11">
-            <X size={15} aria-hidden />
+            <X size={16} aria-hidden />
           </Button>
         </div>
         <div className="grid grid-cols-2 gap-2">

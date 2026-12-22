@@ -55,7 +55,7 @@ const EditorRow = ({ categoryId, sub, onDone }: EditorRowProps) => {
         autoFocus
       />
       <div className="flex flex-col gap-1.5">
-        <span className="t-meta font-display font-semibold text-text-secondary">Department</span>
+        <span className="t-label">Department</span>
         <SelectDropdown
           aria-label="Subcategory department"
           value={draft.departmentId}
@@ -117,7 +117,7 @@ const SubcategoryItem = ({ categoryId, categoryDepartmentId, sub }: SubcategoryI
         aria-label={`${sub.name} can be picked on tickets`}
       />
       <button type="button" aria-label={`Edit ${sub.name}`} onClick={() => setEditing(true)} className={ICON_BUTTON}>
-        <Pencil size={15} aria-hidden />
+        <Pencil size={16} aria-hidden />
       </button>
       <button type="button" aria-label={`Delete ${sub.name}`} onClick={handleDelete} disabled={remove.isPending} className={cn(ICON_BUTTON, 'hover:bg-danger/10 hover:text-danger')}>
         <Trash2 size={15} aria-hidden />
@@ -138,7 +138,7 @@ export const SubcategoriesEditor = ({ categoryId, categoryDepartmentId, subcateg
   return (
     <section className="flex flex-col gap-2" aria-label="Subcategories">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
+        <span className="flex items-center gap-1.5 t-label">
           <ListTree className="size-3.5 text-text-light" strokeWidth={2.5} aria-hidden />
           Subcategories
           <span className="font-medium text-text-light">(optional)</span>

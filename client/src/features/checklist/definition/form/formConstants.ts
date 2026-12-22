@@ -1,8 +1,7 @@
 import { Building2, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { ChecklistResponseMode } from '../../../../api/checklistDefinitions';
 
-export const LABEL_CLASS =
-  'text-xs font-display font-medium text-text-secondary flex items-center gap-1.5 select-none';
+export const LABEL_CLASS = 'flex items-center gap-1.5 t-label';
 
 export const RESPONSE_MODE_LABEL: Record<ChecklistResponseMode, string> = {
   SHARED: 'One shared checklist',

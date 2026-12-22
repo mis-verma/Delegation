@@ -96,13 +96,13 @@ const NAV: NavItem[] = [
 const SETTINGS_ITEM: NavItem = { to: '/settings', icon: Settings, label: 'Settings', tint: 'neutral' };
 
 const TINTS: Record<string, { idle: string; active: string }> = {
-  primary: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'from-primary-800 to-primary-800' },
-  info: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'from-primary-800 to-primary-800' },
-  coral: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'from-primary-800 to-primary-800' },
-  success: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'from-primary-800 to-primary-800' },
-  warning: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'from-primary-800 to-primary-800' },
-  danger: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'from-primary-800 to-primary-800' },
-  neutral: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'from-primary-800 to-primary-800' },
+  primary: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'bg-primary-800' },
+  info: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'bg-primary-800' },
+  coral: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'bg-primary-800' },
+  success: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'bg-primary-800' },
+  warning: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'bg-primary-800' },
+  danger: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'bg-primary-800' },
+  neutral: { idle: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', active: 'bg-primary-800' },
 };
 
 const isChildActive = (child: NavChild, location: { pathname: string; search: string }) =>
@@ -408,11 +408,11 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
                 <span
                   className={[
                     'relative z-10 flex items-center justify-center shrink-0 size-9 rounded-xl transition-[background-color,color,transform] duration-150 group-active/link:scale-95 motion-reduce:group-active/link:scale-100',
-                    isActive || hasActiveChild ? `bg-linear-to-br ${(TINTS[tint] ?? TINTS.primary).active} text-white` : (TINTS[tint] ?? TINTS.primary).idle,
+                    isActive || hasActiveChild ? `${(TINTS[tint] ?? TINTS.primary).active} text-white` : (TINTS[tint] ?? TINTS.primary).idle,
                   ].join(' ')}
                 >
                   <Icon
-                    size={19}
+                    size={20}
                     strokeWidth={isActive || hasActiveChild ? 2.4 : 2}
                     className="transition-transform duration-200 group-hover/link:scale-105"
                   />
@@ -705,7 +705,7 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
             title={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
             className="absolute top-1/2 right-3 z-30 flex size-6 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-text-muted outline-none transition-colors duration-150 ease-out cursor-pointer hover:text-primary-600 hover:border-primary-300 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40 after:absolute after:-inset-2.5 after:rounded-full after:content-['']"
           >
-            {isOpen ? <ChevronLeft size={13} strokeWidth={2.5} /> : <ChevronRight size={13} strokeWidth={2.5} />}
+            {isOpen ? <ChevronLeft size={16} strokeWidth={2.5} /> : <ChevronRight size={16} strokeWidth={2.5} />}
           </button>
         )}
       </div>

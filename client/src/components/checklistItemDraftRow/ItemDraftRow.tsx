@@ -58,8 +58,7 @@ interface ChecklistItemDraftRowProps {
   canMoveDown?:            boolean;
 }
 
-const FIELD_INPUT_CLASS =
-  'w-full px-3 py-2 text-sm text-text-secondary bg-surface rounded-lg border border-border focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all';
+const FIELD_INPUT_CLASS = 'field-box';
 
 export const ChecklistItemDraftRow = ({
   index, draft, assignableUsers, canRemove, onChange, onRemove, showDueDate = true, assigneeDisabledReason,
@@ -97,14 +96,14 @@ export const ChecklistItemDraftRow = ({
           {!expanded && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary t-meta font-medium">
-                <User size={11} /> {assigneeLabel}
+                <User size={12} /> {assigneeLabel}
               </span>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary t-meta font-medium">
-                <ImageIcon size={11} /> {photoSummary}
+                <ImageIcon size={12} /> {photoSummary}
               </span>
               {draft.requiresLivePhoto && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary-500/10 text-primary-700 dark:text-primary-400 t-meta font-medium">
-                  <Camera size={11} /> Live capture
+                  <Camera size={12} /> Live capture
                 </span>
               )}
             </div>
@@ -121,7 +120,7 @@ export const ChecklistItemDraftRow = ({
                 className="p-0.5 text-text-light hover:text-text disabled:opacity-25 disabled:pointer-events-none rounded transition-colors cursor-pointer"
                 aria-label="Move step up"
               >
-                <ChevronUp size={14} />
+                <ChevronUp size={16} />
               </button>
               <button
                 type="button"
@@ -130,7 +129,7 @@ export const ChecklistItemDraftRow = ({
                 className="p-0.5 text-text-light hover:text-text disabled:opacity-25 disabled:pointer-events-none rounded transition-colors cursor-pointer"
                 aria-label="Move step down"
               >
-                <ChevronDown size={14} />
+                <ChevronDown size={16} />
               </button>
             </div>
           )}
@@ -163,14 +162,14 @@ export const ChecklistItemDraftRow = ({
 
           <div className={`grid grid-cols-1 ${showDueDate ? '@sm:grid-cols-2' : ''} gap-4`}>
             <div className="flex flex-col gap-1.5">
-              <label className="flex items-center gap-1.5 t-meta font-medium text-text-muted tracking-wide">
+              <label className="flex items-center gap-1.5 t-label">
                 <User size={14} /> Assignee
               </label>
               <select
                 value={draft.assigneeId}
                 onChange={e => onChange({ assigneeId: e.target.value })}
                 disabled={assigneeDisabled}
-                className={`${FIELD_INPUT_CLASS} bg-surface-hover focus:bg-surface appearance-none disabled:opacity-60 disabled:cursor-not-allowed`}
+                className={`${FIELD_INPUT_CLASS} appearance-none`}
               >
                 <option value="">{assigneeDisabledReason ?? 'Unassigned'}</option>
                 {assignableUsers?.map(u => (
@@ -181,14 +180,14 @@ export const ChecklistItemDraftRow = ({
 
             {showDueDate && (
               <div className="flex flex-col gap-1.5">
-                <label className="flex items-center gap-1.5 t-meta font-medium text-text-muted tracking-wide">
+                <label className="flex items-center gap-1.5 t-label">
                   <Calendar size={14} /> Due Date
                 </label>
                 <input
                   type="date"
                   value={draft.dueAt}
                   onChange={e => onChange({ dueAt: e.target.value })}
-                  className={`${FIELD_INPUT_CLASS} bg-surface-hover focus:bg-surface`}
+                  className={FIELD_INPUT_CLASS}
                 />
               </div>
             )}

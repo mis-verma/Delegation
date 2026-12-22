@@ -14,7 +14,7 @@ export const AssignmentModeToggle = ({ mode, onChange, frontLine = false, hideLa
   return (
     <div className="flex flex-col gap-1.5">
       {!hideLabel && (
-        <span className="flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary">
+        <span className="flex items-center gap-1.5 t-label">
           <Workflow size={14} className="text-text-light" />
           How to send it
         </span>

@@ -109,7 +109,7 @@ const ComplianceRow = memo(({ instance, storeName, nameById, namesLoading }: Com
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 t-meta font-display text-text-muted">
-          {storeName && <span className="flex items-center gap-1"><Store size={11} aria-hidden /> {storeName}</span>}
+          {storeName && <span className="flex items-center gap-1"><Store size={12} aria-hidden /> {storeName}</span>}
           <span>{formatPeriodSpan(instance)}</span>
           {!complete && deadlineTime && <span>Due {deadlineTime}</span>}
         </div>
@@ -328,7 +328,7 @@ export const ChecklistComplianceBoard = () => {
             htmlFor="compliance-include-deleted"
             className={cn(
               CONTROL_H,
-              'flex cursor-pointer sm:self-end items-center gap-3 rounded-lg border border-border bg-surface px-3 t-meta font-display font-medium text-text-secondary transition-colors duration-150 hover:border-border-hover',
+              'flex cursor-pointer sm:self-end items-center gap-3 rounded-lg border border-border bg-surface px-3 t-label transition-colors duration-150 hover:border-border-hover',
             )}
           >
             <Switch id="compliance-include-deleted" checked={includeDeleted} onChange={setIncludeDeleted} />

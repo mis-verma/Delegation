@@ -93,7 +93,7 @@ export const ReminderPill = ({ badges }: { badges: NavBadgeMap }) => {
           className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full py-1 pl-1 pr-2 outline-none transition-transform duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]"
         >
           <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-full', look.tile)} aria-hidden="true">
-            <Icon size={15} strokeWidth={2.5} />
+            <Icon size={16} strokeWidth={2.5} />
           </span>
           <span className="truncate t-meta font-display font-bold tabular-nums">{reminderLabel(totals)}</span>
         </button>

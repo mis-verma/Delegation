@@ -201,7 +201,7 @@ const CappedRows = ({ todos, max, Body, actions }: CappedRowsProps) => {
           className="flex items-center justify-center gap-1.5 w-full h-10 rounded-xl t-meta font-display font-semibold text-text-muted hover:text-text hover:bg-surface-hover transition-colors duration-200 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:h-11"
         >
           {expanded ? 'Show fewer' : `Show ${todos.length - visible.length} more`}
-          <ChevronDown size={14} className={cn('transition-transform duration-200 ease-in-out', expanded && 'rotate-180')} aria-hidden="true" />
+          <ChevronDown size={16} className={cn('transition-transform duration-200 ease-in-out', expanded && 'rotate-180')} aria-hidden="true" />
         </button>
       )}
     </>
@@ -224,7 +224,7 @@ const TodoSection = ({ label, dotClassName, count, open = true, onToggle, action
       <span className={cn('size-2 rounded-full shrink-0', dotClassName)} aria-hidden="true" />
       <h3 className="t-card font-display font-bold text-text">{label}</h3>
       <span className="t-meta font-semibold text-text-muted tabular-nums">{count}</span>
-      {onToggle && <ChevronDown size={14} className={cn('text-text-muted transition-transform duration-200 ease-in-out', open && 'rotate-180')} aria-hidden="true" />}
+      {onToggle && <ChevronDown size={16} className={cn('text-text-muted transition-transform duration-200 ease-in-out', open && 'rotate-180')} aria-hidden="true" />}
     </>
   );
   return (

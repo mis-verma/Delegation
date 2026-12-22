@@ -432,7 +432,7 @@ export const CategoryList = () => {
         Delete{selectedIds.size > 0 ? ` (${selectedIds.size})` : ""}
       </Button>
       <Button variant="outline" size="sm" onClick={exitSelectMode} aria-label="Cancel selection" className="h-9 font-display font-semibold">
-        <X size={15} aria-hidden />
+        <X size={16} aria-hidden />
         Cancel
       </Button>
     </div>
@@ -442,13 +442,13 @@ export const CategoryList = () => {
     <div className="flex items-center gap-2 sm:ml-auto">
       {tab === "list" && canSelect && (
         <Button variant="outline" size="sm" onClick={() => setSelectMode(true)} className="hidden h-9 md:inline-flex font-display font-semibold">
-          <ListChecks size={15} aria-hidden />
+          <ListChecks size={16} aria-hidden />
           Select
         </Button>
       )}
       {tab === "list" && (
         <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="hidden h-9 md:inline-flex font-display font-semibold">
-          <FileUp size={15} aria-hidden />
+          <FileUp size={16} aria-hidden />
           Import from file
         </Button>
       )}

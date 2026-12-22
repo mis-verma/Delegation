@@ -55,7 +55,7 @@ const TableRow = memo(function TableRow({
       </th>
       <td className={cn(TD_CLASS, CELL_TIGHT, 'border-l border-border/40')}>
         <span className="flex min-w-0 items-center gap-1 t-meta text-text-muted" title={[row.storeName, showDepartment ? row.deptName : null].filter(Boolean).join(' · ')}>
-          {row.storeName && <Store size={11} aria-hidden className="shrink-0" />}
+          {row.storeName && <Store size={12} aria-hidden className="shrink-0" />}
           <span className="truncate">{[row.storeName, showDepartment ? row.deptName : null].filter(Boolean).join(' · ')}</span>
         </span>
       </td>
@@ -77,10 +77,10 @@ const TableRow = memo(function TableRow({
       <td className={cn(TD_CLASS, CELL_TIGHT, 'border-l border-border/40 text-right')} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-end gap-1.5">
           <Button size="sm" variant="outline" aria-label={`Send back ${instance.title}`} title="Send back" className="border-danger/30 text-danger hover:bg-danger/10 hover:border-danger/50 hover:text-danger" onClick={() => onSendBack(id)}>
-            <CornerUpLeft size={13} aria-hidden />
+            <CornerUpLeft size={14} aria-hidden />
           </Button>
           <Button size="sm" className="bg-success-strong text-white hover:bg-success-strong/90 hover:text-white" onClick={() => onApprove(id)}>
-            <Check size={13} aria-hidden />
+            <Check size={14} aria-hidden />
             Approve
           </Button>
         </div>

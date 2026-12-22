@@ -14,7 +14,7 @@ export const OptionSection = ({ icon: Icon, label, children, aside }: { icon?: L
       <span className={HEADING_CLASS}>
         {Icon && (
           <span className="flex items-center justify-center size-6 rounded-md bg-primary-500/10 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300 shrink-0">
-            <Icon size={13} strokeWidth={2.4} />
+            <Icon size={14} strokeWidth={2.4} />
           </span>
         )}
         {label}
@@ -108,7 +108,7 @@ export const ChoiceChip = ({ active, onClick, lead, children }: { active: boolea
   >
     {lead}
     <span className="truncate max-w-[12rem]">{children}</span>
-    {active && <Check size={13} strokeWidth={3} className="text-primary-700 dark:text-primary-200 -mr-0.5 shrink-0" />}
+    {active && <Check size={14} strokeWidth={3} className="text-primary-700 dark:text-primary-200 -mr-0.5 shrink-0" />}
   </button>
 );
 
@@ -236,7 +236,7 @@ export const OptionsSheet = ({
               aria-label="Export"
               onClick={() => { setIsOpen(false); onExport(); }}
             >
-              <FileDown size={15} />
+              <FileDown size={16} />
               <span className="hidden sm:inline">Export</span>
             </Button>
           )}

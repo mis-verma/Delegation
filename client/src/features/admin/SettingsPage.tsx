@@ -66,7 +66,7 @@ const SectionNav = ({ keys, active, onSelect }: SectionNavProps) => (
           )}
         >
           <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', on ? 'bg-primary-600 text-white dark:bg-primary-400' : 'bg-surface-hover text-text-muted')}>
-            <Icon size={15} strokeWidth={2.25} />
+            <Icon size={16} strokeWidth={2.25} />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className={cn('t-card font-display font-semibold', on ? 'text-primary-800 dark:text-primary-200' : 'text-text')}>{label}</span>

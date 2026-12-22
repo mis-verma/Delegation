@@ -98,7 +98,7 @@ const SubmitRunBar = ({ run }: { run: ChecklistInstance }) => {
     <div className="flex flex-col gap-2 rounded-xl border border-success/40 bg-success/[0.06] p-3">
       <div className="flex items-center gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success text-white" aria-hidden>
-          <Send size={15} strokeWidth={2.25} />
+          <Send size={16} strokeWidth={2.25} />
         </span>
         <p className="min-w-0 flex-1 t-card font-display font-semibold leading-snug text-text break-words">
           {resubmit ? 'Ready to send again' : 'All answered, ready to submit'}

@@ -255,8 +255,8 @@ export const StreakGoalCard = () => {
                   >
                     <span className="flex items-center gap-0.5 font-medium opacity-85">
                       {dayNumber(d.date)}
-                      {state === 'met' && <Check size={10} strokeWidth={3} aria-hidden="true" />}
-                      {state === 'missed' && <X size={10} strokeWidth={3} aria-hidden="true" />}
+                      {state === 'met' && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+                      {state === 'missed' && <X size={12} strokeWidth={3} aria-hidden="true" />}
                     </span>
                     {d.value !== null && <span className="t-card font-extrabold leading-none">{boxScore(d.value, goal)}</span>}
                   </button>
@@ -268,10 +268,10 @@ export const StreakGoalCard = () => {
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 t-meta font-medium text-text-muted">
             <LegendSwatch className={MET_LOOK} label="Goal met" short="Met">
-              <Check size={9} strokeWidth={3} />
+              <Check size={10} strokeWidth={3} />
             </LegendSwatch>
             <LegendSwatch className={MISSED_LOOK} label="Goal missed" short="Missed">
-              <X size={9} strokeWidth={3} />
+              <X size={10} strokeWidth={3} />
             </LegendSwatch>
             <LegendSwatch className="bg-surface-hover/60" label="Nothing due" short="Free" />
             <LegendSwatch className={TODAY_LOOK} label="Today" short="Today" />

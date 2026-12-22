@@ -62,7 +62,7 @@ const StatusStep = ({ from, to }: { from?: string | null; to: string }) => {
       {fromKey && (
         <>
           <StatusChip status={fromKey} className="opacity-70" />
-          <ArrowRight size={13} className="shrink-0 text-text-light" strokeWidth={2.5} aria-label="to" />
+          <ArrowRight size={16} className="shrink-0 text-text-light" strokeWidth={2.5} aria-label="to" />
         </>
       )}
       <StatusChip status={toKey} />
@@ -151,7 +151,7 @@ const Detail = ({ e, entityType }: { e: ActivityEvent; entityType: ActivityEntit
       const prev = e.from ? PRIORITY_CONFIG[e.from.toUpperCase() as keyof typeof PRIORITY_CONFIG] : undefined;
       return (
         <div className="flex flex-wrap items-center gap-1.5">
-          {prev && (<><PriorityChip meta={prev} className="opacity-70" /><ArrowRight size={13} className="shrink-0 text-text-light" strokeWidth={2.5} aria-label="to" /></>)}
+          {prev && (<><PriorityChip meta={prev} className="opacity-70" /><ArrowRight size={16} className="shrink-0 text-text-light" strokeWidth={2.5} aria-label="to" /></>)}
           <PriorityChip meta={meta} />
         </div>
       );
@@ -269,7 +269,7 @@ export const ActivityFeed = ({ entityType, entityId }: { entityType: ActivityEnt
               onClick={() => setShown((n) => n + PAGE)}
               className="inline-flex min-h-9 items-center justify-center gap-1.5 self-start rounded-full border border-border px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-colors hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
             >
-              <ChevronDown size={13} strokeWidth={2.5} />
+              <ChevronDown size={16} strokeWidth={2.5} />
               Show earlier ({data.events.length - shown})
             </button>
           )}

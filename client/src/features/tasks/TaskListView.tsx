@@ -32,8 +32,8 @@ const STATUS_PILL: Record<PillKey, { label: string; tone: WorkPillTone }> = {
 };
 
 const PRIORITY_PILL: Record<Task['priority'], { label: string; tone: WorkPillTone }> = {
-  high: { label: 'High', tone: 'urgent' },
-  medium: { label: 'Medium', tone: 'warning' },
+  high: { label: 'High', tone: 'priorityHigh' },
+  medium: { label: 'Medium', tone: 'priorityMedium' },
   low: { label: 'Low', tone: 'neutral' },
 };
 

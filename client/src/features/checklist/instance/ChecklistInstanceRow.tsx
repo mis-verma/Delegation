@@ -32,7 +32,7 @@ export const ChecklistInstanceRow = memo(({ instance, storeName }: ChecklistInst
           <div className="min-w-0 flex-1">
             <p className="text-sm font-display font-bold text-text line-clamp-2 leading-snug">{displayTitle(instance.title)}</p>
             <p className="flex items-center gap-2 pt-1 t-meta text-text-muted font-display flex-wrap">
-              {storeName && <span className="inline-flex items-center gap-1"><Store size={11} aria-hidden />{storeName}</span>}
+              {storeName && <span className="inline-flex items-center gap-1"><Store size={12} aria-hidden />{storeName}</span>}
               <span>{formatDate(instance.periodStart)}</span>
             </p>
           </div>
@@ -79,7 +79,7 @@ export const ChecklistInstanceRow = memo(({ instance, storeName }: ChecklistInst
         </p>
         <div className="flex items-center gap-2 flex-wrap">
           <span className="flex items-center gap-1 t-meta text-text-muted font-display tabular-nums">
-            <ClipboardList size={11} aria-hidden /> {done}/{total}{!isComplete && ` · ${progress}%`}
+            <ClipboardList size={12} aria-hidden /> {done}/{total}{!isComplete && ` · ${progress}%`}
           </span>
           <IconChip icon={verification.icon} tone={verification.tone} label={verification.label} />
 <OpensChip opensOn={opensOn} dueInDays={dueInDays} />

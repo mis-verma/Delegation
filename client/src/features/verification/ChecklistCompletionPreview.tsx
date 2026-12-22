@@ -28,14 +28,14 @@ const ItemRow = ({ item, onFlag }: { item: PreviewItem; onFlag?: (item: PreviewI
         {item.isDone ? (
           <CheckCircle2 size={15} className="text-success shrink-0 mt-0.5" strokeWidth={2.5} />
         ) : (
-          <Circle size={15} className="text-text-light shrink-0 mt-0.5" strokeWidth={2.5} />
+          <Circle size={16} className="text-text-light shrink-0 mt-0.5" strokeWidth={2.5} />
         )}
         <span className={`text-sm font-display flex-1 min-w-0 ${item.isDone ? 'text-text' : 'text-text-muted'}`}>
           {item.label}
         </span>
         {missingRequiredPhotos && (
           <span className="inline-flex items-center gap-1 t-meta font-display font-bold text-danger shrink-0" title={`Needs ${item.requiredImageCount} ${item.requiresLivePhoto ? 'live ' : ''}photo${item.requiredImageCount === 1 ? '' : 's'}, has ${qualifying}${notLive ? ` (${galleryCount} from the gallery do not count)` : ''}`}>
-            <AlertTriangle size={11} strokeWidth={2.5} />
+            <AlertTriangle size={12} strokeWidth={2.5} />
             {notLive ? 'Not live ' : ''}{qualifying}/{item.requiredImageCount}
           </span>
         )}
@@ -47,7 +47,7 @@ const ItemRow = ({ item, onFlag }: { item: PreviewItem; onFlag?: (item: PreviewI
             aria-label={`Flag ${item.label}`}
             className="shrink-0 inline-flex items-center justify-center size-5 pointer-coarse:size-11 rounded text-text-light pointer-coarse:opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100 hover:text-danger hover:bg-danger/10 transition-all duration-150 cursor-pointer outline-none focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-danger/30"
           >
-            <Flag size={11} strokeWidth={2.5} />
+            <Flag size={12} strokeWidth={2.5} />
           </button>
         )}
       </div>
@@ -86,7 +86,7 @@ export const ChecklistCompletionPreview = ({ checklists, isLoading, onFlagItem }
   if (total === 0) {
     return (
       <p className="flex items-center gap-1.5 t-meta font-display text-text-muted">
-        <ImageOff size={13} className="shrink-0" />
+        <ImageOff size={14} className="shrink-0" />
         No checklist on this item.
       </p>
     );
@@ -105,7 +105,7 @@ export const ChecklistCompletionPreview = ({ checklists, isLoading, onFlagItem }
         </span>
         {missingPhotos > 0 && (
           <span className="inline-flex items-center gap-1 t-meta font-display font-bold text-danger">
-            <AlertTriangle size={11} strokeWidth={2.5} />
+            <AlertTriangle size={12} strokeWidth={2.5} />
             {missingPhotos} missing required photo{missingPhotos === 1 ? '' : 's'}
           </span>
         )}

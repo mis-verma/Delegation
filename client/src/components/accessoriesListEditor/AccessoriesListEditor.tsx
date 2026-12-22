@@ -104,7 +104,7 @@ export const AccessoriesListEditor = ({
               className="flex items-center justify-center size-5 pointer-coarse:size-11 rounded-full text-text-muted cursor-pointer hover:bg-danger/10 hover:text-danger transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
               aria-label={`Remove ${name}`}
             >
-              <X size={11} />
+              <X size={12} />
             </button>
           </span>
           );
@@ -116,7 +116,7 @@ export const AccessoriesListEditor = ({
           onBlur={add}
           placeholder={accessories.length ? 'Add another…' : placeholder}
           aria-label={label}
-          className="flex-1 min-w-32 h-7 pointer-coarse:h-11 px-1.5 bg-transparent text-sm font-display text-text placeholder:text-text-light focus:outline-none"
+          className="flex-1 min-w-32 h-7 pointer-coarse:h-11 px-1.5 bg-transparent text-base sm:text-sm font-display text-text placeholder:text-text-light focus:outline-none"
         />
         {trimmed && !isDuplicate && (
           <button

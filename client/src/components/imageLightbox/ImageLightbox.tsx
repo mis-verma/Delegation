@@ -131,7 +131,7 @@ interface ToolbarProps {
 
 const TuneStepper = ({ icon: Icon, name, value, onStep }: { icon: typeof Sun; name: string; value: number; onStep: (step: number) => void }) => (
   <span className="flex items-center gap-0.5" role="group" aria-label={name}>
-    <Icon size={15} className="mx-1 shrink-0 text-white/70" aria-hidden="true" />
+    <Icon size={16} className="mx-1 shrink-0 text-white/70" aria-hidden="true" />
     <button type="button" aria-label={`Less ${name.toLowerCase()}`} disabled={value <= TUNE_MIN} onClick={() => onStep(-TUNE_STEP)} className={CONTROL_BUTTON}>
       <Minus size={16} aria-hidden="true" />
     </button>
@@ -151,10 +151,10 @@ const Toolbar = ({ quarter, tune, touched, onRotate, onTune, onReset }: ToolbarP
   >
     <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 overflow-x-auto rounded-full bg-black/70 p-1 backdrop-blur-sm">
       <button type="button" aria-label="Rotate left" title="Rotate left (R)" onClick={() => onRotate(-1)} className={CONTROL_BUTTON}>
-        <RotateCcw size={17} aria-hidden="true" />
+        <RotateCcw size={18} aria-hidden="true" />
       </button>
       <button type="button" aria-label="Rotate right" title="Rotate right (R)" onClick={() => onRotate(1)} className={CONTROL_BUTTON}>
-        <RotateCw size={17} aria-hidden="true" />
+        <RotateCw size={18} aria-hidden="true" />
       </button>
       <span className="mx-1 h-6 w-px shrink-0 bg-white/20" aria-hidden="true" />
       <TuneStepper icon={Sun} name="Brightness" value={tune.brightness} onStep={(step) => onTune({ brightness: stepped(tune.brightness, step) })} />

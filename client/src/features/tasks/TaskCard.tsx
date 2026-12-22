@@ -138,13 +138,13 @@ export const TaskCard = ({ task, assigneeNames = [], raisedByName, departmentNam
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52 rounded-xl" onClick={(e) => e.stopPropagation()}>
             <DropdownMenuItem onClick={() => onOpen(task)} className="gap-2 py-2 cursor-pointer">
-              <ExternalLink size={15} />
+              <ExternalLink size={16} />
               <span className="font-medium text-sm">Open</span>
             </DropdownMenuItem>
             {onMove && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="gap-2 py-2 cursor-pointer">
-                  <MoveRight size={15} />
+                  <MoveRight size={16} />
                   <span className="font-medium text-sm">Move to</span>
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-52 rounded-xl">
@@ -313,7 +313,7 @@ export const TaskCard = ({ task, assigneeNames = [], raisedByName, departmentNam
                 className="flex items-center justify-center size-7 rounded-full bg-surface-hover text-text-light ring-2 ring-surface shrink-0"
                 title="Unassigned"
               >
-                <User size={13} strokeWidth={2.5} />
+                <User size={14} strokeWidth={2.5} />
               </div>
               <span className="t-meta font-semibold text-text-light truncate">Unassigned</span>
             </div>

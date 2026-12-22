@@ -57,7 +57,7 @@ export const WaiveAction = ({ instanceId, item, inRow = false }: WaiveActionProp
     <>
       {inRow ? (
         <button type="button" onClick={() => setOpen(true)} aria-label={`Waive: ${item.label}`} title="Waive" className={cn(ROW_PILL, ROW_PILL_NEUTRAL)}>
-          <ShieldCheck size={13} aria-hidden="true" />
+          <ShieldCheck size={14} aria-hidden="true" />
           <ActionLabel>Waive</ActionLabel>
         </button>
       ) : (
@@ -82,7 +82,7 @@ export const WaiveAction = ({ instanceId, item, inRow = false }: WaiveActionProp
       >
         <div className="flex flex-col gap-3">
           <p className="rounded-lg border border-border/60 bg-surface-hover/50 px-3 py-2 text-sm font-display font-semibold text-text">{item.label}</p>
-          <label htmlFor="waive-reason" className="t-meta font-display font-semibold text-text-secondary">Why is it being waived?</label>
+          <label htmlFor="waive-reason" className="t-label">Why is it being waived?</label>
           <textarea
             id="waive-reason"
             value={reason}
@@ -90,7 +90,7 @@ export const WaiveAction = ({ instanceId, item, inRow = false }: WaiveActionProp
             rows={3}
             maxLength={500}
             placeholder="For example: store was closed for stock-taking"
-            className="w-full resize-none rounded-md border border-border bg-surface px-3 py-2 text-base text-text outline-none focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/30 sm:text-sm"
+            className="field-box resize-none"
           />
           <p className="t-meta font-medium text-text-muted">{trimmed.length < MIN_REASON ? `At least ${MIN_REASON} characters.` : `${trimmed.length} of 500`}</p>
         </div>

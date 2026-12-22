@@ -19,9 +19,9 @@ export const TaskSourceBadge = ({ aiMeta }: TaskSourceBadgeProps) => {
         title={label}
         className="relative flex items-center justify-center text-success shrink-0"
       >
-        <FaWhatsapp size={15} />
+        <FaWhatsapp size={16} />
         {isVoice && (
-          <Mic size={9} strokeWidth={3} className="absolute -bottom-0.5 -right-0.5 bg-surface rounded-full p-px" />
+          <Mic size={10} strokeWidth={3} className="absolute -bottom-0.5 -right-0.5 bg-surface rounded-full p-px" />
         )}
       </span>
     );

@@ -48,9 +48,9 @@ export const ViewAsPicker = ({ onClose }: { onClose: () => void }) => {
           onChange={(e) => setText(e.target.value)}
           suffix={text ? (
             <button type="button" onClick={() => setText('')} aria-label="Clear search" className="flex size-8 items-center justify-center rounded-md text-text-light hover:text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 cursor-pointer">
-              <X size={15} />
+              <X size={16} />
             </button>
-          ) : <Search size={15} aria-hidden />}
+          ) : <Search size={16} aria-hidden />}
         />
 
         {isPending ? (

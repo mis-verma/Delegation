@@ -142,7 +142,7 @@ export const TeamLeaderboardRail = ({ from, to }: TeamLeaderboardRailProps) => {
             <UpdatingNote show={query.updating} />
             <Button type="button" variant="ghost" size="sm" onClick={() => navigate(seeAllHref, { viewTransition: true })}>
               See all people
-              <ArrowRight size={14} aria-hidden="true" />
+              <ArrowRight size={16} aria-hidden="true" />
             </Button>
             <SectionExport
               disabled={leaderboard.length === 0}

@@ -104,7 +104,7 @@ export const ChecklistInstanceItemCard = memo(function ChecklistInstanceItemCard
             item.isDone ? 'bg-success border-success text-white' : awaitingConfirm ? 'border-primary-500 text-primary-500' : 'border-text-light text-transparent group-hover:text-text-light/70',
           )}
         >
-          <Check size={13} strokeWidth={3.25} />
+          <Check size={14} strokeWidth={3.25} />
         </span>
         <div className="flex-1 min-w-0 flex flex-col gap-1">
           <p className={`text-sm sm:t-card font-display font-medium leading-snug ${item.isDone ? 'line-through text-text-light' : 'text-text'}`}>

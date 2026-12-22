@@ -4,9 +4,9 @@ import type { TicketPriority } from './formConstants';
 
 const TINT: Record<TicketPriority, string> = {
   LOW: 'bg-surface-hover text-text-muted',
-  MEDIUM: 'bg-warning/10 text-warning',
-  HIGH: 'bg-danger/10 text-danger',
-  CRITICAL: 'bg-danger/15 text-danger',
+  MEDIUM: 'bg-priority-medium/10 text-priority-medium-ink',
+  HIGH: 'bg-priority-high/10 text-priority-high-ink',
+  CRITICAL: 'bg-priority-critical text-white',
 };
 
 const OPTIONS = (['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const).map((value) => {

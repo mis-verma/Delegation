@@ -98,7 +98,7 @@ const RecycledRunActions = ({ run, onPurge }: { run: RecycledRun; onPurge: (run:
         isLoading={restoring}
         onClick={() => void doRestore()}
       >
-        {!restoring && <RotateCcw size={13} aria-hidden="true" />}
+        {!restoring && <RotateCcw size={14} aria-hidden="true" />}
         Restore
       </Button>
     </div>
@@ -317,7 +317,7 @@ export const AdminRecycleView = () => {
           <div className="max-sm:hidden">
             <Segmented
               label="Recycle bin layout"
-              options={LAYOUT_OPTIONS.map((o) => ({ value: o.value, label: o.label, icon: <o.icon size={13} aria-hidden="true" /> }))}
+              options={LAYOUT_OPTIONS.map((o) => ({ value: o.value, label: o.label, icon: <o.icon size={14} aria-hidden="true" /> }))}
               value={layout}
               onChange={setLayout}
             />

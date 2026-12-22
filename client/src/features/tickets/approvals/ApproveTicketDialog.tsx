@@ -72,7 +72,7 @@ export const ApproveTicketDialog = ({ open, ticket, departmentName, assignedToMe
         />
         {needsPerson && (
           <div className="flex flex-col gap-1.5">
-            <span className="t-meta font-display font-semibold text-text-secondary">Give it to someone (optional)</span>
+            <span className="t-label">Give it to someone (optional)</span>
             <AssigneeField
               single
               hideLabel

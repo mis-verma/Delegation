@@ -9,7 +9,7 @@ import { useAssignableUsersQuery, useDepartmentsQuery, useStoresQuery } from '..
 import { useCreateExtraWorkingDayMutation, useDeleteExtraWorkingDayMutation, useExtraWorkingDaysQuery } from './hook';
 import type { ExtraWorkingDay, ExtraWorkingDayScope } from '../../../api/extraWorkingDays';
 import { DateBadge } from './DateBadge';
-import { asUtc, DELETE_BUTTON_CLASS, FIELD_LABEL, fromDateKey, FULL_DAY, INPUT_LABEL, ROW_CLASS, SHORT_DAY, toDateKey, utcKey, WEEKDAY } from './holidayDates';
+import { asUtc, DELETE_BUTTON_CLASS, FIELD_LABEL, fromDateKey, FULL_DAY, ROW_CLASS, SHORT_DAY, toDateKey, utcKey, WEEKDAY } from './holidayDates';
 
 const SCOPES: readonly ExtraWorkingDayScope[] = ['ALL', 'DEPARTMENT', 'STORE', 'PEOPLE'];
 const SCOPE_LABEL: Record<ExtraWorkingDayScope, string> = { ALL: 'Everyone', DEPARTMENT: 'Departments', STORE: 'Stores', PEOPLE: 'People' };
@@ -124,7 +124,7 @@ export const ExtraWorkingDaysSection = ({ year, today, holidayNames }: { year: n
         <Button type="button" variant={formOpen ? 'outline' : 'primary'} size="sm" onClick={() => setFormOpen((v) => !v)} aria-expanded={formOpen} aria-controls="extra-day-form" className="gap-1.5 pointer-coarse:min-h-11">
           <BriefcaseBusiness size={14} aria-hidden />
           Add extra working days
-          <ChevronDown size={14} aria-hidden className={cn('transition-transform duration-200', formOpen && 'rotate-180')} />
+          <ChevronDown size={16} aria-hidden className={cn('transition-transform duration-200', formOpen && 'rotate-180')} />
         </Button>
       </div>
 
@@ -134,7 +134,7 @@ export const ExtraWorkingDaysSection = ({ year, today, holidayNames }: { year: n
             <span id="extra-day-date-label" className={FIELD_LABEL}>Dates</span>
             <div role="group" aria-labelledby="extra-day-date-label" className="flex flex-wrap items-center gap-2">
               <div className="w-full sm:w-56">
-                <DatePicker value={null} onChange={(d) => d && addDates([toDateKey(d)])} placeholder="Add a date" minDate={fromDateKey(today)} triggerClassName="h-11 rounded-xl" />
+                <DatePicker value={null} onChange={(d) => d && addDates([toDateKey(d)])} placeholder="Add a date" minDate={fromDateKey(today)} />
               </div>
               <Button type="button" variant="outline" size="sm" className="pointer-coarse:min-h-11" onClick={() => addDates(nextSunday)}>
                 <CalendarPlus size={14} aria-hidden />
@@ -165,7 +165,6 @@ export const ExtraWorkingDaysSection = ({ year, today, holidayNames }: { year: n
           <Input
             id="extra-day-reason"
             label="Reason"
-            labelClassName={INPUT_LABEL}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={100}

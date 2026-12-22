@@ -83,7 +83,7 @@ export const StreakDaySheet = ({ days, index, goal, kind, userId, today, canSeeH
             <span className="t-meta text-white/70">Your goal is {goal}%</span>
           </div>
           <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1 t-meta font-display font-bold', look.chip)}>
-            <StateIcon size={13} strokeWidth={2.5} aria-hidden="true" />
+            <StateIcon size={14} strokeWidth={2.5} aria-hidden="true" />
             {look.text}
           </span>
         </div>
@@ -132,7 +132,7 @@ export const StreakDaySheet = ({ days, index, goal, kind, userId, today, canSeeH
                         className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 t-meta font-display font-semibold text-primary-700 outline-none transition-colors duration-150 hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:min-h-8 dark:text-primary-300"
                       >
                         {fix.label}
-                        <ChevronRight size={13} aria-hidden="true" />
+                        <ChevronRight size={16} aria-hidden="true" />
                       </Link>
                     )}
                   </div>

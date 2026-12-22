@@ -32,7 +32,7 @@ export const CategorySettingsCard = () => {
         <Switch checked={settings.fillHead} onChange={(next) => change({ fillHead: next })} />
       </label>
       <div className="flex flex-col gap-1.5">
-        <span className="t-meta font-display font-semibold text-text-secondary">Team for every category</span>
+        <span className="t-label">Team for every category</span>
         <SelectDropdown aria-label="Team for every category" value={settings.defaultDepartmentId} options={options} onChange={(value) => change({ defaultDepartmentId: value })} />
       </div>
       <Input

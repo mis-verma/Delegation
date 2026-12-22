@@ -166,10 +166,10 @@ export const BuilderAssignPanel = ({ storeIds, assigneeIds, onAssigneeIdsChange,
               >
                 <span className="flex w-full items-center justify-between gap-2">
                   <span className={cn('flex size-9 items-center justify-center rounded-lg', on ? 'bg-primary-600 text-white' : 'bg-surface-hover text-text-secondary')} aria-hidden="true">
-                    <Icon size={17} strokeWidth={2.25} />
+                    <Icon size={18} strokeWidth={2.25} />
                   </span>
                   <span className={cn('flex size-5 items-center justify-center rounded-full border-2 transition-colors', on ? 'border-primary-600 bg-primary-600 text-white' : 'border-border-hover')} aria-hidden="true">
-                    {on && <Check size={11} strokeWidth={3.5} />}
+                    {on && <Check size={12} strokeWidth={3.5} />}
                   </span>
                 </span>
                 <span className={cn('text-sm font-display font-bold', on ? 'text-primary-700 dark:text-primary-300' : 'text-text')}>{RESPONSE_MODE_LABEL[m.value]}</span>

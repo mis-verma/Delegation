@@ -105,13 +105,13 @@ const GroupSection = ({ group, metric, team, now, onRetry }: { group: WorkGroup;
     <section aria-label={KIND_LABEL[group.kind]} className={cn(PANEL_CLASS, 'flex flex-col overflow-hidden border-border/60')}>
       <header className="flex items-center gap-3 border-b border-border/60 bg-surface-hover/30 px-4 py-3.5 sm:px-5">
         <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl text-white', CATEGORY_TILE[KIND_ICON_KEY[group.kind]])} aria-hidden="true">
-          <Icon size={17} strokeWidth={2.4} />
+          <Icon size={18} strokeWidth={2.4} />
         </span>
         <h2 className="min-w-0 flex-1 truncate t-card font-display font-bold tracking-tight text-text">{KIND_LABEL[group.kind]}</h2>
         <span className="t-card font-figure font-extrabold tabular-nums text-text">{group.failed ? '-' : group.total}</span>
         <Link to={fullList} viewTransition className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 t-meta font-display font-semibold text-primary-700 outline-none transition-colors duration-150 hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:text-primary-300 sm:min-h-8">
           Open list
-          <ChevronRight size={14} aria-hidden="true" />
+          <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </header>
       {group.failed ? (
@@ -126,7 +126,7 @@ const GroupSection = ({ group, metric, team, now, onRetry }: { group: WorkGroup;
       {more > 0 && (
         <Link to={fullList} viewTransition className="flex min-h-11 items-center justify-center gap-1 border-t border-border/60 bg-surface-hover/20 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:bg-surface-hover/50 hover:text-text focus-visible:bg-surface-hover">
           {more} more in {KIND_LABEL[group.kind]}
-          <ChevronRight size={14} aria-hidden="true" />
+          <ChevronRight size={16} aria-hidden="true" />
         </Link>
       )}
     </section>
@@ -226,7 +226,7 @@ export const WorkListPage = () => {
 
       {groups && groups.length > 1 && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
-          <ChoiceChip active={kind === 'all'} onClick={() => setKind('all')} lead={<ChoiceIcon icon={Hourglass} tone="bg-linear-to-br from-text-muted to-text-secondary" />}>
+          <ChoiceChip active={kind === 'all'} onClick={() => setKind('all')} lead={<ChoiceIcon icon={Hourglass} tone="bg-text-muted" />}>
             All <span className="tabular-nums">{pageTotal}</span>
           </ChoiceChip>
           {groups.map((g) => (

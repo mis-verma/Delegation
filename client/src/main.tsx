@@ -8,6 +8,7 @@ import '@fontsource-variable/manrope/index.css';
 import '@fontsource-variable/josefin-sans/index.css';
 import '@fontsource-variable/noto-sans-devanagari/index.css';
 import './index.css';
+import { LazyMotion } from 'framer-motion';
 import App from './App.tsx';
 import { ThemeProvider } from './context/ThemeContext.tsx';
 import { AuthProvider } from './context/AuthContext.tsx';
@@ -19,6 +20,8 @@ import { handleQueryRetry, queryRetryDelay } from './lib/queryHelpers.ts';
 import { registerServiceWorker } from './lib/pwa.ts';
 import { listenForInstallPrompt } from './lib/installPrompt';
 import { OfflineBanner } from './components/offlineBanner/OfflineBanner.tsx';
+
+const loadMotionFeatures = () => import('./lib/motionFeatures').then((m) => m.default);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -48,7 +51,9 @@ createRoot(document.getElementById('root')!).render(
         <AuthProvider>
           <TooltipProvider>
             <ConfirmDialogProvider>
-              <App />
+              <LazyMotion features={loadMotionFeatures}>
+                <App />
+              </LazyMotion>
             </ConfirmDialogProvider>
 
             <OfflineBanner />

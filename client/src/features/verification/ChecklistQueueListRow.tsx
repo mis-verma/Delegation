@@ -53,11 +53,11 @@ export const ChecklistQueueListRow = memo(function ChecklistQueueListRow({
             <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 t-meta font-display text-text-muted">
               {row.storeName && (
                 <span className="inline-flex items-center gap-1 truncate">
-                  <Store size={11} aria-hidden /> {row.storeName}
+                  <Store size={12} aria-hidden /> {row.storeName}
                 </span>
               )}
               {showDepartment && <span className="truncate">{row.deptName}</span>}
-              {showDate && <span className="inline-flex items-center gap-1 font-semibold text-text-secondary"><CalendarDays size={11} aria-hidden /> {row.periodText}</span>}
+              {showDate && <span className="inline-flex items-center gap-1 font-semibold text-text-secondary"><CalendarDays size={12} aria-hidden /> {row.periodText}</span>}
             </span>
             <span className="flex items-center gap-1.5 t-meta font-display font-semibold tabular-nums sm:hidden">
               <look.icon size={12} aria-hidden className={look.text} />
@@ -67,7 +67,7 @@ export const ChecklistQueueListRow = memo(function ChecklistQueueListRow({
           </span>
 
           <span className="hidden sm:flex items-center gap-1.5 shrink-0 w-24">
-            <look.icon size={13} aria-hidden className={look.text} />
+            <look.icon size={14} aria-hidden className={look.text} />
             <span className={cn('t-meta font-display font-bold tabular-nums', complianceToneClass(percent))}>{percent}%</span>
           </span>
 

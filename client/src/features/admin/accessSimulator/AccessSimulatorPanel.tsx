@@ -73,7 +73,7 @@ export const AccessSimulatorPanel = () => {
         <span className="t-meta font-display text-text-muted">{ROLE_META[effectiveRole].description}</span>
         {readOnly && (
           <span className="ml-auto flex items-center gap-1 t-meta font-display font-semibold text-warning">
-            <Info size={13} aria-hidden />
+            <Info size={14} aria-hidden />
             Read only, can&apos;t change anything
           </span>
         )}

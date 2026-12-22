@@ -52,7 +52,7 @@ export const BulkBar = ({ count, departments, stores, disabled, onMoveDepartment
           <Button type="button" variant="outline" size="sm" disabled={disabled}>
             <Building2 className="size-3.5" aria-hidden />
             Move to department
-            <ChevronDown className="size-3.5 text-text-light" aria-hidden />
+            <ChevronDown className="size-4 text-text-light" aria-hidden />
           </Button>
         }
       />
@@ -63,7 +63,7 @@ export const BulkBar = ({ count, departments, stores, disabled, onMoveDepartment
           <Button type="button" variant="outline" size="sm" disabled={disabled}>
             <Store className="size-3.5" aria-hidden />
             Move to store
-            <ChevronDown className="size-3.5 text-text-light" aria-hidden />
+            <ChevronDown className="size-4 text-text-light" aria-hidden />
           </Button>
         }
       />
@@ -75,7 +75,7 @@ export const BulkBar = ({ count, departments, stores, disabled, onMoveDepartment
             <Button type="button" variant="outline" size="sm" disabled={disabled}>
               <ShieldCheck className="size-3.5" aria-hidden />
               Change role
-              <ChevronDown className="size-3.5 text-text-light" aria-hidden />
+              <ChevronDown className="size-4 text-text-light" aria-hidden />
             </Button>
           }
         />

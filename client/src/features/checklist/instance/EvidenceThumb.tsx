@@ -202,7 +202,7 @@ export const EvidenceThumb = memo(function EvidenceThumb({ image, fallbackAlt = 
             aria-label={`Delete ${alt}`}
             className="absolute -top-2 -right-2 size-6 rounded-full bg-surface border border-border flex items-center justify-center text-text-muted hover:text-danger hover:border-danger/40 transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-danger/40 after:absolute after:-inset-2.5 sm:after:-inset-1.5 after:content-['']"
           >
-            <X size={11} aria-hidden />
+            <X size={12} aria-hidden />
           </button>
         )}
 

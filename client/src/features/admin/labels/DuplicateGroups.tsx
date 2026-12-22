@@ -32,7 +32,7 @@ export const DuplicateGroups = ({ groups, busyKey, canMerge, onMerge }: Duplicat
                   <LabelNameChip tag={tag} size="sm" />
                 </span>
               ))}
-              <ArrowRight className="size-3.5 shrink-0 text-text-muted" aria-label="becomes" />
+              <ArrowRight className="size-4 shrink-0 text-text-muted" aria-label="becomes" />
               <LabelNameChip tag={group.keep} size="sm" />
             </div>
             {canMerge && (
@@ -44,7 +44,7 @@ export const DuplicateGroups = ({ groups, busyKey, canMerge, onMerge }: Duplicat
                 className="h-9 min-w-0 shrink-0 font-display font-semibold max-sm:h-11 sm:max-w-56"
                 aria-label={`Merge into ${group.keep.name}`}
               >
-                <Merge size={15} aria-hidden className="shrink-0" />
+                <Merge size={16} aria-hidden className="shrink-0" />
                 <span className="sm:hidden">Merge</span>
                 <span className="truncate max-sm:hidden">Merge into “{group.keep.name}”</span>
               </Button>

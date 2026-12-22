@@ -118,7 +118,7 @@ export const RemarkDialog = ({ item, instanceId, mode, saved, missing, onClose }
             className={`flex size-11 items-center justify-center rounded-2xl ${mode === 'no' ? 'bg-danger text-white' : mode === 'na' ? 'bg-surface-hover text-text-secondary' : 'bg-primary-600 text-white'}`}
             aria-hidden="true"
           >
-            {mode === 'no' ? <X size={20} strokeWidth={3} /> : mode === 'na' ? <Ban size={19} strokeWidth={2.5} /> : <MessageSquare size={18} strokeWidth={2.5} />}
+            {mode === 'no' ? <X size={20} strokeWidth={3} /> : mode === 'na' ? <Ban size={20} strokeWidth={2.5} /> : <MessageSquare size={18} strokeWidth={2.5} />}
           </span>
           <DialogTitle className="text-lg">{copy.title}</DialogTitle>
           <DialogDescription className="t-card font-medium text-text-secondary">{item.label}</DialogDescription>
@@ -204,7 +204,7 @@ export const ItemRemarksField = memo(function ItemRemarksField({ item, instanceI
       <div className="flex flex-col gap-1.5">
         {saved && (
           <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-surface-hover/60 border border-border/50">
-            <MessageSquare size={13} className="text-text-light shrink-0 mt-0.5" />
+            <MessageSquare size={14} className="text-text-light shrink-0 mt-0.5" />
             <p className="flex-1 min-w-0 t-meta text-text-secondary leading-relaxed whitespace-pre-wrap break-words">{saved}</p>
             {canEdit && (
               <button
@@ -214,7 +214,7 @@ export const ItemRemarksField = memo(function ItemRemarksField({ item, instanceI
                 title="Edit remark"
                 className="relative flex items-center justify-center size-7 shrink-0 rounded-md text-text-light hover:text-text hover:bg-surface-hover transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 after:absolute after:-inset-2 sm:after:inset-0 after:content-['']"
               >
-                <Pencil size={13} />
+                <Pencil size={14} />
               </button>
             )}
           </div>
@@ -230,7 +230,7 @@ export const ItemRemarksField = memo(function ItemRemarksField({ item, instanceI
                 disabled={na.pending}
                 className="inline-flex items-center gap-1.5 disabled:opacity-50 min-h-11 sm:min-h-8 pointer-coarse:min-h-11 px-3 rounded-full border border-border-hover t-meta font-display font-semibold text-text-muted hover:text-text hover:border-text-light transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]"
               >
-                <Ban size={13} />
+                <Ban size={14} />
                 Not applicable
               </button>
             )}

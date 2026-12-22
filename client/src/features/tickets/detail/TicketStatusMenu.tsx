@@ -39,7 +39,7 @@ export const TicketStatusMenu = ({ options, current, onPick, isBusy = false }: T
           onClick={() => onPick(primary.value)}
           className="max-sm:flex-1 max-sm:min-w-0 font-display"
         >
-          {!isBusy && <ChevronRight size={14} className="shrink-0" aria-hidden />}
+          {!isBusy && <ChevronRight size={16} className="shrink-0" aria-hidden />}
           <span className="truncate">{primary.label}</span>
         </Button>
       )}
@@ -54,7 +54,7 @@ export const TicketStatusMenu = ({ options, current, onPick, isBusy = false }: T
               isLoading={!primary && isBusy}
               className={`font-display ${primary ? 'shrink-0 px-2.5 pointer-coarse:min-w-11' : 'max-sm:flex-1'}`}
             >
-              {primary ? <MoreHorizontal size={16} aria-hidden /> : <>Change status<ChevronUp size={14} className="opacity-70" aria-hidden /></>}
+              {primary ? <MoreHorizontal size={16} aria-hidden /> : <>Change status<ChevronUp size={16} className="opacity-70" aria-hidden /></>}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent

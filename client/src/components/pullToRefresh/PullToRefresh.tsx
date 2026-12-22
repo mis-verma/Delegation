@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { haptic } from '../../lib/haptics';
 import { useLayoutAnimations } from '../../lib/useLayoutAnimations';
 import { SCROLL_TOP_EVENT, recalledScroll, rememberScroll } from '../../lib/appNav';
@@ -171,5 +171,5 @@ export const PullToRefresh = ({ onRefresh, children, className, disabled, scroll
     </>
   );
 
-  return animated ? <motion.div layoutScroll {...shell}>{body}</motion.div> : <div {...shell}>{body}</div>;
+  return animated ? <m.div layoutScroll {...shell}>{body}</m.div> : <div {...shell}>{body}</div>;
 };

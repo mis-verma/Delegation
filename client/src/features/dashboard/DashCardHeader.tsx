@@ -48,6 +48,6 @@ export const DashCardLink = ({ to, children, label }: { to: string; children: Re
     className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3.5 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] pointer-fine:min-h-9"
   >
     {children}
-    <ChevronRight className="size-3.5" aria-hidden="true" />
+    <ChevronRight className="size-4" aria-hidden="true" />
   </Link>
 );

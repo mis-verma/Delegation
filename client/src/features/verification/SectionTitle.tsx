@@ -17,7 +17,7 @@ export const SectionTitle = ({ section, stats, now, className }: SectionTitlePro
   const Icon = look.icon;
   return (
     <div className={cn('flex min-w-0 flex-wrap items-center gap-2', className)}>
-      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white', look.tile)} aria-hidden="true">
+      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl text-white', look.tile)} aria-hidden="true">
         <Icon className="size-4.5" strokeWidth={2.25} />
       </span>
       <h2 className="t-section font-display font-bold text-text">{look.label}</h2>

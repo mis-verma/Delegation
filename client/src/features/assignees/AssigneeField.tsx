@@ -115,7 +115,7 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
       type="button"
       aria-label={pickerLabel}
       title="Change assignee"
-      className="group/assign flex w-full min-w-0 items-center gap-2 h-10 pl-1.5 pr-2.5 rounded-lg border border-border/60 bg-surface text-left cursor-pointer outline-none transition-colors duration-150 ease-out hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]"
+      className="group/assign flex w-full min-w-0 items-center gap-2 h-10 pointer-coarse:h-11 pl-1.5 pr-3 rounded-lg border border-border bg-surface text-left cursor-pointer outline-none transition-colors duration-150 ease-out hover:border-border-hover focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/20 [-webkit-tap-highlight-color:transparent]"
     >
       {picked ? (
         <span className={`flex items-center justify-center size-7 rounded-full t-meta font-bold text-white shrink-0 ${avatarColorClass(nameOf(picked))}`} aria-hidden="true">
@@ -123,16 +123,16 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
         </span>
       ) : (
         <span className="flex items-center justify-center size-7 rounded-full border border-border-hover text-text-muted shrink-0" aria-hidden="true">
-          <UserPlus size={13} strokeWidth={2.25} />
+          <UserPlus size={14} strokeWidth={2.25} />
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={`truncate t-meta font-display font-semibold ${picked ? 'text-text' : 'text-text-muted'}`}>{picked ? nameOf(picked) : 'Nobody yet'}</span>
+        <span className={`truncate text-sm font-medium ${picked ? 'text-text' : 'text-text-muted'}`}>{picked ? nameOf(picked) : 'Nobody yet'}</span>
         {picked && hintOf(picked) && <span className="truncate t-meta text-text-muted leading-tight">{hintOf(picked)}</span>}
       </span>
-      <span className="inline-flex shrink-0 items-center gap-0.5 t-meta font-display font-semibold text-primary-600 dark:text-primary-300">
+      <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-600 dark:text-primary-300">
         {picked ? 'Change' : 'Pick'}
-        <ChevronDown size={13} strokeWidth={2.5} className="transition-transform duration-150 group-aria-expanded/assign:rotate-180" aria-hidden="true" />
+        <ChevronDown size={16} strokeWidth={2.5} className="transition-transform duration-150 group-aria-expanded/assign:rotate-180" aria-hidden="true" />
       </span>
     </button>
   );
@@ -143,7 +143,7 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
       type="button"
       aria-label={pickerLabel}
       title={single ? 'Change assignee' : 'Add or remove people'}
-      className="group/assign flex w-full flex-wrap items-center gap-1.5 min-h-10 max-w-full min-w-0 rounded-lg border border-border/60 bg-surface p-1 pr-2.5 text-left cursor-pointer outline-none transition-colors duration-150 ease-out hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]"
+      className="group/assign flex w-full flex-wrap items-center gap-1.5 min-h-10 max-w-full min-w-0 rounded-lg border border-border/60 bg-surface p-1 pr-2.5 text-left cursor-pointer outline-none transition-colors duration-150 ease-out hover:border-border-hover focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/20 [-webkit-tap-highlight-color:transparent]"
     >
       {chips}
       {selectedUsers.length === 0 ? (
@@ -157,8 +157,8 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
         </span>
       ) : null}
       {!single && (
-        <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 t-meta font-display font-semibold text-primary-600 dark:text-primary-300" aria-hidden="true">
-          <Plus size={13} strokeWidth={2.5} />
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-600 dark:text-primary-300" aria-hidden="true">
+          <Plus size={14} strokeWidth={2.5} />
           Add
         </span>
       )}

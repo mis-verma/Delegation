@@ -83,7 +83,7 @@ export const AddQuestionModal = ({
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
           <Button type="button" variant="outline" onClick={handleClose}>Cancel</Button>
           <Button type="button" onClick={() => handleSubmit()} disabled={!canConfirm}>
-            <Plus size={15} aria-hidden />
+            <Plus size={16} aria-hidden />
             Add question
           </Button>
         </div>
@@ -113,7 +113,7 @@ export const AddQuestionModal = ({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <span className="t-meta font-display font-semibold text-text-secondary">How staff answer</span>
+              <span className="t-label">How staff answer</span>
               <QuestionTypeMenu variant="field" draft={draft} onPick={(next) => patchDraft(patchForEntry(draft, next))} />
             </div>
 
@@ -127,7 +127,7 @@ export const AddQuestionModal = ({
           </div>
 
           <aside aria-label="How staff see it" className="sticky top-0 hidden min-w-0 flex-col gap-2 @2xl:flex">
-            <span className="t-meta font-display font-semibold text-text-secondary">How staff see it</span>
+            <span className="t-label">How staff see it</span>
             <PhoneFrame>
               <QuestionPreviewCard draft={draft} />
             </PhoneFrame>

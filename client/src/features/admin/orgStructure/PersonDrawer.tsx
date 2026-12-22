@@ -60,7 +60,7 @@ const WorkRow = ({ to, title, meta, tone }: { to: string; title: string; meta: s
   >
     <span className="min-w-0 flex-1 truncate t-card font-display font-semibold text-text">{title}</span>
     <span className={cn('shrink-0 t-meta font-display font-semibold', tone === 'danger' ? 'text-danger' : 'text-text-muted')}>{meta}</span>
-    <ArrowUpRight className="size-3.5 shrink-0 text-text-muted" aria-hidden />
+    <ArrowUpRight className="size-4 shrink-0 text-text-muted" aria-hidden />
   </Link>
 );
 

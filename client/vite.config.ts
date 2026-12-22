@@ -34,15 +34,19 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: (id) => {
-          if (!id.includes('node_modules')) return;
-          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor-react';
-          if (id.includes('react-router')) return 'vendor-router';
-          if (id.includes('@radix-ui') || id.includes('@floating-ui') || id.includes('react-remove-scroll')) return 'vendor-radix';
-          if (id.includes('/zod/')) return 'vendor-zod';
-          if (id.includes('@tanstack')) return 'vendor-query';
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 20 },
+            { name: 'vendor-router', test: /node_modules[\\/]react-router/, priority: 20 },
+            { name: 'vendor-radix', test: /node_modules[\\/](@radix-ui|@floating-ui|react-remove-scroll)/, priority: 20 },
+            { name: 'vendor-zod', test: /node_modules[\\/]zod[\\/]/, priority: 20 },
+            { name: 'vendor-query', test: /node_modules[\\/]@tanstack[\\/]/, priority: 20 },
+            { name: 'vendor-icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 20 },
+            // Only code that most pages use belongs here; anything rarer stays with the pages that need it.
+            { name: 'ui', test: /src[\\/](components|lib|api|context)[\\/]/, minShareCount: 20, priority: 10, includeDependenciesRecursively: false },
+          ],
         },
       },
     },

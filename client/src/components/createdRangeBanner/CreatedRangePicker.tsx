@@ -32,7 +32,7 @@ export const CreatedRangePicker = ({ createdRange, className, label = 'Created o
       className={className}
       triggerClassName={cn(
         'h-9 min-h-9 py-0 rounded-lg whitespace-nowrap pointer-coarse:h-11 pointer-coarse:min-h-11',
-        range ? 'pl-1' : 'w-auto px-1 [&>span:nth-child(2)]:sr-only',
+        !range && 'w-9 justify-center px-0 pointer-coarse:w-11 [&>span]:sr-only',
       )}
     />
   );

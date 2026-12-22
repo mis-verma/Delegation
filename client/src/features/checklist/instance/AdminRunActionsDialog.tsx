@@ -99,7 +99,7 @@ export const AdminRunActionsDialog = ({ instance, onClose }: AdminRunActionsDial
             <Button type="button" variant="outline" disabled={busy} onClick={onClose} className="h-11 sm:h-9">Close</Button>
             {recorrecting ? (
               <Button type="button" disabled={!ready} isLoading={sendBack.isPending} onClick={recorrect} className="h-11 sm:h-9">
-                {!sendBack.isPending && <CornerUpLeft size={15} aria-hidden="true" />}
+                {!sendBack.isPending && <CornerUpLeft size={16} aria-hidden="true" />}
                 Send {count} back
               </Button>
             ) : (

@@ -58,13 +58,13 @@ export const WeeklyExportMenu = ({ storeId, departmentId, storeName, departmentN
 
         {followsPage ? (
           <div className="flex flex-col gap-1">
-            <span className="t-meta font-display font-semibold text-text-secondary">Period</span>
+            <span className="t-label">Period</span>
             <p className="rounded-lg border border-border/60 bg-surface-hover/40 px-3 py-2 text-sm font-display font-bold text-text">{range.label}</p>
             <p className="t-meta font-medium text-text-muted">The same period as the page. Change it on the page to export a different one.</p>
           </div>
         ) : (
         <div className="flex flex-col gap-2">
-          <span className="t-meta font-display font-semibold text-text-secondary">Period</span>
+          <span className="t-label">Period</span>
           <PeriodTabControl value={period} options={PERIODS} labels={PERIOD_LABEL} onChange={(next) => { setPeriod(next); setOffset(0); }} fill />
           <div className="flex items-center justify-between gap-1">
             <button type="button" onClick={() => setOffset((o) => o - 1)} aria-label={`Previous ${period}`} className="inline-flex size-9 pointer-coarse:size-11 items-center justify-center rounded-lg border border-border text-text-muted hover:border-border-hover hover:text-text">
@@ -79,7 +79,7 @@ export const WeeklyExportMenu = ({ storeId, departmentId, storeName, departmentN
         )}
 
         <div className="flex flex-col gap-2">
-          <span className="t-meta font-display font-semibold text-text-secondary">Group by</span>
+          <span className="t-label">Group by</span>
           <div role="radiogroup" aria-label="Group by" className="grid grid-cols-3 gap-1.5">
             {GROUPINGS.map((g) => (
               <button

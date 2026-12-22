@@ -25,12 +25,12 @@ export const TaskStatusCard = ({ task, nameOf, departmentName, hideChip = false 
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 t-meta font-display">
         <span className="inline-flex items-center gap-1.5 text-text-secondary min-w-0">
-          <Clock size={13} className="shrink-0 text-text-light" aria-hidden />
+          <Clock size={14} className="shrink-0 text-text-light" aria-hidden />
           <span className="break-words">{who}</span>
         </span>
         {due && (
           <span className={`inline-flex items-center gap-1.5 font-semibold ${due.overdue ? 'text-danger' : 'text-text-muted'}`}>
-            {due.overdue && <AlertTriangle size={13} className="shrink-0" aria-hidden />}
+            {due.overdue && <AlertTriangle size={14} className="shrink-0" aria-hidden />}
             {due.text}
           </span>
         )}

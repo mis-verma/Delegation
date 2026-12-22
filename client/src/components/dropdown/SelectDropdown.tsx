@@ -34,12 +34,7 @@ interface SelectDropdownProps<Value extends string> {
   label?: string;
 }
 
-const TRIGGER_CLASS = cn(
-  "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-border/70 bg-surface pl-3.5 pr-2 text-sm font-medium text-text transition-all duration-200 outline-none cursor-pointer group",
-  "hover:border-primary-400/70",
-  "focus-visible:border-primary-400 focus-visible:ring-4 focus-visible:ring-primary-500/15",
-  "disabled:opacity-60 disabled:bg-surface-hover disabled:cursor-not-allowed disabled:border-border"
-);
+const TRIGGER_CLASS = "field-box group flex items-center justify-between gap-2 cursor-pointer";
 
 export function SelectDropdown<Value extends string>({
   value,
@@ -69,9 +64,7 @@ export function SelectDropdown<Value extends string>({
         {selected?.lead}
         <span className="truncate">{selected?.label ?? '—'}</span>
       </span>
-      <span className="flex items-center justify-center size-6 rounded-full bg-surface-hover text-text-light shrink-0 transition-colors duration-200 group-hover:bg-primary-500/10 group-hover:text-primary-700 dark:group-hover:text-primary-300">
-        <ChevronDown size={14} strokeWidth={2.4} />
-      </span>
+      <ChevronDown size={16} className="shrink-0 text-text-muted transition-transform duration-150 group-data-[state=open]:rotate-180" aria-hidden />
     </button>
   );
 

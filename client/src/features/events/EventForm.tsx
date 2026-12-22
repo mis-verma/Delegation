@@ -9,9 +9,7 @@ import type { Event, EventType } from '@/api/events';
 
 const EVENT_TYPES: EventType[] = ['DEADLINE', 'ANNOUNCEMENT', 'BROADCAST'];
 
-const FIELD_LABEL_CLASS = 'flex items-center gap-1.5 t-meta font-bold tracking-wide text-text-muted transition-colors duration-150 group-focus-within/field:text-primary-600 px-1';
-
-const QUIET_FIELD_CLASS = 'font-display border-transparent bg-surface-hover/50 hover:bg-surface-hover focus:bg-surface';
+const FIELD_LABEL_CLASS = 'flex items-center gap-1.5 t-label';
 
 const eventSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -91,7 +89,6 @@ export const EventForm = ({ onClose, event }: EventFormProps) => {
           label="Title"
           placeholder="e.g. Payroll cutoff"
           error={errors.title?.message}
-          className={errors.title ? 'font-display' : QUIET_FIELD_CLASS}
           {...register('title')}
         />
 
@@ -145,7 +142,6 @@ export const EventForm = ({ onClose, event }: EventFormProps) => {
                 onChange={(date) => field.onChange(date ? date.toISOString() : '')}
                 showTime
                 placeholder="Select a date & time"
-                className={QUIET_FIELD_CLASS}
               />
             )}
           />
@@ -162,7 +158,6 @@ export const EventForm = ({ onClose, event }: EventFormProps) => {
           label="Description"
           rows={3}
           placeholder="Optional details"
-          className={QUIET_FIELD_CLASS}
           {...register('description')}
         />
 

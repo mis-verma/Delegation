@@ -190,7 +190,7 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, isRefres
             />
             <KpiTile
               label="Approvals"
-              icon={<ShieldQuestion size={13} aria-hidden="true" className="text-text-muted" />}
+              icon={<ShieldQuestion size={14} aria-hidden="true" className="text-text-muted" />}
               value={String(approvals.total.pending)}
               valueClass={approvals.total.old > 0 ? 'text-danger' : 'text-text'}
             />
@@ -229,7 +229,7 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, isRefres
         <div className="flex items-center justify-between gap-3">
           <h2 className="t-section font-display font-bold text-text">Breakdown</h2>
           <Button variant="ghost" size="sm" onClick={() => setLowestFirst((v) => !v)} aria-pressed={lowestFirst} className="pointer-coarse:min-h-11">
-            <ArrowDownUp size={14} aria-hidden="true" />
+            <ArrowDownUp size={16} aria-hidden="true" />
             {lowestFirst ? 'Low first' : 'High first'}
           </Button>
         </div>
@@ -288,7 +288,7 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, isRefres
               ) : <span aria-hidden />}
               <Button variant="ghost" size="sm" onClick={() => onOpenScores(breakdownView)} className="pointer-coarse:min-h-11">
                 Full ranking
-                <ArrowRight size={14} aria-hidden="true" />
+                <ArrowRight size={16} aria-hidden="true" />
               </Button>
             </div>
           </>

@@ -110,7 +110,7 @@ export const StatusFigureStats = <K extends string>({
         const body = (
           <>
             <span className={cn('flex shrink-0 items-center justify-center rounded-lg text-white', phoneDense || oneRowPhone ? 'size-7 sm:size-9' : 'size-8 sm:size-9', phoneNoIcon && 'max-sm:hidden', tile, alert && 'live-dot')} aria-hidden="true">
-              <Icon size={15} strokeWidth={2.5} />
+              <Icon size={16} strokeWidth={2.5} />
             </span>
             <span className={cn('flex min-w-0 flex-col gap-0.5', oneRowPhone && 'max-lg:flex-col-reverse max-lg:items-center max-lg:gap-0 max-lg:max-w-full')}>
               <span className="min-w-0 truncate t-meta font-display font-semibold text-text-secondary">

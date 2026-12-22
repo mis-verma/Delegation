@@ -35,7 +35,7 @@ export const TaskDetailHeader = ({ task, raisedBy, onShowActivity, onEdit, editi
             title={editing ? 'Done editing' : 'Edit title and details'}
             className={DETAIL_ICON_BUTTON_CLASS}
           >
-            {editing ? <Check size={17} strokeWidth={2.75} className="text-success" /> : <Pencil size={16} strokeWidth={2.25} />}
+            {editing ? <Check size={18} strokeWidth={2.75} className="text-success" /> : <Pencil size={16} strokeWidth={2.25} />}
           </button>
         )}
         <DropdownMenu>
@@ -46,12 +46,12 @@ export const TaskDetailHeader = ({ task, raisedBy, onShowActivity, onEdit, editi
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52 p-1.5 rounded-xl">
             <DropdownMenuItem onClick={onShowActivity} className={DETAIL_MENU_ITEM_CLASS}>
-              <History size={15} className="text-text-muted" />
+              <History size={16} className="text-text-muted" />
               Activity and change log
             </DropdownMenuItem>
             {onStopRepeat && (
               <DropdownMenuItem onClick={onStopRepeat} className={DETAIL_MENU_ITEM_CLASS}>
-                <Repeat size={15} className="text-text-muted" />
+                <Repeat size={16} className="text-text-muted" />
                 Stop the repeat
               </DropdownMenuItem>
             )}

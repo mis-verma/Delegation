@@ -74,7 +74,7 @@ export const SubmissionPreviewDialog = ({ instance, now, canRevoke, onClose }: S
           )}
           {open && (
             <Button type="button" variant="primary" disabled={busy} isLoading={busy && pickedId === KEEP_ANSWERS} onClick={() => run(undefined, true)} className="col-span-2 h-11 max-sm:order-first sm:h-9">
-              {!(busy && pickedId === KEEP_ANSWERS) && <PencilLine size={15} aria-hidden="true" />}
+              {!(busy && pickedId === KEEP_ANSWERS) && <PencilLine size={16} aria-hidden="true" />}
               Change answers
             </Button>
           )}
@@ -132,7 +132,7 @@ export const SubmissionPreviewDialog = ({ instance, now, canRevoke, onClose }: S
                   aria-label={`Correct: ${item.label}`}
                   className="h-11 w-full shrink-0 rounded-full sm:h-9 sm:w-auto"
                 >
-                  {!correcting && <PencilLine size={13} aria-hidden="true" />}
+                  {!correcting && <PencilLine size={14} aria-hidden="true" />}
                   Correct
                 </Button>
               )}

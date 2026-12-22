@@ -108,14 +108,14 @@ const COUNT_PILL = 'shrink-0 rounded-full border border-border/60 bg-surface px-
 
 const SummaryLine = ({ icon: Icon, strong, children }: { icon: LucideIcon; strong?: boolean; children: ReactNode }) => (
   <li className={cn('flex items-start gap-2 t-card font-display', strong ? 'font-semibold text-text' : 'font-medium text-text-secondary')}>
-    <Icon size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
+    <Icon size={16} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden="true" />
     <span className="min-w-0">{children}</span>
   </li>
 );
 
 const Note = ({ tone, icon: Icon, children }: { tone: keyof typeof NOTE_TONE; icon?: LucideIcon; children: ReactNode }) => (
   <p className={cn('flex items-start gap-1.5 t-meta font-display', NOTE_TONE[tone])}>
-    {Icon && <Icon size={13} className="mt-0.5 shrink-0" aria-hidden="true" />}
+    {Icon && <Icon size={14} className="mt-0.5 shrink-0" aria-hidden="true" />}
     <span className="min-w-0">{children}</span>
   </p>
 );
@@ -286,7 +286,7 @@ export const BuilderSchedulePanel = ({
                         )}
                         aria-hidden="true"
                       >
-                        {on && <Check size={13} strokeWidth={3.5} />}
+                        {on && <Check size={14} strokeWidth={3.5} />}
                       </span>
                     </button>
                   );
@@ -323,7 +323,7 @@ export const BuilderSchedulePanel = ({
                   )}
                   aria-hidden="true"
                 >
-                  <opt.icon size={17} strokeWidth={2.25} />
+                  <opt.icon size={18} strokeWidth={2.25} />
                 </span>
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="t-card font-display font-bold text-text">{opt.label}</span>
@@ -425,7 +425,7 @@ export const BuilderSchedulePanel = ({
             <div className="flex flex-col gap-1.5">
               <div className="w-fit">
                 <ToggleChip tone="info" on={includeOnLeave} onClick={() => onIncludeOnLeaveChange(!includeOnLeave)}>
-                  {includeOnLeave ? <Check size={13} strokeWidth={2.75} /> : <Plane size={13} />}
+                  {includeOnLeave ? <Check size={14} strokeWidth={2.75} /> : <Plane size={14} />}
                   Staff on leave or travel still fill it
                 </ToggleChip>
               </div>
@@ -494,7 +494,7 @@ export const BuilderSchedulePanel = ({
         >
           {timed && (
             <div className="flex flex-col gap-2">
-              <span className="t-meta font-display font-semibold text-text-secondary">Quick windows</span>
+              <span className="t-label">Quick windows</span>
               <div role="group" aria-label="Quick time windows" className="flex flex-wrap gap-1.5">
                 {QUICK_WINDOWS.map((w) => {
                   const wantedLate = recurrence === 'DAILY' ? w.late : '';

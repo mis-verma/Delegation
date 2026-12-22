@@ -83,7 +83,7 @@ const CardSkeleton = () => (
 const DayHeading = ({ heading, count }: { heading: string; count: number }) => (
   <h2 className="flex items-center gap-3">
     <span className="flex items-center gap-1.5 t-card font-display font-bold text-text">
-      <CalendarDays size={15} strokeWidth={2.25} aria-hidden className="text-primary-600 dark:text-primary-300" />
+      <CalendarDays size={16} strokeWidth={2.25} aria-hidden className="text-primary-600 dark:text-primary-300" />
       {heading}
     </span>
     <span className="rounded-full bg-primary-500/10 px-2 py-0.5 t-meta font-display font-semibold tabular-nums text-primary-700 dark:bg-primary-500/15 dark:text-primary-200">

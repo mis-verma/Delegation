@@ -93,7 +93,7 @@ export const DepartmentField = ({
     <>
       <DepartmentTile name={picked?.name ?? null} size="sm" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn('truncate t-meta font-display font-semibold', picked ? 'text-text' : 'text-text-muted')}>
+        <span className={cn('truncate text-sm font-medium', picked ? 'text-text' : 'text-text-muted')}>
           {isLoading ? 'Loading…' : picked ? (multiple ? pickedList.map((d) => d.name).join(', ') : picked.name) : noneLabel ?? 'Choose a department'}
         </span>
         {picked && subLine && <span className="truncate t-meta leading-tight text-text-muted">{subLine}</span>}
@@ -135,7 +135,7 @@ export const DepartmentField = ({
             aria-label={`Remove ${d.name}`}
             className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-muted outline-none transition-colors hover:bg-surface-active hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:size-9"
           >
-            <X size={13} strokeWidth={2.5} aria-hidden="true" />
+            <X size={14} strokeWidth={2.5} aria-hidden="true" />
           </button>
         </li>
       ))}
@@ -178,14 +178,14 @@ export const DepartmentField = ({
       aria-label={picked ? `Department: ${pickedList.map((d) => d.name).join(', ')}. Change` : 'Choose a department'}
       title="Change department"
       className={cn(
-        'group/dept flex h-10 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-border/60 bg-surface pl-1.5 pr-2.5 text-left outline-none transition-colors duration-150 ease-out hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent] pointer-coarse:h-11',
+        'group/dept flex h-10 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface pl-1.5 pr-3 text-left outline-none transition-colors duration-150 ease-out hover:border-border-hover focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/20 [-webkit-tap-highlight-color:transparent] pointer-coarse:h-11',
         className,
       )}
     >
       {body}
-      <span className="inline-flex shrink-0 items-center gap-0.5 t-meta font-display font-semibold text-primary-600 dark:text-primary-300">
+      <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-600 dark:text-primary-300">
         {picked ? 'Change' : 'Pick'}
-        <ChevronDown size={13} strokeWidth={2.5} className="transition-transform duration-150 group-aria-expanded/dept:rotate-180" aria-hidden="true" />
+        <ChevronDown size={16} strokeWidth={2.5} className="transition-transform duration-150 group-aria-expanded/dept:rotate-180" aria-hidden="true" />
       </span>
     </button>
   );

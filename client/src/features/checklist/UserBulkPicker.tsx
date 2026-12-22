@@ -80,7 +80,7 @@ export const UserBulkPicker = ({ storeIds, selected, onChange, emptyHint, everyo
                 {!loadingDeptId && <Building2 size={14} className="text-text-muted shrink-0" />}
                 <span className="sm:hidden">A department</span>
                 <span className="hidden sm:inline">Select all in a department</span>
-                <ChevronDown size={14} className="text-text-muted shrink-0" />
+                <ChevronDown size={16} className="text-text-muted shrink-0" />
               </Button>
             }
           />

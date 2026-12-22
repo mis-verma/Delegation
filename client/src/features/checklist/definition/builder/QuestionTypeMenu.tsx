@@ -40,7 +40,7 @@ export const QuestionTypeMenu = ({ draft, onPick, variant = 'pill' }: QuestionTy
             <span className={cn('font-display', look.label)}>{current.label}</span>
             {variant === 'field' && <span className="t-meta text-text-muted">{current.hint}</span>}
           </span>
-          <ChevronDown size={14} strokeWidth={2.5} className="shrink-0 text-text-light" aria-hidden />
+          <ChevronDown size={16} strokeWidth={2.5} className="shrink-0 text-text-light" aria-hidden />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" collisionPadding={16} className="w-[min(16rem,calc(100vw-2rem))] max-h-[min(70vh,28rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto">

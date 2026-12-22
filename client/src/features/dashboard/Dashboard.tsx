@@ -115,7 +115,7 @@ export const Dashboard = () => {
                   role="status"
                   className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-warning/30 bg-warning/10 t-meta font-display font-medium text-text-secondary"
                 >
-                  <Construction size={15} className="text-warning shrink-0" />
+                  <Construction size={16} className="text-warning shrink-0" />
                   <span>
                     This page is under maintenance for everyone else. You can see it because you&rsquo;re an admin.
                   </span>

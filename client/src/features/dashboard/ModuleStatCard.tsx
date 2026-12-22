@@ -81,7 +81,7 @@ const ModuleStatCardComponent = ({ column, className }: ModuleStatCardProps) => 
             <span className="t-meta text-text-muted line-clamp-2 max-sm:hidden">{column.totalLabel}</span>
             {column.hint && (
               <span className="inline-flex min-w-0 items-center gap-1.5 t-meta font-semibold text-primary-700 dark:text-primary-300">
-                <CalendarClock size={13} strokeWidth={2.25} className="shrink-0" aria-hidden="true" />
+                <CalendarClock size={14} strokeWidth={2.25} className="shrink-0" aria-hidden="true" />
                 <span className="min-w-0 truncate">{column.hint}</span>
               </span>
             )}

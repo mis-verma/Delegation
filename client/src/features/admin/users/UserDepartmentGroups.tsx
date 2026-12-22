@@ -93,7 +93,7 @@ const GroupSection = ({ group, renderCard, renderRows }: { group: Group } & Pick
           className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border/60 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-fine:min-h-9"
         >
           {open ? 'Show fewer' : `Show ${rest} more`}
-          <ChevronDown className={cn('size-3.5 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
+          <ChevronDown className={cn('size-4 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
         </button>
       )}
     </section>

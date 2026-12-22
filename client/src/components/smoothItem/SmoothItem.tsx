@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { useLayoutAnimations } from '../../lib/useLayoutAnimations';
 
 interface SmoothItemProps {
@@ -13,5 +13,5 @@ const SPRING = { type: 'spring', stiffness: 420, damping: 38, mass: 0.8 } as con
 export const SmoothItem = ({ active, children }: SmoothItemProps) => {
   const animated = useLayoutAnimations();
   if (!active || !animated) return <div>{children}</div>;
-  return <motion.div layout="position" transition={SPRING}>{children}</motion.div>;
+  return <m.div layout="position" transition={SPRING}>{children}</m.div>;
 };

@@ -50,7 +50,7 @@ const SectionTitle = ({ icon: Icon, title, count, hint }: { icon: LucideIcon; ti
   <div className="flex flex-col gap-0.5">
     <h2 className="flex items-center gap-2 t-section font-display font-bold text-text">
       <span className="flex size-7 items-center justify-center rounded-lg bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300" aria-hidden="true">
-        <Icon size={15} strokeWidth={2.4} />
+        <Icon size={16} strokeWidth={2.4} />
       </span>
       {title}
       <span className="font-normal text-text-muted tabular-nums">{count}</span>

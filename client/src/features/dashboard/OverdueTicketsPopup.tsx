@@ -141,7 +141,7 @@ export const OverdueTicketsPopup = memo(({ tickets, total, userId }: OverdueTick
           className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-1 rounded-lg px-2 t-meta font-display font-semibold text-primary-700 outline-none transition-colors duration-150 hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:text-primary-300"
         >
           See all {lateCount} overdue tickets
-          <ChevronRight size={14} aria-hidden="true" />
+          <ChevronRight size={16} aria-hidden="true" />
         </button>
       )}
       </div>

@@ -239,7 +239,7 @@ export const TicketList = () => {
             <CreatedRangePicker createdRange={createdRange} className="hidden sm:inline-flex shrink-0" />
             {draftCount > 0 && (
               <Button variant="outline" size="sm" onClick={() => setShowDrafts(true)} className="h-9 max-sm:h-11 font-display font-semibold">
-                <FileClock size={15} aria-hidden />
+                <FileClock size={16} aria-hidden />
                 <span className="max-sm:sr-only">Drafts</span>
                 <span className="t-meta font-bold tabular-nums text-primary-700 dark:text-primary-300">{draftCount}</span>
               </Button>

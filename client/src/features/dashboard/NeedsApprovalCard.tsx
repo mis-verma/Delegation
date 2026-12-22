@@ -236,7 +236,7 @@ export const NeedsApprovalCard = ({ hideStats = false, full = false }: { hideSta
             className="inline-flex h-11 items-center gap-1 rounded-full border border-border px-4 t-meta font-display font-bold text-text outline-none transition-colors duration-150 hover:border-border-hover hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/50 active:scale-[0.97] pointer-fine:h-9"
           >
             Review
-            <ChevronRight className="size-3.5" aria-hidden="true" />
+            <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
         ) : undefined}
       />
@@ -332,7 +332,7 @@ export const NeedsApprovalCard = ({ hideStats = false, full = false }: { hideSta
                             className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-1 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/50 pointer-fine:min-h-8"
                           >
                             See all {groupTotal}
-                            <ChevronRight className="size-3.5" aria-hidden="true" />
+                            <ChevronRight className="size-4" aria-hidden="true" />
                           </button>
                         )}
                       </div>
@@ -379,7 +379,7 @@ export const NeedsApprovalCard = ({ hideStats = false, full = false }: { hideSta
             className="flex min-h-11 items-center justify-center gap-1.5 border-t border-border/60 px-4 py-2 sm:px-5 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:bg-surface-hover/50 hover:text-text focus-visible:bg-surface-hover"
           >
             {moreCount} more in the queue
-            <ChevronRight className="size-3.5" aria-hidden="true" />
+            <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
         ) : (
           <p className="border-t border-border/60 px-4 py-2.5 sm:px-5 t-meta font-medium text-text-muted">{moreCount} more waiting</p>

@@ -52,7 +52,7 @@ const ColorSwatches = ({ value, onPick, label }: { value: string; onPick: (key: 
               active && 'ring-2 ring-offset-2 ring-offset-surface ring-primary-600 dark:ring-primary-300',
             )}
           >
-            {active && <Check size={13} strokeWidth={3.5} />}
+            {active && <Check size={14} strokeWidth={3.5} />}
           </span>
         </button>
       );
@@ -85,7 +85,7 @@ const LabelPill = ({ tag, on, lockedOn, disabled, onToggle }: { tag: Tag; on: bo
       <TagIcon className="size-3" strokeWidth={2.5} />
     </span>
     <span className="min-w-0 truncate">{tag.name}</span>
-    {lockedOn ? <Lock size={11} strokeWidth={2.5} aria-hidden="true" className="shrink-0 opacity-70" /> : on ? <Check size={12} strokeWidth={3} aria-hidden="true" className="shrink-0" /> : null}
+    {lockedOn ? <Lock size={12} strokeWidth={2.5} aria-hidden="true" className="shrink-0 opacity-70" /> : on ? <Check size={12} strokeWidth={3} aria-hidden="true" className="shrink-0" /> : null}
   </button>
 );
 
@@ -264,7 +264,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
                   onClick={() => create(starter, color.key)}
                   className={cn('inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full border t-meta font-display font-semibold cursor-pointer outline-none transition-[filter,transform] duration-150 hover:brightness-95 active:scale-[0.97] disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-primary-500/40', color.chip)}
                 >
-                  <Plus size={11} strokeWidth={3} aria-hidden="true" className="opacity-70" />
+                  <Plus size={12} strokeWidth={3} aria-hidden="true" className="opacity-70" />
                   {starter}
                 </button>
               );
@@ -300,7 +300,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
         }}
         placeholder="Label name"
         aria-label="Label name"
-        className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-text placeholder:text-text-light outline-none focus:border-primary-400 focus:ring-4 focus:ring-primary-500/12"
+        className="field-box"
       />
       {trimmed && <LabelChip tag={{ name: trimmed, color: chosenColor }} className="self-start" />}
       <ColorSwatches value={chosenColor} onPick={setNewColor} label="Label colour" />
@@ -319,7 +319,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
           onClick={() => create(trimmed, chosenColor, () => setView('pick'))}
           className="h-11 w-full font-display"
         >
-          {createTag.isPending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Plus size={15} strokeWidth={2.75} aria-hidden="true" />}
+          {createTag.isPending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Plus size={16} strokeWidth={2.75} aria-hidden="true" />}
           Create and add{trimmed ? ` “${trimmed}”` : ''}
         </Button>
       )}
@@ -411,7 +411,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
       type="button"
       className="inline-flex items-center gap-1 h-8 pointer-coarse:h-9 px-2.5 rounded-lg border border-dashed border-border-hover bg-surface-hover/30 t-meta font-display font-semibold text-text-secondary hover:border-primary-400 hover:text-primary-600 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     >
-      {canCreate ? <Plus size={13} strokeWidth={2.75} aria-hidden="true" /> : <Search size={13} strokeWidth={2.5} aria-hidden="true" />}
+      {canCreate ? <Plus size={14} strokeWidth={2.75} aria-hidden="true" /> : <Search size={14} strokeWidth={2.5} aria-hidden="true" />}
       {canCreate ? 'New label' : 'Search'}
     </button>
   );

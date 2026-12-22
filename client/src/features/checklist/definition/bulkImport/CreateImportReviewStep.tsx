@@ -39,7 +39,7 @@ const RECURRENCE_OPTIONS = [
   ...SUPPORTED_RECURRENCES.map((r) => ({ value: r, label: RECURRENCE_LABEL[r] })),
 ];
 
-const FIELD_LABEL = 't-meta font-display font-semibold text-text-secondary';
+const FIELD_LABEL = 't-label';
 
 // One question: tick, label, type and delete on a fixed grid so every row lines up.
 // Phones put the type picker under the label; options always sit under both.
@@ -114,7 +114,7 @@ const StoreChips = ({ group, stores, onChange }: {
   </div>
 );
 
-const DAY_INPUT = 'h-10 rounded-lg px-3 tabular-nums pointer-coarse:h-11';
+const DAY_INPUT = 'tabular-nums';
 
 // The due date, early and late days the sheet gave, already filled in and editable per checklist.
 const DueFields = ({ group, update }: { group: EditableGroup; update: (patch: Partial<EditableGroup>) => void }) => (
@@ -126,7 +126,6 @@ const DueFields = ({ group, update }: { group: EditableGroup; update: (patch: Pa
         onChange={(d) => update({ dueDate: toDayKey(d) || null })}
         placeholder="Start date"
         disabled={group.excluded}
-        triggerClassName="h-10 rounded-lg px-3 pointer-coarse:h-11"
       />
     </div>
     <Input
@@ -221,7 +220,7 @@ const GroupCard = ({ group, selected, stores, actions, open, onToggle }: {
               disabled={group.excluded}
               placeholder="Checklist name"
               aria-label="Checklist name"
-              className="h-10 min-w-0 rounded-lg border border-border bg-surface px-3 text-sm font-display font-semibold text-text outline-none transition-colors duration-150 hover:border-border-hover focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/30 disabled:opacity-60 pointer-coarse:h-11"
+              className="field-box min-w-0 font-semibold"
             />
             <div>
               <SelectDropdown<ChecklistRecurrence | ''>
@@ -230,7 +229,6 @@ const GroupCard = ({ group, selected, stores, actions, open, onToggle }: {
                 disabled={group.excluded}
                 aria-label={`How often ${group.name || 'this checklist'} runs`}
                 options={RECURRENCE_OPTIONS}
-                triggerClassName="h-10 rounded-lg pointer-coarse:h-11"
                 contentClassName="min-w-40"
               />
             </div>
@@ -349,7 +347,7 @@ export const CreateImportReviewStep = ({ groups, rowCount, warnings, selected, s
             {needsLook > 0 && <span className="font-semibold text-warning"> · {needsLook} to fix</span>}
           </p>
           <Button variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => setAll(!allOpen)}>
-            <ChevronDown size={14} aria-hidden className={cn('transition-transform duration-150 ease-out', allOpen && 'rotate-180')} />
+            <ChevronDown size={16} aria-hidden className={cn('transition-transform duration-150 ease-out', allOpen && 'rotate-180')} />
             {allOpen ? 'Collapse all' : 'Expand all'}
           </Button>
         </div>

@@ -47,12 +47,12 @@ export const TicketDetailHeader = ({ ticket, statusLabel, raisedByName, onEdit, 
           <DropdownMenuContent align="end" className="w-52 p-1.5 rounded-xl">
             {onEdit && (
               <DropdownMenuItem onClick={onEdit} className={DETAIL_MENU_ITEM_CLASS}>
-                <Pencil size={15} className="text-text-muted" />
+                <Pencil size={16} className="text-text-muted" />
                 Edit title and details
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={onShowActivity} className={DETAIL_MENU_ITEM_CLASS}>
-              <History size={15} className="text-text-muted" />
+              <History size={16} className="text-text-muted" />
               Activity and change log
             </DropdownMenuItem>
             {onDelete && (

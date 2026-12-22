@@ -119,7 +119,7 @@ export function ViewToggle<V extends string>({ tabs, value, onChange, storageKey
         >
           {value === tab.key && <TogglePill id={`${pillId}-pill`} />}
           <span className="relative z-10 inline-flex items-center gap-1.5">
-            {Icon && <Icon size={15} strokeWidth={2.25} className={value === tab.key ? 'text-primary-700 dark:text-primary-300' : 'text-text-muted'} />}
+            {Icon && <Icon size={16} strokeWidth={2.25} className={value === tab.key ? 'text-primary-700 dark:text-primary-300' : 'text-text-muted'} />}
             <span className="hidden md:inline">{tab.label}</span>
           </span>
         </button>

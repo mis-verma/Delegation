@@ -57,7 +57,7 @@ export const LoginCodeStep = ({ challenge, emailHint, onBack }: LoginCodeStepPro
       />
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <label htmlFor="trust-device" className="t-meta font-display font-semibold text-text-secondary">Skip this code on this device for 30 days</label>
+        <label htmlFor="trust-device" className="t-label">Skip this code on this device for 30 days</label>
         <Switch id="trust-device" checked={remember} onChange={setRemember} />
       </div>
 

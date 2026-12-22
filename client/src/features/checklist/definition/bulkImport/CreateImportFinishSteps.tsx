@@ -15,7 +15,7 @@ const TIME_FIELDS: { key: 'opensTime' | 'cutoffTime' | 'lateUntilTime'; label: s
   { key: 'lateUntilTime', label: 'Late until', placeholder: 'No late window' },
 ];
 
-const FIELD_LABEL = 't-meta font-display font-semibold text-text-secondary';
+const FIELD_LABEL = 't-label';
 
 interface ScheduleStepProps {
   count: number;
@@ -41,7 +41,6 @@ export const CreateImportScheduleStep = ({ count, startDateCount, schedule, onCh
           value={schedule.startDate ? new Date(`${schedule.startDate}T00:00`) : null}
           onChange={(d) => onChange({ startDate: toDayKey(d) })}
           placeholder="Today"
-          triggerClassName="h-11 rounded-xl px-4"
         />
         {startDateCount < count && (
           <span className="t-meta text-text-muted">

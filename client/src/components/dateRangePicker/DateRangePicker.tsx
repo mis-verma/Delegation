@@ -244,7 +244,7 @@ export function DateRangePicker({
   };
 
   const hasValue = !!value.from || !!value.to;
-  const clock = (d: Date) => (showTime ? `, ${formatClock(d)}` : '');
+  const clock = (d: Date) => (showTime ? `, ${dueOnly ? endClock(d) : formatClock(d)}` : '');
   const shortSpan = !showTime && !dueOnly && value.from && value.to ? compactSpan(value.from, value.to) : null;
   const label = shortSpan ?? (hasValue
     ? [
@@ -253,35 +253,30 @@ export function DateRangePicker({
       ].filter(Boolean).join(' to ')
     : placeholder);
 
-  const tileSlots = dueOnly
-    ? [{ key: 'to' as const, label: 'Due', date: value.to }]
-    : [{ key: 'from' as const, label: 'Start', date: value.from }, { key: 'to' as const, label: 'End', date: value.to }];
-  const singleTile = tileSlots.length === 1;
+  const tileSlots = [{ key: 'from' as const, label: 'Start', date: value.from }, { key: 'to' as const, label: 'End', date: value.to }];
   const tileTriggerButton = (
     <button
       type="button"
       disabled={disabled}
-      aria-label={hasValue ? `${dueOnly ? 'Due' : 'Dates'}: ${label}` : placeholder}
+      aria-label={hasValue ? `Dates: ${label}` : placeholder}
       className={cn(
-        'grid w-full items-stretch gap-1.5 rounded-xl border bg-surface p-1.5 text-left transition-all cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-primary-500/15 focus-visible:border-primary-400',
-        'disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-surface-hover',
-        tileSlots.length === 2 ? 'grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]' : 'min-h-12 grid-cols-1 content-center',
-        open ? 'border-primary-500' : invalid ? 'border-danger/60' : 'border-border/70 hover:border-primary-400/70',
+        'field-box grid items-stretch gap-3 text-left cursor-pointer',
+        'grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]',
+        invalid && !open && 'border-danger',
         hasValue && !disabled && 'pr-10 pointer-coarse:pr-12',
         triggerClassName,
       )}
     >
       {tileSlots.map((slot) => (
         <span key={slot.key} className="contents">
-          {/* One slot (a due date) is the whole button: no grey tile inside the border, and no second "Due" label under the field's own. */}
-          <span className={cn('flex min-w-0 items-center gap-2 rounded-lg', singleTile ? 'px-1 py-0.5' : 'bg-surface-hover/60 px-2 py-1.5')}>
-            <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-md', slot.date ? 'bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300' : singleTile ? 'bg-surface-hover text-text-muted' : 'bg-surface text-text-light')} aria-hidden="true">
-              {slot.key === 'from' || singleTile ? <CalendarIcon size={14} strokeWidth={2.4} /> : <Clock size={14} strokeWidth={2.4} />}
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0 text-text-muted" aria-hidden="true">
+              {slot.key === 'from' ? <CalendarIcon size={16} /> : <Clock size={16} />}
             </span>
             <span className="flex min-w-0 flex-col">
-              {!singleTile && <span className="t-meta font-display font-medium text-text-muted leading-tight">{slot.label}</span>}
-              <span className={cn('truncate text-sm font-display leading-tight', slot.date ? 'font-medium text-text' : singleTile ? 'font-medium text-text-muted' : 'font-normal text-text-light')}>
-                {slot.date ? formatDay(slot.date) : singleTile ? placeholder : slot.key === 'from' ? 'Optional' : 'Not set'}
+              <span className="t-meta font-display font-medium text-text-muted leading-tight">{slot.label}</span>
+              <span className={cn('truncate text-sm font-display leading-tight', slot.date ? 'font-medium text-text' : 'font-normal text-text-light')}>
+                {slot.date ? formatDay(slot.date) : slot.key === 'from' ? 'Optional' : 'Not set'}
               </span>
               {showTime && slot.date && !(endTimeOnly && slot.key === 'from') && (
                 <span className="t-meta font-display font-normal tabular-nums text-text-secondary leading-tight">{slot.key === 'to' ? endClock(slot.date) : formatClock(slot.date)}</span>
@@ -304,30 +299,27 @@ export function DateRangePicker({
       ? (active === 'from' ? 'Tap a day to set the start. The start is optional.' : 'Tap a day to set the end.')
       : pickingEnd ? (maxSpanDays ? `Now pick the last day, up to ${maxSpanDays} days` : 'Now pick the last day') : complete ? 'Range set' : 'Pick the first day';
 
-  const slots = dueOnly
-    ? ([{ key: 'to', label: 'Due', date: draft.to, active: !draft.to }] as const)
-    : ([
-        { key: 'from', label: 'Start', date: draft.from, active: slotMode ? active === 'from' : !pickingEnd },
-        { key: 'to', label: 'End', date: draft.to, active: slotMode ? active === 'to' : pickingEnd },
-      ] as const);
+  const slots = [
+    { key: 'from', label: 'Start', date: draft.from, active: slotMode ? active === 'from' : !pickingEnd },
+    { key: 'to', label: 'End', date: draft.to, active: slotMode ? active === 'to' : pickingEnd },
+  ] as const;
 
   const dateColumn = (
     <div className="flex flex-col gap-3 w-full sm:w-[19.5rem] min-w-0">
-      {!hidePresets && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick choices">
+      {!hidePresets && <div className={dueOnly ? 'grid grid-cols-4 gap-1.5' : 'flex flex-wrap gap-1.5'} role="group" aria-label="Quick choices">
         {fittingPresets.map((preset) => (
           <button
             key={preset.label}
             type="button"
             onClick={() => applyPreset(preset)}
-            className="h-8 pointer-coarse:h-11 px-3 rounded-full border border-border/70 bg-surface-hover/60 t-meta font-display font-semibold text-text-secondary hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-300 transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]"
+            className={cn('h-8 pointer-coarse:h-11 px-3 whitespace-nowrap rounded-full border border-border/70 bg-surface-hover/60 text-sm font-medium text-text-secondary hover:border-primary-500/40 hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-300 transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]', dueOnly && 'px-0')}
           >
             {preset.label}
           </button>
         ))}
       </div>}
 
-      {/* A phone with the Date and Time tabs already shows the due day, so a single Due box under them would say it twice. */}
-      <div className={cn('grid items-center gap-2', slots.length === 2 ? (slotMode ? 'grid-cols-2' : 'grid-cols-[1fr_auto_1fr]') : 'grid-cols-1', dueOnly && showTime && 'max-sm:hidden')}>
+      {!dueOnly && <div className={cn('grid items-center gap-2', slotMode ? 'grid-cols-2' : 'grid-cols-[1fr_auto_1fr]')}>
         {slots.map((slot, i) => {
           const body = (
             <>
@@ -342,11 +334,11 @@ export function DateRangePicker({
           );
           const box = cn(
             'flex flex-col gap-0.5 px-3 py-1.5 rounded-xl border text-left',
-            slot.active ? 'border-primary-500/60 bg-gradient-to-br from-primary-500/12 to-transparent' : 'border-border/60 bg-surface-hover/40',
+            slot.active ? 'border-primary-500/60 bg-primary-500/10' : 'border-border/60 bg-surface-hover/40',
           );
           return (
             <div key={slot.key} className="contents">
-              {i === 1 && !slotMode && <ChevronRight size={14} className="text-text-light" aria-hidden="true" />}
+              {i === 1 && !slotMode && <ChevronRight size={16} className="text-text-light" aria-hidden="true" />}
               {slotMode ? (
                 <button
                   type="button"
@@ -369,7 +361,7 @@ export function DateRangePicker({
             </div>
           );
         })}
-      </div>
+      </div>}
 
       <CalendarGrid
         month={viewMonth}
@@ -378,10 +370,11 @@ export function DateRangePicker({
         onSelect={handleDayClick}
         onHover={setHoverDate}
         today={today}
+        minDate={minDate}
       />
 
       {/* On a phone with time, the footer button already names the next step, so this row only stays for the clear-start button. */}
-      <div className={cn('flex items-center justify-between gap-2 min-h-8', showTime && !slotMode && 'max-sm:hidden')}>
+      <div className={cn('flex items-center justify-between gap-2 min-h-8', showTime && !(slotMode && active === 'from') && 'max-sm:sr-only')}>
         <p className={cn('t-meta font-display text-text-muted', showTime && 'max-sm:sr-only')} role="status">{hint}</p>
         {slotMode && active === 'from' && draft.from && (
           <button
@@ -475,23 +468,22 @@ export function DateRangePicker({
       popoverClassName={showTime ? undefined : 'p-3'}
       sheetFooter={showTime && (
         <Button variant="primary" onClick={() => setOpen(false)} disabled={!complete} className="w-full h-11 font-display">
-          {complete ? 'Done' : dueOnly ? 'Pick the due day' : slotMode ? 'Pick the end day' : pickingEnd ? 'Now pick the last day' : 'Pick the first day'}
+          {complete ? (dueOnly && draft.to ? `Set ${formatDay(draft.to)}, ${endClock(draft.to)}` : 'Done') : dueOnly ? 'Pick the due day' : slotMode ? 'Pick the end day' : pickingEnd ? 'Now pick the last day' : 'Pick the first day'}
         </Button>
       )}
-      trigger={tiles ? tileTriggerButton : (
+      trigger={tiles && !dueOnly ? tileTriggerButton : (
         <button
           type="button"
           disabled={disabled}
           className={cn(
-            'flex items-center gap-2.5 w-full min-h-11 py-1 px-2.5 rounded-xl border bg-surface text-sm text-left transition-all cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-primary-500/15 focus-visible:border-primary-400',
-            'disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-surface-hover',
-            open ? 'border-primary-500' : 'border-border/70 hover:border-primary-400/70',
+            'field-box flex items-center gap-2 text-left cursor-pointer',
+            invalid && !open && 'border-danger',
             hasValue && !disabled && 'pr-10 pointer-coarse:pr-12',
             triggerClassName,
           )}
         >
-          <span className="flex items-center justify-center size-7 rounded-lg bg-primary-500/10 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300 shrink-0"><CalendarIcon size={15} strokeWidth={2.4} /></span>
-          <span className={cn('min-w-0 line-clamp-2 leading-snug font-display', (hasValue || placeholderIsValue) ? 'text-text font-medium' : 'text-text-muted font-medium')}>
+          <CalendarIcon size={16} className="shrink-0 text-text-muted" aria-hidden />
+          <span className={cn('min-w-0 line-clamp-2 leading-snug', (hasValue || placeholderIsValue) ? 'text-text' : 'text-text-light font-normal')}>
             {label}
           </span>
         </button>
@@ -500,21 +492,22 @@ export function DateRangePicker({
         <button
           type="button"
           aria-label="Clear date range"
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 text-text-light bg-surface-hover hover:bg-danger/10 hover:text-danger rounded-full transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
+          className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-text-muted transition-colors duration-150 cursor-pointer outline-none hover:bg-surface-hover hover:text-danger focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:after:absolute pointer-coarse:after:-inset-2"
           onClick={(e) => {
             e.stopPropagation();
             setDraft({ from: null, to: null });
             onChange({ from: null, to: null });
           }}
         >
-          <X size={14} strokeWidth={2.5} />
+          <X size={16} />
         </button>
       )}
     >
       {phoneTabs}
-      <div className={cn('sm:grid sm:gap-4', showTime && 'sm:grid-cols-[19.5rem_15rem]')}>
-        <div className={cn(showTime && tab === 'time' && 'max-sm:hidden')}>{dateColumn}</div>
-        {timeColumn && <div className={cn(tab === 'date' && 'max-sm:hidden')}>{timeColumn}</div>}
+      {/* On a phone both panels share one cell, so the sheet keeps its height when the tab changes. */}
+      <div className={cn('grid sm:gap-4', showTime && 'sm:grid-cols-[19.5rem_15rem]')}>
+        <div className={cn('min-w-0 max-sm:[grid-area:1/1]', showTime && tab === 'time' && 'max-sm:invisible')}>{dateColumn}</div>
+        {timeColumn && <div className={cn('min-w-0 max-sm:[grid-area:1/1]', tab === 'date' && 'max-sm:invisible')}>{timeColumn}</div>}
       </div>
     </PickerShell>
   );

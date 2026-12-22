@@ -4,6 +4,8 @@
 @plugin "tailwindcss-debug-screens";
 
 @variant dark ([data-theme="dark"] &);
+/* Small phones, and any phone held sideways. */
+@custom-variant short (@media (max-height: 600px));
 
 @theme {
   --color-primary-50: #eef3f8;
@@ -48,6 +50,13 @@
   /* Amber for "done, but late": sits apart from warning and danger, which are both red. */
   --color-late: #b45309;
   --color-info: #1c4972;
+  /* Priority has its own scale because warning and danger are both red. Solid colours sit behind white; -ink is for text on a tint. */
+  --color-priority-low: #566779;
+  --color-priority-medium: #b45309;
+  --color-priority-medium-ink: #a84a06;
+  --color-priority-high: #dc2626;
+  --color-priority-high-ink: #c81e1e;
+  --color-priority-critical: #8f1414;
   --color-status-todo: #94a3b8;
   --color-status-progress: #e0620d;
   --color-status-verify: #6366f1;
@@ -340,6 +349,9 @@ body {
   --color-alert: #c62828;
   --color-late: #fbbf24;
   --color-info: #7aa2e8;
+  --color-priority-medium-ink: #e08a1e;
+  --color-priority-high-ink: #f26b6b;
+  --color-priority-critical: #a81c1c;
   --color-vivid-red: #ff4d4d;
   --color-vivid-red-text: #ff8a8a;
   --color-vivid-green: #22d35f;
@@ -510,7 +522,7 @@ body {
 :root {
   --type-scale: 1;
 
-  --text-sm: max(0.75rem, calc(clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem) * var(--type-scale)));
+  --text-sm: max(0.8125rem, calc(0.875rem * var(--type-scale)));
   --text-lg: calc(1.15rem * var(--type-scale));
   --text-xl: calc(1.15rem * var(--type-scale));
   --text-2xl: calc(1.5rem * var(--type-scale));
@@ -528,6 +540,70 @@ body {
 @utility t-meta { font-size: max(0.75rem, calc(clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem) * var(--type-scale, 1))); line-height: 1.4; }
 @utility t-stat { font-size: calc(clamp(1.125rem, 1rem + 0.45vw, 1.5rem) * var(--type-scale, 1)); line-height: 1.1; font-variant-numeric: tabular-nums; }
 @utility t-figure { font-size: calc(clamp(1.25rem, 1.05rem + 1vw, 2rem) * var(--type-scale, 1)); line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+/* Form kit. These sit in the components layer so a width or padding utility on the element still wins. */
+@layer components {
+  .field-box {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.4;
+    outline: none;
+    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .field-box::placeholder {
+    color: var(--color-text-light);
+    font-weight: 400;
+  }
+  .field-box:hover:not(:disabled) {
+    border-color: var(--color-border-hover);
+  }
+  .field-box:focus-visible,
+  .field-box[aria-expanded='true'],
+  .field-box[data-state='open'] {
+    border-color: var(--color-primary-500);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary-500) 20%, transparent);
+  }
+  .field-box[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+  .field-box[aria-invalid='true']:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-danger) 20%, transparent);
+  }
+  .field-box:disabled {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text-light);
+    cursor: not-allowed;
+  }
+  .t-label {
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  @media (min-width: 640px) {
+    .field-box {
+      font-size: var(--text-sm);
+    }
+  }
+  @media (min-width: 640px) and (pointer: fine) {
+    .field-box {
+      min-height: 2.5rem;
+    }
+  }
+}
+
+/* Sentences inside a dialog are body text, not captions. */
+[data-slot='dialog-content'] p.t-meta {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
 
 @utility stat-navy {
   color: #ffffff;

@@ -34,7 +34,7 @@ export const RepeatDates = ({ dates, onChange, minDate, disabled }: RepeatDatesP
             <li key={key}>
               <ToggleChip on disabled={disabled} onClick={() => onChange(dates.filter((item) => item !== key))}>
                 {formatDayKey(key)}
-                <X size={13} aria-hidden />
+                <X size={14} aria-hidden />
                 <span className="sr-only">, remove</span>
               </ToggleChip>
             </li>

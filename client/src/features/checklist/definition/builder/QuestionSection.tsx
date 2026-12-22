@@ -154,7 +154,7 @@ export const QuestionSection = ({
           aria-label={bare ? 'Add a question' : `Add a question to ${title}`}
           className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-1.5 text-sm font-display font-semibold text-primary-700 outline-none transition-colors duration-150 hover:bg-primary-500/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40 dark:text-primary-300"
         >
-          <Plus size={15} strokeWidth={2.5} aria-hidden />
+          <Plus size={16} strokeWidth={2.5} aria-hidden />
           Add question
         </button>
       </div>

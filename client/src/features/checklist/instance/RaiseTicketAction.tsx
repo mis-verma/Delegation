@@ -21,7 +21,7 @@ const TAT_OPTIONS = [
   { hours: 72, label: '3 days' },
 ] as const;
 
-const LABEL_CLASS = 'flex items-center gap-1.5 t-meta font-display font-semibold text-text-secondary';
+const LABEL_CLASS = 'flex items-center gap-1.5 t-label';
 
 type Item = Pick<ChecklistInstanceItem, 'id' | 'instanceId' | 'label' | 'isDone' | 'isNotApplicable' | 'completedByName' | 'reviewTicketId'>;
 
@@ -109,7 +109,7 @@ export const RaiseTicketAction = ({ item, canRaise }: { item: Item; canRaise: bo
               rows={2}
               maxLength={2000}
               placeholder="For example: the counter was not cleaned. Clean it and add a new photo."
-              className="w-full resize-none rounded-md border border-border bg-surface px-3 py-2 text-base text-text outline-none focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/30 sm:text-sm"
+              className="field-box resize-none"
             />
             <p className="t-meta text-text-muted">{trimmed.length < MIN_NOTE ? `At least ${MIN_NOTE} characters.` : `${trimmed.length} of 2000`}</p>
           </div>

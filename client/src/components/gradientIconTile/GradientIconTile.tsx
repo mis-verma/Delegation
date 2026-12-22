@@ -36,16 +36,14 @@ export const GradientIconTile = ({ icon: Icon, size = 'md', className }: Gradien
   return (
     <div
       className={cn(
-        'flex items-center justify-center shrink-0 relative overflow-hidden',
+        'flex items-center justify-center shrink-0',
         'bg-primary-800 text-white',
         tile,
         shadow,
         className
       )}
     >
-      <Icon size={icon} strokeWidth={2.5} className="relative z-10" />
-      
-      <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
+      <Icon size={icon} strokeWidth={2.5} />
     </div>
   );
 };

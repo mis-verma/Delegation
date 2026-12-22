@@ -24,7 +24,7 @@ interface TaskQuickDueProps {
 export const TaskQuickDue = ({ value, onChange, repeat }: TaskQuickDueProps) => {
   const options = useMemo(() => OPTIONS.map((o) => ({ label: o.label, date: dayAt(o.days) })), []);
   const chipClass = (selected: boolean) =>
-    `h-8 pointer-coarse:h-11 px-3 rounded-full border t-meta font-display transition-colors duration-150 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent] inline-flex items-center gap-1.5 ${
+    `h-8 pointer-coarse:h-11 px-3 rounded-full border text-sm transition-colors duration-150 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent] inline-flex items-center gap-1.5 ${
       selected
         ? 'border-border-hover bg-surface-hover text-text font-bold'
         : 'border-border/60 bg-surface text-text-secondary font-semibold hover:border-border-hover'
@@ -40,7 +40,7 @@ export const TaskQuickDue = ({ value, onChange, repeat }: TaskQuickDueProps) => 
             type="button"
             aria-pressed={selected}
             onClick={() => onChange({ from: value.from && value.from > date ? null : value.from, to: date })}
-            className={`h-8 pointer-coarse:h-11 px-3 rounded-full border t-meta font-display transition-colors duration-150 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent] ${
+            className={`h-8 pointer-coarse:h-11 px-3 rounded-full border text-sm transition-colors duration-150 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent] ${
               selected
                 ? 'border-border-hover bg-surface-hover text-text font-bold'
                 : 'border-border/60 bg-surface text-text-secondary font-semibold hover:border-border-hover'
@@ -52,7 +52,7 @@ export const TaskQuickDue = ({ value, onChange, repeat }: TaskQuickDueProps) => 
       })}
       {repeat && (
         <button type="button" aria-pressed={repeat.on} onClick={repeat.onToggle} className={chipClass(repeat.on)}>
-          <Repeat size={13} aria-hidden />
+          <Repeat size={14} aria-hidden />
           Repeat
         </button>
       )}

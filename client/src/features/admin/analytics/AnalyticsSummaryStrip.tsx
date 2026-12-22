@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowUpRight, ClipboardCheck, ClipboardX, Hourglass, ListChecks, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { StatCard, type Trend } from '../../dashboard';
-import { tintGradient } from '../../dashboard/tintGradient';
+import { tintTile } from '../../dashboard/tintTile';
 import { IconChip } from '../../../components';
 import { DrilldownModal, type DrilldownRow } from '../../dashboard/DrilldownModal';
 import { InlineError, PANEL_CLASS, Skeleton } from '../../../components';
@@ -86,7 +86,7 @@ const MobileStatTile = ({ icon: Icon, iconTint, label, value, caption, trend, lo
         )}
       </span>
       {Icon && (
-        <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white ${tintGradient(iconTint)}`} aria-hidden="true">
+        <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl text-white ${tintTile(iconTint)}`} aria-hidden="true">
           <Icon className="size-4" strokeWidth={2.25} />
         </span>
       )}

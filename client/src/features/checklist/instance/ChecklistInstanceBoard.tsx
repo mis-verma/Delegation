@@ -40,7 +40,7 @@ const BoardColumn = memo(({ col, items, assigneesOf }: BoardColumnProps) => (
     <div className="flex items-center justify-between gap-2 px-0.5 lg:px-2 lg:py-1.5">
       <div className="flex items-center gap-2.5 min-w-0">
         <span className={`size-2 rounded-full shrink-0 ${col.dot}`} aria-hidden="true" />
-        <col.icon size={13} className={`shrink-0 ${col.headerText}`} aria-hidden />
+        <col.icon size={14} className={`shrink-0 ${col.headerText}`} aria-hidden />
         <h3 className={`t-card font-display font-bold truncate ${col.headerText}`}>
           {col.label}
         </h3>

@@ -166,7 +166,7 @@ const Column = memo(({ columnKey, label, tasks, isDropTarget, fillsRow, assignee
           className="flex items-center justify-center gap-1.5 w-full py-2 rounded-md t-meta font-semibold text-text-muted hover:text-text hover:bg-surface-hover transition-all duration-200 ease-in-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
         >
           {expanded ? 'Show fewer' : `Show ${hiddenCount} more`}
-          <ChevronDown size={13} className={`transition-transform duration-200 ease-in-out ${expanded ? 'rotate-180' : ''}`} />
+          <ChevronDown size={16} className={`transition-transform duration-200 ease-in-out ${expanded ? 'rotate-180' : ''}`} />
         </button>
       )}
 

@@ -75,7 +75,7 @@ export const ScoreRowDialog = ({ row, modules, windowLabel, window, orgWide, par
                     <div className="flex flex-wrap items-center gap-2">
                       {links.map((l) => (
                         <Link key={l.label} viewTransition to={l.href} className={DRILL_LINK_CLASS}>
-                          {l.label} <ChevronRight className="size-3.5" aria-hidden="true" />
+                          {l.label} <ChevronRight className="size-4" aria-hidden="true" />
                         </Link>
                       ))}
                     </div>
@@ -92,7 +92,7 @@ export const ScoreRowDialog = ({ row, modules, windowLabel, window, orgWide, par
 
           {row.kind === 'checklist' && orgWide && (
             <Link viewTransition to={`/admin/scheduled-checklists/${row.id}`} className={DRILL_LINK_CLASS}>
-              Open this checklist <ChevronRight className="size-3.5" aria-hidden="true" />
+              Open this checklist <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
           )}
 

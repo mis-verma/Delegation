@@ -230,7 +230,7 @@ export const FillLegend = ({ data }: { data: WeeklyReport }) => {
             return (
               <li key={k} className="inline-flex items-center gap-1.5">
                 <Ring percent={k === 'open' ? 50 : k === 'partial' ? 60 : 100} tone={s.tone} dashed={k === 'holiday'} size={18}>
-                  {Icon && <Icon size={8} strokeWidth={3.5} />}
+                  {Icon && <Icon size={10} strokeWidth={3.5} />}
                 </Ring>
                 {s.label}
               </li>

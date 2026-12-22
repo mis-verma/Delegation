@@ -6,6 +6,7 @@ import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useCloseOnBack } from '../../lib/useCloseOnBack';
 import { cn } from '@/lib/utils';
 import { SheetGrabHandle } from '../sheetGrabHandle';
+import { PICKER_SHEET_QUERY } from './calendarCore';
 
 const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 
@@ -32,13 +33,13 @@ interface PickerShellProps {
 export const PickerShell = ({
   open, onOpenChange, trigger, triggerAside, wrapperClassName, bare = false, title, sheetFooter, popoverClassName, collisionBoundary, children,
 }: PickerShellProps) => {
-  const isPhone = useMediaQuery('(max-width: 639px)');
-  useCloseOnBack(open && isPhone, () => onOpenChange(false));
+  const sheet = useMediaQuery(PICKER_SHEET_QUERY);
+  useCloseOnBack(open && sheet, () => onOpenChange(false));
   const bodyRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
 
-  if (isPhone) {
+  if (sheet) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         {bare ? (
@@ -58,22 +59,25 @@ export const PickerShell = ({
           }}
           // A finger closed the sheet: handing focus back to the field would leave it ringed in blue as if it were in error or still open.
           onCloseAutoFocus={(e) => { if (isCoarsePointer()) e.preventDefault(); }}
-          className="p-0 gap-0 flex flex-col rounded-t-2xl max-h-[92dvh] overflow-hidden"
+          className="p-0 sm:p-0 pb-0 sm:pb-0 gap-0 flex flex-col rounded-t-2xl max-h-[92dvh] overflow-hidden sm:w-fit sm:min-w-96 sm:max-w-[calc(100vw-1.5rem)]"
         >
-          <SheetGrabHandle targetRef={sheetRef} onClose={() => onOpenChange(false)} />
-          <div className="shrink-0 flex items-center justify-between gap-3 pl-5 pr-2 pb-1">
-            <DialogTitle className="text-base font-display font-semibold text-text">{title}</DialogTitle>
+          {/* Held sideways the sheet is centred, so there is nothing to drag down. */}
+          <div className="contents sm:hidden">
+            <SheetGrabHandle targetRef={sheetRef} onClose={() => onOpenChange(false)} />
+          </div>
+          <div className="shrink-0 flex items-center justify-between gap-3 pl-5 pr-2 pb-1 sm:pt-3">
+            <DialogTitle className="t-section font-display font-semibold text-text">{title}</DialogTitle>
             <DialogClose
               aria-label="Close"
               className="flex items-center justify-center size-11 rounded-full text-text-muted transition-colors duration-150 ease-out pointer-fine:hover:text-text pointer-fine:hover:bg-surface-hover active:bg-surface-hover cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
             >
-              <X size={18} strokeWidth={2.5} />
+              <X size={18} />
             </DialogClose>
           </div>
           <DialogDescription className="sr-only">Make your choice below.</DialogDescription>
           <div ref={bodyRef} className={cn('flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 flex flex-col gap-3', sheetFooter ? 'pb-4' : 'pb-[max(1rem,env(safe-area-inset-bottom))]')}>{children}</div>
           {sheetFooter && (
-            <div className="shrink-0 border-t border-border/60 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{sheetFooter}</div>
+            <div className="shrink-0 border-t border-border/60 px-4 sm:hidden pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{sheetFooter}</div>
           )}
         </DialogContent>
       </Dialog>

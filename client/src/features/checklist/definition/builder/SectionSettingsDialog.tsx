@@ -47,7 +47,7 @@ export const SectionSettingsDialog = ({ open, section, value, storeIds, onClose,
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="section-floor" className="t-meta font-display font-semibold text-text-secondary">
+          <label htmlFor="section-floor" className="t-label">
             Floor
           </label>
           <input
@@ -57,7 +57,7 @@ export const SectionSettingsDialog = ({ open, section, value, storeIds, onClose,
             maxLength={FLOOR_MAX}
             onChange={(e) => setFloor(e.target.value)}
             placeholder="For example: Floor 1, Ground, Basement"
-            className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-base font-display text-text outline-none transition-colors duration-150 placeholder:text-text-light hover:border-border-hover focus:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500/30 sm:h-10 sm:text-sm"
+            className="field-box"
           />
           <p className="t-meta text-text-muted">
             Leave blank if the checklist is on one floor.

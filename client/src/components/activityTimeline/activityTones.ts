@@ -1,11 +1,11 @@
 export const TONE = {
-  primary: 'bg-linear-to-br from-primary-500 to-primary-600',
-  success: 'bg-linear-to-br from-success to-success/70',
-  info: 'bg-linear-to-br from-info to-info/70',
-  warning: 'bg-linear-to-br from-warning to-warning/70',
-  danger: 'bg-linear-to-br from-danger to-danger/70',
-  coral: 'bg-linear-to-br from-coral-500 to-coral-600',
-  muted: 'bg-linear-to-br from-text-muted to-text-light',
+  primary: 'bg-primary-600',
+  success: 'bg-success-strong',
+  info: 'bg-info',
+  warning: 'bg-alert',
+  danger: 'bg-alert',
+  coral: 'bg-coral-600',
+  muted: 'bg-text-muted',
 } as const;
 
 export const ACCENT: Record<keyof typeof TONE, string> = {

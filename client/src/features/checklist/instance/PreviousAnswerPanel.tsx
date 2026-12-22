@@ -32,9 +32,9 @@ export const PreviousAnswerPanel = ({ instanceId, itemId }: PreviousAnswerPanelP
         aria-expanded={open}
         className="flex min-h-11 items-center gap-1.5 self-start rounded-lg px-1.5 -mx-1.5 t-meta font-display font-semibold text-primary-700 transition-colors duration-150 hover:bg-surface-hover cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:min-h-8 dark:text-primary-300"
       >
-        <History size={13} aria-hidden="true" />
+        <History size={14} aria-hidden="true" />
         {open ? 'Hide last time' : 'Compare with last time'}
-        <ChevronDown size={13} aria-hidden="true" className={cn('transition-transform duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)]', open && 'rotate-180')} />
+        <ChevronDown size={16} aria-hidden="true" className={cn('transition-transform duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)]', open && 'rotate-180')} />
       </button>
       <Collapse open={open} innerClassName="pt-2">
         <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/30 p-3">

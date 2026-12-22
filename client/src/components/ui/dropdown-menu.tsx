@@ -140,7 +140,7 @@ function DropdownMenuRadioItem({
     >
       <span className="pointer-events-none absolute left-3 flex size-4 items-center justify-center text-primary-600">
         <DropdownMenuPrimitive.ItemIndicator>
-          <CircleIcon size={8} className="fill-current" />
+          <CircleIcon size={10} className="fill-current" />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}

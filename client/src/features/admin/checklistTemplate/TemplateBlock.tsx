@@ -75,7 +75,7 @@ export const TemplateBlock = ({ template, departmentName }: TemplateBlockProps) 
             className="flex items-center gap-3 flex-1 min-w-0 min-h-11 cursor-pointer text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50"
           >
             <div className="p-1.5 rounded-lg bg-surface-hover border border-border/60 text-text-muted shrink-0">
-              {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+              {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             </div>
 
             {/* Name on its own line; chips and the step count wrap below it, so nothing overlaps on a phone. */}
@@ -88,7 +88,7 @@ export const TemplateBlock = ({ template, departmentName }: TemplateBlockProps) 
                     ? 'bg-primary-500/10 text-primary-700 dark:text-primary-300 ring-1 ring-primary-500/20'
                     : 'bg-warning/10 text-text-secondary ring-1 ring-warning/30'
                 }`}>
-                  <Layers size={11} />
+                  <Layers size={12} />
                   {template.appliesTo === 'TASK' ? 'Tasks' : 'Tickets'}
                 </span>
 
@@ -168,7 +168,7 @@ export const TemplateBlock = ({ template, departmentName }: TemplateBlockProps) 
                 maxLength={191}
                 onKeyDown={e => { if (e.key === 'Enter') handleAddItem(); }}
                 placeholder="Add next step label…"
-                className="flex-1 min-w-0 min-h-11 sm:min-h-8 px-3 py-1.5 text-base sm:text-xs font-display bg-background text-text rounded-lg border border-border/70 focus:outline-none focus:ring-2 focus:ring-primary-500/20 placeholder:text-text-muted transition-all"
+                className="field-box flex-1 min-w-0"
               />
               <Button
                 size="sm"
@@ -177,7 +177,7 @@ export const TemplateBlock = ({ template, departmentName }: TemplateBlockProps) 
                 isLoading={addItem.isPending}
                 className="font-display t-meta gap-1.5"
               >
-                <Plus size={13} />
+                <Plus size={14} />
                 Add Step
               </Button>
             </div>

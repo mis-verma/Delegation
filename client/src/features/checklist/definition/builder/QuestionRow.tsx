@@ -104,7 +104,7 @@ const QuestionRowImpl = ({ draft, index, onChange, onRemove, onDuplicate, storeI
           )}
           {problem && (
             <p id={problemId} role={open ? 'alert' : undefined} className="flex items-start gap-1.5 t-meta font-medium text-danger">
-              <span className="flex h-lh shrink-0 items-center"><AlertCircle size={13} aria-hidden /></span>
+              <span className="flex h-lh shrink-0 items-center"><AlertCircle size={14} aria-hidden /></span>
               {problem}
             </p>
           )}

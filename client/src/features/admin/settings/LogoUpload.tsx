@@ -48,17 +48,17 @@ export const LogoUpload = ({ src, onUpload, onRemove, isUploading, isRemoving }:
 
       <div className="flex min-w-0 flex-col gap-2">
         <span className="flex flex-col gap-0.5">
-          <span className="t-meta font-display font-semibold text-text-secondary">Logo</span>
+          <span className="t-label">Logo</span>
           <span className="t-meta text-text-muted max-sm:hidden">A square PNG or SVG looks best.</span>
         </span>
         <span className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={pickFile} disabled={busy} isLoading={isUploading} className="font-display font-semibold pointer-coarse:h-11">
-            {!isUploading && <Upload size={15} aria-hidden />}
+            {!isUploading && <Upload size={16} aria-hidden />}
             {src ? 'Change logo' : 'Upload logo'}
           </Button>
           {src && (
             <Button type="button" variant="ghost" size="sm" onClick={onRemove} disabled={busy} isLoading={isRemoving} className="font-display font-semibold text-danger hover:text-danger pointer-coarse:h-11">
-              {!isRemoving && <Trash2 size={15} aria-hidden />}
+              {!isRemoving && <Trash2 size={16} aria-hidden />}
               Remove
             </Button>
           )}

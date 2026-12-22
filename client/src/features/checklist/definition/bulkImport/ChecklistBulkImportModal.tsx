@@ -92,7 +92,7 @@ const ReviewRowView = memo(function ReviewRowView({ row, options, onChange }: Re
         const id = `assign-row-${row.rowIndex}-${f.key}`;
         return (
           <div key={f.key} className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-2 sm:block">
-            <label htmlFor={id} className="t-meta font-display font-semibold text-text-secondary sm:sr-only">
+            <label htmlFor={id} className="t-label sm:sr-only">
               {f.label}<span className="sr-only"> for row {rowNumber}</span>
             </label>
             <Combobox

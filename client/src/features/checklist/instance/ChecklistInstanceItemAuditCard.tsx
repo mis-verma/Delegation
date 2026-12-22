@@ -224,7 +224,7 @@ export const AccessoryTile = ({ name, checked, missing, interactive, onToggle, c
       )}
     >
       {missing ? (
-        <X size={11} strokeWidth={3} />
+        <X size={12} strokeWidth={3} />
       ) : (
         <Check
           size={12}

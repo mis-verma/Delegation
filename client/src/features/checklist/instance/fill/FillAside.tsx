@@ -38,7 +38,7 @@ export const FillAside = ({
       ) : progress.left > 0 && onNext ? (
         <Button variant="outline" size="md" className="h-11 w-full font-display" onClick={onNext}>
           Next question
-          <ArrowDown size={14} aria-hidden />
+          <ArrowDown size={16} aria-hidden />
         </Button>
       ) : null}
       {canSubmit && <AutoSubmitNote at={autoSubmitAt} className="justify-center" />}

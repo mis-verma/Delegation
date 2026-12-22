@@ -56,7 +56,7 @@ const PersonPill = ({ person, empty }: { person: Person | null; empty: string })
         </span>
       ) : (
         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-hover text-text-light" aria-hidden="true">
-          <User size={13} />
+          <User size={14} />
         </span>
       )}
       <span className={`min-w-0 truncate t-card font-display font-semibold ${name ? 'text-text' : 'text-text-muted'}`}>{name ?? empty}</span>
@@ -77,7 +77,7 @@ const Step = ({ icon: Icon, label, state }: { icon: typeof Send; label: string; 
             : 'border-border bg-surface text-text-light'
       }`}
     >
-      {state === 'done' ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <Icon size={15} strokeWidth={2.4} aria-hidden="true" />}
+      {state === 'done' ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : <Icon size={16} strokeWidth={2.4} aria-hidden="true" />}
     </span>
     <span className={`t-meta font-display font-semibold leading-tight ${state === 'next' ? 'text-text-muted' : 'text-text'}`}>{label}</span>
   </li>
@@ -133,7 +133,7 @@ export const HeadDecisionPanel = ({
           className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning text-white"
           aria-hidden="true"
         >
-          {showClaim ? <Hand size={20} strokeWidth={2.3} /> : acting ? <ShieldQuestion size={20} strokeWidth={2.3} /> : <Hourglass size={19} strokeWidth={2.3} />}
+          {showClaim ? <Hand size={20} strokeWidth={2.3} /> : acting ? <ShieldQuestion size={20} strokeWidth={2.3} /> : <Hourglass size={20} strokeWidth={2.3} />}
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="t-section font-display font-bold leading-snug text-text">{heading}</h2>
@@ -158,7 +158,7 @@ export const HeadDecisionPanel = ({
           {departments!.map((d) => (
             <li key={d.name} className="flex items-center gap-2 rounded-lg border border-border/60 bg-surface px-2.5 py-1.5">
               <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-white ${d.approved ? 'bg-success' : 'bg-warning'}`} aria-hidden="true">
-                {d.approved ? <Check size={12} strokeWidth={3} /> : <Hourglass size={11} strokeWidth={2.6} />}
+                {d.approved ? <Check size={12} strokeWidth={3} /> : <Hourglass size={12} strokeWidth={2.6} />}
               </span>
               <span className="min-w-0 flex-1 truncate t-card font-display font-semibold text-text">{d.name}{d.mine && !d.approved ? ' (you)' : ''}</span>
               <span className="shrink-0 t-meta font-medium text-text-muted">{d.approved ? `Approved${d.approverName ? ` by ${d.approverName}` : ''}` : 'Waiting'}</span>
@@ -218,7 +218,7 @@ export const HeadDecisionPanel = ({
               onClick={() => { haptic('tap'); onApprove(); }}
               disabled={busy || approveDisabled}
               isLoading={isApproving}
-              className="h-11 gap-1.5 bg-success font-display font-semibold text-white hover:from-success/90 hover:to-success/70 hover:text-white sm:h-10"
+              className="h-11 gap-1.5 bg-success font-display font-semibold text-white hover:bg-success/90 hover:text-white sm:h-10"
             >
               <CircleCheck size={16} aria-hidden="true" />
               {approveLabel}

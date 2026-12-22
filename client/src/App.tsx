@@ -53,12 +53,12 @@ const NotificationSettings = lazy(() => import('./features/settings/Notification
 const LabelsPage = lazy(() => import('./features/admin/labels').then(m => ({ default: m.LabelsPage })));
 const DirectoryPage = lazy(() => import('./features/admin/directory').then(m => ({ default: m.DirectoryPage })));
 const ReportsPage = lazy(() => import('./features/reports').then(m => ({ default: m.ReportsPage })));
-const ChecklistSubmissionsPage = lazy(() => import('./features/reports/submissions').then(m => ({ default: m.ChecklistSubmissionsPage })));
-const SubmissionReportPage = lazy(() => import('./features/reports/submissions').then(m => ({ default: m.SubmissionReportPage })));
-const SubmissionsPrintPage = lazy(() => import('./features/reports/submissions').then(m => ({ default: m.SubmissionsPrintPage })));
+const ChecklistSubmissionsPage = lazy(() => import('./features/reports/submissions/ChecklistSubmissionsPage').then(m => ({ default: m.ChecklistSubmissionsPage })));
+const SubmissionReportPage = lazy(() => import('./features/reports/submissions/SubmissionReportPage').then(m => ({ default: m.SubmissionReportPage })));
+const SubmissionsPrintPage = lazy(() => import('./features/reports/submissions/SubmissionsPrintPage').then(m => ({ default: m.SubmissionsPrintPage })));
 const TatLegReportPage = lazy(() => import('./features/tickets/reports/TatLegReportPage').then(m => ({ default: m.TatLegReportPage })));
 const TestDataCleanupPage = lazy(() => import('./features/checklist/testData').then(m => ({ default: m.TestDataCleanupPage })));
-const AdminRecycleView = lazy(() => import('./features/checklist').then(m => ({ default: m.AdminRecycleView })));
+const AdminRecycleView = lazy(() => import('./features/checklist/instance/AdminRecycleView').then(m => ({ default: m.AdminRecycleView })));
 const FormerPeoplePage = lazy(() => import('./features/checklist/former').then(m => ({ default: m.FormerPeoplePage })));
 const SystemHealthPage = lazy(() => import('./features/admin/health').then(m => ({ default: m.SystemHealthPage })));
 const BiDashboardPage = lazy(() => import('./features/admin/biDashboard').then(m => ({ default: m.BiDashboardPage })));
@@ -67,15 +67,15 @@ const DressTypesPage = lazy(() => import('./features/admin/dressTypes').then(m =
 const ChecklistNaPage = lazy(() => import('./features/admin/checklistNa').then(m => ({ default: m.ChecklistNaPage })));
 const SettingsPage = lazy(() => import('./features/admin/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const ChecklistTemplateList = lazy(() => import('./features/admin/checklistTemplate').then(m => ({ default: m.ChecklistTemplateList })));
-const MyChecklists = lazy(() => import('./features/checklist').then(m => ({ default: m.MyChecklists })));
-const ChecklistInstanceDetail = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistInstanceDetail })));
-const ChecklistTemplatesGrid = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistTemplatesGrid })));
-const ChecklistDefinitionDetail = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistDefinitionDetail })));
-const ChecklistBuilder = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistBuilder })));
-const TeamChecklists = lazy(() => import('./features/checklist').then(m => ({ default: m.TeamChecklists })));
-const ChecklistApprovals = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistApprovals })));
-const ChecklistHistory = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistHistory })));
-const ChecklistWeeklyReport = lazy(() => import('./features/checklist').then(m => ({ default: m.ChecklistWeeklyReport })));
+const MyChecklists = lazy(() => import('./features/checklist/instance/MyChecklists').then(m => ({ default: m.MyChecklists })));
+const ChecklistInstanceDetail = lazy(() => import('./features/checklist/instance/ChecklistInstanceDetail').then(m => ({ default: m.ChecklistInstanceDetail })));
+const ChecklistTemplatesGrid = lazy(() => import('./features/checklist/definition/ChecklistTemplatesGrid').then(m => ({ default: m.ChecklistTemplatesGrid })));
+const ChecklistDefinitionDetail = lazy(() => import('./features/checklist/definition/ChecklistDefinitionDetail').then(m => ({ default: m.ChecklistDefinitionDetail })));
+const ChecklistBuilder = lazy(() => import('./features/checklist/definition/builder/ChecklistBuilder').then(m => ({ default: m.ChecklistBuilder })));
+const TeamChecklists = lazy(() => import('./features/checklist/instance/TeamChecklists').then(m => ({ default: m.TeamChecklists })));
+const ChecklistApprovals = lazy(() => import('./features/checklist/instance/ChecklistApprovals').then(m => ({ default: m.ChecklistApprovals })));
+const ChecklistHistory = lazy(() => import('./features/checklist/instance/ChecklistHistory').then(m => ({ default: m.ChecklistHistory })));
+const ChecklistWeeklyReport = lazy(() => import('./features/checklist/instance/ChecklistWeeklyReport').then(m => ({ default: m.ChecklistWeeklyReport })));
 
 const ProtectedRoute = () => {
   const { token, user } = useAuth();

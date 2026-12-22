@@ -34,7 +34,7 @@ export const ChecklistMultiPicker = ({ checklists, selectedIds, onChange, isLoad
         {picked.length === 0 ? 'Every checklist' : picked.length === 1 ? picked[0].title : `${picked.length} checklists`}
       </span>
       <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-200', open ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-hover text-text-light')}>
-        <ChevronDown size={14} strokeWidth={2.4} className={cn('transition-transform duration-200', open && 'rotate-180')} aria-hidden />
+        <ChevronDown size={16} strokeWidth={2.4} className={cn('transition-transform duration-200', open && 'rotate-180')} aria-hidden />
       </span>
     </button>
   );

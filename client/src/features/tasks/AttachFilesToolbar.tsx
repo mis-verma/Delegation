@@ -28,17 +28,17 @@ export const AttachFilesToolbar = ({ onFiles, disabled, bordered = false }: Atta
       <input ref={fileInputRef} type="file" accept={liveOnly ? ACCEPTED_ATTACHMENT_TYPES.replace(',image/*', '').replace(',video/*', '') : ACCEPTED_ATTACHMENT_TYPES} multiple className="hidden" onChange={handleChange} />
 
       <button type="button" disabled={disabled} className={btnClass} onClick={() => fileInputRef.current?.click()}>
-        <Paperclip size={15} aria-hidden />
+        <Paperclip size={16} aria-hidden />
         File
       </button>
       {disabled ? (
         <button type="button" disabled className={btnClass}>
-          <Camera size={15} aria-hidden />
+          <Camera size={16} aria-hidden />
           Photo
         </button>
       ) : (
         <LivePhotoTrigger className={btnClass} multiple={false} onFiles={(files) => { if (files?.length) onFiles(files); }}>
-          <Camera size={15} aria-hidden />
+          <Camera size={16} aria-hidden />
           Photo
         </LivePhotoTrigger>
       )}

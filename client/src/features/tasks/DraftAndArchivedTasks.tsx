@@ -146,11 +146,11 @@ export const DraftDelegationsPage = () => {
                     Discard
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => setSelected(task)} className="font-display">
-                    <Pencil size={13} strokeWidth={2.5} />
+                    <Pencil size={14} strokeWidth={2.5} />
                     Edit
                   </Button>
                   <Button variant="primary" size="sm" onClick={() => publish(task)} disabled={publishMutation.isPending} className="font-display">
-                    <ArrowUpRight size={13} strokeWidth={2.5} />
+                    <ArrowUpRight size={16} strokeWidth={2.5} />
                     Publish
                   </Button>
                 </div>
@@ -199,7 +199,7 @@ const ArchivedDelegationsList = () => {
               departmentNames={departmentNames}
               action={
                 <Button variant="outline" size="sm" onClick={() => restoreMutation.mutate(task.id)} disabled={restoreMutation.isPending} className="font-display">
-                  <RotateCcw size={13} strokeWidth={2.5} />
+                  <RotateCcw size={14} strokeWidth={2.5} />
                   Restore
                 </Button>
               }

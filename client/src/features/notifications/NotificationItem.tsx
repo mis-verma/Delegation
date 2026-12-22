@@ -33,7 +33,7 @@ export const NotificationItem = ({ notification: n, onOpen, onSwipeRead, roomy =
             )}
           >
             <span className={cn('flex items-center justify-center size-8 rounded-lg shrink-0', look.tile)}>
-              <Icon size={15} strokeWidth={2.25} />
+              <Icon size={16} strokeWidth={2.25} />
             </span>
 
             <div className="flex-1 min-w-0 flex flex-col gap-0.5">

@@ -36,7 +36,7 @@ const PREVIEW_ROWS = 8;
 const MAX_RANGE_DAYS = 366;
 const DAY_MS = 86_400_000;
 
-const FIELD_LABEL = 't-meta font-display font-medium text-text-secondary';
+const FIELD_LABEL = 't-label';
 const CONTROL_H = 'h-11';
 const PREVIEW_GRID = 'grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-2 px-3';
 
@@ -217,7 +217,7 @@ export const ChecklistReportDialog = ({ onClose }: ChecklistReportDialogProps) =
             Cancel
           </Button>
           <Button className="h-11 sm:h-10" onClick={handleDownload} isLoading={download.isPending} disabled={!canDownload}>
-            {!download.isPending && <Download size={15} aria-hidden />}
+            {!download.isPending && <Download size={16} aria-hidden />}
             Download
           </Button>
         </>

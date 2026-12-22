@@ -23,9 +23,9 @@ interface TicketListCardProps {
 
 const PRIORITY_PILL: Record<Ticket['priority'], WorkPillTone> = {
   LOW: 'neutral',
-  MEDIUM: 'warning',
-  HIGH: 'urgent',
-  CRITICAL: 'urgent',
+  MEDIUM: 'priorityMedium',
+  HIGH: 'priorityHigh',
+  CRITICAL: 'priorityCritical',
 };
 
 const TicketListCardComponent = ({ ticket, index, onOpen, departmentName, hideAssignee = false }: TicketListCardProps) => {

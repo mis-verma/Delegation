@@ -281,7 +281,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
             <p className="min-w-0 flex-1 t-meta font-display italic text-text"><span className="not-italic font-semibold text-text-muted">Reason: </span>"{item.conditionalReasonValue}"</p>
             {interactive && needsReason && !!savedReason && (
               <Button variant="ghost" size="sm" onClick={startEditReason} className="h-9 shrink-0 px-2.5" aria-label={`Edit reason: ${item.label}`}>
-                <Pencil size={13} aria-hidden />
+                <Pencil size={14} aria-hidden />
                 Edit
               </Button>
             )}
@@ -399,7 +399,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
             You changed this. It came in as {describeAnswer(resetTo, item.itemType)}.
           </p>
           <Button variant="ghost" size="sm" disabled={edits.saving} onClick={() => edits.reset(item)} aria-label={`Put back the original answer: ${item.label}`}>
-            <RotateCcw size={13} aria-hidden />
+            <RotateCcw size={14} aria-hidden />
             Put it back
           </Button>
         </div>
@@ -453,7 +453,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
               onClick={() => { if (pendingAnswer) commit(pendingAnswer, needsReason ? reasonDraft.trim() : undefined); }}
               className="pointer-coarse:h-12"
             >
-              {!saving && <Check size={15} strokeWidth={2.75} aria-hidden="true" />}
+              {!saving && <Check size={16} strokeWidth={2.75} aria-hidden="true" />}
               Save {pendingAnswer === 'NO' ? labels.no : labels.yes}
             </Button>
           </DialogFooter>

@@ -640,7 +640,7 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
                     aria-label={`Clear ${chip.label} filter`}
                     className="relative flex items-center justify-center size-6 shrink-0 rounded-full after:absolute after:-inset-2.5 cursor-pointer transition-colors duration-200 ease-in-out hover:bg-primary-500/15 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
                   >
-                    <X size={13} />
+                    <X size={14} />
                   </button>
                 </span>
               ))}
@@ -652,7 +652,7 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
                 title="Save this filter combination as your default"
                 className="flex items-center gap-1.5 h-7 px-3 pointer-coarse:h-11 t-meta font-display font-semibold rounded-full text-text-muted hover:text-text hover:bg-surface-hover transition-colors duration-200 ease-in-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
               >
-                <Save size={13} />
+                <Save size={14} />
                 Save view
               </button>
               )}

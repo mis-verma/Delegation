@@ -53,7 +53,7 @@ export const AuditScorePanel = memo(function AuditScorePanel({ items, className 
           <li key={floor.floor ?? 'none'} className="flex flex-col gap-1.5 rounded-xl border border-border/60 bg-surface-hover/25 p-2.5">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="flex min-w-0 items-center gap-1.5 t-meta font-display font-bold text-text">
-                <Layers size={13} className="shrink-0 text-text-muted" aria-hidden />
+                <Layers size={14} className="shrink-0 text-text-muted" aria-hidden />
                 <span className="min-w-0 truncate">{floor.floor ?? 'No floor'}</span>
               </span>
               <Figure earned={floor.earned} max={floor.max} pct={floor.pct} />
@@ -68,7 +68,7 @@ export const AuditScorePanel = memo(function AuditScorePanel({ items, className 
                     </span>
                     {section.sectionOwnerId && (
                       <span className="flex min-w-0 items-center gap-1 t-meta font-display text-text-muted">
-                        <User size={11} className="shrink-0" aria-hidden />
+                        <User size={12} className="shrink-0" aria-hidden />
                         <span className="min-w-0 truncate">{nameById.get(section.sectionOwnerId) ?? 'Unknown'}</span>
                       </span>
                     )}

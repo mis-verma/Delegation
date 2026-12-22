@@ -42,7 +42,7 @@ const LeaderEntry = memo(({ icon: Icon, tone, label, row, emptyText, hrefFor }: 
   const value = row?.overall ?? null;
   const tag = (
     <span className={cn('inline-flex items-center gap-1 t-meta font-display font-semibold', TONE_TEXT[tone])}>
-      <Icon size={13} strokeWidth={2.5} aria-hidden="true" />
+      <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
       {label}
     </span>
   );
@@ -229,7 +229,7 @@ export const PerformanceLeadersCard = ({ from, to, onViewFull, compact = false }
             <UpdatingNote show={updating} />
             <Button type="button" variant="ghost" size="sm" onClick={onViewFull}>
               {compact ? 'Full ranking' : 'See full ranking'}
-              <ArrowRight size={14} aria-hidden="true" />
+              <ArrowRight size={16} aria-hidden="true" />
             </Button>
             <SectionExport
               disabled={departmentsPending || storesPending}

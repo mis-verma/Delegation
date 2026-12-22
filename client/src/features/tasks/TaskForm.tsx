@@ -30,7 +30,7 @@ import { TaskPriorityChipPicker } from './TaskPriorityChipPicker';
 import { TaskQuickDue } from './form/TaskQuickDue';
 import { TaskFormProgress } from './form/TaskFormProgress';
 import { FormField, StepHeading } from '../tickets/form/FormField';
-import { FIELD_TRIGGER_CLASS, FORM_GRID_CLASS, FORM_PANEL_CLASS, QUIET_BOX_CLASS, QUIET_FIELD_CLASS } from '../tickets/form/formConstants';
+import { FORM_GRID_CLASS, FORM_PANEL_CLASS } from '../tickets/form/formConstants';
 import { FIELD_CARD_CLASS } from './taskFormFieldStyles';
 import { errorMessage } from '../../lib/queryHelpers';
 import { RepeatPicker } from './recurrence/RepeatPicker';
@@ -372,7 +372,6 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
             <Input
               id="title"
               placeholder="e.g. Complete the hallmarking audit"
-              className={errors.title ? 'font-display' : QUIET_FIELD_CLASS}
               containerClassName={FIELD_CARD_CLASS}
               {...register('title')}
               autoFocus={autoFocusTitle}
@@ -394,7 +393,6 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
                   rows={5}
                   placeholder="e.g. Check every counter's hallmark records against the register, note any gaps, and send the list to the manager by Friday."
                   toolbar={<AttachFilesToolbar onFiles={(list) => setFiles((prev) => [...prev, ...Array.from(list)])} disabled={isBusy} />}
-                  containerClassName={QUIET_BOX_CLASS}
                 >
                   {files.length > 0 && (
                     <StagedFileChips files={files} onRemove={(i) => setFiles((prev) => prev.filter((_, idx) => idx !== i))} />
@@ -442,7 +440,7 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
                     peopleCount={(id) => assigneeIds.filter((p) => userDepartmentOf(p) === id).length}
                     departments={departments}
                     isLoading={isLoadingDepts}
-                    triggerClassName={`w-full ${FIELD_TRIGGER_CLASS}`}
+                    triggerClassName="w-full"
                     onCreateNew={isVerifier ? () => setCreatingDepartment(true) : undefined}
                   />
                 )}

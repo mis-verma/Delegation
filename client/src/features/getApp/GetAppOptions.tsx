@@ -8,7 +8,7 @@ import { shareAppLink, useInstallPrompt } from '../../lib/installPrompt';
 const Row = ({ icon: Icon, tile, title, text, action }: { icon: LucideIcon; tile: string; title: string; text: string; action: ReactNode }) => (
   <li className="flex flex-col gap-2.5 rounded-xl border border-border/60 bg-surface p-3 min-[26rem]:flex-row min-[26rem]:items-center">
     <div className="flex min-w-0 flex-1 items-center gap-3">
-      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br text-white', tile)} aria-hidden>
+      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg text-white', tile)} aria-hidden>
         <Icon className="size-4" strokeWidth={2.25} />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
@@ -48,11 +48,11 @@ export const GetAppOptions = ({ showShare = true }: { showShare?: boolean }) => 
 
   return (
     <ul className="flex flex-col gap-2">
-      <Row icon={Smartphone} tile="from-primary-500 to-primary-700" title="Install on this phone" text={installText} action={installAction} />
+      <Row icon={Smartphone} tile="bg-primary-600" title="Install on this phone" text={installText} action={installAction} />
       {androidUrl && (
         <Row
           icon={Download}
-          tile="from-success to-success/70"
+          tile="bg-success-strong"
           title="Android app"
           text="Download the app file. If your phone asks, allow installs from your browser."
           action={
@@ -71,7 +71,7 @@ export const GetAppOptions = ({ showShare = true }: { showShare?: boolean }) => 
       {iosUrl && (
         <Row
           icon={Apple}
-          tile="from-text-secondary to-text"
+          tile="bg-coral-700"
           title="iPhone app"
           text="Get it from the App Store."
           action={
@@ -90,7 +90,7 @@ export const GetAppOptions = ({ showShare = true }: { showShare?: boolean }) => 
       {showShare && (
         <Row
           icon={Share2}
-          tile="from-coral-400 to-coral-600"
+          tile="bg-coral-600"
           title="Send to someone"
           text="Share this page so a teammate can install it too."
           action={

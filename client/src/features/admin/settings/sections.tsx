@@ -128,7 +128,7 @@ export const TicketsSection = ({ isAdmin }: SectionProps) => {
                       )}
                     >
                       <span aria-hidden className={cn('flex size-9 items-center justify-center rounded-lg', checked ? 'bg-primary-600 text-white dark:bg-primary-400' : 'bg-surface-hover text-text-muted')}>
-                        <ImageIcon size={17} strokeWidth={2.25} />
+                        <ImageIcon size={16} strokeWidth={2.25} />
                       </span>
                       <span className={cn('t-card font-display font-bold', checked ? 'text-primary-800 dark:text-primary-200' : 'text-text-secondary')}>{opt.label}</span>
                       <span aria-hidden className={cn('absolute top-2 right-2 flex size-4 items-center justify-center rounded-full', checked ? 'bg-primary-600 text-white dark:bg-primary-400' : 'border border-border-hover')}>

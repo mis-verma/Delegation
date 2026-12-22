@@ -16,7 +16,7 @@ interface OffboardDialogProps {
 
 const Line = ({ icon: Icon, children }: { icon: typeof Ticket; children: React.ReactNode }) => (
   <li className="flex items-start gap-2.5 text-sm text-text-secondary">
-    <Icon size={15} className="text-text-light shrink-0 mt-0.5" aria-hidden />
+    <Icon size={16} className="text-text-light shrink-0 mt-0.5" aria-hidden />
     <span>{children}</span>
   </li>
 );

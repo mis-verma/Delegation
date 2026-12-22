@@ -20,7 +20,7 @@ export const AppliedFilterChip = ({ label, onRemove }: Omit<AppliedFilter, 'key'
       aria-label={`Remove filter: ${label}`}
       className="relative flex items-center justify-center size-6 pointer-coarse:size-9 shrink-0 rounded-full text-text-muted hover:text-text hover:bg-surface-hover transition-colors duration-150 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     >
-      <X size={13} aria-hidden />
+      <X size={14} aria-hidden />
     </button>
   </span>
 );

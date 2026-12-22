@@ -187,7 +187,7 @@ export const ChecklistQueueRow = memo(function ChecklistQueueRow({
             onClick={() => setShowQuestions((v) => !v)}
             className={ROW_LINK}
           >
-            <ChevronDown size={14} aria-hidden className={cn('transition-transform duration-150', showQuestions && 'rotate-180')} />
+            <ChevronDown size={16} aria-hidden className={cn('transition-transform duration-150', showQuestions && 'rotate-180')} />
             {showQuestions ? 'Hide questions' : `Show ${instance.items.length} ${instance.items.length === 1 ? 'question' : 'questions'}`}
           </button>
         )}

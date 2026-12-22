@@ -32,9 +32,9 @@ const hasOwnBackground = (className: unknown) =>
   typeof className === 'string' && /(^|\s)(bg-|from-)/.test(className);
 
 const sizeMap: Record<NonNullable<ButtonProps['size']>, string> = {
-  sm: 'h-8 pointer-coarse:h-11 px-3 t-meta gap-1.5 rounded-md',
-  md: 'h-10 pointer-coarse:h-11 px-5 text-sm gap-2 rounded-md',
-  lg: 'h-11 px-6 text-base gap-2 rounded-md',
+  sm: 'h-9 pointer-coarse:h-11 px-3 text-sm gap-1.5 rounded-lg',
+  md: 'h-10 pointer-coarse:h-11 px-4 text-sm gap-2 rounded-lg',
+  lg: 'h-11 px-6 text-base gap-2 rounded-lg',
 };
 
 export function Button({
@@ -57,8 +57,9 @@ export function Button({
       aria-busy={isLoading}
       className={cn(
         'press-feedback',
-        'inline-flex items-center justify-center font-medium whitespace-nowrap',
-        'transition-all duration-200 ease-in-out cursor-pointer select-none',
+        'inline-flex items-center justify-center font-semibold whitespace-nowrap',
+        '[&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
+        'transition-colors duration-150 ease-out cursor-pointer select-none',
         'active:scale-[0.98]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         'disabled:opacity-60 disabled:cursor-not-allowed disabled:pointer-events-none disabled:active:scale-100',

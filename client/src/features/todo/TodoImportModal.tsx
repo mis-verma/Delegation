@@ -106,7 +106,7 @@ export const TodoImportModal = ({ onClose }: TodoImportModalProps) => {
           columns={COLUMNS}
           actions={(
             <Button variant="outline" size="sm" onClick={downloadTemplate}>
-              <Download size={15} aria-hidden="true" />
+              <Download size={16} aria-hidden="true" />
               Download template
             </Button>
           )}

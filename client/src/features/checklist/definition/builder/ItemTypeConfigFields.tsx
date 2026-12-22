@@ -20,15 +20,14 @@ export interface ItemTypeFieldsProps {
   validPersonIds?: ReadonlySet<string> | null;
 }
 
-const LABEL = 't-meta font-display font-medium text-text-muted';
-const INPUT = 'h-11 sm:h-9 rounded-lg px-3 font-display tabular-nums';
-const INPUT_LABEL = 'font-display font-medium tracking-normal px-0';
+const LABEL = 't-label';
+const INPUT = 'tabular-nums';
 
 const fid = (draft: ItemDraft, name: string) => `${name}-${draft.key}`;
 
 const Note = ({ icon: Icon = Info, children }: { icon?: typeof Info; children: ReactNode }) => (
   <p className="flex items-start gap-1.5 t-meta text-text-muted">
-    <span className="flex h-lh shrink-0 items-center text-text-light"><Icon size={13} aria-hidden /></span>
+    <span className="flex h-lh shrink-0 items-center text-text-light"><Icon size={14} aria-hidden /></span>
     <span>{children}</span>
   </p>
 );
@@ -86,7 +85,7 @@ const AuditFields = ({ draft, onChange, storeIds, validPersonIds }: ItemTypeFiel
     <AuditUniformLists draft={draft} onChange={onChange} />
     {hasNoAuditList(draft) && (
       <p className="flex items-center gap-1.5 t-meta font-display font-medium text-warning">
-        <AlertTriangle size={13} className="shrink-0" aria-hidden />
+        <AlertTriangle size={14} className="shrink-0" aria-hidden />
         Nobody has anything to tick yet.
       </p>
     )}
@@ -103,7 +102,6 @@ const NumberFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
         <Input
           id={fid(draft, 'expected')}
           label="Expected amount"
-          labelClassName={INPUT_LABEL}
           containerClassName="col-span-2 sm:col-span-1 sm:w-36"
           className={INPUT}
           type="number"
@@ -117,7 +115,6 @@ const NumberFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
       <Input
         id={fid(draft, 'unit')}
         label="Unit"
-        labelClassName={INPUT_LABEL}
         containerClassName="sm:w-24"
         className={INPUT}
         value={draft.numberEntryUnit}
@@ -127,7 +124,6 @@ const NumberFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
       <Input
         id={fid(draft, 'nmin')}
         label="Lowest allowed"
-        labelClassName={INPUT_LABEL}
         containerClassName="sm:w-28"
         className={INPUT}
         type="number"
@@ -139,7 +135,6 @@ const NumberFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
       <Input
         id={fid(draft, 'nmax')}
         label="Highest allowed"
-        labelClassName={INPUT_LABEL}
         containerClassName="sm:w-28"
         className={INPUT}
         type="number"
@@ -198,7 +193,6 @@ const GpsFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
         <Input
           id={fid(draft, 'lat')}
           label="Latitude"
-          labelClassName={INPUT_LABEL}
           containerClassName="sm:w-32"
           className={INPUT}
           type="number"
@@ -211,7 +205,6 @@ const GpsFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
         <Input
           id={fid(draft, 'lng')}
           label="Longitude"
-          labelClassName={INPUT_LABEL}
           containerClassName="sm:w-32"
           className={INPUT}
           type="number"
@@ -224,7 +217,6 @@ const GpsFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
         <Input
           id={fid(draft, 'radius')}
           label="Within (metres)"
-          labelClassName={INPUT_LABEL}
           containerClassName="sm:w-28"
           className={INPUT}
           type="number"
@@ -240,7 +232,7 @@ const GpsFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
           onClick={() => { setOpen(false); onChange({ gpsTargetLat: '', gpsTargetLng: '', gpsRadiusMeters: '' }); }}
           className="h-11 sm:h-9 pointer-coarse:h-11 self-end col-span-2 sm:col-span-1 hover:text-danger hover:bg-danger/10"
         >
-          <X size={13} /> Remove spot
+          <X size={14} /> Remove spot
         </Button>
       </div>
       <Note icon={MapPin}>Tip: open the store in Google Maps, long-press it and copy the two numbers.</Note>
@@ -253,7 +245,6 @@ const QrFields = ({ draft, onChange }: ItemTypeFieldsProps) => (
     <Input
       id={fid(draft, 'qr')}
       label="Code it must match (optional)"
-      labelClassName={INPUT_LABEL}
       containerClassName="sm:max-w-sm"
       className={INPUT}
       value={draft.qrExpectedValue}
@@ -319,7 +310,6 @@ const GoodRange = ({ draft, onChange }: ItemTypeFieldsProps) => (
       <Input
         id={fid(draft, 'good-min')}
         label={draft.itemType === 'RATING' ? 'From (stars)' : 'From'}
-        labelClassName={INPUT_LABEL}
         containerClassName="w-28"
         className={INPUT}
         type="number"
@@ -331,7 +321,6 @@ const GoodRange = ({ draft, onChange }: ItemTypeFieldsProps) => (
       <Input
         id={fid(draft, 'good-max')}
         label="Up to"
-        labelClassName={INPUT_LABEL}
         containerClassName="w-28"
         className={INPUT}
         type="number"

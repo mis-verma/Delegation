@@ -124,7 +124,7 @@ export const ChecklistInstanceItemQrScanCard = memo(function ChecklistInstanceIt
           {!item.isDone && !isScanning && (
             <div className="flex items-center gap-2 flex-wrap">
               <Button size="sm" variant="outline" onClick={startScan}>
-                <ScanLine size={13} aria-hidden /> {scannedValue ? 'Scan again' : 'Scan with camera'}
+                <ScanLine size={14} aria-hidden /> {scannedValue ? 'Scan again' : 'Scan with camera'}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setManualEntry(v => !v)} aria-expanded={manualEntry}>
                 {manualEntry ? 'Hide manual entry' : 'Enter code manually'}

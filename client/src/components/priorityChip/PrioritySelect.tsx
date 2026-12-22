@@ -35,7 +35,7 @@ export function PrioritySelect<V extends string>({ value, onChange, options, dis
             aria-checked={on}
             onClick={() => onChange(v)}
             className={cn(
-              'flex min-w-0 items-center justify-center gap-1 h-8 pointer-coarse:h-11 px-1 rounded-lg border t-meta font-display font-semibold transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.97] [-webkit-tap-highlight-color:transparent]',
+              'flex min-w-0 items-center justify-center gap-1 h-8 pointer-coarse:h-11 px-1 rounded-lg border text-sm font-medium transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.97] [-webkit-tap-highlight-color:transparent]',
               on
                 ? (tint ? cn('border-current/40 ring-1 ring-current/25', tint) : 'border-primary-500/60 bg-primary-500/10 ring-1 ring-primary-500/30 text-primary-700 dark:text-primary-300')
                 : 'border-border/60 bg-surface text-text-secondary hover:border-border-hover',

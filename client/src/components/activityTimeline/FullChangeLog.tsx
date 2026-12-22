@@ -19,10 +19,10 @@ export const FullChangeLog = ({ entityType, entityId }: { entityType: AuditEntit
         className="inline-flex min-h-10 w-fit items-center gap-2 rounded-xl border border-border bg-surface px-2.5 t-meta font-display font-semibold text-text-secondary outline-none transition-colors hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
       >
         <span className={'flex size-6 items-center justify-center rounded-md text-white ' + TONE.coral} aria-hidden="true">
-          <ShieldCheck size={13} strokeWidth={2.5} />
+          <ShieldCheck size={14} strokeWidth={2.5} />
         </span>
         {open ? 'Hide full change log' : 'Full change log (Admin)'}
-        <ChevronDown size={13} strokeWidth={2.5} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <ChevronDown size={16} strokeWidth={2.5} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && <ActivityTimeline entityType={entityType} entityId={entityId} />}
     </div>

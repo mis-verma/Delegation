@@ -50,7 +50,7 @@ const PersonButton = memo(({ person, selected, onSelect }: { person: FormerPerso
           {[person.departmentName, `Left ${ago(person.leftAt)}`].filter(Boolean).join(' · ')}
         </span>
       </span>
-      <ChevronRight size={15} className="text-text-light shrink-0 lg:hidden" aria-hidden />
+      <ChevronRight size={16} className="text-text-light shrink-0 lg:hidden" aria-hidden />
     </button>
   </li>
 ));
@@ -71,7 +71,7 @@ const RunRow = memo(({ run }: { run: PersonRun }) => {
           <div className="flex flex-col gap-0.5 min-w-0">
             <p className="text-sm font-display font-semibold text-text leading-snug line-clamp-2">{run.title}</p>
             <p className="flex items-center gap-2 t-meta font-display text-text-muted flex-wrap">
-              {run.storeName && <span className="inline-flex items-center gap-1"><Store size={11} aria-hidden />{run.storeName}</span>}
+              {run.storeName && <span className="inline-flex items-center gap-1"><Store size={12} aria-hidden />{run.storeName}</span>}
               <span>{formatDate(run.periodStart)}</span>
             </p>
           </div>

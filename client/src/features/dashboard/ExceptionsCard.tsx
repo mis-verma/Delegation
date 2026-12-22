@@ -233,7 +233,7 @@ export const ExceptionsCard = ({ limit = PREVIEW_LIMIT, aside, compact = false }
               className="flex min-h-11 items-center justify-center gap-1.5 border-t border-border/60 px-4 py-2.5 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:bg-surface-hover/50 focus-visible:bg-surface-hover cursor-pointer"
             >
               See all {peopleRows.length} people
-              <ChevronRight className="size-3.5" aria-hidden />
+              <ChevronRight className="size-4" aria-hidden />
             </button>
           )}
         </div>

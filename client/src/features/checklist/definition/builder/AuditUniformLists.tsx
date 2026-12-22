@@ -116,7 +116,7 @@ export const AuditUniformLists = ({ draft, onChange }: AuditUniformListsProps) =
 
       <div className="flex flex-col gap-1.5 p-3 rounded-lg border border-border bg-surface">
         <ToggleChip on={draft.auditPhotoOnlyOnMiss} onClick={() => onChange({ auditPhotoOnlyOnMiss: !draft.auditPhotoOnlyOnMiss })}>
-          {draft.auditPhotoOnlyOnMiss ? <Check size={13} strokeWidth={2.75} /> : <Camera size={13} />}
+          {draft.auditPhotoOnlyOnMiss ? <Check size={14} strokeWidth={2.75} /> : <Camera size={14} />}
           Photo only when something is missing
         </ToggleChip>
         <p className="t-meta font-display text-text-muted leading-relaxed">
@@ -171,7 +171,7 @@ export const AuditUniformLists = ({ draft, onChange }: AuditUniformListsProps) =
                     aria-label={`Remove ${name}`}
                     className="shrink-0 pointer-coarse:min-h-11 text-text-muted hover:text-danger hover:bg-danger/10"
                   >
-                    <X size={13} aria-hidden /> Remove
+                    <X size={14} aria-hidden /> Remove
                   </Button>
                 </div>
                 <AccessoriesListEditor

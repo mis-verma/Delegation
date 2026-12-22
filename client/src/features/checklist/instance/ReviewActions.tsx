@@ -107,7 +107,7 @@ export const SendBackForm = ({
       />
       {fixBy && (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Fix by">
-          <span className="t-meta font-display font-semibold text-text-secondary">Fix within</span>
+          <span className="t-label">Fix within</span>
           {FIX_BY_OPTIONS.map((o) => (
             <ToggleChip key={o.label} on={fixBy.value === o.hours} disabled={busy} onClick={() => fixBy.onChange(o.hours)}>
               {o.label}

@@ -21,4 +21,4 @@ export const UPLOADS_BASE = (import.meta.env.VITE_API_URL as string | undefined)
 
 export const DETAIL_SECTION_HEADING = 'flex items-center gap-2 t-meta font-display font-semibold text-text-secondary';
 
-export const DETAIL_SECTION_TILE = 'flex size-6 shrink-0 items-center justify-center rounded-md text-white bg-linear-to-br from-primary-500 to-primary-600';
+export const DETAIL_SECTION_TILE = 'flex size-6 shrink-0 items-center justify-center rounded-md text-white bg-primary-600';

@@ -11,7 +11,7 @@ export const PasswordVisibilityToggle = ({ shown, onToggle }: { shown: boolean; 
     className="flex items-center justify-center size-8 pointer-coarse:size-11 -mr-2 rounded-md text-text-light hover:text-text transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50"
     aria-label={shown ? 'Hide password' : 'Show password'}
   >
-    {shown ? <EyeOff size={15} /> : <Eye size={15} />}
+    {shown ? <EyeOff size={16} /> : <Eye size={16} />}
   </button>
 );
 
@@ -33,7 +33,7 @@ export const PasswordSharedPanel = ({ password, email, codeSent = false, onDone 
             {password}
           </code>
           <Button type="button" variant="outline" size="sm" onClick={() => copyText(password)}>
-            <Copy size={13} aria-hidden />
+            <Copy size={14} aria-hidden />
             Copy
           </Button>
         </div>
@@ -161,7 +161,7 @@ export const ResetPasswordSection = ({ userId, email, defaultExpanded = false, o
           Generate
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={() => copyText(password)} disabled={!password || resetMutation.isPending}>
-          <Copy size={13} aria-hidden />
+          <Copy size={14} aria-hidden />
           Copy
         </Button>
         <span className="flex-1" />

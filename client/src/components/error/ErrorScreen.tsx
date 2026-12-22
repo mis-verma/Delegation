@@ -43,12 +43,12 @@ export const ErrorScreen = ({ code, title, message, details, onRetry }: ErrorScr
 
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row">
           <Button variant="outline" className="h-10 w-full sm:w-auto sm:flex-1 gap-1.5 font-display" onClick={() => navigate('/')}>
-            <Home size={15} aria-hidden="true" />
+            <Home size={16} aria-hidden="true" />
             Back to dashboard
           </Button>
           {onRetry && (
             <Button variant="primary" className="group/retry h-10 w-full sm:w-auto sm:flex-1 gap-1.5 font-display" onClick={onRetry}>
-              <RefreshCcw size={15} className="transition-transform duration-500 group-hover/retry:rotate-180" aria-hidden="true" />
+              <RefreshCcw size={16} className="transition-transform duration-500 group-hover/retry:rotate-180" aria-hidden="true" />
               Try again
             </Button>
           )}

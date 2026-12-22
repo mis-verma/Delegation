@@ -72,7 +72,7 @@ export const DeclineTicketDialog = ({ noun = 'ticket', open, ticketTitle, isPend
             );
           })}
         </div>
-        <label htmlFor="decline-reason" className="t-meta font-display font-semibold text-text-secondary">Why are you declining it?</label>
+        <label htmlFor="decline-reason" className="t-label">Why are you declining it?</label>
         <textarea
           id="decline-reason"
           value={reason}

@@ -23,7 +23,7 @@ export const ChecklistScoringGaps = () => {
         className="flex items-center gap-3 p-4 sm:p-5 text-left rounded-xl cursor-pointer outline-none transition-colors duration-150 hover:bg-surface-hover/60 focus-visible:ring-2 focus-visible:ring-primary-500/40"
       >
         <span className="flex items-center justify-center size-9 rounded-xl bg-alert text-white shrink-0">
-          <Target size={17} aria-hidden />
+          <Target size={18} aria-hidden />
         </span>
         <span className="flex flex-col gap-0.5 min-w-0 flex-1">
           <span className="text-sm font-display font-bold leading-snug text-text">
