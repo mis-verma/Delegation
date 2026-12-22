@@ -6,7 +6,7 @@ import { useStatCountFormat } from '../../../lib/statCount';
 import { formatPercent } from '../analytics/analyticsDisplay';
 import { BiCard, BiState } from './BiCard';
 import { BiFigure } from './BiFigure';
-import { BiPill, ScorePill } from './BiPill';
+import { BiPill } from './BiPill';
 import { BiRing } from './BiRing';
 import { cn } from '@/lib/utils';
 import { MODULE_COLOR, scoreTone } from './biDashboardData';
@@ -18,6 +18,13 @@ const hours = (value: number | null) => {
   if (value < 1) return `${Math.max(1, Math.round(value * 60))} min`;
   return value < 48 ? `${Math.round(value * 10) / 10} h` : `${Math.round(value / 24)} days`;
 };
+
+const KeyDot = ({ color, label }: { color: string; label: string }) => (
+  <span className="inline-flex items-center gap-1.5 t-meta font-medium text-text-secondary">
+    <span className="size-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
+    {label}
+  </span>
+);
 
 const skeleton = (
   <div className="grid grid-cols-2 gap-3" role="status" aria-label="Loading approvals">
@@ -43,7 +50,6 @@ export const BiApprovals = ({ data, loading, error, onRetry }: BiApprovalsProps)
       icon={Stamp}
       title="Approvals"
       hint={data ? `Decided within ${data.windowHours} hours counts as on time` : undefined}
-      action={data && !empty ? <ScorePill score={rate} suffix="on time" /> : undefined}
     >
       <BiState loading={loading} error={error} onRetry={onRetry} skeleton={skeleton}>
         {!data || empty ? (
@@ -51,8 +57,8 @@ export const BiApprovals = ({ data, loading, error, onRetry }: BiApprovalsProps)
         ) : (
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-3">
-              <BiFigure label="Decided on time" value={formatPercent(rate)} tone={scoreTone(rate)} badge={<BiPill tone="neutral" icon={CircleCheck}>{count(data.decided)} decided</BiPill>} />
-              <BiFigure label="Average decision" value={hours(data.avgDecisionHours)} badge={<BiPill tone={data.breached > 0 ? 'bad' : 'good'}>{count(data.breached)} late</BiPill>} />
+              <BiFigure label="Decided on time" value={formatPercent(rate)} tone={scoreTone(rate)} badge={<BiPill tone={data.breached > 0 ? 'bad' : 'good'}>{count(data.breached)} late</BiPill>} />
+              <BiFigure label="Average decision" value={hours(data.avgDecisionHours)} badge={<BiPill tone="neutral" icon={CircleCheck}>{count(data.decided)} decided</BiPill>} />
               <BiFigure label="Waiting now" value={count(data.waiting.total.now)} badge={busiest && <BiPill tone="brand" icon={Clock}>{count(data.waiting[busiest].now)} {MODULE_LABEL[busiest].toLowerCase()}</BiPill>} />
               <BiFigure
                 label="Waiting over a day"
@@ -62,10 +68,10 @@ export const BiApprovals = ({ data, loading, error, onRetry }: BiApprovalsProps)
               />
             </div>
             <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="t-meta flex-1 font-display font-semibold text-text-secondary">By module</span>
-                <BiPill tone="good" dot="var(--color-success)">On time</BiPill>
-                <BiPill tone="bad" dot="var(--color-danger)">Late</BiPill>
+                <KeyDot color="var(--color-success)" label="On time" />
+                <KeyDot color="var(--color-danger)" label="Late" />
               </div>
               <ul className="grid grid-cols-3 gap-2">
                 {KINDS.map((kind) => {

@@ -242,7 +242,8 @@ export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDom
                 <>
                   {!banded && <SeriesSwatch color={s.color} chartType={chartType} width={12} />}
                   {s.label}
-                  <span className={cn('tabular-nums', average === null ? 'font-medium text-text-light' : 'text-text')}>{formatValue(average, valueSuffix)}</span>
+                  {/* "avg" because this is the mean of the bars, which can differ from the period's own score shown elsewhere. */}
+                  <span className={cn('tabular-nums', average === null ? 'font-medium text-text-light' : 'text-text')}>{average !== null && 'avg '}{formatValue(average, valueSuffix)}</span>
                 </>
               );
               if (!pickable) {

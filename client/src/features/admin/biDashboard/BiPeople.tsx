@@ -2,6 +2,7 @@ import { Building2, CalendarCheck, CalendarX, Hourglass, UserPlus, Users } from 
 import type { LeaveStats } from '../../../api/leave';
 import { Skeleton } from '../../../components';
 import { useStatCountFormat } from '../../../lib/statCount';
+import { cn } from '@/lib/utils';
 import { BiCard, BiState } from './BiCard';
 import { BiFigure } from './BiFigure';
 import { BiPill } from './BiPill';
@@ -12,6 +13,8 @@ const skeleton = (
     {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
   </div>
 );
+
+const TILE_COLUMNS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4' };
 
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
@@ -48,7 +51,7 @@ export const BiPeople = ({ leave, peopleWithWork, departmentsWithWork, scopeLabe
             <BiFigure
               label="People with work due"
               value={peopleWithWork != null ? count(peopleWithWork) : '–'}
-              badge={departmentsWithWork != null && <BiPill tone="neutral" icon={Building2}>{departmentsWithWork} teams</BiPill>}
+              badge={departmentsWithWork != null && <BiPill tone="neutral" icon={Building2}>{departmentsWithWork} {departmentsWithWork === 1 ? 'department' : 'departments'}</BiPill>}
             />
             <BiFigure
               label="On leave"
@@ -66,9 +69,9 @@ export const BiPeople = ({ leave, peopleWithWork, departmentsWithWork, scopeLabe
           </div>
           {busiest.length > 0 && leave && (
             <div className="flex flex-col gap-3">
-              <span className="t-meta font-display font-semibold text-text-secondary">Most days away</span>
-              {/* One row, however many teams: a lone tile on a second row reads as a gap. */}
-              <ul className="grid gap-2" style={{ gridTemplateColumns: `repeat(${busiest.length}, minmax(0, 1fr))` }}>
+              <span className="t-meta font-display font-semibold text-text-secondary">Most days away, by department</span>
+              {/* No lone tile on a second row: four teams go two by two on a phone, fewer stay in one row. */}
+              <ul className={cn('grid gap-2', TILE_COLUMNS[busiest.length])}>
                 {busiest.map((d) => (
                   <li key={d.id ?? 'none'} className="flex min-w-0 flex-col items-center gap-2 rounded-xl bg-surface-hover/50 px-2 py-3 text-center">
                     {/* Each team's share of all the days off in the period. */}
@@ -80,9 +83,8 @@ export const BiPeople = ({ leave, peopleWithWork, departmentsWithWork, scopeLabe
                       label={`${d.name}: ${days(d.personDays)} of ${days(leave.personDays)} off`}
                     >
                       <span className="t-card font-display font-bold tabular-nums text-text">{d.personDays}</span>
-                      <span className="t-meta text-text-muted">{d.personDays === 1 ? 'day' : 'days'}</span>
                     </BiRing>
-                    <span className="t-meta line-clamp-2 font-display font-semibold leading-snug text-text">{d.name}</span>
+                    <span title={d.name} className="t-meta line-clamp-2 w-full break-words font-display font-semibold leading-snug text-text">{d.name}</span>
                   </li>
                 ))}
               </ul>

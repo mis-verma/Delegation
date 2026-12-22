@@ -49,7 +49,7 @@ export const BiScopeBar = ({ pinned, stores, departments, people, peopleLoading,
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4" role="group" aria-label="Filters">
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-2 @min-[58rem]:flex-row @min-[58rem]:items-center @min-[58rem]:justify-between">
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           {!pinned && (
             <>
@@ -81,7 +81,8 @@ export const BiScopeBar = ({ pinned, stores, departments, people, peopleLoading,
               emptyOptionLabel="Everyone"
               placeholder="Everyone"
               searchPlaceholder="Search people"
-              className="font-display sm:min-h-9 sm:rounded-lg"
+              // One line, so a long name never makes this field taller than the ones beside it.
+              className="font-display [&>span]:line-clamp-1"
             />
           </div>
         </div>

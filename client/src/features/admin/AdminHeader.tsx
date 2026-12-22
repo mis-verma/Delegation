@@ -81,14 +81,16 @@ export const AdminHeader = ({ onToggleSidebar, pageLabel }: AdminHeaderProps) =>
           </button>
 
           <Link to="/" title="KaryaOS home" className="hidden shrink-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 md:inline-flex">
-            <BrandLogo className="size-9" textClassName="text-xl" />
+            {/* Tablets have room for the mark only; the full name would run into the page title. */}
+            <span className="inline-flex lg:hidden"><BrandLogo className="size-9" showWordmark={false} /></span>
+            <span className="hidden lg:inline-flex"><BrandLogo className="size-9" textClassName="text-xl" /></span>
           </Link>
 
           <span className="hidden h-7 w-px shrink-0 bg-border/70 md:block" aria-hidden="true" />
 
           <Link
             to="/"
-            className={`${ICON_BUTTON} w-auto gap-1.5 px-3 hidden sm:inline-flex`}
+            className={`${ICON_BUTTON} w-auto pointer-coarse:w-auto shrink-0 gap-1.5 px-3 hidden sm:inline-flex`}
             title="Back to your dashboard"
           >
             <LayoutDashboard size={16} strokeWidth={2} />
