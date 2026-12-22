@@ -37,7 +37,7 @@ export const TicketTatStages = memo(({ ticket }: { ticket: Ticket }) => {
                 {stage.late && <span className="shrink-0 rounded-full bg-alert px-1.5 t-meta font-display font-bold text-white">Late</span>}
               </span>
               <span className="flex items-center gap-1.5">
-                {stage.running && <span className="live-dot size-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />}
+                {stage.running && <span className="live-dot size-1.5 shrink-0 rounded-full bg-info" aria-hidden="true" />}
                 <span className="t-card font-figure font-bold tabular-nums text-text">{formatTatSpan(stage.ms)}</span>
               </span>
               <span className="line-clamp-1 t-meta text-text-muted">

@@ -71,8 +71,8 @@ const buildSteps = (ticket: Ticket, departmentName?: string): Step[] => {
     head.push({
       id: 'head-waiting',
       icon: Hourglass,
-      tone: 'warning',
-      chip: <IconChip icon={Hourglass} tone="bg-warning" label="Waiting for head approval" className="border-warning/30 bg-warning/10" labelClassName="text-warning" />,
+      tone: 'primary',
+      chip: <IconChip icon={Hourglass} tone="bg-primary-600 dark:bg-primary-400" label="Waiting for head approval" />,
       who: null,
       whoNote: departmentName ? `${departmentName} head will decide` : 'The department head will decide',
       at: null,
@@ -182,13 +182,13 @@ export const TicketStatusHistory = ({ ticket, departmentName, onPreview }: Ticke
           return (
             <li key={step.id} className="relative">
               <span
-                className={`absolute -left-11 top-2.5 z-10 flex size-8 items-center justify-center rounded-full ring-4 ring-surface ${step.pending ? 'border border-warning/60 bg-surface text-warning' : `text-white ${TONE[step.tone]}`}`}
+                className={`absolute -left-11 top-2.5 z-10 flex size-8 items-center justify-center rounded-full ring-4 ring-surface ${step.pending ? 'border border-primary-500/50 bg-surface text-primary-600 dark:text-primary-300' : `text-white ${TONE[step.tone]}`}`}
                 aria-hidden
               >
                 <Icon size={14} strokeWidth={2.5} />
               </span>
 
-              <div className={`flex flex-col gap-2 rounded-xl border px-3.5 py-2.5 ${step.pending ? 'border-warning/40 bg-warning/5' : latest ? 'border-primary-500/30 bg-surface' : 'border-border/60 bg-surface-hover/30'}`}>
+              <div className={`flex flex-col gap-2 rounded-xl border px-3.5 py-2.5 ${step.pending ? 'border-primary-500/30 bg-primary-500/5' : latest ? 'border-primary-500/30 bg-surface' : 'border-border/60 bg-surface-hover/30'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <span className="t-meta font-display font-semibold text-text-light tabular-nums">Step {i + 1}</span>
@@ -213,7 +213,7 @@ export const TicketStatusHistory = ({ ticket, departmentName, onPreview }: Ticke
                         {roleLabel && <span className="shrink-0 whitespace-nowrap font-medium text-text-muted">· {roleLabel}</span>}
                       </span>
                     )}
-                    {step.whoNote && <span className="t-meta font-display font-medium text-warning">{step.whoNote}</span>}
+                    {step.whoNote && <span className="t-meta font-display font-medium text-text-secondary">{step.whoNote}</span>}
                     {gap && <span className="t-meta font-display font-medium text-text-light">{gap}</span>}
                   </div>
                 )}

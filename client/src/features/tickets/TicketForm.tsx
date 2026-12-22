@@ -482,7 +482,7 @@ Who is affected: `;
         {!ownScopeOnly && (summaryPersonId ? (
           <IconChip icon={UserCheck} tone="bg-success" label={summaryPersonName} title="Person this ticket goes to" />
         ) : (
-          <IconChip icon={UserCheck} tone="bg-warning" label="Nobody set yet" />
+          <IconChip icon={UserCheck} tone="bg-text-muted" label="Nobody set yet" />
         ))}
         <IconChip icon={Clock} tone="bg-text-muted" label={summaryTatHours ? `Due in ${summaryTatHours} hours` : 'Due in the standard time'} />
         <PriorityChip meta={PRIORITY_CONFIG[priority]} />
@@ -697,6 +697,11 @@ Who is affected: `;
               </>
             )}
 
+              {assignmentMode === 'MANUAL' && (
+                <FormField label="Priority" icon={<Flag size={14} className="text-text-light" />}>
+                  <TicketPriorityChipPicker fullWidth value={priority} onChange={v => setValue('priority', v, { shouldDirty: true })} />
+                </FormField>
+              )}
               {assignmentMode === 'MANUAL' && headNote && <div className={INFO_BOX_CLASS}>{headNote}</div>}
             </section>
   );
@@ -728,7 +733,7 @@ Who is affected: `;
         ref={formRef}
         id="ticket-form"
         onSubmit={(e) => handleSubmit(onSubmit, onInvalid)(e)}
-        className={cn(FORM_GRID_CLASS, 'max-sm:pt-4 lg:grid-cols-2 lg:gap-6')}
+        className={cn(FORM_GRID_CLASS, 'max-sm:pt-4 sm:pb-3 md:grid-cols-2 lg:grid-cols-2 lg:gap-6')}
         noValidate
       >
         <div className="flex min-w-0 flex-col gap-6">
@@ -788,23 +793,14 @@ Who is affected: `;
             </div>
             </section>
 
-            {assignmentMode === 'MANUAL' && (
-              <section className="view-enter flex flex-col gap-4" aria-label="Extra details">
-                <FormField
-                  label="Priority"
-                  icon={<Flag size={14} className="text-text-light" />}
-                >
-                  <TicketPriorityChipPicker fullWidth value={priority} onChange={v => setValue('priority', v, { shouldDirty: true })} />
-                </FormField>
-
-                {!ownScopeOnly && (
-                  <LabelsField
-                    tags={tags ?? []}
-                    selectedIds={tagIds ?? []}
-                    onChange={v => setValue('tagIds', v, { shouldDirty: true })}
-                    canCreate={isVerifier}
-                  />
-                )}
+            {assignmentMode === 'MANUAL' && !ownScopeOnly && (
+              <section className="view-enter" aria-label="Labels">
+                <LabelsField
+                  tags={tags ?? []}
+                  selectedIds={tagIds ?? []}
+                  onChange={v => setValue('tagIds', v, { shouldDirty: true })}
+                  canCreate={isVerifier}
+                />
               </section>
             )}
           </div>

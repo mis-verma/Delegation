@@ -73,7 +73,7 @@ const Step = ({ icon: Icon, label, state }: { icon: typeof Send; label: string; 
         state === 'done'
           ? 'border-transparent bg-success text-white'
           : state === 'current'
-            ? 'border-transparent bg-warning text-white ring-4 ring-warning/20'
+            ? 'border-transparent bg-primary-600 text-white ring-4 ring-primary-500/20'
             : 'border-border bg-surface text-text-light'
       }`}
     >
@@ -126,11 +126,11 @@ export const HeadDecisionPanel = ({
   return (
     <section
       aria-label="Department head decision"
-      className="flex flex-col gap-4 rounded-xl border border-warning/30 bg-warning/10 p-3.5 sm:p-4"
+      className="flex flex-col gap-4 rounded-xl border border-primary-500/30 bg-primary-500/5 p-3.5 sm:p-4"
     >
       <div className="flex items-start gap-3">
         <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning text-white"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white"
           aria-hidden="true"
         >
           {showClaim ? <Hand size={20} strokeWidth={2.3} /> : acting ? <ShieldQuestion size={20} strokeWidth={2.3} /> : <Hourglass size={20} strokeWidth={2.3} />}
@@ -157,7 +157,7 @@ export const HeadDecisionPanel = ({
         <ul className="flex flex-col gap-1.5" aria-label="Department approvals">
           {departments!.map((d) => (
             <li key={d.name} className="flex items-center gap-2 rounded-lg border border-border/60 bg-surface px-2.5 py-1.5">
-              <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-white ${d.approved ? 'bg-success' : 'bg-warning'}`} aria-hidden="true">
+              <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-white ${d.approved ? 'bg-success' : 'bg-primary-600'}`} aria-hidden="true">
                 {d.approved ? <Check size={12} strokeWidth={3} /> : <Hourglass size={12} strokeWidth={2.6} />}
               </span>
               <span className="min-w-0 flex-1 truncate t-card font-display font-semibold text-text">{d.name}{d.mine && !d.approved ? ' (you)' : ''}</span>

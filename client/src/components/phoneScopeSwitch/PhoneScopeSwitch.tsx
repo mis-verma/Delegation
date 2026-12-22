@@ -37,7 +37,7 @@ export const PhoneScopeSwitch = <T extends string>({ options, value, allValue, o
         label="Show"
         pressed
         size="sm"
-        className="max-sm:hidden sm:w-auto sm:flex-none sm:shrink-0"
+        className="max-sm:hidden sm:w-auto sm:flex-none sm:shrink-0 max-2xl:[&_svg]:hidden"
         value={value}
         options={options}
         onChange={choose}
