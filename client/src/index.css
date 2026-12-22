@@ -106,7 +106,7 @@
   --font-display: "IBM Plex Sans Variable", "Inter Variable", "Inter Fallback", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
   --font-figure: "IBM Plex Sans Variable", "Inter Variable", "Inter Fallback", "Noto Sans Devanagari", Arial, sans-serif;
 
-  --container-width: min(96rem, 100% - 3rem);
+  --container-width: 96rem;
   --sidebar-width-expanded: 17.5rem;
   --sidebar-width-collapsed: 4.5rem;
   --header-height: 4rem;
@@ -222,12 +222,6 @@ input:-webkit-autofill:active {
   --glass-border: rgba(226, 232, 243, 0.7);
   --glass-blur: blur(12px);
   color-scheme: light;
-}
-
-@media (max-width: 639px) {
-  :root {
-    --container-width: 100%;
-  }
 }
 
 html, body {

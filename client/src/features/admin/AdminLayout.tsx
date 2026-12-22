@@ -84,7 +84,7 @@ const NAV: AdminNavItem[] = [
 
 const PC_HIDDEN_PATHS = ['/admin/owner', '/admin/audit-log', '/admin/system-health'];
 
-const PAGE_GUTTER = 'mx-auto w-full max-w-(--container-width) px-3 sm:px-4 lg:px-5 xl:px-6';
+const PAGE_GUTTER = 'mx-auto w-full max-w-(--container-width) px-3 sm:px-4 md:px-3';
 
 const NAV_LINK_BASE =
   "group relative flex flex-1 min-w-0 items-center gap-3 px-3 py-2.5 min-h-11 lg:min-h-0 rounded-xl text-sm font-medium transition-all duration-300 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 active:scale-[0.98]";
