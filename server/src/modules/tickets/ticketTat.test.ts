@@ -42,9 +42,9 @@ describe("the person's leg of the clock", () => {
     expect(leg).toMatchObject({ ms: 2 * HOUR, running: false, breached: false })
   })
 
-  it("prefers the close time over the hand-in", () => {
-    const leg = userTatLeg({ ...base, submittedAt: d("2026-11-17T14:00:00Z"), closedAt: d("2026-11-17T15:00:00Z") }, d("2026-11-18T09:00:00Z"))
-    expect(leg?.ms).toBe(3 * HOUR)
+  it("stops at the hand-in, so a slow approval is not counted against the person", () => {
+    const leg = userTatLeg({ ...base, submittedAt: d("2026-11-17T14:00:00Z"), closedAt: d("2026-11-17T17:00:00Z") }, d("2026-11-18T09:00:00Z"))
+    expect(leg).toMatchObject({ ms: 2 * HOUR, running: false, breached: false })
   })
 
   it("counts the wait before the claim against nobody", () => {

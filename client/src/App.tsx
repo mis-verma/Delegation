@@ -9,6 +9,7 @@ import { PublicLayout } from './components/layout';
 import { useTicketSocket } from './features/tickets/useTicketSocket';
 import { useUndoShortcuts } from './lib/useUndoShortcuts';
 import { useResumeUploads } from './lib/useResumeUploads';
+import { useCameraRecovery } from './lib/useCameraRecovery';
 import { useKeyboardFlag } from './lib/useKeyboardFlag';
 import { appPushPlatform, startAppPush } from './lib/nativePush';
 import { syncWebPush } from './lib/push';
@@ -431,6 +432,7 @@ export default function App() {
   useKeyboardFlag();
   useTicketSocket();
   useResumeUploads();
+  useCameraRecovery();
   useTaskSocket();
   useChecklistSocket();
   useNotificationSocket();

@@ -26,7 +26,7 @@ const UpdateBody = ({ update, onPreview }: { update: TicketStatusUpdate; onPrevi
   <>
     {update.remark && <p className="t-card font-medium leading-relaxed text-text whitespace-pre-wrap break-words">{update.remark}</p>}
     {update.photos.length > 0 && (
-      <div className="grid max-w-xs grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-[repeat(auto-fill,3.5rem)] gap-1.5">
         {update.photos.map((photo, i) => {
           const group = update.photos.map((p) => `${UPLOADS_BASE}${p.url}`);
           return (

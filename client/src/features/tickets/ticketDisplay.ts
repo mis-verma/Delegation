@@ -51,9 +51,9 @@ export const STATUS_CONFIG: Record<TicketStatus, { label: string; className: str
 export const PRIORITY_CONFIG: Record<Ticket['priority'], { label: string; className: string; accent: string; stripe: string; bar: string; solid: string; icon: LucideIcon }> = {
   LOW: {
     ...PRIORITY_CHIP_META.low,
-    className: 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border/50 bg-surface-hover/30 px-2.5 py-0.5 text-xs font-medium text-text-muted transition-all',
-    accent: 'bg-text-muted',
-    stripe: 'bg-border',
+    className: 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-priority-low/30 bg-priority-low/10 px-2.5 py-0.5 text-xs font-semibold text-priority-low-ink transition-all',
+    accent: 'bg-priority-low',
+    stripe: 'bg-priority-low/50',
     bar: 'bg-priority-low',
   },
   MEDIUM: {
@@ -72,7 +72,7 @@ export const PRIORITY_CONFIG: Record<Ticket['priority'], { label: string; classN
   },
   CRITICAL: {
     ...PRIORITY_CHIP_META.critical,
-    className: 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-priority-critical px-2.5 py-0.5 text-xs font-bold text-white transition-all',
+    className: 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-linear-to-r from-priority-high to-priority-critical px-2.5 py-0.5 text-xs font-bold text-white transition-all',
     accent: 'bg-white',
     stripe: 'bg-priority-critical/80',
     bar: 'bg-priority-critical',

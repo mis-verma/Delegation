@@ -1,44 +1,26 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, type LucideIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { IconChip } from '../iconChip';
 import { TONE, type ActivityTone } from './activityTones';
-
-const NEW_VALUE: Record<ActivityTone, string> = {
-  primary: 'bg-primary-500/12 text-primary-700 dark:text-primary-200',
-  success: 'bg-success/12 text-success',
-  info: 'bg-info/12 text-info',
-  warning: 'bg-warning/12 text-warning',
-  danger: 'bg-danger/12 text-danger',
-  coral: 'bg-coral-500/12 text-coral-700 dark:text-coral-200',
-  muted: 'bg-surface-hover text-text-secondary',
-};
 
 interface ChangeCompareProps {
   from?: ReactNode;
   to: ReactNode;
-  icon?: LucideIcon;
+  icon: LucideIcon;
   tone?: ActivityTone;
   note?: ReactNode;
-  noteTone?: ActivityTone;
-  plain?: boolean;
 }
 
-export const ChangeCompare = ({ from, to, icon: Icon, tone = 'primary', note, noteTone, plain = false }: ChangeCompareProps) => (
-  <div className={cn('inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1.5', plain ? '' : 'rounded-xl border border-border/60 bg-surface p-1.5')}>
-    {Icon && (
-      <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-lg text-white', TONE[tone])} aria-hidden="true">
-        <Icon size={14} strokeWidth={2.25} />
-      </span>
-    )}
+/** Old value, arrow, new value: the same badges the status and priority changes use. */
+export const ChangeCompare = ({ from, to, icon, tone = 'primary', note }: ChangeCompareProps) => (
+  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
     {from != null && (
       <>
-        <span className="min-w-0 truncate t-meta font-display font-medium text-text-muted line-through decoration-text-light/70">{from}</span>
-        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-hover text-text-muted" aria-label="changed to">
-          <ArrowRight size={12} strokeWidth={2.75} />
-        </span>
+        <IconChip disc icon={icon} tone={TONE.muted} label={from} className="text-text-muted" />
+        <ArrowRight className="size-4 shrink-0 text-text-light" aria-label="changed to" />
       </>
     )}
-    <span className={cn('min-w-0 truncate rounded-lg px-2 py-1 t-meta font-display font-bold', NEW_VALUE[tone])}>{to}</span>
-    {note && <span className={cn('pr-1 t-meta font-display font-semibold', noteTone ? NEW_VALUE[noteTone].split(' ').filter((c) => c.startsWith('text-') || c.startsWith('dark:text-')).join(' ') : 'text-text-muted')}>{note}</span>}
+    <IconChip disc icon={icon} tone={TONE[tone]} label={to} />
+    {note && <span className="t-meta font-display font-semibold text-text-muted">{note}</span>}
   </div>
 );

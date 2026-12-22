@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, Check, MessageSquareText, PenLine } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { Modal } from '../modal';
 import { Button } from '../button';
@@ -15,7 +15,6 @@ interface StatusRemarkDialogProps {
   to: ReactNode;
   confirmLabel: string;
   description: string;
-  phoneNote?: string;
   placeholder?: string;
   onCancel: () => void;
   onConfirm: (remark: string) => void;
@@ -32,21 +31,33 @@ interface StatusRemarkDialogProps {
 export const StatusRemarkDialog = ({
   itemTitle, from, to, confirmLabel, description, placeholder,
   onCancel, onConfirm, isSubmitting = false, nested = false, history, attachments, suggestions,
-  optional = false, confirmWithNoteLabel, title, phoneNote,
+  optional = false, confirmWithNoteLabel, title,
 }: StatusRemarkDialogProps) => {
   const isTouch = useMediaQuery('(pointer: coarse)');
   const [remark, setRemark] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [touched, setTouched] = useState(false);
+  const [attempted, setAttempted] = useState(false);
 
   const trimmed = remark.trim();
   const isEmpty = trimmed.length === 0;
-  const showError = !optional && touched && isEmpty;
+  const picked = suggestions?.find((s) => s === trimmed);
+
+  const showError = !optional && attempted && isEmpty;
+
+  // A suggestion swaps another suggestion, but is added after anything the person typed.
+  const applySuggestion = (s: string) => {
+    setRemark(isEmpty || picked ? s : `${trimmed.replace(/[.\s]+$/, '')}. ${s}`);
+    if (!isTouch) textareaRef.current?.focus();
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setTouched(true);
-    if ((isEmpty && !optional) || isSubmitting) return;
+    setAttempted(true);
+    if (isSubmitting) return;
+    if (isEmpty && !optional) {
+      textareaRef.current?.focus();
+      return;
+    }
     onConfirm(trimmed);
   };
 
@@ -56,16 +67,9 @@ export const StatusRemarkDialog = ({
       onClose={onCancel}
       modal={!nested}
       dirty={!isEmpty}
-      size="lg"
-      icon={<MessageSquareText className="w-5 h-5 text-primary-600" />}
+      size="md"
       title={title ?? (optional ? 'Add a note?' : 'Add a remark')}
-      description={
-        <>
-          <span className="hidden sm:inline">{description}</span>
-          {phoneNote && <span className="sm:hidden t-meta">{phoneNote}</span>}
-        </>
-      }
-      closeButtonClassName="sm:hidden"
+      description={description}
       footer={
         <div className="flex w-full justify-end gap-3">
           <Button type="button" variant="outline" size="sm" onClick={onCancel} className="hidden sm:inline-flex">
@@ -77,33 +81,25 @@ export const StatusRemarkDialog = ({
             variant="primary"
             size="sm"
             isLoading={isSubmitting}
-            disabled={isEmpty && !optional}
             className="max-sm:w-full"
           >
-            {optional && !isEmpty ? (confirmWithNoteLabel ?? `${confirmLabel} with note`) : confirmLabel}
+            {optional && !isEmpty ? (confirmWithNoteLabel ?? confirmLabel) : confirmLabel}
           </Button>
         </div>
       }
     >
-      <form id="status-remark-form" onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        <section
-          aria-label="Status change"
-          className="flex flex-col gap-2 p-3 rounded-xl border border-primary-500/20 dark:border-primary-400/20 bg-primary-500/5 dark:bg-primary-500/10"
-        >
-          <p className="t-meta font-display font-semibold text-text-secondary leading-snug line-clamp-1">{itemTitle}</p>
-          <div className="flex items-center gap-2 flex-wrap">
+      <form id="status-remark-form" onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+        <div className="flex flex-col gap-1.5">
+          <p className="truncate t-meta text-text-muted" title={itemTitle}>{itemTitle}</p>
+          <div role="group" aria-label="Status change" className="flex flex-wrap items-center gap-1.5">
             {from}
-            <span aria-hidden="true" className="flex items-center justify-center size-6 rounded-full bg-primary-800 text-white shrink-0">
-              <ArrowRight size={12} strokeWidth={3} />
-            </span>
+            <ArrowRight size={16} strokeWidth={2.25} className="shrink-0 text-text-light" aria-label="to" />
             {to}
           </div>
-        </section>
+        </div>
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="status-remark" className="flex items-center gap-1.5 t-label">
-            <PenLine size={14} className="text-text-light" /> {optional ? 'Note (optional)' : 'What changed?'}
-          </label>
+          <label htmlFor="status-remark" className="t-label">{optional ? 'Remark (optional)' : 'Remark'}</label>
 
           {suggestions && suggestions.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -111,15 +107,15 @@ export const StatusRemarkDialog = ({
                 <button
                   key={s}
                   type="button"
-                  onClick={() => { setRemark(s); textareaRef.current?.focus(); }}
-                  aria-pressed={remark === s}
+                  onClick={() => applySuggestion(s)}
+                  aria-pressed={picked === s}
                   className={`inline-flex items-center gap-1.5 h-8 pointer-coarse:h-11 px-3 rounded-full border t-meta transition-colors duration-150 ease-out cursor-pointer [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 ${
-                    remark === s
+                    picked === s
                       ? 'border-primary-500/40 bg-primary-500/10 text-primary-700 dark:text-primary-300 font-semibold'
                       : 'border-border/60 bg-surface text-text-secondary font-medium hover:border-border-hover active:bg-surface-hover'
                   }`}
                 >
-                  {remark === s && <Check size={14} strokeWidth={2.75} aria-hidden="true" />}
+                  {picked === s && <Check size={14} strokeWidth={2.75} aria-hidden="true" />}
                   {s}
                 </button>
               ))}
@@ -132,39 +128,28 @@ export const StatusRemarkDialog = ({
             autoFocus={!isTouch}
             value={remark}
             onChange={(e) => setRemark(e.target.value)}
-            onBlur={() => setTouched(true)}
-            rows={3}
+            rows={2}
             maxLength={MAX_REMARK}
             aria-invalid={showError}
-            aria-describedby={showError ? 'status-remark-error' : 'status-remark-hint'}
-            placeholder={placeholder ?? 'e.g. Vendor confirmed the parts ship on Friday. Starting the fit-out now.'}
-            className={cn(NOTE_FIELD_CLASS, showError && 'border-danger focus:border-danger')}
+            aria-describedby={showError ? 'status-remark-error' : undefined}
+            placeholder={placeholder ?? 'Say what changed'}
+            className={cn(NOTE_FIELD_CLASS, 'max-h-40 field-sizing-content', showError && 'border-danger focus:border-danger')}
           />
-          <div className="flex items-start justify-between gap-3">
-            {showError ? (
-              <p id="status-remark-error" className="t-meta font-semibold text-danger">
-                A remark is required to change the status.
-              </p>
-            ) : (
-              <p id="status-remark-hint" className="hidden sm:block t-meta font-medium text-text-muted">
-                Whoever picks this up next sees this on the timeline.
-              </p>
-            )}
-            {remark.length >= COUNTER_FROM && (
-              <span className="shrink-0 ml-auto px-2 py-0.5 rounded-full bg-surface-hover t-meta font-semibold text-text-muted tabular-nums">
-                {remark.length}/{MAX_REMARK}
-              </span>
-            )}
-          </div>
+          {(showError || remark.length >= COUNTER_FROM) && (
+            <div className="flex items-start justify-between gap-3">
+              {showError && <p id="status-remark-error" role="alert" className="t-meta font-semibold text-danger">Add a short remark first.</p>}
+              {remark.length >= COUNTER_FROM && (
+                <span className="ml-auto shrink-0 t-meta font-semibold text-text-muted tabular-nums">{remark.length}/{MAX_REMARK}</span>
+              )}
+            </div>
+          )}
         </div>
 
         {attachments}
       </form>
 
       {history && (
-        <div className="flex flex-col gap-2 border-t border-border/50 pt-3">
-          {history}
-        </div>
+        <div className="border-t border-border/50 pt-3">{history}</div>
       )}
     </Modal>
   );

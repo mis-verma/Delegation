@@ -9,9 +9,9 @@ export const taskCode = (id: string) => `DEL-${id ? id.slice(0, 6).toUpperCase()
 export const PRIORITY_MAP = {
   low: {
     ...PRIORITY_CHIP_META.low,
-    className: 'bg-surface-hover text-text-muted transition-colors duration-200',
-    accent: 'bg-text-light',
-    stripe: 'bg-text-light/40',
+    className: 'bg-priority-low/10 text-priority-low-ink transition-colors duration-200',
+    accent: 'bg-priority-low/35',
+    stripe: 'bg-priority-low/35',
     bar: 'bg-priority-low',
   },
   medium: {

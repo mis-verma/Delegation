@@ -24,7 +24,7 @@ interface AttachmentGridProps {
   photoNoun?: string;
 }
 
-export const ATTACHMENT_GRID_CLASS = 'grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2';
+export const ATTACHMENT_GRID_CLASS = 'grid grid-cols-[repeat(auto-fill,4.5rem)] gap-2';
 export const ATTACHMENT_TILE_CLASS = 'aspect-square rounded-lg';
 
 const TILE_REMOVE_BUTTON =

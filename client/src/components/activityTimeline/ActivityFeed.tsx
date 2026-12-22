@@ -4,7 +4,6 @@ import { Activity, ArrowRight, ArrowRightLeft, Ban, CalendarClock, Check, Chevro
 import { cn } from '@/lib/utils';
 import { ApiError } from '../../api/http';
 import type { Role } from '../../api/auth';
-import { IconChip } from '../iconChip';
 import { TICKET_STATUS_LABEL } from '../../lib/ticketStatusLabel';
 import type { TicketStatus } from '../../api/ticket';
 import { ROLE_LABEL } from '../../features/admin/roleBadge';
@@ -68,13 +67,10 @@ const Remark = ({ text }: { text: string }) => (
   <p className="rounded-lg bg-surface-hover/60 px-3 py-2 text-sm leading-relaxed text-text-secondary whitespace-pre-wrap break-words">{text}</p>
 );
 
-/** The same words and calm colour the ticket cards use, so "In progress" never reads as an error here. */
+/** The same words the ticket cards use. */
 const LogStatus = ({ status, className }: { status: StatusChipStatus; className?: string }) => {
-  const { icon, label } = getStatusChipMeta(status);
-  const text = TICKET_STATUS_LABEL[status.toUpperCase() as TicketStatus] ?? label;
-  return status === 'in_progress'
-    ? <IconChip icon={icon} tone="bg-info" label={text} className={className} />
-    : <StatusChip status={status} label={text} className={className} />;
+  const text = TICKET_STATUS_LABEL[status.toUpperCase() as TicketStatus] ?? getStatusChipMeta(status).label;
+  return <StatusChip status={status} label={text} className={className} />;
 };
 
 const StatusStep = ({ from, to }: { from?: string | null; to: string }) => {
@@ -141,7 +137,7 @@ const groupByDay = (events: ActivityEvent[]) => {
   return groups;
 };
 
-const Detail = ({ e, entityType }: { e: ActivityEvent; entityType: ActivityEntity }) => {
+const Detail = ({ e }: { e: ActivityEvent }) => {
   const remark = e.remark ? <Remark text={e.remark} /> : null;
   if ((e.kind === 'status' || e.kind === 'sent_back') && e.to && chipKey(e.to)) {
     return (
@@ -152,7 +148,7 @@ const Detail = ({ e, entityType }: { e: ActivityEvent; entityType: ActivityEntit
     );
   }
   if (e.kind === 'approved' && e.to && chipKey(e.to)) return <StatusStep from={e.from} to={e.to} />;
-  if (e.kind === 'priority_changed' && e.to && entityType === 'Ticket') {
+  if (e.kind === 'priority_changed' && e.to) {
     const meta = PRIORITY_CONFIG[e.to.toUpperCase() as keyof typeof PRIORITY_CONFIG];
     if (meta) {
       const prev = e.from ? PRIORITY_CONFIG[e.from.toUpperCase() as keyof typeof PRIORITY_CONFIG] : undefined;
@@ -174,7 +170,6 @@ const Detail = ({ e, entityType }: { e: ActivityEvent; entityType: ActivityEntit
         from={e.from ? shortDate(e.from) : undefined}
         to={shortDate(e.to)}
         note={delta !== 0 ? `${Math.abs(delta)} ${Math.abs(delta) === 1 ? 'day' : 'days'} ${delta > 0 ? 'later' : 'earlier'}` : undefined}
-        noteTone={tone}
       />
     );
   }
@@ -183,7 +178,7 @@ const Detail = ({ e, entityType }: { e: ActivityEvent; entityType: ActivityEntit
   return remark;
 };
 
-const Row = ({ e, thing, entityType }: { e: ActivityEvent; thing: string; entityType: ActivityEntity }) => {
+const Row = ({ e, thing }: { e: ActivityEvent; thing: string }) => {
   const { icon: Icon, tone } = KIND[e.kind];
   const date = new Date(e.at);
   return (
@@ -203,7 +198,7 @@ const Row = ({ e, thing, entityType }: { e: ActivityEvent; thing: string; entity
             {timeLabel(date)}
           </time>
         </header>
-        <Detail e={e} entityType={entityType} />
+        <Detail e={e} />
       </article>
     </li>
   );
@@ -223,7 +218,7 @@ const Summary = ({ summary }: { summary: ActivitySummary }) => {
     { label: 'Sent', value: shortDate(summary.createdAt), note: summary.createdBy ? `by ${summary.createdBy}` : undefined },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-border/60 bg-surface-hover/40 p-3.5 sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-border/60 bg-surface-hover/40 p-3.5 sm:grid-cols-[auto_repeat(3,minmax(0,1fr))]">
       {facts.map(({ label, value, note }) => (
         <div key={label} className="flex min-w-0 flex-col gap-1">
           <dt className="t-meta font-display font-medium text-text-muted">{label}</dt>
@@ -288,7 +283,7 @@ export const ActivityFeed = ({ entityType, entityId }: { entityType: ActivityEnt
                   <span className="h-px flex-1 bg-border/70" aria-hidden />
                 </div>
                 <ol className="relative flex flex-col gap-2 pl-11 before:absolute before:bottom-5 before:left-[15px] before:top-5 before:w-0.5 before:rounded-full before:bg-primary-500/40">
-                  {group.events.map((e) => <Row key={e.id} e={e} thing={thing} entityType={entityType} />)}
+                  {group.events.map((e) => <Row key={e.id} e={e} thing={thing} />)}
                 </ol>
               </div>
             );

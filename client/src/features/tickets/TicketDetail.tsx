@@ -227,9 +227,7 @@ export const TicketDetail = ({ ticket: initialTicket, onClose }: TicketDetailPro
       .map(s => (s.value === 'PENDING_APPROVAL' ? { ...s, label: HAND_IN_LABEL } : s));
 
   const handlePickStatus = (next: TicketStatus) => {
-    const sendingBack = ticket.status === 'CLOSED' || ticket.status === 'PENDING_APPROVAL';
-    if (next === 'ON_HOLD' || next === 'PENDING_APPROVAL' || (sendingBack && (RESTRICTED_STATUSES as readonly string[]).includes(next))) setQuickStatusPick(next as RestrictedStatus);
-    else if ((RESTRICTED_STATUSES as readonly string[]).includes(next)) statusUpdateMut.mutate({ status: next as RestrictedStatus });
+    if ((RESTRICTED_STATUSES as readonly string[]).includes(next)) setQuickStatusPick(next as RestrictedStatus);
     else updateMut.mutate({ id: ticket.id, payload: { status: next } });
   };
 
@@ -417,7 +415,7 @@ export const TicketDetail = ({ ticket: initialTicket, onClose }: TicketDetailPro
                 </div>
               )}
 
-              {!ticket.declinedAt && <ItemScoreCard scoreAt={(now) => ticketScore(ticket, now)} noun="ticket" />}
+              {!ticket.declinedAt && !awaitingHead && <ItemScoreCard scoreAt={(now) => ticketScore(ticket, now)} noun="ticket" />}
 
               <DetailLabelsField
                 current={ticket.tags ?? []}

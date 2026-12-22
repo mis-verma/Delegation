@@ -6,6 +6,8 @@ interface TicketDescriptionProps {
 }
 
 const URL_PATTERN = /(https?:\/\/[^\s]+)/g;
+/** Prompts the ticket form fills in; one left unanswered says nothing, so it is not shown. */
+const BLANK_PROMPT = /^(Problem|Where|Since when|Who is affected):\s*$/;
 const TRAILING_PUNCTUATION = /[.,;:!?)\]}'"]+$/;
 
 const renderFormattedText = (text: string) =>
@@ -32,7 +34,7 @@ const renderFormattedText = (text: string) =>
 export const TicketDescription = ({ description }: TicketDescriptionProps) => {
   const [expandedText, setExpandedText] = useState<string | null>(null);
 
-  const trimmedText = description?.trim();
+  const trimmedText = description?.split('\n').filter((line) => !BLANK_PROMPT.test(line)).join('\n').trim();
   const isExpanded = !!trimmedText && expandedText === trimmedText;
   const isLongText = !!trimmedText && (trimmedText.length > 350 || trimmedText.split('\n').length > 6);
 

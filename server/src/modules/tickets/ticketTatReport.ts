@@ -97,12 +97,13 @@ export const tatLegReport = async (from?: string, to?: string, departmentId?: st
   const userWhere = sql`WHERE ${scoped}
     AND t.claimedAt IS NOT NULL
     AND t.assigneeId IS NOT NULL
-    AND COALESCE(t.closedAt, t.submittedAt) IS NOT NULL
-    AND COALESCE(t.closedAt, t.submittedAt) >= ${utcSql(range.from)}
-    AND COALESCE(t.closedAt, t.submittedAt) <= ${utcSql(range.to)}`
+    AND t.status IN ('PENDING_APPROVAL', 'CLOSED')
+    AND COALESCE(t.submittedAt, t.closedAt) IS NOT NULL
+    AND COALESCE(t.submittedAt, t.closedAt) >= ${utcSql(range.from)}
+    AND COALESCE(t.submittedAt, t.closedAt) <= ${utcSql(range.to)}`
 
   const hodSpan = sql`TIMESTAMPDIFF(SECOND, t.createdAt, t.assignmentApprovedAt)`
-  const userSpan = sql`TIMESTAMPDIFF(SECOND, t.claimedAt, COALESCE(t.closedAt, t.submittedAt))`
+  const userSpan = sql`TIMESTAMPDIFF(SECOND, t.claimedAt, COALESCE(t.submittedAt, t.closedAt))`
 
   const [hodPeople] = await db.execute(sql`
     SELECT t.assignmentApprovedBy AS id,
@@ -124,7 +125,7 @@ export const tatLegReport = async (from?: string, to?: string, departmentId?: st
       d.name AS departmentName,
       COUNT(*) AS measured,
       AVG(${userSpan}) / 3600 AS avgHours,
-      COALESCE(SUM(t.tatDueAt IS NOT NULL AND COALESCE(t.closedAt, t.submittedAt) > t.tatDueAt), 0) AS breaches
+      COALESCE(SUM(t.tatDueAt IS NOT NULL AND COALESCE(t.submittedAt, t.closedAt) > t.tatDueAt), 0) AS breaches
     FROM Ticket t
     JOIN User u ON u.id = t.assigneeId
     LEFT JOIN Department d ON d.id = u.departmentId
@@ -147,7 +148,7 @@ export const tatLegReport = async (from?: string, to?: string, departmentId?: st
     SELECT t.departmentId AS id, d.name AS name, d.name AS departmentName,
       COUNT(*) AS measured,
       AVG(${userSpan}) / 3600 AS avgHours,
-      COALESCE(SUM(t.tatDueAt IS NOT NULL AND COALESCE(t.closedAt, t.submittedAt) > t.tatDueAt), 0) AS breaches
+      COALESCE(SUM(t.tatDueAt IS NOT NULL AND COALESCE(t.submittedAt, t.closedAt) > t.tatDueAt), 0) AS breaches
     FROM Ticket t
     JOIN Department d ON d.id = t.departmentId
     ${userWhere}

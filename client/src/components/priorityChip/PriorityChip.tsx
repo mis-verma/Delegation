@@ -13,8 +13,10 @@ interface PriorityChipProps {
   className?: string;
   iconOnlyOnMobile?: boolean;
   showLabelOnMobile?: boolean;
+  /** Finished work keeps its priority with a grey icon, so only open work stands out. */
+  muted?: boolean;
 }
 
-export const PriorityChip = ({ meta, className, iconOnlyOnMobile = false }: PriorityChipProps) => (
-  <IconChip icon={meta.icon} tone={meta.solid} label={meta.label} className={cn('shrink-0', className)} iconOnlyOnMobile={iconOnlyOnMobile} />
+export const PriorityChip = ({ meta, className, iconOnlyOnMobile = false, muted = false }: PriorityChipProps) => (
+  <IconChip disc icon={meta.icon} tone={muted ? 'bg-text-muted' : meta.solid} label={meta.label} className={cn('shrink-0', muted && 'text-text-muted', className)} iconOnlyOnMobile={iconOnlyOnMobile} />
 );

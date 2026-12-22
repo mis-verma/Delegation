@@ -1,8 +1,7 @@
 import { Trash2, Loader2, X, MoreHorizontal, Pencil, History } from 'lucide-react';
 import { SheetHeader, SheetDescription, SheetTitle, SheetClose } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { IconChip, StatusChip, type StatusChipStatus } from '../../../components';
-import { getStatusChipMeta } from '../../../components/statusChip';
+import { StatusChip, type StatusChipStatus } from '../../../components';
 import { formatDayMonthYear } from '../../../lib/dateFormat';
 import { CodeChip } from '../../../components/codeChip';
 import { DETAIL_HEADER_CLASS, DETAIL_ICON_BUTTON_CLASS, DETAIL_MENU_ITEM_CLASS } from '../../../components/detailLayout';
@@ -25,9 +24,7 @@ export const TicketDetailHeader = ({ ticket, statusLabel, raisedByName, onEdit, 
     <div className="flex items-center gap-2">
       <div className="flex flex-1 min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
         <CodeChip code={ticketCode(ticket.id)} noun="ticket" />
-        {ticket.status === 'IN_PROGRESS' && !ticket.declinedAt
-          ? <IconChip icon={getStatusChipMeta('in_progress').icon} tone="bg-info" label={statusLabel} />
-          : <StatusChip status={(ticket.declinedAt ? 'declined' : ticket.status.toLowerCase()) as StatusChipStatus} label={statusLabel} />}
+        <StatusChip status={(ticket.declinedAt ? 'declined' : ticket.status.toLowerCase()) as StatusChipStatus} label={statusLabel} />
       </div>
 
       <div className="flex shrink-0 items-center gap-2">

@@ -1,7 +1,9 @@
 import type { SyntheticEvent } from 'react';
 import { Hand, User } from 'lucide-react';
 import { IconChip } from '../../../components/iconChip';
-import { DeclinedNote, WorkPill, type WorkPillTone } from '../../../components/workCard';
+import { PriorityChip } from '../../../components/priorityChip';
+import { DeclinedNote } from '../../../components/workCard';
+import { StatusChip, type StatusChipStatus } from '../../../components/statusChip';
 import { TagChip } from '../../../components/tagChip';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -14,24 +16,15 @@ import { CardClaimAction } from '../claim/CardClaimAction';
 import { isAwaitingAssigneeClaim, isClaimable, tatText } from '../claim/ticketClaim';
 import { TAT_LOOK } from '../../../components/tatChip/tatLook';
 import { PRIORITY_CONFIG, dueValueText, formatDueLabel, ticketTat } from '../ticketDisplay';
-import type { TatState } from '../../../lib/tat';
 import type { Ticket } from '../../../api/ticket';
 
 interface TicketProps {
   ticket: Ticket;
 }
 
-const STATUS_PILL: Record<Ticket['status'], WorkPillTone> = {
-  OPEN: 'neutral',
-  IN_PROGRESS: 'active',
-  ON_HOLD: 'warning',
-  PENDING_APPROVAL: 'review',
-  CLOSED: 'success',
-};
-
 export const TicketCardStatus = ({ ticket }: TicketProps) => {
   const label = ticket.declinedAt ? 'Declined' : getTicketStatusLabel(ticket.status);
-  const chip = <WorkPill label={label} tone={ticket.declinedAt ? 'danger' : STATUS_PILL[ticket.status]} />;
+  const chip = <StatusChip status={(ticket.declinedAt ? 'declined' : ticket.status.toLowerCase()) as StatusChipStatus} label={label} />;
   const holdRemark = ticket.status === 'ON_HOLD'
     ? ticket.statusUpdates?.find((update) => update.toStatus === 'ON_HOLD')?.remark
     : null;
@@ -66,43 +59,18 @@ export const TicketCardClaimChips = ({ ticket }: TicketProps) => {
   );
 };
 
-const DUE_TEXT: Record<TatState, string> = {
-  on_track: 'text-text-secondary',
-  due_today: 'text-gold-deep dark:text-gold',
-  late: 'text-danger',
-  done_on_time: 'text-success',
-  done_late: 'text-status-progress',
-  none: 'text-text-light',
-};
-
 /** The deadline in words, said once: the date while work is open, how it ended when it is finished. */
 export const TicketDueText = ({ ticket, className, underHeading = false }: TicketProps & { className?: string; underHeading?: boolean }) => {
   const { state } = ticketTat(ticket, useSharedNow());
-  const { icon: Icon, label } = TAT_LOOK[state];
+  const { icon, label, tone } = TAT_LOOK[state];
   const finished = state === 'done_on_time' || state === 'done_late';
   const text = formatDueLabel(ticket)?.text;
   const due = underHeading && text ? dueValueText(text) : text;
-  return (
-    <span className={cn('inline-flex min-w-0 items-center gap-1.5 t-meta font-display font-semibold tabular-nums', DUE_TEXT[state], className)} title={due}>
-      <Icon size={14} className="shrink-0" aria-hidden="true" />
-      <span className="min-w-0 break-words">{finished ? label : due ?? 'No due time'}</span>
-    </span>
-  );
+  return <IconChip disc icon={icon} tone={tone} label={finished ? label : due ?? 'No due time'} title={due} className={className} />;
 };
 
-const PRIORITY_PILL: Record<Ticket['priority'], WorkPillTone> = {
-  LOW: 'neutral',
-  MEDIUM: 'priorityMedium',
-  HIGH: 'priorityHigh',
-  CRITICAL: 'priorityCritical',
-};
-
-/** Finished work keeps its priority in grey, so only open work stands out. */
 export const TicketCardPriority = ({ ticket }: TicketProps) => (
-  <WorkPill
-    label={PRIORITY_CONFIG[ticket.priority].label}
-    tone={ticket.status === 'CLOSED' || ticket.status === 'PENDING_APPROVAL' ? 'muted' : PRIORITY_PILL[ticket.priority]}
-  />
+  <PriorityChip meta={PRIORITY_CONFIG[ticket.priority]} muted={ticket.status === 'CLOSED' || ticket.status === 'PENDING_APPROVAL'} />
 );
 
 export const TicketCardTags = ({ ticket }: TicketProps) => {

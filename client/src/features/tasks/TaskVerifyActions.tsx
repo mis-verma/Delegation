@@ -37,7 +37,7 @@ export const TaskVerifyActions = ({ task, compact = false, onDecided, nested = f
       from={<TaskStatusChip status={task.status} />}
       to={<TaskStatusChip status="in_progress" />}
       confirmLabel="Send back"
-      description="Say what needs to change. The people on this delegation see your note."
+      description="Everyone on this delegation sees this."
       placeholder="e.g. The second counter's photos are missing. Please add them and mark it completed again."
       suggestions={SEND_BACK_SUGGESTIONS}
       isSubmitting={verifyMut.isPending}

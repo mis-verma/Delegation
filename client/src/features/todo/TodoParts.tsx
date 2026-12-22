@@ -1,6 +1,8 @@
 import { CalendarClock, Check, MoreVertical, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { TatState } from '../../lib/tat';
-import { TatText, WORK_CARD_TITLE_CLASS, WORK_META_CLASS, WORK_TITLE_CLASS, WorkPill, type WorkPillTone } from '../../components/workCard';
+import { TatText, WORK_CARD_TITLE_CLASS, WORK_META_CLASS, WORK_TITLE_CLASS } from '../../components/workCard';
+import { PriorityChip } from '../../components/priorityChip';
+import { StatusChip } from '../../components/statusChip';
 import { PRIORITY_MAP } from '../tasks/taskDisplay';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
@@ -12,7 +14,6 @@ import type { Todo } from '../../api/todos';
 
 const ACTION_CLASS = 'flex size-8 items-center justify-center rounded-lg text-text-muted outline-none transition-colors duration-150 cursor-pointer hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:size-11';
 
-const PRIORITY_PILL: Record<Todo['priority'], WorkPillTone> = { low: 'neutral', medium: 'priorityMedium', high: 'priorityHigh' };
 
 const TAT_OF: Record<TodoStatusKey, TatState> = { done: 'none', overdue: 'late', today: 'due_today', open: 'on_track' };
 
@@ -128,8 +129,8 @@ export const TodoFacts = ({ todo }: { todo: Todo }) => (
 export const TodoMeta = ({ todo, status, className }: { todo: Todo; status: TodoStatusKey; className?: string }) => (
   <div className={cn('flex min-w-0 flex-wrap items-center gap-2 pt-1', className)}>
     {todo.completed
-      ? <WorkPill label="Done" tone="success" />
-      : <WorkPill label={PRIORITY_MAP[todo.priority].label} tone={PRIORITY_PILL[todo.priority]} />}
+      ? <StatusChip status="completed" label="Done" />
+      : <PriorityChip meta={PRIORITY_MAP[todo.priority]} />}
     {todo.dueDate && <TatText state={TAT_OF[status]} />}
   </div>
 );

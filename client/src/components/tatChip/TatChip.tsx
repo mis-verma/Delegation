@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { BADGE_BASE } from '../iconChip';
+import { IconChip } from '../iconChip';
 import type { TatResult } from '../../lib/tat';
 import { TAT_LOOK } from './tatLook';
 
@@ -20,15 +20,6 @@ const suffix = ({ state, daysOver }: TatResult) => {
 export const TatChip = ({ tat, className, compact = false, hideNone = false }: TatChipProps) => {
   if (hideNone && tat.state === 'none') return null;
   const look = TAT_LOOK[tat.state];
-  const Icon = look.icon;
   const text = `${compact ? look.short : look.label}${suffix(tat)}`;
-  return (
-    <span
-      title={look.hint}
-      className={cn(BADGE_BASE, 'shrink-0 pl-2', look.box, className)}
-    >
-      <Icon className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
-      <span className="truncate">{text}</span>
-    </span>
-  );
+  return <IconChip disc icon={look.icon} tone={look.tone} label={text} title={look.hint} className={cn('shrink-0', className)} />;
 };

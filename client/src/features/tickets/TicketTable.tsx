@@ -34,9 +34,9 @@ const TicketTableComponent = ({ tickets, departmentNames, storeNames, categoryNa
         <tr>
           <th scope="col" className={cn(TH_CLASS, TH_CORNER_CLASS)}>Ticket</th>
           <th scope="col" className={cn(TH_CLASS, 'w-48')}>Status</th>
-          <th scope="col" className={cn(TH_CLASS, 'w-24')}>Priority</th>
+          <th scope="col" className={cn(TH_CLASS, 'w-32')}>Priority</th>
           <th scope="col" className={cn(TH_CLASS, 'w-36')}>Assignee</th>
-          <th scope="col" className={cn(TH_CLASS, 'w-44')}>Due</th>
+          <th scope="col" className={cn(TH_CLASS, 'w-48')}>Due</th>
           <th scope="col" className={cn(TH_CLASS, 'w-40', FROM_XL)}>Department</th>
           <th scope="col" className={cn(TH_CLASS, 'w-36', FROM_XL)}>Category</th>
           <th scope="col" className={cn(TH_CLASS, 'w-40', FROM_2XL)}>Sent</th>

@@ -49,6 +49,9 @@ const shrinkOne = async (file: File): Promise<File> => {
     ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
     done();
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', QUALITY));
+    // Frees the pixels now, so several photos in a row do not add up on a phone.
+    canvas.width = 0;
+    canvas.height = 0;
     if (!blob || (blob.size >= file.size && file.type === 'image/jpeg')) return file;
     const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
     return new File([blob], name, { type: 'image/jpeg', lastModified: file.lastModified });

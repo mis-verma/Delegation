@@ -256,7 +256,7 @@ const ChangeList = ({ log, rows }: { log: AuditLog; rows: DiffRow[] }) => (
             <span className="t-meta font-display font-semibold text-text-muted sm:w-28 shrink-0 truncate" title={row.label}>
               {row.label}
             </span>
-            <ChangeCompare plain icon={when.icon} tone={when.tone} from={wasEmpty ? undefined : row.before} to={row.after === '—' ? 'Cleared' : row.after} />
+            <ChangeCompare icon={when.icon} tone={when.tone} from={wasEmpty ? undefined : row.before} to={row.after === '—' ? 'Cleared' : row.after} />
           </li>
         );
       }

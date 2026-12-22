@@ -20,24 +20,24 @@ export const StatusPhotoThumbnail = ({
   }, [file]);
 
   return (
-    <div className="group relative aspect-square w-full rounded-xl border border-border bg-surface-hover overflow-hidden transition-colors hover:border-border-hover">
+    <div className="group relative size-11 shrink-0 rounded-lg border border-border bg-surface-hover overflow-hidden transition-colors hover:border-border-hover">
       {previewUrl && (
         <img
           src={previewUrl}
           alt={file.name}
-          className="size-full object-cover transition-transform duration-300 group-hover:scale-110"
+          className="size-full object-cover"
         />
       )}
-
-      <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-transparent opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity duration-200 pointer-events-none" />
 
       <button
         type="button"
         onClick={() => onRemove(index)}
-        className="absolute top-1 right-1 flex items-center justify-center size-8 rounded-full bg-surface text-text-muted hover:text-danger border border-border/50 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-all duration-200 cursor-pointer outline-none focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-danger after:absolute after:-inset-1.5"
+        className="absolute inset-0 flex items-start justify-end p-0.5 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-inset"
         aria-label={`Remove ${file.name}`}
       >
-        <X size={14} strokeWidth={2.5} />
+        <span className="flex size-5 items-center justify-center rounded-full bg-black/60 text-white transition-colors duration-150 group-hover:bg-danger">
+          <X size={12} strokeWidth={2.75} aria-hidden="true" />
+        </span>
       </button>
     </div>
   );
