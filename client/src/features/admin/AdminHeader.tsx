@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { ViewAsPicker } from '../viewAs/ViewAsPicker';
+import { BrandLogo } from '../../components/brandLogo';
 import { Dropdown, type DropdownAction } from '../../components/dropdown';
 import { HeaderHeading } from '../../components/layout/HeaderHeading';
 import { headerDate } from '../dashboard/dashboardDisplay';
@@ -72,12 +73,18 @@ export const AdminHeader = ({ onToggleSidebar, pageLabel }: AdminHeaderProps) =>
           <button
             id="admin-sidebar-toggle"
             onClick={onToggleSidebar}
-            className={cn('inline-flex', ICON_BUTTON, 'border border-border/60 bg-surface-hover/50')}
-            title="Toggle navigation sidebar"
-            aria-label="Toggle navigation sidebar"
+            className={cn('inline-flex md:hidden', ICON_BUTTON, 'border border-border/60 bg-surface-hover/50')}
+            title="Open menu"
+            aria-label="Open menu"
           >
             <PanelLeft size={20} strokeWidth={2} />
           </button>
+
+          <Link to="/" title="KaryaOS home" className="hidden shrink-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 md:inline-flex">
+            <BrandLogo className="size-9" textClassName="text-xl" />
+          </Link>
+
+          <span className="hidden h-7 w-px shrink-0 bg-border/70 md:block" aria-hidden="true" />
 
           <Link
             to="/"

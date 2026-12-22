@@ -11,6 +11,8 @@ import {
   LogOut,
   Repeat,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   History,
   HeartPulse,
   Grid3x3,
@@ -87,15 +89,16 @@ const PC_HIDDEN_PATHS = ['/admin/owner', '/admin/audit-log', '/admin/system-heal
 const PAGE_GUTTER = 'mx-auto w-full max-w-(--container-width) px-3 sm:px-4 md:px-3';
 
 const NAV_LINK_BASE =
-  "group relative flex flex-1 min-w-0 items-center gap-3 px-3 py-2.5 min-h-11 lg:min-h-0 rounded-xl text-sm font-medium transition-all duration-300 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 active:scale-[0.98]";
-const NAV_LINK_ACTIVE = "bg-surface-hover text-text font-bold";
+  "group relative flex flex-1 min-w-0 items-center gap-3 px-2.5 py-1.5 min-h-11 rounded-xl text-sm font-medium transition-all duration-300 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 active:scale-[0.98]";
+const NAV_LINK_ACTIVE = "bg-primary-500/10 text-primary-700 font-semibold dark:bg-primary-500/15 dark:text-primary-300";
 const NAV_LINK_INACTIVE = "text-text-secondary hover:bg-surface-hover hover:text-text";
-const NAV_ICON_ACTIVE = "text-text";
-const NAV_ICON_INACTIVE = "text-text-light group-hover:text-text-muted";
+const NAV_ICON_TILE = "flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-150";
+const NAV_ICON_ACTIVE = "bg-primary-800 text-white";
+const NAV_ICON_INACTIVE = "bg-primary-500/10 text-primary-600 dark:text-primary-300";
 const CHILD_LINK_BASE =
   "relative flex items-center min-w-0 min-h-11 lg:min-h-0 rounded-lg px-3 py-2 t-meta font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500";
-const CHILD_LINK_ACTIVE = "bg-surface-hover text-text font-bold";
-const CHILD_LINK_INACTIVE = "text-text-muted hover:bg-surface-hover hover:text-text";
+const CHILD_LINK_ACTIVE = "bg-primary-500/10 text-primary-700 font-semibold dark:bg-primary-500/15 dark:text-primary-300";
+const CHILD_LINK_INACTIVE = "text-text-secondary hover:bg-surface-hover hover:text-text";
 
 const RailTip = ({ label, children }: { label: string; children: ReactNode }) => (
   <Tooltip delayDuration={0}>
@@ -120,11 +123,13 @@ const SignOutButton = ({ onSignOut, showLabel }: { onSignOut: () => void; showLa
       onClick={onSignOut}
       aria-label="Sign out"
       className={cn(
-        'flex min-h-11 flex-1 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-text-secondary outline-none transition-colors duration-200 hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-danger/40 active:scale-[0.985]',
+        'flex min-h-11 flex-1 cursor-pointer items-center gap-3 rounded-xl px-2.5 py-1.5 text-sm font-medium text-text-secondary outline-none transition-colors duration-200 hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-danger/40 active:scale-[0.985]',
         !showLabel && 'justify-center px-0',
       )}
     >
-      <LogOut className="size-[17px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <span className={cn(NAV_ICON_TILE, NAV_ICON_INACTIVE)}>
+        <LogOut size={20} aria-hidden="true" />
+      </span>
       {showLabel && 'Sign out'}
     </button>
   );
@@ -176,7 +181,7 @@ export const AdminLayout = () => {
   );
   const mobileDrawerOpen = isMobileViewport && sidebarOpen;
   const mobileDrawerRef = useRef<HTMLElement>(null);
-  const closeMobileDrawer = useCallback(() => setSidebarOpen(false), []);
+  const closeMobileDrawer = useCallback(() => setSidebarOpen(false), [setSidebarOpen]);
   const drawerSwipe = useSwipeToClose(closeMobileDrawer);
   const wasMobileDrawerOpenRef = useRef(false);
 
@@ -265,19 +270,15 @@ export const AdminLayout = () => {
           isActiveOrChild ? NAV_LINK_ACTIVE : NAV_LINK_INACTIVE
         )}
       >
-        <Icon
-          className={cn(
-            "w-[17px] h-[17px] shrink-0 transition-all duration-300 group-hover:scale-110",
-            isActiveOrChild ? NAV_ICON_ACTIVE : NAV_ICON_INACTIVE
-          )}
-          strokeWidth={isActiveOrChild ? 2 : 1.75}
-        />
+        <span className={cn(NAV_ICON_TILE, isActiveOrChild ? NAV_ICON_ACTIVE : NAV_ICON_INACTIVE)}>
+          <Icon size={20} aria-hidden="true" />
+        </span>
         <span className={cn("truncate transition-opacity duration-300", !showLabel && "hidden opacity-0")}>
           {label}
         </span>
 
-        {isActiveOrChild && (
-          <span aria-hidden="true" className="absolute left-0 w-1 h-1/2 bg-primary-600 dark:bg-primary-400 rounded-full" />
+        {isActiveOrChild && !showLabel && (
+          <span aria-hidden="true" className="absolute left-0 w-1 h-1/2 bg-gold" />
         )}
       </NavLink>
     );
@@ -404,8 +405,8 @@ export const AdminLayout = () => {
               isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
             )}
           >
-            <div className="min-h-0 pl-[19px]">
-              <div className="flex flex-col gap-0.5 pt-1 pb-1.5 pl-3 border-l border-border">
+            <div className="min-h-0">
+              <div className="flex flex-col gap-1 pt-1 pb-2 pl-11">
                 {children!.map((child) => {
                   const isChildActive = child.to === activeChild;
                   return (
@@ -435,11 +436,11 @@ export const AdminLayout = () => {
       const expanded = isDrawer || sidebarOpen;
       return (
         <Fragment key={item.to}>
+          {starts && i > 0 && <span className="my-2 h-px w-full shrink-0 bg-border" aria-hidden="true" />}
+          {/* The Checklists group holds one item of the same name, so a heading would only repeat it. */}
           {starts && expanded && item.group !== 'checklists' && (
-            <p className={cn('px-3 pb-1 t-meta font-display font-semibold text-text-light', i > 0 && 'pt-3')}>{GROUP_LABEL[item.group]}</p>
+            <p className="px-3 pb-1 t-meta font-bold tracking-wider text-text-light">{GROUP_LABEL[item.group]}</p>
           )}
-          {starts && expanded && item.group === 'checklists' && <span className="my-2 h-px w-full shrink-0 bg-border" aria-hidden="true" />}
-          {starts && !expanded && i > 0 && <span className="my-1.5 h-px w-full shrink-0 bg-border" aria-hidden="true" />}
           {renderNavItem(item, isDrawer, i)}
         </Fragment>
       );
@@ -498,31 +499,30 @@ export const AdminLayout = () => {
           {user && <SignOutButton onSignOut={logout} showLabel />}
         </aside>
 
-        <aside
-          className={cn(
-            "hidden md:flex relative flex-col shrink-0 m-3 rounded-2xl bg-surface border border-border",
-            "transition-all duration-300 ease-in-out overflow-hidden py-6",
-            sidebarOpen ? "w-64 px-4" : "w-[84px] px-3"
-          )}
-        >
-          <NavLink
-            to="/"
-            viewTransition
-            title="KaryaOS home"
+        <div className="relative z-20 hidden h-full shrink-0 p-3 md:block">
+          <aside
             className={cn(
-              "flex min-h-11 items-center px-2 pb-4 mb-3 border-b border-border rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50",
-              !sidebarOpen && "justify-center px-0"
+              'flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface py-5 transition-[width,padding] duration-300 ease-out motion-reduce:transition-none',
+              sidebarOpen ? 'w-(--sidebar-width-expanded) px-4' : 'w-(--sidebar-width-collapsed) px-3',
             )}
           >
-            <BrandLogo className="size-9" textClassName="text-xl" tagline={sidebarOpen} showWordmark={sidebarOpen} />
-          </NavLink>
+            <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto no-scrollbar -mr-1.5 pr-1.5 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]">
+              {renderNav(false)}
+            </nav>
 
-          <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto no-scrollbar pr-1 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]">
-            {renderNav(false)}
-          </nav>
+            {user && <SignOutButton onSignOut={logout} showLabel={sidebarOpen} />}
+          </aside>
 
-          {user && <SignOutButton onSignOut={logout} showLabel={sidebarOpen} />}
-        </aside>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((v) => !v)}
+            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            className="absolute top-1/2 right-3 z-30 flex size-6 translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-text-muted outline-none transition-colors duration-150 ease-out hover:border-primary-300 hover:text-primary-600 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40 after:absolute after:-inset-2.5 after:rounded-full after:content-['']"
+          >
+            {sidebarOpen ? <ChevronLeft size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+          </button>
+        </div>
 
         <div inert={mobileDrawerOpen} className="flex min-w-0 flex-1 flex-col bg-background">
           {breadcrumbs && (

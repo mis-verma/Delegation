@@ -178,6 +178,7 @@ export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDom
   // Grouped bars for several series over a month are slivers, so bar mode shows one series at a time.
   const pickable = chartType === 'bar' && !single;
   const withData = figures.filter((f) => f.average !== null).map((f) => f.series);
+  const withoutData = figures.filter((f) => f.latest === null).map((f) => f.series.label);
   const [pickedKey, setPickedKey] = useState<string | undefined>(undefined);
   // A series with no figures in this period can't be picked, so the choice falls back to the first one that has some.
   const picked = withData.find((s) => s.key === pickedKey) ?? withData[0] ?? series[0];
@@ -276,7 +277,7 @@ export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDom
       )}
       {!compact && !legendOnly && (
       <div className="flex flex-wrap gap-x-8 gap-y-3" aria-label="Latest figures">
-        {figures.map(({ series: s, latest, delta, average, staleBucket }) => {
+        {figures.filter((f) => f.latest !== null).map(({ series: s, latest, delta, average, staleBucket }) => {
           const sign = signOf(delta);
           const deltaTone = isPercent ? VERDICT_TEXT[verdictOf(sign)] : 'text-text-muted';
           const DeltaIcon = TREND_ICON[sign];
@@ -287,11 +288,7 @@ export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDom
                 <span className="truncate">{s.label}</span>
               </span>
               <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                {latest === null ? (
-                  <span className="t-card font-display font-semibold text-text-light">No data</span>
-                ) : (
-                  <span className="t-stat font-display font-extrabold leading-none tabular-nums text-text">{formatValue(latest, valueSuffix)}</span>
-                )}
+                <span className="t-stat font-display font-extrabold leading-none tabular-nums text-text">{formatValue(latest, valueSuffix)}</span>
                 {delta !== null && (
                   // Plain coloured words, so the change reads as a note on the figure rather than a second badge.
                   <span className={cn('inline-flex items-center gap-0.5 t-meta font-display font-semibold tabular-nums', deltaTone)} title="Compared with the previous period">
@@ -308,6 +305,7 @@ export const ReportTrendChart = ({ data, series, groupBy, valueSuffix = '', yDom
             </div>
           );
         })}
+        {withoutData.length > 0 && <p className="self-end t-meta font-medium text-text-muted">No data: {withoutData.join(', ')}</p>}
       </div>
       )}
       <div role="img" aria-label={summary}>
