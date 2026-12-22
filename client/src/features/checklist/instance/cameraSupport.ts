@@ -1,24 +1,20 @@
-export const needsDesktopCamera = (live: boolean, accept: string) =>
-  live
-  && accept.startsWith('image')
-  && typeof navigator !== 'undefined'
-  && !!navigator.mediaDevices?.getUserMedia
-  && !window.matchMedia('(pointer: coarse)').matches;
+import { phoneNeedsInAppCamera } from '../../../lib/cameraRecovery';
 
 export const MAX_LIVE_PHOTOS = 25;
 
 export type CameraFacing = 'environment' | 'user';
 
-const isTouchPhone = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+export const isTouchPhone = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
+/** Computers always use the camera inside the app. Phones keep their own camera app, unless it would push the browser out of memory. */
 export const canUseInAppCamera = (accept: string) =>
   accept.startsWith('image')
-  && !isTouchPhone()
   && typeof navigator !== 'undefined'
-  && !!navigator.mediaDevices?.getUserMedia;
+  && !!navigator.mediaDevices?.getUserMedia
+  && (!isTouchPhone() || phoneNeedsInAppCamera());
 
-export const toFileList = (files: File | readonly File[]): FileList => {
+export const toFileList = (files: readonly File[]): FileList => {
   const transfer = new DataTransfer();
-  for (const file of Array.isArray(files) ? files : [files as File]) transfer.items.add(file);
+  for (const file of files) transfer.items.add(file);
   return transfer.files;
 };

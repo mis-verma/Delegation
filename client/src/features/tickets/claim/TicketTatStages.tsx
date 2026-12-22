@@ -1,8 +1,15 @@
 import { memo, useMemo } from 'react';
+import { Timer, UserCheck, Wrench, type LucideIcon } from 'lucide-react';
 import { StatBox, StatRow } from '../../../components/statRow';
 import { useSharedNow } from '../../../lib/useSharedNow';
 import type { Ticket } from '../../../api/ticket';
-import { formatTatSpan, ticketTatStages } from './tatStages';
+import { formatTatSpan, ticketTatStages, type TatStageKey } from './tatStages';
+
+const LOOK: Record<TatStageKey, { icon: LucideIcon; iconTone: string }> = {
+  assign: { icon: UserCheck, iconTone: 'bg-priority-medium' },
+  work: { icon: Wrench, iconTone: 'bg-success-strong' },
+  total: { icon: Timer, iconTone: 'bg-priority-critical' },
+};
 
 export const TicketTatStages = memo(({ ticket }: { ticket: Ticket }) => {
   const now = useSharedNow();
@@ -17,10 +24,11 @@ export const TicketTatStages = memo(({ ticket }: { ticket: Ticket }) => {
           <StatBox
             key={key}
             label={label}
+            {...LOOK[key]}
             hint={hint}
             value={ms === null ? '–' : formatTatSpan(ms)}
             note={late ? `Late · ${note}` : note}
-            tone={late ? 'bad' : key === 'total' ? 'total' : 'plain'}
+            tone={late ? 'bad' : 'plain'}
             live={running}
           />
         ))}

@@ -1,3 +1,4 @@
+import { CircleCheckBig, Hourglass, ShieldCheck } from 'lucide-react';
 import { useNow } from '../../lib/useNow';
 import { formatSpan, type Completion, type Compliance, type ItemScore } from '../../lib/itemScore';
 import { StatBox, StatRow, type StatTone } from '../statRow';
@@ -41,9 +42,9 @@ export const ItemScoreCard = ({ scoreAt, noun }: ItemScoreCardProps) => {
       <h3 className="t-card font-display font-bold text-text">Score</h3>
       {score.scored && time ? (
         <StatRow count={3}>
-          <StatBox label="Completion" {...COMPLETION[score.completion]} />
-          <StatBox label="Compliance" {...COMPLIANCE[score.compliance]} />
-          <StatBox {...time} live={!settled} />
+          <StatBox label="Completion" icon={CircleCheckBig} iconTone="bg-success-strong" {...COMPLETION[score.completion]} />
+          <StatBox label="Compliance" icon={ShieldCheck} iconTone="bg-priority-medium" {...COMPLIANCE[score.compliance]} />
+          <StatBox {...time} icon={Hourglass} iconTone="bg-priority-critical" live={!settled} />
         </StatRow>
       ) : (
         <p className="t-meta text-text-muted">No due time, so this {noun} does not count in the scores.</p>

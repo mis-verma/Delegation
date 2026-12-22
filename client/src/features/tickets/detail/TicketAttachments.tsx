@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { LiveCameraDialog } from '../../checklist/instance/LiveCameraDialog';
-import { needsDesktopCamera } from '../../checklist/instance/cameraSupport';
+import { canUseInAppCamera } from '../../checklist/instance/cameraSupport';
 import { useLiveOnlyAttachments } from '../../../lib/useLiveOnlyAttachments';
+import { noteCameraOpened } from '../../../lib/cameraRecovery';
 import { usePublicSettingsQuery } from '../../../lib/maintenance';
 import { reportDropped, screenFiles, ticketPhotoRule } from '../../../lib/attachmentRules';
 import { useFileDrop } from '../../../lib/useFileDrop';
@@ -78,7 +79,7 @@ export const TicketAttachments = ({ ticketId, attachments, canEdit, canRemove, o
   }));
   const byId = new Map(attachments.map((a) => [a.id, a]));
 
-  const openPicker = () => (liveOnly && needsDesktopCamera(true, 'image/*') ? setCameraOpen(true) : inputRef.current?.click());
+  const openPicker = () => (liveOnly && canUseInAppCamera('image/*') ? setCameraOpen(true) : inputRef.current?.click());
 
   return (
     <section
@@ -99,7 +100,7 @@ export const TicketAttachments = ({ ticketId, attachments, canEdit, canRemove, o
         )}
       </h3>
 
-      {canEdit && <input ref={inputRef} type="file" accept="image/*" capture={liveOnly ? 'environment' : undefined} multiple className="hidden" onChange={handleFiles} />}
+      {canEdit && <input ref={inputRef} type="file" accept="image/*" capture={liveOnly ? 'environment' : undefined} multiple className="hidden" onClick={(e) => { if (liveOnly) noteCameraOpened(e.currentTarget, 'photo'); }} onChange={handleFiles} />}
       {cameraOpen && <LiveCameraDialog open onClose={() => setCameraOpen(false)} onCapture={(file) => send([file])} />}
 
       {attachments.length === 0 ? (

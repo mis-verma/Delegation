@@ -4,7 +4,7 @@ import { Camera, CameraOff, Check, Flashlight, FlashlightOff, RefreshCw, SwitchC
 import { cn } from '@/lib/utils';
 import { Button } from '../../../components';
 import { useCloseOnBack } from '../../../lib/useCloseOnBack';
-import { MAX_LIVE_PHOTOS, type CameraFacing } from './cameraSupport';
+import { MAX_LIVE_PHOTOS, isTouchPhone, type CameraFacing } from './cameraSupport';
 
 interface LiveCameraDialogProps {
   open: boolean;
@@ -35,6 +35,9 @@ const errorState = (err: unknown): CameraState => {
   const name = err instanceof DOMException ? err.name : '';
   return name === 'NotFoundError' || name === 'OverconstrainedError' ? 'missing' : 'blocked';
 };
+
+/** Phones only use this camera when they are short of memory, so they get a lighter picture. */
+const frameSize = () => (isTouchPhone() ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 2560 }, height: { ideal: 1440 } });
 
 export const LiveCameraDialog = ({ open, onClose, onCapture, multi = false, limit = MAX_LIVE_PHOTOS, onDone, onFallback, initialFacing = 'environment' }: LiveCameraDialogProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -70,7 +73,7 @@ export const LiveCameraDialog = ({ open, onClose, onCapture, multi = false, limi
     if (!open) return undefined;
     let cancelled = false;
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 2560 }, height: { ideal: 1440 } }, audio: false })
+      .getUserMedia({ video: { facingMode: { ideal: facing }, ...frameSize() }, audio: false })
       .then((stream) => {
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
@@ -143,6 +146,9 @@ export const LiveCameraDialog = ({ open, onClose, onCapture, multi = false, limi
     }
     canvas.toBlob(
       (blob) => {
+        // Phones keep a canvas's pixels until it is collected; emptying it frees them now.
+        canvas.width = 0;
+        canvas.height = 0;
         setCapturing(false);
         if (!blob) return;
         const file = new File([blob], `live-${Date.now()}.jpg`, { type: 'image/jpeg' });
