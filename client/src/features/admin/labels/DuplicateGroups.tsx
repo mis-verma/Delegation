@@ -29,11 +29,11 @@ export const DuplicateGroups = ({ groups, busyKey, canMerge, onMerge }: Duplicat
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-hidden">
               {group.merge.map((tag) => (
                 <span key={tag.id} title={`${tag.tickets + tag.tasks} in use`} className="flex opacity-70 line-through decoration-text-muted/60">
-                  <LabelNameChip tag={tag} size="sm" />
+                  <LabelNameChip tag={tag} />
                 </span>
               ))}
               <ArrowRight className="size-4 shrink-0 text-text-muted" aria-label="becomes" />
-              <LabelNameChip tag={group.keep} size="sm" />
+              <LabelNameChip tag={group.keep} />
             </div>
             {canMerge && (
               <Button

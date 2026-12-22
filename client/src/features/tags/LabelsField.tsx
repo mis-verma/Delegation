@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Tag as TagIcon, Plus, Loader2, Trash2, Settings2, Check, ChevronLeft, X, Lock, Search } from 'lucide-react';
 import { useBulkDeleteTagsMutation, useCreateTagMutation, useDeleteTagMutation, useUpdateTagMutation } from './hook';
 import { findLabelClash } from '../../lib/labelKey';
-import { LABEL_COLORS, labelChipClass, labelColorKey, labelDotClass, suggestedLabelColor } from '../../lib/labelColors';
+import { LABEL_COLORS, labelChipClass, labelColorKey, labelDotClass, labelSolidClass, suggestedLabelColor } from '../../lib/labelColors';
 import { FIELD_LABEL_CLASS } from '../tasks/taskFormFieldStyles';
 import { PickerShell } from '../../components/dateTime/PickerShell';
 import { OptionList, type ListOption } from '../../components/dropdown/OptionList';
@@ -31,7 +31,7 @@ interface LabelsFieldProps {
 type View = 'pick' | 'create' | 'manage';
 
 const ColorSwatches = ({ value, onPick, label }: { value: string; onPick: (key: string) => void; label: string }) => (
-  <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+  <div role="radiogroup" aria-label={label} className="grid w-fit grid-cols-6 gap-x-2 gap-y-1">
     {LABEL_COLORS.map((c) => {
       const active = c.key === value;
       return (
@@ -61,33 +61,41 @@ const ColorSwatches = ({ value, onPick, label }: { value: string; onPick: (key: 
 );
 
 const LabelChip = ({ tag, className }: { tag: Pick<Tag, 'name' | 'color'>; className?: string }) => (
-  <IconChip icon={TagIcon} tone={labelDotClass(tag)} label={tag.name} className={className} title={`Label: ${tag.name}`} />
+  <IconChip disc icon={TagIcon} tone={labelDotClass(tag)} label={tag.name} className={className} title={`Label: ${tag.name}`} />
 );
 
 const PILL_LIMIT = 10;
 
-const LabelPill = ({ tag, on, lockedOn, disabled, onToggle }: { tag: Tag; on: boolean; lockedOn: boolean; disabled: boolean; onToggle: () => void }) => (
-  <button
-    type="button"
-    role="checkbox"
-    aria-checked={on}
-    aria-disabled={lockedOn || (disabled && !on) || undefined}
-    title={lockedOn ? `${tag.name}: added, stays on this ticket` : on ? `Remove ${tag.name}` : `Add ${tag.name}`}
-    onClick={onToggle}
-    className={cn(
-      'inline-flex max-w-full items-center gap-1.5 h-8 pointer-coarse:h-9 pl-1 pr-2.5 rounded-lg border t-meta font-display font-semibold transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.97] [-webkit-tap-highlight-color:transparent]',
-      on ? 'border-primary-500/50 bg-primary-500/10 text-primary-700 dark:text-primary-300' : 'border-border/60 bg-surface text-text-secondary hover:border-border-hover',
-      lockedOn && 'cursor-default active:scale-100',
-      disabled && !on && 'opacity-50 cursor-not-allowed',
-    )}
-  >
-    <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-md text-white', labelDotClass(tag))} aria-hidden="true">
-      <TagIcon className="size-3" strokeWidth={2.5} />
-    </span>
-    <span className="min-w-0 truncate">{tag.name}</span>
-    {lockedOn ? <Lock size={12} strokeWidth={2.5} aria-hidden="true" className="shrink-0 opacity-70" /> : on ? <Check size={12} strokeWidth={3} aria-hidden="true" className="shrink-0" /> : null}
-  </button>
-);
+/** Same size and shape as a priority button, so the two pickers read as one family. */
+const PILL_BASE =
+  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border pl-1.5 pr-2.5 text-sm font-medium outline-none pointer-coarse:h-11 focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]';
+
+const LabelPill = ({ tag, on, lockedOn, disabled, onToggle }: { tag: Tag; on: boolean; lockedOn: boolean; disabled: boolean; onToggle: () => void }) => {
+  const PillIcon = lockedOn ? Lock : on ? Check : TagIcon;
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      aria-disabled={lockedOn || (disabled && !on) || undefined}
+      title={lockedOn ? `${tag.name}: added, stays on this ticket` : on ? `Remove ${tag.name}` : `Add ${tag.name}`}
+      onClick={onToggle}
+      className={cn(
+        PILL_BASE,
+        'max-w-full transition-colors duration-150 active:scale-[0.97]',
+        on ? cn('border-transparent text-white', labelSolidClass(tag)) : 'border-border/60 bg-surface text-text-secondary hover:border-border-hover',
+        lockedOn && 'cursor-default active:scale-100',
+        disabled && !on && 'opacity-50 cursor-not-allowed',
+      )}
+    >
+      {/* The tick takes the tag's place, so a pill keeps its width and nothing jumps when it is tapped. */}
+      <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-white', on ? 'bg-white/20' : labelDotClass(tag))} aria-hidden="true">
+        <PillIcon className="size-3 text-white!" strokeWidth={2.75} />
+      </span>
+      <span className="min-w-0 truncate">{tag.name}</span>
+    </button>
+  );
+};
 
 const BackBar = ({ title, onBack }: { title: string; onBack: () => void }) => (
   <div className="flex items-center gap-2">
@@ -99,7 +107,9 @@ const BackBar = ({ title, onBack }: { title: string; onBack: () => void }) => (
     >
       <ChevronLeft size={18} strokeWidth={2.5} />
     </button>
-    <span className="t-card font-display font-bold text-text">{title}</span>
+    {/* The phone sheet already has this title on top, so there it says where the arrow goes. */}
+    <span className="t-card font-display font-bold text-text max-sm:hidden">{title}</span>
+    <span className="text-sm font-medium text-text-secondary sm:hidden">All labels</span>
   </div>
 );
 
@@ -207,8 +217,8 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
     label: t.name,
     hint: locked.has(t.id) ? 'Added, stays on this ticket' : undefined,
     lead: (
-      <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-lg border', labelChipClass(t))} aria-hidden="true">
-        <span className={cn('size-2.5 rounded-full', labelDotClass(t))} />
+      <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-white', labelDotClass(t))} aria-hidden="true">
+        <TagIcon className="size-3" strokeWidth={2.75} />
       </span>
     ),
   })), [orderedTags, locked]);
@@ -253,7 +263,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
       {tags.length === 0 && canCreate && (
         <div className="flex flex-col gap-1.5 px-1">
           <span className="t-meta font-medium text-text-muted">Start with one:</span>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             {STARTER_LABELS.map((starter) => {
               const color = suggestedLabelColor(starter);
               return (
@@ -262,9 +272,11 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
                   type="button"
                   disabled={createTag.isPending}
                   onClick={() => create(starter, color.key)}
-                  className={cn('inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full border t-meta font-display font-semibold cursor-pointer outline-none transition-[filter,transform] duration-150 hover:brightness-95 active:scale-[0.97] disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-primary-500/40', color.chip)}
+                  className={cn(PILL_BASE, 'border-border/60 bg-surface text-text-secondary transition-colors duration-150 hover:border-border-hover active:scale-[0.97] disabled:opacity-60')}
                 >
-                  <Plus size={12} strokeWidth={3} aria-hidden="true" className="opacity-70" />
+                  <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-white', color.dot)} aria-hidden="true">
+                    <Plus className="size-3" strokeWidth={2.75} />
+                  </span>
                   {starter}
                 </button>
               );
@@ -281,7 +293,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
       <div className="flex items-center justify-between gap-2">
         <BackBar title="New label" onBack={() => setView('pick')} />
         {tags.length > 0 && (
-          <button type="button" onClick={() => setView('manage')} className="inline-flex items-center gap-1 h-8 px-2 rounded-lg t-meta font-display font-semibold text-text-secondary hover:bg-surface-hover cursor-pointer">
+          <button type="button" onClick={() => setView('manage')} className="inline-flex items-center gap-1 h-8 pointer-coarse:h-11 px-2 rounded-lg t-meta font-display font-semibold text-text-secondary hover:bg-surface-hover cursor-pointer">
             <Settings2 size={13} aria-hidden="true" />
             Manage
           </button>
@@ -409,9 +421,11 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
     <button
       ref={setTriggerEl}
       type="button"
-      className="inline-flex items-center gap-1 h-8 pointer-coarse:h-9 px-2.5 rounded-lg border border-dashed border-border-hover bg-surface-hover/30 t-meta font-display font-semibold text-text-secondary hover:border-primary-400 hover:text-primary-600 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+      className={cn(PILL_BASE, 'border-dashed border-border-hover text-text-secondary transition-colors duration-150 hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-300')}
     >
-      {canCreate ? <Plus size={14} strokeWidth={2.75} aria-hidden="true" /> : <Search size={14} strokeWidth={2.5} aria-hidden="true" />}
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-hover" aria-hidden="true">
+        {canCreate ? <Plus className="size-3" strokeWidth={2.75} /> : <Search className="size-3" strokeWidth={2.75} />}
+      </span>
       {canCreate ? 'New label' : 'Search'}
     </button>
   );
@@ -419,7 +433,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
   return (
     <div className="flex flex-col gap-2">
       {heading}
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Labels">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Labels">
         {tags.length === 0 && !canCreate && <span className="t-meta text-text-light">No labels have been made yet</span>}
         {shownPills.map((t) => (
           <LabelPill
@@ -435,7 +449,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
           <button
             type="button"
             onClick={() => { onOpenChange(true); setView('pick'); }}
-            className="inline-flex h-8 cursor-pointer items-center rounded-lg px-2.5 t-meta font-display font-semibold text-primary-600 outline-none hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:h-9 dark:text-primary-300"
+            className="inline-flex h-8 cursor-pointer items-center rounded-lg px-2.5 text-sm font-medium text-primary-600 outline-none hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:h-11 dark:text-primary-300"
           >
             Search {cloud.length} labels
           </button>

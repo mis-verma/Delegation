@@ -18,7 +18,7 @@ interface DetailLabelsFieldProps {
 
 const LabelledRow = ({ children }: { children: ReactNode }) => (
   <section className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3" aria-label="Labels">
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-800 text-white" aria-hidden="true">
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-vivid-blue text-white" aria-hidden="true">
       <TagIcon className="size-4" strokeWidth={2.25} />
     </span>
     <div className="flex min-w-0 flex-col gap-1.5">

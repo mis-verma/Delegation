@@ -13,6 +13,7 @@ interface TagChipProps {
 
 export const TagChip = ({ tag, className, showLabelOnMobile = true }: TagChipProps) => (
   <IconChip
+    disc
     icon={TagIcon}
     tone={labelDotClass(tag)}
     label={tag.name}

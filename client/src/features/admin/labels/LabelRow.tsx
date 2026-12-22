@@ -15,7 +15,7 @@ export const LabelRow = memo(({ tag, selected, selectable, duplicate, onToggle }
     <>
       {selectable && <SelectBox selected={selected} />}
       <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-        <span className="flex"><LabelNameChip tag={tag} size="sm" /></span>
+        <span className="flex"><LabelNameChip tag={tag} /></span>
         <span className={cn('t-meta font-display sm:hidden', unused ? 'text-text-muted' : 'text-text-secondary')}>{usageText(tag)}</span>
       </span>
       <Count value={tag.tickets} />

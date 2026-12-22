@@ -1,10 +1,11 @@
+import { Tag as TagIcon } from 'lucide-react';
 import { StatusChip, type StatusChipStatus } from '../statusChip/StatusChip';
 import { PriorityChip } from '../priorityChip/PriorityChip';
 import { PRIORITY_MAP, STATUS_LABEL } from '../../features/tasks/taskDisplay';
 import { PRIORITY_CONFIG } from '../../features/tickets/ticketDisplay';
-import { BADGE_BASE } from '../iconChip';
+import { BADGE_BASE, IconChip } from '../iconChip';
 import { cn } from '../../lib/utils';
-import { labelChipClass } from '../../lib/labelColors';
+import { labelDotClass } from '../../lib/labelColors';
 import type { AuditEntityType } from '../../api/auditLogs';
 
 const EMPTY = '—';
@@ -69,9 +70,7 @@ export const ActivityValue = ({
     return (
       <span className={`inline-flex flex-wrap items-center gap-1 ${dim}`}>
         {text.split(', ').map((name) => (
-          <span key={name} className={`inline-flex items-center h-6 px-2 rounded-full border t-meta font-display font-semibold ${name.startsWith('+') || name.startsWith('#') ? 'border-border/60 bg-surface-hover/60 text-text-muted' : labelChipClass(name)}`}>
-            {name}
-          </span>
+          <IconChip key={name} disc icon={TagIcon} tone={name.startsWith('+') || name.startsWith('#') ? 'bg-text-muted' : labelDotClass(name)} label={name} />
         ))}
       </span>
     );
