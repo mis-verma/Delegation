@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from './dateFormat';
 import type { Ticket, TicketStatusUpdate } from '../api/ticket';
 
 type ProgressSource = Pick<Ticket, 'status' | 'statusUpdates'>;
@@ -35,7 +36,7 @@ export const timeAgo = (iso: string, now: number): string => {
   const days = Math.floor(hours / 24);
   if (days === 1) return 'yesterday';
   if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return formatDayMonthYear(new Date(iso));
 };
 
 export const FRESHNESS_LOOK: Record<Freshness, { tone: string; chip: string; text: string }> = {

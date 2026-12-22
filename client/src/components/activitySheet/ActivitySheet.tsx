@@ -26,12 +26,12 @@ export const ActivitySheet = ({ entityType, entityId, code, open, onOpenChange }
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5 custom-scrollbar">
         {open && (
           <div className="flex flex-col gap-4">
-            <p className="flex items-start gap-2 rounded-xl border border-border/60 bg-surface-hover/40 px-3 py-2 t-meta font-display font-medium leading-snug text-text-secondary">
-              <Lock size={14} strokeWidth={2.25} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
-              <span>Read-only record, newest first. Every change shows who made it and when. Entries cannot be edited here. Older entries are cleared after the retention period.</span>
-            </p>
             <ActivityFeed entityType={entityType} entityId={entityId} />
             <FullChangeLog entityType={entityType} entityId={entityId} />
+            <p className="flex items-start gap-1.5 t-meta font-display text-text-muted">
+              <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+              Newest first. Entries can't be changed, and old ones are cleared after a while.
+            </p>
           </div>
         )}
       </div>

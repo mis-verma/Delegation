@@ -42,6 +42,8 @@ interface ModalProps {
   description?: ReactNode;
   /** Form windows: the title and the fields say enough on a phone, so the description is kept for screen readers only. */
   hideDescriptionOnPhone?: boolean;
+  /** Replaces the visible icon, title and description, e.g. with a mode switch. The title stays for screen readers. */
+  header?: ReactNode;
   icon?: ReactNode;
   iconTone?: keyof typeof ICON_TONE_CLASS;
   size?: keyof typeof SIZE_CLASS;
@@ -67,6 +69,7 @@ export const Modal = ({
   title,
   description,
   hideDescriptionOnPhone = false,
+  header,
   icon,
   iconTone = 'primary',
   size = 'md',
@@ -203,27 +206,36 @@ export const Modal = ({
             'flex items-start justify-between gap-3 shrink-0 px-5 py-3.5 max-sm:pt-6 border-b border-border/40',
             // A lone title on a phone sits level with the close button.
             (hideDescriptionOnPhone || !description) && 'max-sm:items-center',
+            header && 'items-center',
             draggable && 'sm:pt-5',
             draggable && (isDragging ? 'sm:cursor-grabbing sm:touch-none' : 'sm:cursor-grab sm:touch-none'),
             headerClassName,
           )}
         >
-          <div className="flex items-start gap-3 min-w-0">
-            {icon && (
-              // On a phone sheet the title says it all; the boxed icon only crowds the header. A danger icon stays: it warns.
-              <div className={cn('shrink-0 flex items-center justify-center size-9 sm:size-10 rounded-xl', ICON_TONE_CLASS[iconTone], iconTone === 'primary' && 'max-sm:hidden')}>
-                {icon}
-              </div>
-            )}
-            <div className="min-w-0">
-              <DialogTitle className="line-clamp-2 break-words t-section font-display font-semibold">{title}</DialogTitle>
-              {description ? (
-                <DialogDescription className={cn(hideDescriptionOnPhone && 'max-sm:sr-only')}>{description}</DialogDescription>
-              ) : (
-                <DialogDescription className="sr-only" />
-              )}
+          {header ? (
+            <div className="min-w-0 flex-1">
+              <DialogTitle className="sr-only">{title}</DialogTitle>
+              <DialogDescription className="sr-only">{description}</DialogDescription>
+              {header}
             </div>
-          </div>
+          ) : (
+            <div className="flex items-start gap-3 min-w-0">
+              {icon && (
+                // On a phone sheet the title says it all; the boxed icon only crowds the header. A danger icon stays: it warns.
+                <div className={cn('shrink-0 flex items-center justify-center size-9 sm:size-10 rounded-xl', ICON_TONE_CLASS[iconTone], iconTone === 'primary' && 'max-sm:hidden')}>
+                  {icon}
+                </div>
+              )}
+              <div className="min-w-0">
+                <DialogTitle className="line-clamp-2 break-words t-section font-display font-semibold">{title}</DialogTitle>
+                {description ? (
+                  <DialogDescription className={cn(hideDescriptionOnPhone && 'max-sm:sr-only')}>{description}</DialogDescription>
+                ) : (
+                  <DialogDescription className="sr-only" />
+                )}
+              </div>
+            </div>
+          )}
 
           {showCloseButton && (
             <DialogClose

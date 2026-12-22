@@ -110,3 +110,6 @@ export const ticketTat = (
   const doneAt = finished ? ticket.submittedAt ?? ticket.closedAt ?? ticket.verifiedAt ?? null : null;
   return tatState({ dueAt: ticket.tatDueAt, doneAt, done: finished, now });
 };
+
+/** "Due today, 6:00 PM" under a heading that already says Due: "Today, 6:00 PM". */
+export const dueValueText = (text: string) => text.replace(/^Due\s+/i, '').replace(/^./, (c) => c.toUpperCase());

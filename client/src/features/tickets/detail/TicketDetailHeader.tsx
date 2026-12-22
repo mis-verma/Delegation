@@ -1,9 +1,12 @@
 import { Trash2, Loader2, X, MoreHorizontal, Pencil, History } from 'lucide-react';
 import { SheetHeader, SheetDescription, SheetTitle, SheetClose } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { StatusChip, type StatusChipStatus } from '../../../components';
+import { IconChip, StatusChip, type StatusChipStatus } from '../../../components';
+import { getStatusChipMeta } from '../../../components/statusChip';
+import { formatDayMonthYear } from '../../../lib/dateFormat';
 import { CodeChip } from '../../../components/codeChip';
 import { DETAIL_HEADER_CLASS, DETAIL_ICON_BUTTON_CLASS, DETAIL_MENU_ITEM_CLASS } from '../../../components/detailLayout';
+import { cn } from '@/lib/utils';
 import { ticketCode } from '../ticketDisplay';
 import type { Ticket } from '../../../api/ticket';
 
@@ -17,22 +20,20 @@ interface TicketDetailHeaderProps {
   isDeleting?: boolean;
 }
 
-const formatDate = (dateString: string) => {
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return dateString;
-  const sameYear = date.getFullYear() === new Date().getFullYear();
-  return date.toLocaleDateString(undefined, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
-};
-
 export const TicketDetailHeader = ({ ticket, statusLabel, raisedByName, onEdit, onShowActivity, onDelete, isDeleting = false }: TicketDetailHeaderProps) => (
   <SheetHeader className={DETAIL_HEADER_CLASS}>
     <div className="flex items-center gap-2">
       <div className="flex flex-1 min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
         <CodeChip code={ticketCode(ticket.id)} noun="ticket" />
-        <StatusChip status={(ticket.declinedAt ? 'declined' : ticket.status.toLowerCase()) as StatusChipStatus} label={statusLabel} />
+        {ticket.status === 'IN_PROGRESS' && !ticket.declinedAt
+          ? <IconChip icon={getStatusChipMeta('in_progress').icon} tone="bg-info" label={statusLabel} />
+          : <StatusChip status={(ticket.declinedAt ? 'declined' : ticket.status.toLowerCase()) as StatusChipStatus} label={statusLabel} />}
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <button type="button" onClick={onShowActivity} aria-label="Activity log" title="Activity log" className={cn(DETAIL_ICON_BUTTON_CLASS, 'max-sm:hidden')}>
+          <History size={16} strokeWidth={2.25} />
+        </button>
         {onEdit && (
           <button type="button" onClick={onEdit} aria-label="Edit title and details" title="Edit title and details" className={DETAIL_ICON_BUTTON_CLASS}>
             <Pencil size={16} strokeWidth={2.25} />
@@ -75,7 +76,7 @@ export const TicketDetailHeader = ({ ticket, statusLabel, raisedByName, onEdit, 
 
     <SheetTitle className="sr-only">{ticket.title}</SheetTitle>
     <SheetDescription className="sr-only">
-      {raisedByName ? `Sent by ${raisedByName}, ${formatDate(ticket.createdAt)}` : `Sent ${formatDate(ticket.createdAt)}`}
+      {raisedByName ? `Sent by ${raisedByName}, ${formatDayMonthYear(new Date(ticket.createdAt))}` : `Sent ${formatDayMonthYear(new Date(ticket.createdAt))}`}
     </SheetDescription>
   </SheetHeader>
 );

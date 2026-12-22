@@ -91,7 +91,7 @@ export const ProgressUpdatesPanel = ({ ticket, canPost, onPreview }: ProgressUpd
   if (!canPost && updates.length === 0) {
     return (
       <section aria-label="Work updates" className="flex items-center gap-3 rounded-xl border border-border/60 bg-surface-hover/30 px-3.5 py-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning text-white" aria-hidden="true">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-info text-white" aria-hidden="true">
           <Activity size={18} strokeWidth={2.3} />
         </span>
         <p className="t-card font-medium leading-snug text-text-secondary">Work has started. No update has been posted yet.</p>
@@ -101,9 +101,9 @@ export const ProgressUpdatesPanel = ({ ticket, canPost, onPreview }: ProgressUpd
 
   return (
     <section aria-label="Work updates" className="flex flex-col overflow-hidden rounded-xl border border-border/60 bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-warning/5 px-3.5 py-3 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-info/5 px-3.5 py-3 sm:px-4">
         <h3 className="flex items-center gap-2 t-card font-display font-bold text-text">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-warning text-white" aria-hidden="true">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-info text-white" aria-hidden="true">
             <Activity size={16} strokeWidth={2.4} />
           </span>
           Remarks and updates
@@ -113,7 +113,7 @@ export const ProgressUpdatesPanel = ({ ticket, canPost, onPreview }: ProgressUpd
           <IconChip
             icon={History}
             tone={look.tone}
-            label={freshnessOf(lastTouch, now) === 'stale' ? `No update since ${timeAgo(lastTouch, now)}` : `Updated ${timeAgo(lastTouch, now)}`}
+            label={freshnessOf(lastTouch, now) === 'stale' ? `No update since ${timeAgo(lastTouch, now)}` : `${updates.length > 0 ? 'Updated' : 'Started'} ${timeAgo(lastTouch, now)}`}
             className={look.chip}
             labelClassName={look.text}
           />
@@ -130,11 +130,11 @@ export const ProgressUpdatesPanel = ({ ticket, canPost, onPreview }: ProgressUpd
                 <span className="absolute -left-9 top-1 z-10 flex size-7 items-center justify-center rounded-full ring-4 ring-surface" aria-hidden="true">
                   <Avatar name={u.changedByUser?.firstName ?? 'Someone'} size="xs" />
                 </span>
-                <div className={`flex flex-col gap-2 rounded-xl border px-3 py-2.5 ${i === 0 ? 'border-warning/30 bg-surface' : 'border-border/60 bg-surface-hover/30'}`}>
+                <div className={`flex flex-col gap-2 rounded-xl border px-3 py-2.5 ${i === 0 ? 'border-primary-500/30 bg-surface' : 'border-border/60 bg-surface-hover/30'}`}>
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <UpdateMeta update={u} now={now} />
                     {i === 0 && (
-                      <span className="inline-flex h-5 items-center rounded-full bg-alert px-2 t-meta font-display font-semibold text-white">Latest</span>
+                      <span className="inline-flex h-5 items-center rounded-full bg-primary-500/10 px-2 t-meta font-display font-semibold text-primary-700 dark:text-primary-300">Latest</span>
                     )}
                   </div>
                   <UpdateBody update={u} onPreview={onPreview} />

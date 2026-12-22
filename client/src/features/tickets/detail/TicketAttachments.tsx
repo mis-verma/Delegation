@@ -115,7 +115,7 @@ export const TicketAttachments = ({ ticketId, attachments, canEdit, canRemove, o
           <span className="flex min-w-0 flex-col">
             <span className="t-meta font-display font-semibold text-text">{upload.isPending ? 'Adding photos…' : 'Add photo'}</span>
             <span className="t-meta text-text-muted">
-              {liveOnly ? 'Take one with the camera' : 'Take one, pick from the gallery, or drop photos here'}
+              {liveOnly ? 'Take one with the camera' : <>Take one or pick from the gallery<span className="pointer-coarse:hidden">, or drop photos here</span></>}
             </span>
           </span>
         </button>

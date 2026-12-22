@@ -1,6 +1,6 @@
 import { Skeleton } from '../../../components';
 import { BOARD_COLUMN_CLASS, BOARD_COLUMN_IDLE, boardRowClass } from '../../../components/boardColumn';
-import { WORK_GRID_CLASS } from '../../../components/workCard';
+import { TICKET_GRID_CLASS } from './ticketGrid';
 import { cn } from '@/lib/utils';
 import { TableSkeleton } from '../../../components/dataTable';
 
@@ -27,11 +27,11 @@ const ListSkeleton = () => (
       <Skeleton className="size-6 sm:size-7 rounded-md shrink-0" />
       <Skeleton className="h-4 w-32 rounded-md" />
     </div>
-    <div className={WORK_GRID_CLASS}>
-      {Array.from({ length: 8 }).map((_, i) => (
+    <div className={TICKET_GRID_CLASS}>
+      {Array.from({ length: 9 }).map((_, i) => (
         <CardSkeleton
           key={i}
-          className={i >= 6 ? 'hidden xl:flex' : i >= 4 ? 'hidden lg:flex' : i >= 2 ? 'hidden sm:flex' : undefined}
+          className={i >= 2 ? 'hidden sm:flex' : undefined}
         />
       ))}
     </div>

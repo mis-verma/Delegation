@@ -8,19 +8,20 @@ import type { Ticket } from '../../api/ticket';
 
 interface TicketFlowChipsProps {
   ticket: Ticket;
-  showFreshness?: boolean;
+  /** List, card and table rows: only what needs someone's attention. The detail page keeps the full set. */
+  attentionOnly?: boolean;
 }
 
-export const TicketFlowChips = ({ ticket, showFreshness = true }: TicketFlowChipsProps) => {
+export const TicketFlowChips = ({ ticket, attentionOnly = false }: TicketFlowChipsProps) => {
   const { user } = useAuth();
   const now = useSharedNow();
 
   const declined = !!ticket.declinedAt;
   const awaiting = !!ticket.awaitingHeadApproval && !declined;
   const needsMyDecision = awaiting && !!user && (user.role === 'ADMIN' || user.role === 'PC' || isDepartmentHead(user, ticket));
-  const headApproved = !awaiting && !declined && !!ticket.assignmentApprovedAt && ticket.status !== 'CLOSED';
+  const headApproved = !attentionOnly && !awaiting && !declined && !!ticket.assignmentApprovedAt && ticket.status !== 'CLOSED';
   const working = ticket.status === 'IN_PROGRESS' && !declined && !awaiting;
-  const lastTouch = showFreshness && working ? lastWorkTouchOf(ticket) : null;
+  const lastTouch = !attentionOnly && working ? lastWorkTouchOf(ticket) : null;
   const look = lastTouch ? FRESHNESS_LOOK[freshnessOf(lastTouch, now)] : null;
 
   return (
