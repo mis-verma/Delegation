@@ -223,6 +223,7 @@ export const AdminLayout = () => {
     .sort((a, b) => b.to.length - a.to.length)[0];
 
   const breadcrumbs = getAdminBreadcrumbs(location.pathname, location.search);
+  const pageLabel = currentNav?.label ?? breadcrumbs?.at(-1)?.label ?? 'Overview';
 
   const handleNavClick = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
@@ -454,7 +455,7 @@ export const AdminLayout = () => {
       </a>
       <ViewAsBanner />
       <div inert={mobileDrawerOpen}>
-        <AdminHeader onToggleSidebar={() => setSidebarOpen(v => !v)} pageLabel={currentNav?.label ?? 'Overview'} />
+        <AdminHeader onToggleSidebar={() => setSidebarOpen(v => !v)} pageLabel={pageLabel} />
       </div>
 
       <div className="flex flex-1 min-h-0 relative">

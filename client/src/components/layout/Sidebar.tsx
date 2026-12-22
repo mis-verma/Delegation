@@ -130,6 +130,8 @@ const RailTip = ({ label, show, children }: { label: string; show: boolean; chil
   </Tooltip>
 );
 
+const MY_WORK_HEADING = 't-meta shrink-0 whitespace-nowrap font-bold tracking-wider text-text-light';
+
 interface SidebarProps {
   isOpen: boolean;
   user: { id: string; name: string; email: string; role?: string } | null;
@@ -371,6 +373,8 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
 
     return (
       <div key={to} className={entranceProps.className} style={entranceProps.style}>
+        {/* An open group keeps its own row in view while its pages scroll, so "Archived" never shows without "Delegations". */}
+        <div className={hasChildren && showLabel && isExpanded ? 'sticky top-0 z-20 bg-surface' : undefined}>
         <div
           className={[
             'group/row flex items-center gap-1.5 pointer-coarse:gap-2 rounded-xl transition-colors duration-150 ease-out',
@@ -480,6 +484,7 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
             </NavLink>
           )}
         </div>
+        </div>
 
         {hasChildren && showLabel && (
           <div
@@ -562,30 +567,18 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
   const renderContent = (isDrawer: boolean) => (
     <div className="flex flex-col gap-3 h-full w-full justify-between">
       <div className="relative flex flex-col gap-3 flex-1 min-h-0 overflow-hidden">
-        {(hasMainItems || isDrawer) && (isDrawer || isOpen) && (
+        {isDrawer && (
         <div className="flex items-center justify-between px-3 shrink-0">
-          {hasMainItems ? (
-            <p
-              className={[
-                't-meta font-bold text-text-light tracking-wider',
-                'overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out',
-                (isDrawer || isOpen) ? 'max-h-5 opacity-100' : 'max-h-0 opacity-0',
-              ].join(' ')}
-            >
-              My work
-            </p>
-          ) : <span aria-hidden="true" />}
-          {isDrawer && (
-            <button
-              ref={closeButtonRef}
-              type="button"
-              onClick={onNavigate}
-              className="flex items-center justify-center size-11 rounded-full text-text-muted outline-none hover:text-text hover:bg-surface-hover transition-colors focus-visible:ring-2 focus-visible:ring-primary-500/40"
-              aria-label="Close menu"
-            >
-              <X size={18} strokeWidth={2.5} aria-hidden="true" />
-            </button>
-          )}
+          {hasMainItems ? <p className={MY_WORK_HEADING}>My work</p> : <span aria-hidden="true" />}
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onNavigate}
+            className="flex items-center justify-center size-11 rounded-full text-text-muted outline-none hover:text-text hover:bg-surface-hover transition-colors focus-visible:ring-2 focus-visible:ring-primary-500/40"
+            aria-label="Close menu"
+          >
+            <X size={18} strokeWidth={2.5} aria-hidden="true" />
+          </button>
         </div>
         )}
 
@@ -593,9 +586,10 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
         <nav
           ref={navRef}
           aria-label="Main"
-          className="flex flex-col gap-1 flex-1 min-h-0 overflow-y-auto overscroll-contain pb-4 pr-1.5 -mr-1.5 [&::-webkit-scrollbar]:hidden"
+          className="flex flex-col gap-1 flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pt-14 pb-4 pr-1.5 -mr-1.5 [&::-webkit-scrollbar]:hidden"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
+          {!isDrawer && isOpen && hasMainItems && <p className={cn(MY_WORK_HEADING, 'px-3 pb-2')}>My work</p>}
           {navItems.map((item) => renderNavItem(item, isDrawer))}
 
           {NAV_GROUPS.map((group) => {
