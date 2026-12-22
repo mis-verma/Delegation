@@ -9,6 +9,7 @@ import { scoreExplorerService } from "./scoreExplorer.service.js"
 import { MATRIX_PERIODS, MATRIX_RANK_MEASURES, MATRIX_RANK_MODULES, MATRIX_RANK_ORDERS } from "./scoreMatrix.js"
 import { scoreMatrixService } from "./scoreMatrix.service.js"
 import { cachedScores } from "./scoreCache.js"
+import { withScoreSlot } from "./scoreSlots.js"
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-09-01")
 const querySchema = z
@@ -79,7 +80,7 @@ export const scoreController = {
     explorer: asyncHandler(async (req: Request, res: Response) => {
         const q = explorerSchema.parse(req.query)
         const recurrence = q.recurrence === "all" ? undefined : q.recurrence === "ONCE" ? "ONE_TIME" : q.recurrence
-        const data = await cachedScores("explorer", req, () => scoreExplorerService.explorer(req.user!, { from: q.from, to: q.to, view: q.view, storeId: q.storeId, departmentId: q.departmentId, module: q.module, recurrence, parentId: q.parentId }))
+        const data = await cachedScores("explorer", req, () => withScoreSlot(() => scoreExplorerService.explorer(req.user!, { from: q.from, to: q.to, view: q.view, storeId: q.storeId, departmentId: q.departmentId, module: q.module, recurrence, parentId: q.parentId })))
         res.json({ success: true, data })
     }),
     matrix: asyncHandler(async (req: Request, res: Response) => {
@@ -104,11 +105,11 @@ export const scoreController = {
     report: asyncHandler(async (req: Request, res: Response) => {
         const { from, to, stores } = reportSchema.parse(req.query)
         const parts = { people: stores !== "only", stores: stores === "1" || stores === "only" }
-        res.json({ success: true, data: await cachedScores("report", req, () => scoreService.report(req.user!, from, to, parts)) })
+        res.json({ success: true, data: await cachedScores("report", req, () => withScoreSlot(() => scoreService.report(req.user!, from, to, parts))) })
     }),
     scores: asyncHandler(async (req: Request, res: Response) => {
         const { scope, id, from, to } = querySchema.parse(req.query)
-        const data = await cachedScores("scope", req, () => scoreService.forScope(req.user!, scope, id ?? req.user!.sub, from, to))
+        const data = await cachedScores("scope", req, () => withScoreSlot(() => scoreService.forScope(req.user!, scope, id ?? req.user!.sub, from, to)))
         res.json({ success: true, data })
     }),
 }

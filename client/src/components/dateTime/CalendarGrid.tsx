@@ -31,6 +31,8 @@ interface CalendarGridProps {
 const navButton =
   'flex items-center justify-center size-9 pointer-coarse:size-11 rounded-full bg-surface-hover/70 text-text-muted hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-300 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-40 [-webkit-tap-highlight-color:transparent]';
 
+/** The most weeks a month can touch. */
+const MAX_WEEKS = 6;
 const DAY_HEIGHT = 'h-10 pointer-coarse:h-11 short:h-10 short:pointer-coarse:h-10';
 
 export const CalendarGrid = ({ month, onMonthChange, getDayState, onSelect, onHover, today, minDate }: CalendarGridProps) => {
@@ -204,6 +206,10 @@ export const CalendarGrid = ({ month, onMonthChange, getDayState, onSelect, onHo
                 </button>
               );
             })}
+            {/* The phone sheet sits on the bottom edge, so a shorter month would move the month arrows under the thumb. */}
+            {Array.from({ length: MAX_WEEKS - grid.length / 7 }, (_, i) => (
+              <span key={`blank-${i}`} className={cn(DAY_HEIGHT, 'col-span-7 sm:hidden')} aria-hidden="true" />
+            ))}
           </div>
         </div>
       )}

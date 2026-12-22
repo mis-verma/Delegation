@@ -7,7 +7,7 @@ import { CalendarGrid, type DayState } from '../dateTime/CalendarGrid';
 import { PickerShell } from '../dateTime/PickerShell';
 import { ClockPicker } from '../dateTime/ClockPicker';
 import {
-  DEFAULT_DUE_HOUR, DEFAULT_START_HOUR, addDays, formatClock, formatDay, isSameDay, roundUpToQuarter, startOfDay, withClock,
+  DEFAULT_DUE_HOUR, DEFAULT_START_HOUR, addDays, formatClock, formatDay, isSameDay, roundUpToQuarter, startOfDay, withClock, PICKER_SHEET_QUERY, SIDEWAYS_COLUMNS,
 } from '../dateTime/calendarCore';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 
@@ -79,6 +79,7 @@ export function DateRangePicker({
   invalid = false,
 }: DateRangePickerProps) {
   const isPhone = useMediaQuery('(max-width: 639px)');
+  const sheet = useMediaQuery(PICKER_SHEET_QUERY);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DateRangeValue>(value);
   const [viewMonth, setViewMonth] = useState(() => startOfDay(value.from ?? value.to ?? new Date()));
@@ -305,7 +306,7 @@ export function DateRangePicker({
   ] as const;
 
   const dateColumn = (
-    <div className="flex flex-col gap-3 w-full sm:w-[19.5rem] min-w-0">
+    <div className={cn('flex flex-col gap-3 w-full min-w-0', !(sheet && showTime) && 'sm:w-[19.5rem]')}>
       {!hidePresets && <div className={dueOnly ? 'grid grid-cols-4 gap-1.5' : 'flex flex-wrap gap-1.5'} role="group" aria-label="Quick choices">
         {fittingPresets.map((preset) => (
           <button
@@ -373,9 +374,9 @@ export function DateRangePicker({
         minDate={minDate}
       />
 
-      {/* On a phone with time, the footer button already names the next step, so this row only stays for the clear-start button. */}
-      <div className={cn('flex items-center justify-between gap-2 min-h-8', showTime && !(slotMode && active === 'from') && 'max-sm:sr-only')}>
-        <p className={cn('t-meta font-display text-text-muted', showTime && 'max-sm:sr-only')} role="status">{hint}</p>
+      {/* On a phone sheet with time, the footer button already names the next step, so this row only stays for the clear-start button. */}
+      <div className={cn('flex items-center justify-between gap-2 min-h-8', showTime && sheet && !(slotMode && active === 'from') && 'sr-only')}>
+        <p className={cn('t-meta font-display text-text-muted', showTime && sheet && 'sr-only')} role="status">{hint}</p>
         {slotMode && active === 'from' && draft.from && (
           <button
             type="button"
@@ -393,7 +394,7 @@ export function DateRangePicker({
   const clockKey = slotMode ? active : clockFor;
   const activeClock: 'from' | 'to' = bothTimes ? (clockKey === 'from' && !draft.from ? 'to' : clockKey) : 'to';
   const timeColumn = showTime && (
-    <div className="flex flex-col gap-3 w-full sm:w-60 min-w-0 sm:border-l sm:border-border/60 sm:pl-4">
+    <div className={cn('flex flex-col gap-3 w-full min-w-0 sm:border-l sm:border-border/60 sm:pl-4', !sheet && 'sm:w-60')}>
       {bothTimes && (
         <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-hover/80" role="group" aria-label="Which time to set">
           {([
@@ -429,9 +430,11 @@ export function DateRangePicker({
         onTouch={cancelClose}
       />
 
-      <Button variant="primary" size="sm" onClick={() => setOpen(false)} disabled={!complete} className="hidden sm:inline-flex mt-auto">
-        Done
-      </Button>
+      {!sheet && (
+        <Button variant="primary" size="sm" onClick={() => setOpen(false)} disabled={!complete} className="mt-auto">
+          Done
+        </Button>
+      )}
     </div>
   );
 
@@ -505,7 +508,7 @@ export function DateRangePicker({
     >
       {phoneTabs}
       {/* On a phone both panels share one cell, so the sheet keeps its height when the tab changes. */}
-      <div className={cn('grid sm:gap-4', showTime && 'sm:grid-cols-[19.5rem_15rem]')}>
+      <div className={cn('grid sm:gap-4', showTime && (sheet ? SIDEWAYS_COLUMNS : 'sm:grid-cols-[19.5rem_15rem]'))}>
         <div className={cn('min-w-0 max-sm:[grid-area:1/1]', showTime && tab === 'time' && 'max-sm:invisible')}>{dateColumn}</div>
         {timeColumn && <div className={cn('min-w-0 max-sm:[grid-area:1/1]', tab === 'date' && 'max-sm:invisible')}>{timeColumn}</div>}
       </div>

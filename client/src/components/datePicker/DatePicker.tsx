@@ -7,7 +7,7 @@ import { CalendarGrid, type DayState } from '../dateTime/CalendarGrid';
 import { PickerShell } from '../dateTime/PickerShell';
 import { ClockPicker } from '../dateTime/ClockPicker';
 import {
-  DEFAULT_START_HOUR, addDays, formatClock, formatDay, isSameDay, roundUpToQuarter, startOfDay, withClock,
+  DEFAULT_START_HOUR, addDays, formatClock, formatDay, isSameDay, roundUpToQuarter, startOfDay, withClock, PICKER_SHEET_QUERY, SIDEWAYS_COLUMNS,
 } from '../dateTime/calendarCore';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 
@@ -48,6 +48,7 @@ export function DatePicker({
   hideQuickPicks = false,
 }: DatePickerProps) {
   const isPhone = useMediaQuery('(max-width: 639px)');
+  const sheet = useMediaQuery(PICKER_SHEET_QUERY);
 
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(() => startOfDay(value ?? new Date()));
@@ -88,7 +89,7 @@ export function DatePicker({
   });
 
   const dateColumn = (
-    <div className="flex flex-col gap-3 w-full sm:w-[17.5rem] min-w-0">
+    <div className={cn('flex flex-col gap-3 w-full min-w-0', !(sheet && showTime) && 'sm:w-[17.5rem]')}>
       {!hideQuickPicks && (
       <div className="flex gap-1" role="group" aria-label="Quick choices">
         {QUICK_PICKS.map((pick) => {
@@ -123,16 +124,16 @@ export function DatePicker({
   );
 
   const desktopClock = showTime && !isPhone && (
-    <div className="flex w-60 shrink-0 flex-col gap-3 border-l border-border pl-5">
+    <div className={cn('flex flex-col gap-3 border-l border-border', sheet ? 'min-w-0 pl-4' : 'w-60 shrink-0 pl-5')}>
       {clock}
-      <button
+      {!sheet && <button
         type="button"
         disabled={!value}
         onClick={() => setOpen(false)}
         className="w-full h-9 pointer-coarse:h-11 rounded-lg bg-primary-800 dark:bg-primary-600 hover:brightness-110 text-white text-sm font-display font-semibold tabular-nums transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {value ? `Set ${formatDay(value)}, ${formatClock(value)}` : 'Set date and time'}
-      </button>
+      </button>}
     </div>
   );
 
@@ -203,7 +204,7 @@ export function DatePicker({
     >
       {phoneTabs}
       {/* On a phone both panels share one cell, so the sheet keeps its height when the tab changes. */}
-      <div className="grid sm:flex sm:gap-5">
+      <div className={cn('grid', sheet && showTime ? SIDEWAYS_COLUMNS : 'sm:flex sm:gap-5')}>
         <div className={cn('min-w-0 max-sm:[grid-area:1/1]', showTime && panel === 'time' && 'max-sm:invisible')}>{dateColumn}</div>
 
         {showTime && isPhone && <div className={cn('min-w-0 [grid-area:1/1]', panel === 'date' && 'invisible')}>{clock}</div>}

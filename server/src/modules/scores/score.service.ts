@@ -22,6 +22,7 @@ import {
     type TicketScore,
 } from "./scoreBlocks.js"
 import { isAdminOrPc, isDepartmentHeadRole } from "../../utils/roles.js"
+import { withScoreSlot } from "./scoreSlots.js"
 
 export type { ChecklistScore, DelegationScore, ModuleBlocks, TicketScore }
 
@@ -284,7 +285,7 @@ export const scoreService = {
         const out: TrendBucket[] = []
         for (let i = 0; i < buckets.length; i += 4) {
             const slice = buckets.slice(i, i + 4)
-            const scored = await Promise.all(slice.map((b) => this.forScope(viewer, scope, id, b.from, b.to, target)))
+            const scored = await Promise.all(slice.map((b) => withScoreSlot(() => this.forScope(viewer, scope, id, b.from, b.to, target))))
             scored.forEach((s, k) => {
                 const bucket = slice[k]
                 if (bucket) out.push({ label: bucket.label, from: bucket.from, to: bucket.to, checklist: s.checklist, ticket: s.ticket, delegation: s.delegation, overall: s.overall })

@@ -67,6 +67,8 @@ export const PickerShell = ({
           </div>
           <div className="shrink-0 flex items-center justify-between gap-3 pl-5 pr-2 pb-1 sm:pt-3">
             <DialogTitle className="t-section font-display font-semibold text-text">{title}</DialogTitle>
+            {/* Sideways there is no room for a footer, so the confirm button sits here, in view without scrolling. */}
+            {sheetFooter && <div className="ml-auto hidden w-56 sm:block">{sheetFooter}</div>}
             <DialogClose
               aria-label="Close"
               className="flex items-center justify-center size-11 rounded-full text-text-muted transition-colors duration-150 ease-out pointer-fine:hover:text-text pointer-fine:hover:bg-surface-hover active:bg-surface-hover cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"

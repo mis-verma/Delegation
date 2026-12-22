@@ -43,3 +43,6 @@ export const DEFAULT_DUE_HOUR = 18;
 
 /** Screens that get a sheet instead of a popover: phones, and phones held sideways. */
 export const PICKER_SHEET_QUERY = '(max-width: 639px), (max-height: 500px) and (pointer: coarse)';
+
+/** Date and time side by side on a phone held sideways: equal columns, so days and time buttons both stay wide enough to tap. */
+export const SIDEWAYS_COLUMNS = 'sm:w-[min(41rem,calc(100vw-3.5rem))] sm:grid-cols-2 sm:gap-4';
