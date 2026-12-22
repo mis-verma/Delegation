@@ -4,6 +4,8 @@ export interface StatusPhoneItem<K extends string> {
   /** Colour of the number, given its count. */
   tone: (count: number) => string;
   labelTone?: string;
+  /** A figure to read among filter tiles: it does not press. */
+  fixed?: boolean;
 }
 
 export const plainTone = () => 'text-text';

@@ -8,6 +8,8 @@ interface HowCalculatedProps {
   figure: ScoreFigure;
   module?: ScoreModule;
   label?: string;
+  /** Rules for the figures on this page, listed under the explanation. */
+  notes?: readonly string[];
 }
 
 interface HintPopoverProps {
@@ -26,7 +28,7 @@ export const HintPopover = ({ label, children }: HintPopoverProps) => (
         <CircleHelp className="size-4" aria-hidden="true" />
       </button>
     </PopoverTrigger>
-    <PopoverContent align="start" collisionPadding={16} className="flex w-[min(19rem,calc(100vw-2rem))] flex-col gap-2 p-3 t-meta leading-relaxed text-text-secondary">
+    <PopoverContent align="start" collisionPadding={16} className="flex max-h-[min(70svh,var(--radix-popover-content-available-height))] w-[min(19rem,calc(100vw-2rem))] flex-col gap-2 overflow-y-auto p-3 t-meta leading-relaxed text-text-secondary">
       {children}
     </PopoverContent>
   </Popover>
@@ -48,9 +50,14 @@ const FigureBlock = ({ figure, module, first }: { figure: ScoreFigure; module?: 
   );
 };
 
-export const HowCalculated = ({ figure, module, label }: HowCalculatedProps) => (
+export const HowCalculated = ({ figure, module, label, notes = [] }: HowCalculatedProps) => (
   <HintPopover label={label ?? `How is ${figureLabel(figure, module)} calculated`}>
     <FigureBlock figure={figure} module={module} first />
+    {notes.length > 0 && (
+      <ul className="mt-2 flex list-disc flex-col gap-1.5 border-t border-border/60 pt-2 pl-4">
+        {notes.map((note) => <li key={note}>{note}</li>)}
+      </ul>
+    )}
   </HintPopover>
 );
 

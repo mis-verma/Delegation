@@ -75,10 +75,10 @@ export const VERIFICATION_STATUS_LABEL: Record<ChecklistVerificationStatus, stri
 };
 
 export const VERIFICATION_CHIP: Record<ChecklistVerificationStatus, { icon: LucideIcon; tone: string }> = {
-  NOT_SUBMITTED: { icon: CircleDashed, tone: 'bg-text-light' },
-  PENDING_APPROVAL: { icon: Eye, tone: 'bg-primary-600' },
-  APPROVED: { icon: ShieldCheck, tone: 'bg-success' },
-  REJECTED: { icon: ShieldX, tone: 'bg-danger' },
+  NOT_SUBMITTED: { icon: CircleDashed, tone: 'bg-coral-500' },
+  PENDING_APPROVAL: { icon: Eye, tone: 'bg-status-verify' },
+  APPROVED: { icon: ShieldCheck, tone: 'bg-success-strong' },
+  REJECTED: { icon: ShieldX, tone: 'bg-alert' },
 };
 
 const verificationChipFor = (status: ChecklistVerificationStatus, isComplete: boolean): { icon: LucideIcon; tone: string; label: string } => {
@@ -372,6 +372,21 @@ export const getInstanceView = (instance: ViewableInstance, now: number = Date.n
     opensOn: instanceOpensOnLaterDay(instance),
     dueInDays: instanceDueInDays(instance, now),
   };
+};
+
+/** A run given ahead of its opening day has no due or overdue signal yet, only the day it opens. */
+export const isNotOpenYet = (view: Pick<InstanceView, 'opensOn' | 'dueInDays'>): boolean => !!view.opensOn && view.dueInDays === null;
+
+/** Finished or handed in, so what matters now is the approval and no longer the deadline. */
+export const isUnderReview = (instance: { verificationStatus: ChecklistVerificationStatus }, view: Pick<InstanceView, 'isComplete'>): boolean =>
+  view.isComplete || instance.verificationStatus !== 'NOT_SUBMITTED';
+
+/** "7:30 PM" when the run is due on the one day it already shows, else the day and time. */
+export const formatDueShort = (instance: InstanceWindow & { recurrence: ChecklistRecurrence }): string | null => {
+  if (!instance.cutoffTime) return null;
+  const oneDay = isDatedRecurrence(instance.recurrence) || new Date(instance.periodEnd).getTime() - new Date(instance.periodStart).getTime() <= DAY_MS;
+  const nextDay = !!instance.opensTime && instance.cutoffTime < instance.opensTime;
+  return oneDay && !nextDay ? formatClockTime(instance.cutoffTime) : formatDeadlineTime(instance);
 };
 
 type FlaggableItem = Pick<ChecklistInstanceItem, 'itemType' | 'booleanAnswer' | 'yesActions' | 'noActions'>;

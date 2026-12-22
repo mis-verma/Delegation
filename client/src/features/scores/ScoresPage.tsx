@@ -1,8 +1,8 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArrowLeft, ChevronDown, ChevronRight, Globe2, Info, SearchX, User, Users } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Globe2, SearchX, User, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { EmptyState, ExportMenu, InlineError, PANEL_CLASS, Skeleton, type SlidingTabOption } from '../../components';
+import { EmptyState, ExportMenu, InlineError, PANEL_CLASS, Skeleton, SlidingTabs, type SlidingTabOption } from '../../components';
 import { Button } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import type { ExplorerRow, ExplorerView } from '../../api/scores';
@@ -22,8 +22,7 @@ import { ScoresTable } from './ScoresTable';
 import { ScoresFillMatrix } from './ScoresFillMatrix';
 import { DepartmentStanding } from './DepartmentStanding';
 import { ScoresLeadersStrip } from './ScoresLeadersStrip';
-import { ScoresTotalCard, ScoresTotalSkeleton } from './ScoresTotalCard';
-import { ScoresMobileTotals, type ScoresWho } from './ScoresMobileTotals';
+import { ScoresTotalCard, ScoresTotalSkeleton, type ScoresWho } from './ScoresTotalCard';
 import { ScoresTrendCard } from './ScoresTrendCard';
 import {
   RECURRENCE_OPTIONS, VIEW_LABEL, asTrailItem, exportRowsFor, modulesForFilter, parseModule, parseRecurrence, parseTrail, parseView,
@@ -31,6 +30,10 @@ import {
 } from './scoresDisplay';
 import { useScoreExplorer } from './useScoreExplorer';
 import { useScoreWindow } from './useScoreWindow';
+
+const VIEW_SHORT: Partial<Record<ExplorerView, string>> = { department: 'Depts', checklist: 'Lists' };
+type ShowAs = 'list' | 'matrix';
+const SHOW_AS: readonly SlidingTabOption<ShowAs>[] = [{ value: 'list', label: 'List' }, { value: 'matrix', label: 'Day by day' }];
 
 const PersonDetailSection = lazy(() => import('./PersonDetailSection').then((m) => ({ default: m.PersonDetailSection })));
 
@@ -56,6 +59,7 @@ export const ScoresPage = () => {
   const recurrence = module && module !== 'checklist' ? 'all' : parseRecurrence(params.get('rec'));
   const filtered = !!storeId || !!departmentId || !!module || recurrence !== 'all';
 
+  const viewOptions = allowedViews.map((v) => ({ value: v, label: VIEW_LABEL[v], shortLabel: VIEW_SHORT[v] }));
   const canMatrix = view === 'checklist' && parent?.kind !== 'person';
   const matrix = canMatrix && params.get('matrix') === '1';
 
@@ -86,7 +90,7 @@ export const ScoresPage = () => {
   });
   const overallDelta = asDelta(deltaOf(data?.total.overall ?? null, prevQuery.data?.total.overall ?? null), '%');
 
-  // Phones can switch the totals to the viewer's own work. That needs the person view, fetched only when asked.
+  // The totals can switch to the viewer's own work. That needs the person view, fetched only when asked.
   const who: ScoresWho = params.get('who') === 'mine' ? 'mine' : 'overall';
   const mineQuery = useScoreExplorer({ from: win.from, to: win.to, view: 'person', module, recurrence }, who === 'mine');
   const mineData = mineQuery.data?.view === 'person' ? mineQuery.data : undefined;
@@ -103,7 +107,7 @@ export const ScoresPage = () => {
   const departmentOptions = useMemo(() => (departments ?? []).map((d) => ({ value: d.id, label: d.name })), [departments]);
 
   const [sortKey, setSortKey] = useState<SortKey>('overall');
-  const [ascending, setAscending] = useState(true);
+  const [ascending, setAscending] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
 
   const shownView = data?.view ?? view;
@@ -124,7 +128,8 @@ export const ScoresPage = () => {
 
   const sortBy = (key: SortKey) => {
     if (key === sortKey) setAscending((v) => !v);
-    else { setSortKey(key); setAscending(true); }
+    // Scores and counts open with the best on top; names open from A.
+    else { setSortKey(key); setAscending(key === 'name'); }
   };
 
   const setTrail = useCallback((next: typeof trail, nextView?: ExplorerView) => {
@@ -202,35 +207,6 @@ export const ScoresPage = () => {
     <div className="flex w-full flex-col gap-3">
       <h1 className="sr-only">Scores</h1>
 
-      {/* The totals lead the page, as in Checklist Fill. They follow the period and filters below. */}
-      {data ? (
-        <>
-          <ScoresMobileTotals
-            row={who === 'mine' ? mineRow : data.total}
-            modules={modulesForFilter(module)}
-            title={who === 'mine' ? 'Your score' : totalTitle}
-            capped={data.window.capped}
-            who={who}
-            whoOptions={whoOptions}
-            onWho={(next) => patch({ who: next === 'mine' ? 'mine' : null })}
-            overallDelta={who === 'mine' ? null : overallDelta}
-          />
-          <ScoresTotalCard total={data.total} modules={modulesForFilter(module)} title={totalTitle} capped={data.window.capped} overallDelta={overallDelta} />
-
-          {/* Right under the numbers it explains, not buried at the bottom of the page. */}
-          <details className="group px-1">
-            <summary className="inline-flex min-h-9 pointer-coarse:min-h-11 cursor-pointer list-none items-center gap-1.5 t-meta font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
-              <Info size={14} aria-hidden="true" />
-              What is counted
-              <ChevronDown size={16} className="transition-transform duration-150 ease-out group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <ul className="flex list-disc flex-col gap-1.5 pb-1 pl-5">
-              {data.notes.map((n) => <li key={n} className="t-meta text-text-muted">{n}</li>)}
-            </ul>
-          </details>
-        </>
-      ) : !query.isError && <ScoresTotalSkeleton />}
-
       <ScoresToolbar
         from={win.from}
         to={win.to}
@@ -239,12 +215,6 @@ export const ScoresPage = () => {
         range={win.range}
         onWindow={setWindow}
         onRange={win.handleRange}
-        view={view}
-        views={allowedViews}
-        onView={(v) => patch({ view: v, matrix: null })}
-        canMatrix={canMatrix}
-        matrix={matrix}
-        onMatrix={(on) => patch({ matrix: on ? '1' : null })}
         stores={orgWide && parent?.kind !== 'store' ? storeOptions : undefined}
         departments={orgWide && !data?.scope.departmentLocked && view !== 'store' && !parent ? departmentOptions : undefined}
         storeId={storeId}
@@ -259,6 +229,38 @@ export const ScoresPage = () => {
         onRefresh={() => void refresh()}
         actions={exportAction}
       />
+
+      {trail.length > 0 && (
+        // The current name already heads the totals card, so the path lists only where you came from.
+        <nav aria-label="Where you are" className="flex flex-wrap items-center gap-1.5">
+          <Button type="button" variant="ghost" size="sm" onClick={goBack} aria-label={`Back to ${crumbs[crumbs.length - 2].name}`} className="pointer-coarse:min-w-11">
+            <ArrowLeft size={16} aria-hidden="true" />
+            {crumbs.length === 2 && <span>{crumbs[0].name}</span>}
+          </Button>
+          {crumbs.length > 2 && crumbs.slice(0, -1).map((item, i) => (
+            <span key={`${item.id}-${i}`} className="inline-flex items-center gap-1.5">
+              {i > 0 && <ChevronRight className="size-4 shrink-0 text-text-light" aria-hidden="true" />}
+              <button type="button" onClick={() => goToCrumb(i - 1)} className="min-h-9 pointer-coarse:min-h-11 rounded-md px-1 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 ease-out hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40">
+                {item.name}
+              </button>
+            </span>
+          ))}
+        </nav>
+      )}
+
+      {data ? (
+        <ScoresTotalCard
+          total={who === 'mine' ? mineRow : data.total}
+          modules={modulesForFilter(module)}
+          title={who === 'mine' ? 'Your score' : totalTitle}
+          capped={data.window.capped}
+          notes={data.notes}
+          who={who}
+          whoOptions={whoOptions}
+          onWho={(next) => patch({ who: next === 'mine' ? 'mine' : null })}
+          overallDelta={who === 'mine' ? null : overallDelta}
+        />
+      ) : !query.isError && <ScoresTotalSkeleton />}
 
       {query.isError && !data ? (
         <InlineError message="Could not load the scores." onRetry={() => void query.refetch()} />
@@ -282,6 +284,12 @@ export const ScoresPage = () => {
           )}
 
           <section aria-label={`By ${VIEW_LABEL[shownView].toLowerCase()}`} aria-busy={query.updating} className={cn(PANEL_CLASS, 'flex flex-col gap-4', CARD_PAD)}>
+            {/* These tabs change only the list under them, so they sit on it rather than with the page's filters. */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <SlidingTabs label="List by" value={view} options={viewOptions} onChange={(v) => patch({ view: v, matrix: null })} size="sm" fill="phone" className="sm:w-fit max-sm:[&_button]:px-1 max-[360px]:[&_button]:flex-auto max-[360px]:[&_button]:px-0" />
+              {canMatrix && <SlidingTabs label="Show as" value={matrix ? 'matrix' : 'list'} options={SHOW_AS} onChange={(v) => patch({ matrix: v === 'matrix' ? '1' : null })} size="sm" fill="phone" className="sm:w-fit" />}
+            </div>
+
             {data.scope.allDepartments && homeDepartmentId && shownView === 'department' && !matrix && (
               <DepartmentStanding rows={data.rows} ranks={ranks} homeId={homeDepartmentId} total={data.total} modules={modulesForFilter(module)} />
             )}
@@ -290,24 +298,6 @@ export const ScoresPage = () => {
                 show the org-wide leader/laggard story instead of nothing. */}
             {data.scope.allDepartments && !homeDepartmentId && shownView === 'department' && !matrix && (
               <ScoresLeadersStrip rows={data.rows} onDrill={drill} />
-            )}
-
-            {trail.length > 0 && (
-              // The current name already heads the totals card, so the path lists only where you came from.
-              <nav aria-label="Where you are" className="flex flex-wrap items-center gap-1.5">
-                <Button type="button" variant="ghost" size="sm" onClick={goBack} aria-label={`Back to ${crumbs[crumbs.length - 2].name}`} className="pointer-coarse:min-w-11">
-                  <ArrowLeft size={16} aria-hidden="true" />
-                  {crumbs.length === 2 && <span>{crumbs[0].name}</span>}
-                </Button>
-                {crumbs.length > 2 && crumbs.slice(0, -1).map((item, i) => (
-                  <span key={`${item.id}-${i}`} className="inline-flex items-center gap-1.5">
-                    {i > 0 && <ChevronRight className="size-4 shrink-0 text-text-light" aria-hidden="true" />}
-                    <button type="button" onClick={() => goToCrumb(i - 1)} className="min-h-9 pointer-coarse:min-h-11 rounded-md px-1 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 ease-out hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40">
-                      {item.name}
-                    </button>
-                  </span>
-                ))}
-              </nav>
             )}
 
             {sharing && !matrix && (

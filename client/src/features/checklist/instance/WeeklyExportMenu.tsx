@@ -43,9 +43,9 @@ export const WeeklyExportMenu = ({ storeId, departmentId, storeName, departmentN
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" aria-label="Export the report" className="h-11 rounded-xl shrink-0">
+        <Button variant="outline" aria-label="Export the report" className="h-11 shrink-0 rounded-xl max-sm:w-11 max-sm:px-0">
           <Download size={16} strokeWidth={2.5} aria-hidden="true" />
-          Export
+          <span className="max-sm:sr-only">Export</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] flex flex-col gap-4 p-4">

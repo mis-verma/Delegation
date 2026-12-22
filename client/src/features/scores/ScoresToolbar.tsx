@@ -1,28 +1,22 @@
 import { useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DateRangePicker, type DateRangeValue } from '../../components';
+import { AppliedFilters, Combobox, DateRangePicker, type AppliedFilter, type DateRangeValue } from '../../components';
 import { SelectDropdown } from '../../components/dropdown';
-import { SlidingTabs } from '../../components/slidingTabs';
-import { ChoiceChip, ChoiceWrap, OptionSection, OptionsSheet } from '../../components/optionsSheet';
-import type { ExplorerModule, ExplorerRecurrence, ExplorerView } from '../../api/scores';
+import { FilterPanel, FilterSection } from '../attention/FilterPanel';
+import type { ExplorerModule, ExplorerRecurrence } from '../../api/scores';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
 import { windowFor } from '../dashboard/scorePeriods';
-import { periodOf, RECURRENCE_OPTIONS, scopeOf, stepWindow, VIEW_LABEL, type WindowScope } from './scoresDisplay';
+import { periodOf, RECURRENCE_OPTIONS, scopeOf, stepWindow, type WindowScope } from './scoresDisplay';
 
 interface Option { value: string; label: string }
 type ModuleChoice = 'all' | ExplorerModule;
-type ShowAs = 'list' | 'matrix';
 
 const SCOPES: readonly WindowScope[] = ['week', 'month', 'quarter', 'year', 'custom'];
 const SCOPE_LABEL: Record<WindowScope, string> = { day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year', custom: 'Custom' };
 const SCOPE_SHORT: Partial<Record<WindowScope, string>> = { quarter: 'Qtr', custom: 'Range' };
-const VIEW_SHORT: Partial<Record<ExplorerView, string>> = { department: 'Depts', checklist: 'Lists' };
 const MODULES: readonly ModuleChoice[] = ['all', 'checklist', 'ticket', 'delegation'];
-const MODULE_LABEL: Record<ModuleChoice, string> = { all: 'All', checklist: 'Checklists', ticket: 'Tickets', delegation: 'Delegations' };
-const SHOW_AS: readonly ShowAs[] = ['list', 'matrix'];
-const SHOW_AS_LABEL: Record<ShowAs, string> = { list: 'List', matrix: 'Fill matrix' };
-const SELECT = 'w-48';
+const MODULE_LABEL: Record<ModuleChoice, string> = { all: 'Everything', checklist: 'Checklists', ticket: 'Tickets', delegation: 'Delegations' };
 
 interface ScoresToolbarProps {
   from: string;
@@ -33,12 +27,6 @@ interface ScoresToolbarProps {
   range: DateRangeValue;
   onWindow: (from: string, to: string) => void;
   onRange: (range: DateRangeValue) => void;
-  view: ExplorerView;
-  views: readonly ExplorerView[];
-  onView: (view: ExplorerView) => void;
-  canMatrix: boolean;
-  matrix: boolean;
-  onMatrix: (on: boolean) => void;
   stores?: Option[];
   departments?: Option[];
   storeId: string;
@@ -57,11 +45,10 @@ interface ScoresToolbarProps {
 const ICON_BUTTON = 'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border/60 bg-surface text-text-muted outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40';
 
 export const ScoresToolbar = ({
-  from, to, today, label, range, onWindow, onRange, view, views, onView, canMatrix, matrix, onMatrix, stores, departments,
+  from, to, today, label, range, onWindow, onRange, stores, departments,
   storeId, departmentId, module, recurrence, onChange, onClear, note, updatedAt, isRefreshing, onRefresh, actions,
 }: ScoresToolbarProps) => {
   const [pickingCustom, setPickingCustom] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [draft, setDraft] = useState<{ base: DateRangeValue; value: DateRangeValue } | null>(null);
   const shownRange = draft && draft.base === range ? draft.value : range;
 
@@ -71,7 +58,6 @@ export const ScoresToolbar = ({
   const windowLabel = (known ? windowFor(known.period, known.offset, today).label : label).replaceAll(` ${today.slice(0, 4)}`, '');
   const custom = pickingCustom || scope === 'custom';
   const showRecurrence = !module || module === 'checklist';
-  const count = [storeId, departmentId, module, recurrence !== 'all' ? recurrence : ''].filter(Boolean).length;
 
   const step = (direction: -1 | 1) => {
     const next = stepWindow(from, to, direction, today);
@@ -97,13 +83,17 @@ export const ScoresToolbar = ({
 
   const stepLabel = scope === 'custom' ? 'dates' : scope;
   const updated = updatedAt ? `Updated ${new Date(updatedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })}` : 'Refresh the scores';
-  const filtered = count > 0;
-  const viewOptions = views.map((v) => ({ value: v, label: VIEW_LABEL[v], shortLabel: VIEW_SHORT[v] }));
+  const nameOf = (options: Option[] | undefined, id: string) => options?.find((o) => o.value === id)?.label;
+  const applied: AppliedFilter[] = [];
+  if (module) applied.push({ key: 'module', label: MODULE_LABEL[module], onRemove: () => onChange({ module: '' }) });
+  if (storeId) applied.push({ key: 'store', label: nameOf(stores, storeId) ?? 'One store', onRemove: () => onChange({ store: '' }) });
+  if (departmentId) applied.push({ key: 'dept', label: nameOf(departments, departmentId) ?? 'One department', onRemove: () => onChange({ dept: '' }) });
+  if (recurrence !== 'all') applied.push({ key: 'kind', label: `${RECURRENCE_OPTIONS.find((o) => o.value === recurrence)?.label ?? 'One kind of'} checklists`, onRemove: () => onChange({ rec: 'all' }) });
 
   return (
-    <section aria-label="Filters" className="flex flex-col gap-3 max-sm:order-first">
+    <section aria-label="Filters" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <PeriodTabControl value={pickingCustom ? 'custom' : scope} options={SCOPES} labels={SCOPE_LABEL} shortLabels={SCOPE_SHORT} onChange={chooseScope} className="w-full sm:w-auto max-sm:justify-between" />
+        <PeriodTabControl value={pickingCustom ? 'custom' : scope} options={SCOPES} labels={SCOPE_LABEL} shortLabels={SCOPE_SHORT} onChange={chooseScope} fill="phone" className="w-full sm:w-auto max-sm:[&_button]:px-1.5" />
         {/* Own dates show once, in the picker; a set period steps with arrows around its name. */}
         {custom ? (
           <DateRangePicker value={shownRange} onChange={changeRange} placeholder="Pick dates" placeholderIsValue className="min-w-0 flex-1 sm:w-64 sm:flex-none" triggerClassName="min-h-11 w-full" />
@@ -114,94 +104,34 @@ export const ScoresToolbar = ({
             <button type="button" onClick={() => step(1)} disabled={to >= today} className={cn(ICON_BUTTON, 'disabled:invisible')} aria-label={`Next ${stepLabel}`}><ChevronRight className="size-4" aria-hidden="true" /></button>
           </div>
         )}
-        <span className="hidden sm:block sm:flex-1" aria-hidden />
-        {/* Phones keep the period and the view in sight; module, store, department, kind and the matrix sit in one sheet. */}
-        <div className="sm:hidden">
-          <OptionsSheet
-            isOpen={sheetOpen}
-            setIsOpen={setSheetOpen}
-            activeCount={count}
-            subtitle={windowLabel}
-            onReset={onClear}
-            canReset={filtered}
-            triggerLabel="Filters"
-            title="Filters"
-            iconOnly
-            showLabel="Show scores"
-          >
-            <OptionSection label="Module">
-              <ChoiceWrap>
-                {MODULES.map((m) => (
-                  <ChoiceChip key={m} active={(module ?? 'all') === m} onClick={() => onChange({ module: m === 'all' ? '' : m })}>{MODULE_LABEL[m]}</ChoiceChip>
-                ))}
-              </ChoiceWrap>
-            </OptionSection>
-            {canMatrix && (
-              <OptionSection label="Show as">
-                <ChoiceWrap>
-                  {SHOW_AS.map((v) => (
-                    <ChoiceChip key={v} active={(matrix ? 'matrix' : 'list') === v} onClick={() => onMatrix(v === 'matrix')}>{SHOW_AS_LABEL[v]}</ChoiceChip>
-                  ))}
-                </ChoiceWrap>
-              </OptionSection>
-            )}
+        <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
+          <FilterPanel label="Filters" count={applied.length} onReset={onClear}>
+            <FilterSection title="Kind of work">
+              <SelectDropdown aria-label="Kind of work" value={module ?? 'all'} onChange={(v) => onChange({ module: v === 'all' ? '' : v })} options={MODULES.map((m) => ({ value: m, label: MODULE_LABEL[m] }))} />
+            </FilterSection>
             {stores && (
-              <OptionSection label="Store">
-                <ChoiceWrap>
-                  {[{ value: '', label: 'All stores' }, ...stores].map((o) => (
-                    <ChoiceChip key={o.value || 'all'} active={storeId === o.value} onClick={() => onChange({ store: o.value })}>{o.label}</ChoiceChip>
-                  ))}
-                </ChoiceWrap>
-              </OptionSection>
+              <FilterSection title="Store">
+                <Combobox id="scores-store" label="Store" value={storeId} onChange={(v) => onChange({ store: v })} options={stores} emptyOptionLabel="All stores" placeholder="All stores" />
+              </FilterSection>
             )}
             {departments && (
-              <OptionSection label="Department">
-                <ChoiceWrap>
-                  {[{ value: '', label: 'All departments' }, ...departments].map((o) => (
-                    <ChoiceChip key={o.value || 'all'} active={departmentId === o.value} onClick={() => onChange({ dept: o.value })}>{o.label}</ChoiceChip>
-                  ))}
-                </ChoiceWrap>
-              </OptionSection>
+              <FilterSection title="Department">
+                <Combobox id="scores-department" label="Department" value={departmentId} onChange={(v) => onChange({ dept: v })} options={departments} emptyOptionLabel="All departments" placeholder="All departments" />
+              </FilterSection>
             )}
             {showRecurrence && (
-              <OptionSection label="Checklist kind">
-                <ChoiceWrap>
-                  {RECURRENCE_OPTIONS.map((o) => (
-                    <ChoiceChip key={o.value} active={recurrence === o.value} onClick={() => onChange({ rec: o.value as ExplorerRecurrence })}>{o.label}</ChoiceChip>
-                  ))}
-                </ChoiceWrap>
-              </OptionSection>
+              <FilterSection title="How often the checklist repeats">
+                <SelectDropdown aria-label="How often the checklist repeats" value={recurrence} onChange={(v) => onChange({ rec: v })} options={RECURRENCE_OPTIONS} />
+              </FilterSection>
             )}
-          </OptionsSheet>
+          </FilterPanel>
+          <button type="button" onClick={onRefresh} aria-label={updated} title={updated} className={ICON_BUTTON}>
+            <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
+          </button>
+          {actions}
         </div>
-        <button type="button" onClick={onRefresh} aria-label={updated} title={updated} className={ICON_BUTTON}>
-          <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
-        </button>
-        {actions}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <SlidingTabs label="View as" value={view} options={viewOptions} onChange={onView} size="sm" fill="stack" className="w-full max-sm:rounded-full sm:w-auto" />
-        {canMatrix && <PeriodTabControl value={matrix ? 'matrix' : 'list'} options={SHOW_AS} labels={SHOW_AS_LABEL} onChange={(next) => onMatrix(next === 'matrix')} className="max-sm:hidden" />}
-        <span className="hidden sm:block sm:flex-1" aria-hidden />
-        <PeriodTabControl value={module ?? 'all'} options={MODULES} labels={MODULE_LABEL} onChange={(next) => onChange({ module: next === 'all' ? '' : next })} className="max-sm:hidden" />
-      </div>
-      {(stores || departments || showRecurrence) && (
-        <div className="hidden items-center gap-2 sm:flex sm:flex-wrap">
-          {stores && <div className={SELECT}><SelectDropdown aria-label="Store" value={storeId} onChange={(v) => onChange({ store: v })} options={[{ value: '', label: 'All stores' }, ...stores]} /></div>}
-          {departments && <div className={SELECT}><SelectDropdown aria-label="Department" value={departmentId} onChange={(v) => onChange({ dept: v })} options={[{ value: '', label: 'All departments' }, ...departments]} /></div>}
-          {showRecurrence && (
-            <div className={SELECT}>
-              <SelectDropdown aria-label="Checklist kind" value={recurrence} onChange={(v) => onChange({ rec: v })} options={RECURRENCE_OPTIONS.map((o) => ({ value: o.value as ExplorerRecurrence, label: o.label }))} />
-            </div>
-          )}
-          {filtered && (
-            <button type="button" onClick={onClear} className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg px-2 t-meta font-display font-semibold text-text-muted outline-none transition-colors duration-150 hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:min-h-9">
-              <X className="size-3.5" aria-hidden />
-              Clear filters
-            </button>
-          )}
-        </div>
-      )}
+      <AppliedFilters items={applied} onClearAll={onClear} />
       {note && <p className="t-meta text-text-muted">{note}</p>}
     </section>
   );

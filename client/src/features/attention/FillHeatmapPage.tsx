@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ClipboardCheck, Grid3x3, Minus, Search, Trophy, X } from 'lucide-react';
+import { AlertTriangle, Grid3x3, Minus, Search, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Combobox, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs } from '../../components';
+import { AppliedFilters, Combobox, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type AppliedFilter } from '../../components';
 import { FILL_SORTS, FILL_SORT_OPTIONS, sortByScore, type FillSort } from '../checklist/instance/fillView';
 import { fillFilterCounts, fillFilterOptions, matchesFillFilter, type FillFilter } from './fillFilter';
 import { exportPct, exportTitle, type TableRows } from '../../lib/exportTable';
-import { StatusFigureStats, type StatTone, type StatusFigureItem } from '../dashboard/StatusFigureStats';
-import { StatusPhoneStrip } from '../dashboard/StatusPhoneStrip';
-import { alertTone, doneTone, plainTone, type StatusPhoneItem } from '../dashboard/statusPhoneItems';
+import { FillFigures, type FillFigure } from '../checklist/instance/FillFigures';
+import { COMPLETION_TONE } from '../checklist/instance/fillFigureTones';
 import { FillCountCell } from '../checklist/instance/FillCountCell';
-import { COMPLIANCE_HELP, COUNT_CELL_CLASS, COUNT_HEAD_CLASS, countText, fillKind, fillTone } from '../checklist/instance/fillCount';
+import { COMPLIANCE_HELP, COUNT_CELL_CLASS, COUNT_HEAD_CLASS, countText } from '../checklist/instance/fillCount';
 import { ApiError } from '../../api/http';
 import { useAuth } from '../../context/AuthContext';
 import { useDepartmentsQuery, useStoresQuery } from '../tickets/hook';
@@ -35,32 +34,21 @@ const parseBack = (v: string): number => {
 import { useCanOversee, useFillHeatmap } from './useAttention';
 import { FillPeriodTable } from './FillPeriodTable';
 import { FillDayCell } from './FillDayCell';
+import { FilterPanel, FilterSection } from './FilterPanel';
 import { useScoreExplorer } from '../scores/useScoreExplorer';
 import { sortRows } from '../scores/scoresDisplay';
 import { PersonAttentionSheet } from './PersonAttentionSheet';
 import { LevelAvatar } from './AttentionParts';
-import { DAY_LOOK, pctText, weekdayOf } from './attentionDisplay';
+import { DAY_DISC, DAY_LOOK, weekdayOf } from './attentionDisplay';
 import type { DayState } from '../../api/exceptions';
 
 const LEGEND: DayState[] = ['done', 'partial', 'missed', 'open', 'none'];
-
-// Filled is a rate, not an alarm: a calm brand icon, so Missed stays the one red card on the row.
-const FILLED_TONE: StatTone = { icon: ClipboardCheck, tile: 'bg-primary-600', selected: 'border-primary-500/45 bg-primary-500/[0.06]' };
 
 // From 640px up the two totals stay pinned at the right while the days scroll under them; a phone has no room to pin them.
 // An inset line, not a border: collapsed table borders don't travel with a sticky cell.
 const PIN_EDGE = 'shadow-[inset_1px_0_0_var(--color-border)]';
 const PIN_FILLED = cn('bg-surface sm:sticky sm:right-28 sm:z-10', PIN_EDGE);
 const PIN_COMPLIANCE = cn('bg-surface sm:sticky sm:right-0 sm:z-10', PIN_EDGE);
-
-// Phones get the one-row strip Delegation and Checklists use; the full cards take over from 640px up.
-const pctTone = (pct: number | null) => () => (pct === null ? 'text-text' : fillTone(pct).text);
-const periodPhoneItems = (completion: number | null): StatusPhoneItem<PeriodKey>[] => [
-  { key: 'completion', label: 'Filled', tone: pctTone(completion) },
-  { key: 'people', label: 'People', tone: plainTone },
-  { key: 'perfect', label: 'Perfect', tone: doneTone, labelTone: 'text-success' },
-  { key: 'notFilled', label: 'Missed', tone: alertTone },
-];
 
 export const FillHeatmapPage = () => {
   const { user } = useAuth();
@@ -136,12 +124,12 @@ export const FillHeatmapPage = () => {
     };
   }, [periodRows, periodExplorer.data, narrowed, isDayScope, filter, shown]);
 
-  const periodItems = useMemo<StatusFigureItem<PeriodKey>[]>(() => [
-    { key: 'completion', kind: fillKind(periodSummary.completion), tone: FILLED_TONE, label: 'Filled', help: 'Checklists filled, on time or late, out of checklists due, for everyone shown. Counted the same way as Scores' },
-    { key: 'people', kind: 'total', label: 'People', help: 'People with a checklist due in this period' },
-    { key: 'perfect', kind: 'completed', label: 'Never missed', short: 'Perfect', help: 'People who filled every checklist due in this period' },
-    { key: 'notFilled', kind: 'late', label: 'Missed', help: 'Checklists due in this period that were not filled' },
-  ], [periodSummary.completion]);
+  const figures: FillFigure<PeriodKey>[] = [
+    { key: 'completion', kind: 'total', tone: COMPLETION_TONE, label: 'Completion', help: 'Checklists filled, on time or late, out of checklists due, for everyone shown. Counted the same way as Scores', count: 0, pct: periodSummary.completion },
+    { key: 'people', kind: 'total', label: 'People', help: 'People with a checklist due in this period', count: periodSummary.people },
+    { key: 'perfect', kind: 'completed', label: 'Never missed', short: 'Perfect', help: 'People who filled every checklist due in this period', count: periodSummary.perfect },
+    { key: 'notFilled', kind: 'late', label: 'Missed', help: 'Checklists due in this period that were not filled', count: periodSummary.notFilled },
+  ];
 
   const exportPeriodRows = (): TableRows => [
     ['Person', 'Department', 'Checklists due', 'Checklists filled', 'Completion %', 'Not filled', 'Answers right %'],
@@ -202,22 +190,22 @@ export const FillHeatmapPage = () => {
       Search: query.trim() || null,
     },
   });
-  const hasWhere = !!departmentId || !!storeId;
   const scopeWord = FILL_SCOPE_LABEL[scope].toLowerCase();
-  const periodCounts = { completion: Math.round(periodSummary.completion ?? 0), people: periodSummary.people, perfect: periodSummary.perfect, notFilled: periodSummary.notFilled };
-  const statsNode = isDayScope && (forbidden || (heatmap.isError && !data)) ? null : (
-    <div>
-      <StatusPhoneStrip label="Fill summary" items={periodPhoneItems(periodSummary.completion)} counts={periodCounts} display={{ completion: pctText(periodSummary.completion) }} isLoading={periodExplorer.isPending} />
-      <div className="hidden sm:block">
-        <StatusFigureStats label="Fill summary" items={periodItems} counts={periodCounts} display={{ completion: pctText(periodSummary.completion) }} isLoading={periodExplorer.isPending} />
-      </div>
-    </div>
+  const applied: AppliedFilter[] = [];
+  if (departmentId) applied.push({ key: 'dept', label: departments.data?.find((d) => d.id === departmentId)?.name ?? 'One department', onRemove: () => setDepartmentId('') });
+  if (storeId) applied.push({ key: 'store', label: stores.data?.find((st) => st.id === storeId)?.name ?? 'One store', onRemove: () => setStoreId('') });
+  const clearWhere = () => patch({ dept: '', store: '' });
+  const figuresNode = isDayScope && (forbidden || (heatmap.isError && !data)) ? null : (
+    <FillFigures label="Fill summary" figures={figures} isLoading={periodExplorer.isPending} />
   );
+  // Days still to come hold nothing to read, so a month stops at today. A week keeps its seven columns.
+  const isShownDay = (day: string) => scope !== 'month' || !data || day <= data.today;
+  const days = (data?.days ?? []).filter(isShownDay);
+  const hasFutureDays = !!data && days.some((d) => d > data.today);
 
   const periodBody = (
     <>
       <section aria-label="People" className="flex flex-col gap-3">
-        <h2 className="t-section font-display font-bold text-text">People</h2>
         {periodExplorer.isError && !periodExplorer.data ? (
           <InlineError message="Couldn't load this period." onRetry={() => void periodExplorer.refetch()} />
         ) : !periodExplorer.isPending && periodRows.length === 0 ? (
@@ -237,15 +225,12 @@ export const FillHeatmapPage = () => {
       sheetName="Fill"
       title={exportTitleLines}
       getRows={isDayScope ? exportRows : exportPeriodRows}
-      className={cn('h-11 rounded-lg shrink-0', className)}
+      className={cn('h-11 shrink-0 rounded-xl', className)}
     />
   );
 
   return (
-    <div className="flex w-full flex-col gap-4 sm:gap-6">
-      {/* The stats lead the page, as in By checklist, so the two views read the same. */}
-      {statsNode}
-
+    <div className="flex w-full flex-col gap-4">
       <section aria-label="Filters" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={setScope} className="w-full sm:w-auto" fill="phone" />
@@ -262,59 +247,54 @@ export const FillHeatmapPage = () => {
               onToday={offset !== 0 ? () => setOffset(0) : undefined}
             />
           )}
-          <span className="hidden sm:block sm:flex-1" aria-hidden />
-          {exportMenu()}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {orgWide && (
-            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-              <div className="sm:w-52">
-                <Combobox
-                  id="fill-department"
-                  label="Department"
-                  value={departmentId}
-                  onChange={setDepartmentId}
-                  isLoading={departments.isPending}
-                  placeholder="All departments"
-                  emptyOptionLabel="All departments"
-                  options={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name }))}
-                />
-              </div>
-              <div className="sm:w-52">
-                <Combobox
-                  id="fill-store"
-                  label="Store"
-                  value={storeId}
-                  onChange={setStoreId}
-                  isLoading={stores.isPending}
-                  placeholder="All stores"
-                  emptyOptionLabel="All stores"
-                  options={(stores.data ?? []).map((st) => ({ value: st.id, label: st.name }))}
-                />
-              </div>
+          <div className="flex items-center gap-2 max-sm:contents sm:min-w-fit sm:flex-1 sm:justify-end">
+            <div className="w-full max-sm:order-last sm:min-w-44 sm:flex-1 2xl:w-52 2xl:flex-none">
+              <Input id="fill-search" icon={Search} placeholder="Search a name" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-label="Search people" className="h-11" />
             </div>
-          )}
-          {hasWhere && (
-            <button type="button" onClick={() => patch({ dept: '', store: '' })} className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg px-2 t-meta font-display font-semibold text-text-muted outline-none transition-colors duration-150 hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:min-h-9">
-              <X className="size-3.5" aria-hidden />
-              Clear
-            </button>
-          )}
-          <span className="hidden sm:block sm:flex-1" aria-hidden />
-          <div className="w-full sm:w-64">
-            <Input id="fill-search" icon={Search} placeholder="Search a name" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-label="Search people" className="h-10 pointer-coarse:h-11" />
+            {(orgWide || isDayScope) && (
+              <FilterPanel label="Filters" count={applied.length} onReset={clearWhere}>
+                {orgWide && (
+                  <>
+                    <FilterSection title="Department">
+                      <Combobox
+                        id="fill-department"
+                        label="Department"
+                        value={departmentId}
+                        onChange={setDepartmentId}
+                        isLoading={departments.isPending}
+                        placeholder="All departments"
+                        emptyOptionLabel="All departments"
+                        options={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name }))}
+                      />
+                    </FilterSection>
+                    <FilterSection title="Store">
+                      <Combobox
+                        id="fill-store"
+                        label="Store"
+                        value={storeId}
+                        onChange={setStoreId}
+                        isLoading={stores.isPending}
+                        placeholder="All stores"
+                        emptyOptionLabel="All stores"
+                        options={(stores.data ?? []).map((st) => ({ value: st.id, label: st.name }))}
+                      />
+                    </FilterSection>
+                  </>
+                )}
+                {isDayScope && (
+                  <FilterSection title="Sort by completion">
+                    <SelectDropdown aria-label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
+                  </FilterSection>
+                )}
+              </FilterPanel>
+            )}
+            {exportMenu()}
           </div>
         </div>
-        {isDayScope && (
-          <div className="flex flex-wrap items-center gap-2">
-            <SlidingTabs label="Show" value={filter} options={fillFilterOptions(filterCounts)} onChange={setFilter} size="sm" className="w-full sm:w-auto max-sm:justify-between" />
-            <span className="hidden sm:block sm:flex-1" aria-hidden />
-            <div className="w-full sm:w-44">
-              <SelectDropdown aria-label="Sort" value={sort} options={FILL_SORT_OPTIONS} onChange={setSort} />
-            </div>
-          </div>
-        )}
+        <AppliedFilters items={applied} onClearAll={clearWhere} />
       </section>
+
+      {figuresNode}
 
       {!isDayScope ? periodBody : forbidden ? (
         <NoticeBanner tone="neutral" icon={AlertTriangle}>The fill chart is for department heads, PC and Admin.</NoticeBanner>
@@ -323,36 +303,7 @@ export const FillHeatmapPage = () => {
       ) : (
         <>
           <section aria-label="People" className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="t-section font-display font-bold text-text">Day by day</h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Two even columns on a phone, so no key is left alone on a last line. */}
-              <ul className="grid w-full grid-cols-2 gap-x-3 gap-y-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-y-1" aria-label="Legend">
-                {LEGEND.map((s) => {
-                  const Glyph = DAY_LOOK[s].glyph;
-                  return (
-                    <li key={s} className="flex items-center gap-1.5 whitespace-nowrap t-meta font-medium text-text-muted">
-                      <span className={cn('flex size-4 shrink-0 items-center justify-center', DAY_LOOK[s].cell, s === 'open' && 'rounded-full', s === 'none' && 'rounded-full')} aria-hidden>
-                        {Glyph && <Glyph size={10} strokeWidth={3.25} />}
-                      </span>
-                      {DAY_LOOK[s].label}
-                    </li>
-                  );
-                })}
-                <li className="flex items-center gap-1.5 whitespace-nowrap t-meta font-medium text-text-muted">
-                  <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden><span className="size-1.5 rounded-full bg-border" /></span>
-                  Not yet
-                </li>
-                {hasNoExhibition && (
-                  <li className="flex items-center gap-1.5 whitespace-nowrap t-meta font-medium text-text-muted">
-                    <Minus className="size-4 shrink-0 text-text-light" strokeWidth={3} aria-hidden />
-                    {DAY_LOOK.noExhibition.label}
-                  </li>
-                )}
-              </ul>
-            </div>
+            <SlidingTabs label="Show" value={filter} options={fillFilterOptions(filterCounts)} onChange={setFilter} size="sm" fill="phone" className="sm:w-fit max-sm:[&_button]:px-1 max-sm:[&_button>span]:gap-1 max-sm:[&_svg]:hidden max-[360px]:[&_button]:flex-auto max-[360px]:[&_button]:px-0" />
 
             {heatmap.isPending ? (
               <div className="flex flex-col gap-2" role="status" aria-label="Loading">
@@ -369,7 +320,7 @@ export const FillHeatmapPage = () => {
                   <thead>
                     <tr>
                       <th scope="col" className="sticky left-0 top-0 z-30 border-b border-border/60 bg-surface px-3 py-2 text-left t-meta font-display font-semibold text-text-secondary">Person</th>
-                      {data!.days.map((d) => {
+                      {days.map((d) => {
                         const future = d > data!.today;
                         return (
                           <th key={d} scope="col" data-today={d === data!.today} className={cn('sticky top-0 z-20 w-6 min-w-6 border-b border-border/60 bg-surface px-0 py-2 text-center', d === data!.today && 'bg-[color-mix(in_oklab,var(--color-primary-500)_10%,var(--color-surface))]')}>
@@ -406,13 +357,13 @@ export const FillHeatmapPage = () => {
                             </span>
                           </button>
                         </th>
-                        {p.cells.map((c) => (
+                        {p.cells.filter((c) => isShownDay(c.date)).map((c) => (
                           <td key={c.date} className={cn('px-0 py-1.5 text-center', c.date === data!.today && 'bg-primary-500/10')}>
                             <FillDayCell userId={p.userId} personName={p.name} cell={c} future={c.date > data!.today} />
                           </td>
                         ))}
                         <td className={cn(COUNT_CELL_CLASS, PIN_FILLED, 'w-28 min-w-28 transition-colors duration-150 group-hover:bg-surface-hover')}>
-                            <FillCountCell done={p.due - p.missed} due={p.due} pct={p.fillRate} unit={p.due === 1 ? 'checklist' : 'checklists'} />
+                            <FillCountCell done={p.due - p.missed} due={p.due} pct={p.fillRate} />
                         </td>
                         <td className={cn(COUNT_CELL_CLASS, PIN_COMPLIANCE, 'w-28 min-w-28 transition-colors duration-150 group-hover:bg-surface-hover')}>
                           <FillCountCell done={p.answersGood} due={p.answersChecked} pct={p.compliancePct} emptyTitle={`No answers of theirs were checked in this ${scopeWord}`} />
@@ -422,6 +373,33 @@ export const FillHeatmapPage = () => {
                   </tbody>
                 </table>
               </div>
+            )}
+            {shown.length > 0 && (
+            <ul className="grid w-full grid-cols-2 gap-x-3 gap-y-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-y-1" aria-label="Legend">
+              {LEGEND.map((s) => {
+                const Glyph = DAY_LOOK[s].glyph;
+                return (
+                  <li key={s} className="flex items-center gap-1.5 whitespace-nowrap t-meta font-medium text-text-muted">
+                    <span className={cn('flex size-4 shrink-0 items-center justify-center', DAY_DISC[s])} aria-hidden>
+                      {Glyph && <Glyph size={10} strokeWidth={3.25} />}
+                    </span>
+                    {DAY_LOOK[s].label}
+                  </li>
+                );
+              })}
+              {hasFutureDays && (
+                <li className="flex items-center gap-1.5 whitespace-nowrap t-meta font-medium text-text-muted">
+                  <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden><span className="size-1.5 rounded-full bg-border" /></span>
+                  Not yet
+                </li>
+              )}
+              {hasNoExhibition && (
+                <li className="flex items-center gap-1.5 whitespace-nowrap t-meta font-medium text-text-muted">
+                  <Minus className="size-4 shrink-0 text-text-light" strokeWidth={3} aria-hidden />
+                  {DAY_LOOK.noExhibition.label}
+                </li>
+              )}
+            </ul>
             )}
           </section>
         </>

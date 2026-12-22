@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { CheckCheck, CircleDashed, ClipboardList, Clock3, Eye, Hourglass, Kanban, LayoutGrid, LayoutList, Repeat, Store, Table2, type LucideIcon } from 'lucide-react';
+import { ChevronRight, CircleDashed, ClipboardList, Clock3, Kanban, LayoutGrid, LayoutList, Store, Table2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { AppliedFilters, EmptyState, IconChip, InlineError, PageHeader, SearchField, Skeleton, SlidingTabs, ViewToggle, type AppliedFilter, type SlidingTabOption, type ViewTab, PageBackButton, VerifiedAtChip } from '../../../components';
+import { AppliedFilters, EmptyState, IconChip, InlineError, SearchField, Skeleton, SlidingTabs, ViewToggle, type AppliedFilter, type SlidingTabOption, type ViewTab, PageBackButton } from '../../../components';
 import { ChoiceChip, ChoiceClear, ChoiceIcon, ChoiceWrap, OptionSection, OptionsSheet } from '../../../components/optionsSheet';
 import { ChecklistInstanceTable } from './ChecklistInstanceTable';
 import { ChecklistInstanceCard } from './ChecklistInstanceCard';
@@ -13,7 +13,8 @@ import { ChecklistInstanceBoard } from './ChecklistInstanceBoard';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
 import { StatusPhoneStrip } from '../../dashboard/StatusPhoneStrip';
 import { CHECKLIST_PHONE_ITEMS } from './checklistPhoneItems';
-import { RunVerificationChip } from './RunVerificationChip';
+import { RunStatusChips } from './RunStatusChips';
+import { assigneeNames } from './assigneeNames';
 import { PANEL_CLASS } from '../../../components/entityCard';
 import { useAuth } from '../../../context/AuthContext';
 import { useNow } from '../../../lib/useNow';
@@ -22,7 +23,7 @@ import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { checklistInstanceApi, type ChecklistInstance, type ChecklistInstanceStatus } from '../../../api/checklistInstances';
 import { useStoresQuery, useAssignableUsersQuery } from '../../tickets/hook';
 import { useChecklistInstanceSummaryQuery } from '../hook';
-import { runCadenceLabel, formatPeriodSpan, getInstanceView, todayPeriodBoundIso, displayTitle } from '../checklistDisplay';
+import { runCadenceLabel, formatPeriodSpan, getInstanceView, isUnderReview, todayPeriodBoundIso, displayTitle } from '../checklistDisplay';
 
 type Tab = 'pending' | 'due' | 'overdue' | 'completed' | 'all';
 type Window = 'today' | 'month';
@@ -51,19 +52,6 @@ const VIEW_KEYS = new Set<string>(VIEW_TABS.map((t) => t.key));
 const isView = (value: string | null): value is View => !!value && VIEW_KEYS.has(value);
 
 const CARD_GRID_CLASS = 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3';
-
-interface StateLook {
-  tone: string;
-  icon: LucideIcon;
-  label: string;
-}
-
-const progressState = (done: number, total: number): StateLook => {
-  if (total === 0) return { tone: 'bg-text-muted', icon: CircleDashed, label: 'No questions' };
-  if (done >= total) return { tone: 'bg-success', icon: CheckCheck, label: 'Completed' };
-  if (done === 0) return { tone: 'bg-text-muted', icon: CircleDashed, label: 'Not started' };
-  return { tone: 'bg-primary-600', icon: Clock3, label: `In progress ${done}/${total}` };
-};
 
 const TAB_ITEMS: readonly StatusFigureItem<Tab>[] = [
   { key: 'pending', kind: 'pending', label: 'Pending', help: 'Checklists still open right now.' },
@@ -119,13 +107,6 @@ const BodySkeleton = ({ view }: { view: View }) => {
   return <div className={CARD_GRID_CLASS}>{Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}</div>;
 };
 
-const namesOf = (ids: readonly string[], names: Map<string, string>): string => {
-  const known = ids.map((id) => names.get(id)).filter((n): n is string => !!n);
-  if (known.length === 0) return ids.length === 0 ? 'Nobody assigned' : `${ids.length} ${ids.length === 1 ? 'person' : 'people'}`;
-  const shown = known.slice(0, 2).join(', ');
-  return known.length > 2 ? `${shown} +${known.length - 2}` : shown;
-};
-
 export const TeamChecklists = () => {
   const { user } = useAuth();
   const now = useNow();
@@ -167,7 +148,9 @@ export const TeamChecklists = () => {
   const storeNames = useMemo(() => new Map((stores ?? []).map((s) => [s.id, s.name])), [stores]);
   const storeOptions = useMemo(() => (stores ?? []).filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.name })), [stores]);
   const peopleNames = useMemo(() => new Map((people ?? []).map((u) => [u.id, `${u.firstName} ${u.lastName ?? ''}`.trim()])), [people]);
-  const assigneesOf = useCallback((instance: ChecklistInstance) => namesOf(instance.assigneeIds, peopleNames), [peopleNames]);
+  const assigneesOf = useCallback((instance: ChecklistInstance) => assigneeNames(instance.assigneeIds, peopleNames), [peopleNames]);
+
+  const storeNameOf = useCallback((instance: ChecklistInstance) => storeNames.get(instance.storeId), [storeNames]);
 
   const excludeOwn = user?.role === 'PC';
   const summary = useChecklistInstanceSummaryQuery({ scope: 'visible', storeId: storeId || undefined, cadence, from, to, excludeOwn }, { keepPrevious: true });
@@ -225,24 +208,10 @@ export const TeamChecklists = () => {
     />
   );
 
-  const role = user?.role;
-  const scopeText = role === 'ADMIN' || role === 'PC' ? 'Every store and department' : role === 'APPROVAL_MANAGER' ? 'Runs you review' : 'Your department';
-
   return (
     <div className="mx-auto flex w-full max-w-(--container-width) flex-col gap-4 pt-2.5">
       <PageBackButton />
-      <PageHeader
-        icon={ClipboardList}
-        title="Team checklists"
-        actionsDesktopOnly
-        subtitle={`${scopeText}. Includes checklists nobody has started yet.`}
-        actions={
-          <Link to="/checklists" viewTransition className="hidden min-h-11 sm:inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-fine:min-h-9">
-            My checklists
-          </Link>
-        }
-      />
-
+      <h1 className="sr-only">Team checklists</h1>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <ChecklistScopeTabs current="team" />
         <ChecklistCadenceTabs value={cadenceTab} onChange={setCadenceTab} />
@@ -279,7 +248,7 @@ export const TeamChecklists = () => {
           fill="phone"
           className="min-w-0 flex-1 sm:flex-none"
         />
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
           <OptionsSheet
             isOpen={showFilters}
             setIsOpen={setShowFilters}
@@ -352,16 +321,15 @@ export const TeamChecklists = () => {
           />
         ) : layout === 'card' ? (
           <div className={cn(CARD_GRID_CLASS, 'animate-in fade-in slide-in-from-bottom-1 duration-200 ease-out motion-reduce:animate-none')}>
-            {visible.map((instance) => <ChecklistInstanceCard key={instance.id} instance={instance} assignees={assigneesOf(instance)} />)}
+            {visible.map((instance) => <ChecklistInstanceCard key={instance.id} instance={instance} assignees={assigneesOf(instance)} storeName={storeNames.get(instance.storeId)} />)}
           </div>
         ) : layout === 'board' ? (
-          <ChecklistInstanceBoard instances={visible} assigneesOf={assigneesOf} />
+          <ChecklistInstanceBoard instances={visible} assigneesOf={assigneesOf} storeNameOf={storeNameOf} />
         ) : (
           <ul className="flex flex-col divide-y divide-border/60">
             {visible.map((instance) => {
               const view = getInstanceView(instance, now);
-              const progress = progressState(view.done, view.total);
-              const reviewed = instance.verificationStatus !== 'NOT_SUBMITTED' || view.isComplete;
+              const reviewed = isUnderReview(instance, view);
               const store = storeNames.get(instance.storeId);
               const late = view.overdue && !view.isComplete;
               const barTone = (late && 'bg-vivid-red') || (view.isComplete && 'bg-vivid-green') || 'bg-primary-600 dark:bg-primary-400';
@@ -379,16 +347,11 @@ export const TeamChecklists = () => {
                     <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <span className="line-clamp-2 leading-snug t-card font-display font-semibold text-text">{displayTitle(instance.title)}</span>
                       <span className="flex flex-wrap items-center gap-1.5">
-                        <IconChip icon={progress.icon} tone={progress.tone} label={progress.label} />
-                        {late && <IconChip icon={Hourglass} tone="bg-danger" label="Overdue" labelClassName="text-danger" />}
-                        {reviewed && <RunVerificationChip instance={instance} />}
-                        {instance.verificationStatus === 'APPROVED' && instance.verifiedAt && (
-                          <VerifiedAtChip timestamp={instance.verifiedAt} format="date" className="max-sm:hidden" />
-                        )}
-                        <IconChip icon={Repeat} tone="bg-primary-700" label={`${runCadenceLabel(instance)}, ${formatPeriodSpan(instance, true)}`} className="max-sm:hidden" />
+                        {!reviewed && view.done > 0 && <IconChip disc icon={Clock3} tone="bg-priority-medium" label={`In progress ${view.done}/${view.total}`} />}
+                        <RunStatusChips instance={instance} now={now} />
                       </span>
                       <span className="line-clamp-1 t-meta font-medium text-text-muted">
-                        {[store, namesOf(instance.assigneeIds, peopleNames)].filter(Boolean).join(' · ')}
+                        {[store, assigneeNames(instance.assigneeIds, peopleNames), `${runCadenceLabel(instance)}, ${formatPeriodSpan(instance, true)}`].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                     <span className="flex w-24 shrink-0 flex-col items-end gap-1 max-sm:hidden">
@@ -397,7 +360,7 @@ export const TeamChecklists = () => {
                         <span className={cn('block h-full rounded-full', barTone)} style={{ width: `${Math.max(0, Math.min(100, view.progress))}%` }} />
                       </span>
                     </span>
-                    <Eye className="size-4 shrink-0 text-text-light" aria-hidden="true" />
+                    <ChevronRight className="size-4 shrink-0 text-text-light" aria-hidden="true" />
                   </Link>
                 </li>
               );

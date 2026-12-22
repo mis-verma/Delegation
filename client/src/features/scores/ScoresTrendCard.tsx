@@ -51,7 +51,6 @@ export const ScoresTrendCard = ({ from, to, view, storeId, departmentId, parentI
     <BiCard
       icon={BarChart3}
       title="Score by period"
-      hint={module ? `${MODULE_LABEL[module]} score, over the period` : 'Overall or one module at a time, over the period'}
       updating={trend.updating}
     >
       <BiState loading={trend.isPending} error={trend.isError} onRetry={() => void trend.refetch()} skeleton={chartSkeleton}>

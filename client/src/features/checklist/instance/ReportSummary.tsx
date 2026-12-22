@@ -1,32 +1,24 @@
-import { cn } from '@/lib/utils';
-import { formatWholePct } from '../../../lib/percent';
-import { SCORE_LABEL, complianceLabel } from '../../../lib/scoreLabels';
-import { fillTone } from './fillCount';
+import { FillFigures, type FillFigure } from './FillFigures';
+import { COMPLETION_TONE, COMPLIANCE_TONE, ON_TIME_TONE } from './fillFigureTones';
+import { COMPLIANCE_HELP, formatCount } from './fillCount';
 import type { FillSummary } from './fillSummary';
 
-export const ReportSummary = ({ summary }: { summary: FillSummary }) => {
-  const rates = [
-    { label: SCORE_LABEL.completion, value: summary.completion },
-    { label: SCORE_LABEL.metDeadline, value: summary.metDeadlinePct },
-    { label: SCORE_LABEL.onTime, value: summary.onTimeOfFinishedPct },
-    { label: complianceLabel('checklist'), value: summary.compliance },
-  ];
+type SummaryKey = 'completion' | 'onTime' | 'compliance' | 'missed';
+
+const EMPTY: FillSummary = { due: 0, completed: 0, onTime: 0, late: 0, missed: 0, open: 0, completion: null, metDeadlinePct: null, onTimeOfFinishedPct: null, compliance: null };
+
+export const ReportSummary = ({ summary = EMPTY, isLoading = false }: { summary?: FillSummary; isLoading?: boolean }) => {
   const open = summary.open ?? 0;
+  const figures: FillFigure<SummaryKey>[] = [
+    { key: 'completion', kind: 'total', tone: COMPLETION_TONE, label: 'Completion', help: `${formatCount(summary.completed)} of the ${formatCount(summary.due)} checklists that came due were filled, on time or late`, count: summary.completed, pct: summary.completion },
+    { key: 'onTime', kind: 'total', tone: ON_TIME_TONE, label: 'On time', help: `Out of the filled ones: ${formatCount(summary.onTime)} on time, ${formatCount(summary.late)} late`, count: summary.onTime, pct: summary.onTimeOfFinishedPct },
+    { key: 'compliance', kind: 'total', tone: COMPLIANCE_TONE, label: 'Compliance', help: COMPLIANCE_HELP, count: 0, pct: summary.compliance },
+    { key: 'missed', kind: 'late', label: 'Missed', help: 'Checklists that came due and were not filled', count: summary.missed },
+  ];
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-4 gap-px overflow-hidden rounded-xl border border-border bg-border">
-        {rates.map((rate) => (
-          <div key={rate.label} className="flex min-w-0 flex-col gap-1 bg-surface px-2 py-2.5 sm:px-3.5 sm:py-3">
-            <span className="t-meta font-display font-medium text-text-muted">{rate.label}</span>
-            <span className={cn('t-stat font-display font-bold tabular-nums leading-none', rate.value == null ? 'text-text-light' : fillTone(rate.value).text)}>
-              {rate.value == null ? '–' : formatWholePct(rate.value)}
-            </span>
-          </div>
-        ))}
-      </div>
-      <p className="t-meta font-display tabular-nums text-text-secondary">
-        {summary.onTime} filled on time · {summary.late} late · {summary.missed} not filled · {open} still open
-      </p>
+      <FillFigures label="Checklist summary" figures={figures} isLoading={isLoading} />
+      {open > 0 && <p className="t-meta text-text-muted">{formatCount(open)} still open, not counted yet.</p>}
     </div>
   );
 };
