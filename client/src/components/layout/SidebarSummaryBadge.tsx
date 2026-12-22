@@ -56,8 +56,8 @@ export const SidebarSummaryBadge = ({ label, data, completedLabel = 'Completed' 
           aria-hidden="true"
           className={`shrink-0 min-w-[1.25rem] h-[1.125rem] px-1.5 rounded-full t-meta font-display font-bold flex items-center justify-center tabular-nums cursor-default ${
             data.overdue > 0
-              ? 'bg-danger text-white'
-              : 'bg-primary-600 text-white dark:bg-primary-500'
+              ? 'bg-danger/10 text-danger'
+              : 'bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-200'
           }`}
         >
           {data.overdue > 0 ? data.overdue : data.due}
