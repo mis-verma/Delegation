@@ -18,10 +18,7 @@ import { buildBuckets, percentOf, type PeriodBucket, type PeriodBucketKind } fro
 import { isAdminOrPc, isDepartmentHeadRole } from "../../utils/roles.js"
 import { clockParts } from "../../utils/clock.js"
 import { auditFractionSql, auditPassSql } from "../checklistInstances/auditScore.js"
-import { mapLimit } from "../../utils/mapLimit.js"
 import { personItemShare } from "./personItemShare.js"
-
-const PERIOD_CONCURRENCY = 4
 
 export type ReportMetrics = {
     assigned: number
@@ -452,6 +449,10 @@ const resolveDepartmentScope = (user: AccessTokenPayload, requested?: string): {
     throw AppError.forbidden()
 }
 
+type ReportWindow = { from: string; to: string }
+type ReportScope = Pick<ChecklistReportQuery, "storeId" | "departmentId" | "groupBy"> & { recurrence?: string }
+type ReportOptions = { byStore?: boolean; byDefinition?: boolean }
+
 export const checklistReportService = {
 
     async periods(user: AccessTokenPayload, query: ChecklistPeriodQuery): Promise<ChecklistPeriodReport> {
@@ -460,12 +461,13 @@ export const checklistReportService = {
         const rows = new Map<string, Omit<PeriodRow, "total">>()
         const bucketTotals: Record<string, PeriodCell> = {}
         let departmentLocked = false
-        const reports = await mapLimit(buckets, PERIOD_CONCURRENCY, (b) => checklistReportService.build(
+        const reports = await checklistReportService.buildWindows(
             user,
-            { from: b.from, to: b.to, storeId: query.storeId, departmentId: query.departmentId, groupBy: byChecklist ? "department" : "person" },
+            { storeId: query.storeId, departmentId: query.departmentId, groupBy: byChecklist ? "department" : "person" },
+            buckets,
             undefined,
             { byDefinition: byChecklist },
-        ))
+        )
         for (const [index, b] of buckets.entries()) {
             const report = reports[index]!
             departmentLocked = report.departmentLocked
@@ -499,16 +501,26 @@ export const checklistReportService = {
         }
     },
 
-    async build(
+    async build(user: AccessTokenPayload, query: ReportScope & ReportWindow, onlyUserId?: string, options: ReportOptions = {}): Promise<ChecklistReport> {
+        const [report] = await checklistReportService.buildWindows(user, query, [{ from: query.from, to: query.to }], onlyUserId, options)
+        return report!
+    },
+
+    /** One report per window from a single load, so a 7-day trend costs the same queries as one day. */
+    async buildWindows(
         user: AccessTokenPayload,
-        query: Pick<ChecklistReportQuery, "from" | "to" | "storeId" | "departmentId" | "groupBy"> & { recurrence?: string },
+        query: ReportScope,
+        windows: readonly ReportWindow[],
         onlyUserId?: string,
-        options: { byStore?: boolean; byDefinition?: boolean } = {},
-    ): Promise<ChecklistReport> {
+        options: ReportOptions = {},
+    ): Promise<ChecklistReport[]> {
+        if (!windows.length) return []
         const wantStores = options.byStore === true
         const wantDefinitions = options.byDefinition === true
         const { departmentId, locked } = onlyUserId ? { departmentId: undefined, locked: false } : resolveDepartmentScope(user, query.departmentId)
-        const { from, to, storeId, groupBy } = query
+        const { storeId, groupBy } = query
+        const from = windows.reduce((min, w) => (w.from < min ? w.from : min), windows[0]!.from)
+        const to = windows.reduce((max, w) => (w.to > max ? w.to : max), windows[0]!.to)
         const offsetMs = env.CHECKLIST_TIMEZONE_OFFSET_MINUTES * 60_000
         const now = Date.now()
 
@@ -535,7 +547,7 @@ export const checklistReportService = {
         }
         const runWhere = and(...runConditions)
 
-        const [runRows, assigneeRows, departmentRows, storeRows, offDayRules] = await Promise.all([
+        const [allRuns, allAssignees, departmentRows, storeRows, offDayRules] = await Promise.all([
             db.select(runSelect)
                 .from(checklistInstances)
                 .leftJoin(item, eq(item.instanceId, checklistInstances.id))
@@ -565,10 +577,8 @@ export const checklistReportService = {
         const storeNames = new Map(storeRows.map((s) => [s.id, s.name]))
 
     
-        const assigneesByRun = await loadExtraDayAssignees(runRows, offDayRules)
+        const assigneesByRun = await loadExtraDayAssignees(allRuns, offDayRules)
         const flagCtx: RunFlagContext = { offDayRules, assigneesByRun, offsetMs, now }
-        const flagsByRun = new Map<string, RunFlags>(runRows.map((r) => [r.id, runFlagsOf(r, flagCtx)]))
-        const countedRuns = [...flagsByRun.values()].filter((f) => !f.skip)
 
         const cu = alias(users, "cu")
         const itemWhere = and(runWhere, sql`(${item.isDone} = 1 OR ${item.sendBackCount} > 0)`)
@@ -580,7 +590,7 @@ export const checklistReportService = {
             wScored: weightedScoredExpr,
             wGood: weightedGoodExpr,
         }
-        const itemRows = await db.select({ instanceId: item.instanceId, userId: creditedUser, deptId: cu.departmentId, ...itemMetrics })
+        const allItems = await db.select({ instanceId: item.instanceId, userId: creditedUser, deptId: cu.departmentId, ...itemMetrics })
             .from(item)
             .innerJoin(checklistInstances, eq(checklistInstances.id, item.instanceId))
             .leftJoin(cu, sql`${cu.id} = ${creditedUser}`)
@@ -595,196 +605,207 @@ export const checklistReportService = {
             map.set(key, into)
         }
 
-        const assignedKeys = new Set(assigneeRows.map((a) => `${a.instanceId}|${a.userId}`))
+        const shape = ({ from, to }: ReportWindow): ChecklistReport => {
+            const start = Date.parse(`${from}T00:00:00.000Z`)
+            const end = Date.parse(`${to}T00:00:00.000Z`)
+            const runRows = allRuns.filter((r) => r.periodStart.getTime() >= start && r.periodStart.getTime() <= end)
+            const flagsByRun = new Map<string, RunFlags>(runRows.map((r) => [r.id, runFlagsOf(r, flagCtx)]))
+            const countedRuns = [...flagsByRun.values()].filter((f) => !f.skip)
+            const assigneeRows = allAssignees.filter((a) => flagsByRun.has(a.instanceId))
+            const itemRows = allItems.filter((r) => flagsByRun.has(r.instanceId))
 
-        type Person = { row: (typeof assigneeRows)[number]; runs: RunFlags[]; items: ItemAcc; shared: Set<string> }
-        const peopleById = new Map<string, Person>()
-        type Dept = { runs: RunFlags[]; items: ItemAcc; people: Set<string>; shared: Set<string> }
-        const deptByKey = new Map<string, Dept>()
+            const assignedKeys = new Set(assigneeRows.map((a) => `${a.instanceId}|${a.userId}`))
 
-        for (const a of assigneeRows) {
-            const flags = flagsByRun.get(a.instanceId)
-            if (!flags || flags.skip) continue
-            let person = peopleById.get(a.userId)
-            if (!person) {
-                person = { row: a, runs: [], items: emptyItemAcc(), shared: new Set() }
-                peopleById.set(a.userId, person)
-            }
-            person.runs.push(flags)
-            if (flags.assigneeCount > 1) person.shared.add(flags.id)
+            type Person = { row: (typeof assigneeRows)[number]; runs: RunFlags[]; items: ItemAcc; shared: Set<string> }
+            const peopleById = new Map<string, Person>()
+            type Dept = { runs: RunFlags[]; items: ItemAcc; people: Set<string>; shared: Set<string> }
+            const deptByKey = new Map<string, Dept>()
 
-            const key = a.departmentId ?? NO_DEPARTMENT_KEY
-            let dept = deptByKey.get(key)
-            if (!dept) {
-                dept = { runs: [], items: emptyItemAcc(), people: new Set(), shared: new Set() }
-                deptByKey.set(key, dept)
-            }
-            dept.people.add(a.userId)
-            dept.runs.push(flags)
-            if (flags.departmentSpan > 1) dept.shared.add(flags.id)
-        }
-
-        type StorePerson = { userId: string; storeId: string; runs: RunFlags[]; items: ItemAcc }
-        const storePeople = new Map<string, StorePerson>()
-        const storeRuns = new Map<string, RunFlags[]>()
-        const storeTotalItems = new Map<string, ItemAcc>()
-        if (wantStores) {
-            for (const f of countedRuns) {
-                const list = storeRuns.get(f.storeId)
-                if (list) list.push(f)
-                else storeRuns.set(f.storeId, [f])
-            }
             for (const a of assigneeRows) {
                 const flags = flagsByRun.get(a.instanceId)
-                if (!flags || flags.skip || !a.instanceStoreId) continue
-                const key = `${a.instanceStoreId}|${a.userId}`
-                let entry = storePeople.get(key)
-                if (!entry) {
-                    entry = { userId: a.userId, storeId: a.instanceStoreId, runs: [], items: emptyItemAcc() }
-                    storePeople.set(key, entry)
+                if (!flags || flags.skip) continue
+                let person = peopleById.get(a.userId)
+                if (!person) {
+                    person = { row: a, runs: [], items: emptyItemAcc(), shared: new Set() }
+                    peopleById.set(a.userId, person)
                 }
-                entry.runs.push(flags)
-            }
-        }
+                person.runs.push(flags)
+                if (flags.assigneeCount > 1) person.shared.add(flags.id)
 
-        type DefinitionAcc = { title: string; recurrence: string; runs: RunFlags[] }
-        const definitionRuns = new Map<string, DefinitionAcc>()
-        const definitionItems = new Map<string, ItemAcc>()
-        if (wantDefinitions) {
-            for (const f of countedRuns) {
-                const d = definitionRuns.get(f.definitionId)
-                if (d) { d.runs.push(f); d.title = f.title }
-                else definitionRuns.set(f.definitionId, { title: f.title, recurrence: f.recurrence, runs: [f] })
-            }
-        }
-
-        const totalItems = emptyItemAcc()
-        const unassignedItems = emptyItemAcc()
-        const answeredByPerson = new Map<string, number>()
-        const answeredByAssignees = new Map<string, number>()
-        for (const r of itemRows) {
-            const flags = flagsByRun.get(r.instanceId)
-            if (!flags || flags.skip) continue
-            const acc = itemAcc(r)
-            const assignedHere = !!r.userId && assignedKeys.has(`${r.instanceId}|${r.userId}`)
-            if (assignedHere) {
-                const answered = acc.done + acc.na
-                const key = `${r.instanceId}|${r.userId}`
-                answeredByPerson.set(key, (answeredByPerson.get(key) ?? 0) + answered)
-                answeredByAssignees.set(r.instanceId, (answeredByAssignees.get(r.instanceId) ?? 0) + answered)
-            }
-            const inTotals = departmentId ? r.deptId === departmentId : onlyUserId ? r.userId === onlyUserId : true
-            if (inTotals) {
-                addItems(totalItems, acc)
-                if (wantDefinitions) addTo(definitionItems, flags.definitionId, acc)
-            }
-            if (flags.assigneeCount === 0) addItems(unassignedItems, acc)
-            if (wantStores) {
-                addTo(storeTotalItems, flags.storeId, acc)
-                const entry = assignedHere ? storePeople.get(`${flags.storeId}|${r.userId}`) : undefined
-                if (entry) addItems(entry.items, acc)
-            }
-            if (!r.userId) continue
-            const person = assignedHere ? peopleById.get(r.userId) : undefined
-            if (person) addItems(person.items, acc)
-            const dept = deptByKey.get(r.deptId ?? NO_DEPARTMENT_KEY)
-            if (dept) addItems(dept.items, acc)
-        }
-
-        const assigneesByInstance = new Map<string, (typeof assigneeRows)[number][]>()
-        for (const a of assigneeRows) {
-            const list = assigneesByInstance.get(a.instanceId)
-            if (list) list.push(a)
-            else assigneesByInstance.set(a.instanceId, [a])
-        }
-        for (const flags of countedRuns) {
-            const penalty = missedRunPenalty(flags)
-            if (!penalty) continue
-            const runAssignees = assigneesByInstance.get(flags.id) ?? []
-            // assigneeRows are already narrowed to the department or person asked for.
-            const inTotals = departmentId || onlyUserId ? runAssignees.length > 0 : true
-            if (inTotals) {
-                addItems(totalItems, penalty)
-                if (wantDefinitions) addTo(definitionItems, flags.definitionId, penalty)
-            }
-            if (flags.assigneeCount === 0) addItems(unassignedItems, penalty)
-            if (wantStores) addTo(storeTotalItems, flags.storeId, penalty)
-            const chargedDepartments = new Set<string>()
-            for (const a of runAssignees) {
-                const person = peopleById.get(a.userId)
-                if (person) addItems(person.items, penalty)
-                if (wantStores) {
-                    const entry = storePeople.get(`${flags.storeId}|${a.userId}`)
-                    if (entry) addItems(entry.items, penalty)
-                }
                 const key = a.departmentId ?? NO_DEPARTMENT_KEY
-                if (chargedDepartments.has(key)) continue
-                chargedDepartments.add(key)
-                const dept = deptByKey.get(key)
-                if (dept) addItems(dept.items, penalty)
+                let dept = deptByKey.get(key)
+                if (!dept) {
+                    dept = { runs: [], items: emptyItemAcc(), people: new Set(), shared: new Set() }
+                    deptByKey.set(key, dept)
+                }
+                dept.people.add(a.userId)
+                dept.runs.push(flags)
+                if (flags.departmentSpan > 1) dept.shared.add(flags.id)
+            }
+
+            type StorePerson = { userId: string; storeId: string; runs: RunFlags[]; items: ItemAcc }
+            const storePeople = new Map<string, StorePerson>()
+            const storeRuns = new Map<string, RunFlags[]>()
+            const storeTotalItems = new Map<string, ItemAcc>()
+            if (wantStores) {
+                for (const f of countedRuns) {
+                    const list = storeRuns.get(f.storeId)
+                    if (list) list.push(f)
+                    else storeRuns.set(f.storeId, [f])
+                }
+                for (const a of assigneeRows) {
+                    const flags = flagsByRun.get(a.instanceId)
+                    if (!flags || flags.skip || !a.instanceStoreId) continue
+                    const key = `${a.instanceStoreId}|${a.userId}`
+                    let entry = storePeople.get(key)
+                    if (!entry) {
+                        entry = { userId: a.userId, storeId: a.instanceStoreId, runs: [], items: emptyItemAcc() }
+                        storePeople.set(key, entry)
+                    }
+                    entry.runs.push(flags)
+                }
+            }
+
+            type DefinitionAcc = { title: string; recurrence: string; runs: RunFlags[] }
+            const definitionRuns = new Map<string, DefinitionAcc>()
+            const definitionItems = new Map<string, ItemAcc>()
+            if (wantDefinitions) {
+                for (const f of countedRuns) {
+                    const d = definitionRuns.get(f.definitionId)
+                    if (d) { d.runs.push(f); d.title = f.title }
+                    else definitionRuns.set(f.definitionId, { title: f.title, recurrence: f.recurrence, runs: [f] })
+                }
+            }
+
+            const totalItems = emptyItemAcc()
+            const unassignedItems = emptyItemAcc()
+            const answeredByPerson = new Map<string, number>()
+            const answeredByAssignees = new Map<string, number>()
+            for (const r of itemRows) {
+                const flags = flagsByRun.get(r.instanceId)
+                if (!flags || flags.skip) continue
+                const acc = itemAcc(r)
+                const assignedHere = !!r.userId && assignedKeys.has(`${r.instanceId}|${r.userId}`)
+                if (assignedHere) {
+                    const answered = acc.done + acc.na
+                    const key = `${r.instanceId}|${r.userId}`
+                    answeredByPerson.set(key, (answeredByPerson.get(key) ?? 0) + answered)
+                    answeredByAssignees.set(r.instanceId, (answeredByAssignees.get(r.instanceId) ?? 0) + answered)
+                }
+                const inTotals = departmentId ? r.deptId === departmentId : onlyUserId ? r.userId === onlyUserId : true
+                if (inTotals) {
+                    addItems(totalItems, acc)
+                    if (wantDefinitions) addTo(definitionItems, flags.definitionId, acc)
+                }
+                if (flags.assigneeCount === 0) addItems(unassignedItems, acc)
+                if (wantStores) {
+                    addTo(storeTotalItems, flags.storeId, acc)
+                    const entry = assignedHere ? storePeople.get(`${flags.storeId}|${r.userId}`) : undefined
+                    if (entry) addItems(entry.items, acc)
+                }
+                if (!r.userId) continue
+                const person = assignedHere ? peopleById.get(r.userId) : undefined
+                if (person) addItems(person.items, acc)
+                const dept = deptByKey.get(r.deptId ?? NO_DEPARTMENT_KEY)
+                if (dept) addItems(dept.items, acc)
+            }
+
+            const assigneesByInstance = new Map<string, (typeof assigneeRows)[number][]>()
+            for (const a of assigneeRows) {
+                const list = assigneesByInstance.get(a.instanceId)
+                if (list) list.push(a)
+                else assigneesByInstance.set(a.instanceId, [a])
+            }
+            for (const flags of countedRuns) {
+                const penalty = missedRunPenalty(flags)
+                if (!penalty) continue
+                const runAssignees = assigneesByInstance.get(flags.id) ?? []
+                // assigneeRows are already narrowed to the department or person asked for.
+                const inTotals = departmentId || onlyUserId ? runAssignees.length > 0 : true
+                if (inTotals) {
+                    addItems(totalItems, penalty)
+                    if (wantDefinitions) addTo(definitionItems, flags.definitionId, penalty)
+                }
+                if (flags.assigneeCount === 0) addItems(unassignedItems, penalty)
+                if (wantStores) addTo(storeTotalItems, flags.storeId, penalty)
+                const chargedDepartments = new Set<string>()
+                for (const a of runAssignees) {
+                    const person = peopleById.get(a.userId)
+                    if (person) addItems(person.items, penalty)
+                    if (wantStores) {
+                        const entry = storePeople.get(`${flags.storeId}|${a.userId}`)
+                        if (entry) addItems(entry.items, penalty)
+                    }
+                    const key = a.departmentId ?? NO_DEPARTMENT_KEY
+                    if (chargedDepartments.has(key)) continue
+                    chargedDepartments.add(key)
+                    const dept = deptByKey.get(key)
+                    if (dept) addItems(dept.items, penalty)
+                }
+            }
+
+            const wantPeople = groupBy === "person" || groupBy === "both"
+            const wantDepartments = groupBy === "department" || groupBy === "both"
+
+            const people: PersonRow[] = wantPeople
+                ? [...peopleById.values()].map((p): PersonRow => ({
+                    userId: p.row.userId,
+                    name: `${p.row.firstName} ${p.row.lastName ?? ""}`.trim(),
+                    role: p.row.role,
+                    department: p.row.departmentId ? departmentNames.get(p.row.departmentId) ?? NO_DEPARTMENT_LABEL : NO_DEPARTMENT_LABEL,
+                    store: p.row.storeId ? storeNames.get(p.row.storeId) ?? "" : "",
+                    status: p.row.isActive ? "Active" : "Left",
+                    sharedRuns: p.shared.size,
+                    ...toMetrics(p.runs, p.items),
+                    ...personItemShare(
+                        p.runs,
+                        (runId) => answeredByPerson.get(`${runId}|${p.row.userId}`) ?? 0,
+                        (runId) => answeredByAssignees.get(runId) ?? 0,
+                    ),
+                })).sort((a, b) => byCompletionThenName(a, b, a.name, b.name))
+                : []
+
+            const departmentsOut: DepartmentRow[] = wantDepartments
+                ? [...deptByKey.entries()].map(([key, d]): DepartmentRow => ({
+                    departmentId: key === NO_DEPARTMENT_KEY ? null : key,
+                    department: key === NO_DEPARTMENT_KEY ? NO_DEPARTMENT_LABEL : departmentNames.get(key) ?? NO_DEPARTMENT_LABEL,
+                    people: d.people.size,
+                    sharedRuns: d.shared.size,
+                    ...toMetrics(d.runs, d.items),
+                })).sort((a, b) => byCompletionThenName(a, b, a.department, b.department))
+                : []
+
+            return {
+                from,
+                to,
+                generatedAt: new Date().toISOString(),
+                storeName: storeId ? storeNames.get(storeId) ?? null : null,
+                departmentName: departmentId ? departmentNames.get(departmentId) ?? null : null,
+                departmentLocked: locked,
+                people,
+                departments: departmentsOut,
+                storePeople: wantStores
+                    ? [...storePeople.values()].map((p): StorePersonRow => ({ userId: p.userId, storeId: p.storeId, ...toMetrics(p.runs, p.items) }))
+                    : undefined,
+                storeTotals: wantStores
+                    ? [...storeRuns.entries()].map(([id, runs]): StoreTotalRow => ({ storeId: id, ...toMetrics(runs, storeTotalItems.get(id) ?? emptyItemAcc()) }))
+                    : undefined,
+                definitions: wantDefinitions
+                    ? [...definitionRuns.entries()]
+                        .map(([id, d]): DefinitionRow => ({ definitionId: id, title: d.title, recurrence: d.recurrence, ...toMetrics(d.runs, definitionItems.get(id) ?? emptyItemAcc()) }))
+                        .sort((a, b) => a.title.localeCompare(b.title))
+                    : undefined,
+                totals: toMetrics(countedRuns, totalItems),
+                unassigned: toMetrics(countedRuns.filter((f) => f.assigneeCount === 0), unassignedItems),
+                sharing: {
+                    runsWithSeveralAssignees: countedRuns.filter((f) => f.assigneeCount > 1).length,
+                    runsAcrossDepartments: countedRuns.filter((f) => f.departmentSpan > 1).length,
+                    runsWithoutAssignee: countedRuns.filter((f) => f.assigneeCount === 0).length,
+                },
+                notes: REPORT_NOTES,
             }
         }
-
-        const wantPeople = groupBy === "person" || groupBy === "both"
-        const wantDepartments = groupBy === "department" || groupBy === "both"
-
-        const people: PersonRow[] = wantPeople
-            ? [...peopleById.values()].map((p): PersonRow => ({
-                userId: p.row.userId,
-                name: `${p.row.firstName} ${p.row.lastName ?? ""}`.trim(),
-                role: p.row.role,
-                department: p.row.departmentId ? departmentNames.get(p.row.departmentId) ?? NO_DEPARTMENT_LABEL : NO_DEPARTMENT_LABEL,
-                store: p.row.storeId ? storeNames.get(p.row.storeId) ?? "" : "",
-                status: p.row.isActive ? "Active" : "Left",
-                sharedRuns: p.shared.size,
-                ...toMetrics(p.runs, p.items),
-                ...personItemShare(
-                    p.runs,
-                    (runId) => answeredByPerson.get(`${runId}|${p.row.userId}`) ?? 0,
-                    (runId) => answeredByAssignees.get(runId) ?? 0,
-                ),
-            })).sort((a, b) => byCompletionThenName(a, b, a.name, b.name))
-            : []
-
-        const departmentsOut: DepartmentRow[] = wantDepartments
-            ? [...deptByKey.entries()].map(([key, d]): DepartmentRow => ({
-                departmentId: key === NO_DEPARTMENT_KEY ? null : key,
-                department: key === NO_DEPARTMENT_KEY ? NO_DEPARTMENT_LABEL : departmentNames.get(key) ?? NO_DEPARTMENT_LABEL,
-                people: d.people.size,
-                sharedRuns: d.shared.size,
-                ...toMetrics(d.runs, d.items),
-            })).sort((a, b) => byCompletionThenName(a, b, a.department, b.department))
-            : []
-
-        return {
-            from,
-            to,
-            generatedAt: new Date().toISOString(),
-            storeName: storeId ? storeNames.get(storeId) ?? null : null,
-            departmentName: departmentId ? departmentNames.get(departmentId) ?? null : null,
-            departmentLocked: locked,
-            people,
-            departments: departmentsOut,
-            storePeople: wantStores
-                ? [...storePeople.values()].map((p): StorePersonRow => ({ userId: p.userId, storeId: p.storeId, ...toMetrics(p.runs, p.items) }))
-                : undefined,
-            storeTotals: wantStores
-                ? [...storeRuns.entries()].map(([id, runs]): StoreTotalRow => ({ storeId: id, ...toMetrics(runs, storeTotalItems.get(id) ?? emptyItemAcc()) }))
-                : undefined,
-            definitions: wantDefinitions
-                ? [...definitionRuns.entries()]
-                    .map(([id, d]): DefinitionRow => ({ definitionId: id, title: d.title, recurrence: d.recurrence, ...toMetrics(d.runs, definitionItems.get(id) ?? emptyItemAcc()) }))
-                    .sort((a, b) => a.title.localeCompare(b.title))
-                : undefined,
-            totals: toMetrics(countedRuns, totalItems),
-            unassigned: toMetrics(countedRuns.filter((f) => f.assigneeCount === 0), unassignedItems),
-            sharing: {
-                runsWithSeveralAssignees: countedRuns.filter((f) => f.assigneeCount > 1).length,
-                runsAcrossDepartments: countedRuns.filter((f) => f.departmentSpan > 1).length,
-                runsWithoutAssignee: countedRuns.filter((f) => f.assigneeCount === 0).length,
-            },
-            notes: REPORT_NOTES,
-        }
+        return windows.map(shape)
     },
 }
 

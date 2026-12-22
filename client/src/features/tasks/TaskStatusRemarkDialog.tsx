@@ -1,7 +1,7 @@
-import { StatusRemarkDialog } from '../../components/statusRemarkDialog';
-import { StatusChip, type StatusChipStatus } from '../../components';
+import { MoveChip, StatusRemarkDialog } from '../../components/statusRemarkDialog';
+import type { StatusChipStatus } from '../../components';
 import { STATUS_LABEL } from './taskDisplay';
-import { confirmLabelFor, moveKindOf, type MoveKind } from './taskStatusModel';
+import { confirmLabelFor, moveKindOf, quickMoveRemark, type MoveKind } from './taskStatusModel';
 import type { Task } from '../../api/task';
 
 interface TaskStatusRemarkDialogProps {
@@ -23,7 +23,7 @@ const STATUS_CHIP_KEY: Record<Task['status'], StatusChipStatus> = {
 };
 
 const StatusPill = ({ status }: { status: Task['status'] }) => (
-  <StatusChip status={STATUS_CHIP_KEY[status]} label={STATUS_LABEL[status]} />
+  <MoveChip status={STATUS_CHIP_KEY[status]} label={STATUS_LABEL[status]} />
 );
 
 const MOVE_COPY: Record<MoveKind, { title?: string; line: string }> = {
@@ -31,7 +31,7 @@ const MOVE_COPY: Record<MoveKind, { title?: string; line: string }> = {
   hold: { title: 'Why is it on hold?', line: 'The due date keeps running.' },
   reopen: { title: 'Why reopen it?', line: 'It needs approval again.' },
   back: { title: 'Why move it back?', line: 'Everyone on it sees the note.' },
-  quick: { line: 'Saved on the timeline.' },
+  quick: { line: 'A remark helps the team, but you can skip it.' },
 };
 
 const REMARK_SUGGESTIONS: Record<Task['status'], string[]> = {
@@ -50,18 +50,19 @@ export const TaskStatusRemarkDialog = ({
 }: TaskStatusRemarkDialogProps) => {
   const kind = moveKindOf(task.status, toStatus);
   const copy = MOVE_COPY[kind];
+  const quickRemark = quickMoveRemark(task.status, toStatus);
   return (
     <StatusRemarkDialog
       itemTitle={task.title}
       from={<StatusPill status={task.status} />}
       to={<StatusPill status={toStatus} />}
       confirmLabel={confirmLabelFor(task.status, toStatus, STATUS_LABEL[toStatus])}
-      title={copy.title}
+      title={copy.title ?? confirmLabelFor(task.status, toStatus, STATUS_LABEL[toStatus])}
       description={copy.line}
-      phoneNote={copy.line}
       suggestions={kind === 'reopen' ? REOPEN_SUGGESTIONS : REMARK_SUGGESTIONS[toStatus]}
       onCancel={onCancel}
-      onConfirm={onConfirm}
+      optional={!!quickRemark}
+      onConfirm={(remark) => onConfirm(remark || quickRemark || '')}
       isSubmitting={isSubmitting}
       nested={nested}
     />

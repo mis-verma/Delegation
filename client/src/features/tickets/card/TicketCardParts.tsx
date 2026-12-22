@@ -91,7 +91,7 @@ export const TicketDueText = ({ ticket, className, underHeading = false }: Ticke
 };
 
 const PRIORITY_PILL: Record<Ticket['priority'], WorkPillTone> = {
-  LOW: 'neutral',
+  LOW: 'priorityLow',
   MEDIUM: 'priorityMedium',
   HIGH: 'priorityHigh',
   CRITICAL: 'priorityCritical',

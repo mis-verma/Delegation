@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, ShieldCheck, Undo2 } from 'lucide-react';
-import { Button, StatusChip } from '../../../components';
-import { StatusRemarkDialog } from '../../../components/statusRemarkDialog';
+import { Button } from '../../../components';
+import { MoveChip, StatusRemarkDialog } from '../../../components/statusRemarkDialog';
 import { TICKET_STATUS_LABEL } from '../../../lib/ticketStatusLabel';
 
 interface TicketVerificationActionsProps {
@@ -33,7 +33,7 @@ export const TicketVerificationActions = ({ ticketTitle, isPending, finalApprova
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="primary"
-            className="h-11 sm:h-10 gap-1.5 rounded-lg border-0 bg-success text-white t-meta font-display font-semibold hover:opacity-95 focus-visible:ring-success"
+            className="h-11 sm:h-10 gap-1.5 rounded-lg border-0 bg-success-strong text-white t-meta font-display font-semibold hover:opacity-95 focus-visible:ring-success"
             isLoading={isPending && !sendingBack}
             disabled={isPending}
             onClick={onApprove}
@@ -58,11 +58,10 @@ export const TicketVerificationActions = ({ ticketTitle, isPending, finalApprova
         <StatusRemarkDialog
           title="Send back for changes"
           itemTitle={ticketTitle}
-          from={<StatusChip status="pending_approval" label={TICKET_STATUS_LABEL.PENDING_APPROVAL} />}
-          to={<StatusChip status="in_progress" label={TICKET_STATUS_LABEL.IN_PROGRESS} />}
+          from={<MoveChip status="pending_approval" label={TICKET_STATUS_LABEL.PENDING_APPROVAL} />}
+          to={<MoveChip status="in_progress" label={TICKET_STATUS_LABEL.IN_PROGRESS} />}
           confirmLabel="Send back"
-          description="Say what needs fixing. The person working on it sees this note."
-          phoneNote="The person working on it sees this note."
+          description="The person working on it sees this."
           placeholder="e.g. The photo of the fixed counter is missing."
           suggestions={SEND_BACK_SUGGESTIONS}
           isSubmitting={isPending}

@@ -14,13 +14,16 @@ export const BADGE_BASE =
 /** Red and green are solid with white text, so a problem or a win reads at a glance. Deep shades keep white text readable. */
 export const SOLID_RED = 'border-transparent bg-alert text-white';
 export const SOLID_GREEN = 'border-transparent bg-success-strong text-white';
-/** Critical priority is the one other solid badge, in its own darker red. */
-const SOLID_CRITICAL = 'border-transparent bg-priority-critical text-white';
+/** Critical priority is the one other solid badge: red running into pink. */
+const SOLID_CRITICAL = 'border-transparent bg-linear-to-r from-priority-high to-priority-critical text-white';
 
 /** Every other tone is a soft badge: tinted fill, faint border, coloured text. */
 const LOOKS: { match: RegExp; box: string; text: string; solid?: boolean }[] = [
   { match: /bg-(danger|warning|vivid-red|alert)/, box: SOLID_RED, text: 'text-white', solid: true },
   { match: /bg-priority-critical/, box: SOLID_CRITICAL, text: 'text-white', solid: true },
+  { match: /bg-priority-low/, box: 'border-priority-low/25 bg-priority-low/10', text: 'text-priority-low-ink' },
+  { match: /bg-priority-medium/, box: 'border-priority-medium/25 bg-priority-medium/10', text: 'text-priority-medium-ink' },
+  { match: /bg-priority-high/, box: 'border-priority-high/25 bg-priority-high/10', text: 'text-priority-high-ink' },
   { match: /bg-(success|vivid-green)/, box: SOLID_GREEN, text: 'text-white', solid: true },
   { match: /bg-vivid-sky/, box: 'border-vivid-sky/25 bg-vivid-sky/10', text: 'text-vivid-sky-text' },
   { match: /bg-vivid-blue/, box: 'border-vivid-blue/25 bg-vivid-blue/10', text: 'text-vivid-blue-text' },

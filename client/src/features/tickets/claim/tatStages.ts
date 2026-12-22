@@ -1,15 +1,15 @@
 import type { Ticket } from '../../../api/ticket';
 
-export type TatStageKey = 'hod' | 'user' | 'total';
+export type TatStageKey = 'assign' | 'work' | 'total';
 
 export interface TatStage {
   key: TatStageKey;
   label: string;
   hint: string;
-  ms: number;
+  /** null while the stage has not started. */
+  ms: number | null;
   running: boolean;
   late: boolean;
-  by: string | null;
   note: string;
 }
 
@@ -26,63 +26,63 @@ const at = (iso: string | null | undefined): number | null => {
 
 const span = (start: number, end: number | null, now: number) => Math.max(0, (end ?? now) - start);
 
+/**
+ * The clock stops when the work is handed in, as it does for the scores: waiting for approval is not the
+ * person's time. A ticket sent back keeps its old hand-in time, so that only counts while it is handed in.
+ */
 export const ticketTatStages = (ticket: StageFields, now: number): TatStage[] => {
   const created = at(ticket.createdAt) ?? now;
-  const closed = at(ticket.closedAt);
-  const handedIn = at(ticket.submittedAt);
+  const declined = at(ticket.declinedAt);
+  const finished = ticket.status === 'PENDING_APPROVAL' || ticket.status === 'CLOSED';
+  const doneAt = finished ? at(ticket.submittedAt) ?? at(ticket.closedAt) : null;
   const due = at(ticket.tatDueAt);
   const stages: TatStage[] = [];
 
-  const assigned = at(ticket.assignmentApprovedAt) ?? at(ticket.declinedAt);
+  const assigned = at(ticket.assignmentApprovedAt) ?? declined;
   if (assigned !== null || ticket.awaitingHeadApproval) {
-    const headClaimed = at(ticket.headClaimedAt);
     stages.push({
-      key: 'hod',
-      label: 'Head',
-      hint: 'From raised to the department head assigning it',
+      key: 'assign',
+      label: 'To assign',
+      hint: 'From raised to the department head deciding',
       ms: span(created, assigned, now),
       running: assigned === null,
       late: false,
-      by: ticket.assignmentApprover?.firstName ?? ticket.headClaimer?.firstName ?? null,
       note: assigned === null
-        ? headClaimed === null ? 'Waiting for the head' : 'Head is deciding'
-        : 'Assigned',
+        ? at(ticket.headClaimedAt) === null ? 'Waiting' : ticket.headClaimer?.firstName ?? 'Head'
+        : ticket.assignmentApprover?.firstName ?? (declined !== null ? 'Declined' : 'Head'),
     });
   }
 
   const claimed = at(ticket.claimedAt);
-  const offered = at(ticket.claimOpenedAt);
-  if (claimed !== null || offered !== null) {
-    const end = closed ?? handedIn;
-    const finished = end ?? now;
+  if (claimed !== null || at(ticket.claimOpenedAt) !== null) {
+    const end = doneAt ?? declined;
     stages.push({
-      key: 'user',
-      label: 'Person',
-      hint: 'From the person claiming it to handing it in',
-      ms: claimed === null ? 0 : span(claimed, end, now),
+      key: 'work',
+      label: 'To finish',
+      hint: 'From claimed to handed in',
+      ms: claimed === null ? null : span(claimed, end, now),
       running: claimed !== null && end === null,
-      late: due !== null && finished > due,
-      by: claimed !== null ? ticket.assignee?.firstName ?? null : null,
-      note: claimed === null ? 'Nobody has claimed it' : end === null ? 'Working on it' : closed ? 'Closed' : 'Handed in',
+      late: claimed !== null && due !== null && (end ?? now) > due,
+      note: claimed === null ? 'Not claimed' : ticket.assignee?.firstName ?? 'Nobody',
     });
   }
 
+  const end = doneAt ?? declined;
   stages.push({
     key: 'total',
     label: 'Total',
-    hint: 'From when the ticket was raised',
-    ms: span(created, closed ?? at(ticket.declinedAt), now),
-    running: closed === null && ticket.status !== 'CLOSED',
+    hint: 'From raised to handed in',
+    ms: span(created, end, now),
+    running: end === null && !finished,
     late: false,
-    by: null,
-    note: closed === null ? 'Still open' : 'Closed',
+    note: end === null ? 'So far' : declined !== null && doneAt === null ? 'Declined' : 'Finished',
   });
   return stages;
 };
 
 export const formatTatSpan = (ms: number): string => {
   const minutes = Math.floor(ms / 60_000);
-  if (minutes < 1) return 'Under a minute';
+  if (minutes < 1) return '<1m';
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`;

@@ -5,7 +5,7 @@ import { useUpdateTaskMutation } from './hook';
 import { STATUS_LABEL } from './taskDisplay';
 import { useAuth } from '../../context/AuthContext';
 import { OWN_SCOPE_ROLES } from '../../api/auth';
-import { FRONT_LINE_BACK_MESSAGE, isBackwardMove, quickMoveRemark } from './taskStatusModel';
+import { FRONT_LINE_BACK_MESSAGE, isBackwardMove } from './taskStatusModel';
 import type { Task } from '../../api/task';
 
 type Move = { task: Task; toStatus: Task['status'] };
@@ -62,9 +62,8 @@ export const useTaskStatusMove = () => {
       return;
     }
 
-    const quickRemark = quickMoveRemark(task.status, toStatus);
-    return quickRemark ? commitMove({ task, toStatus }, quickRemark) : setPendingMove({ task, toStatus });
-  }, [isAdmin, frontLine, commitMove]);
+    setPendingMove({ task, toStatus });
+  }, [isAdmin, frontLine]);
 
   const statusRemarkDialog: ReactNode = pendingMove && (
     <TaskStatusRemarkDialog

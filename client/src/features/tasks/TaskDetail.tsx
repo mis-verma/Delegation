@@ -24,7 +24,7 @@ import { STATUS_LABEL, NEXT_STATUS, endOfDay, PRIORITY_MAP, taskCode } from './t
 import { TaskDetailHeader } from './TaskDetailHeader';
 import { TaskStatusCard } from './TaskStatusCard';
 import { OWN_SCOPE_ROLES } from '../../api/auth';
-import { FORWARD_LABEL, BACK_STATUS, BACK_LABEL, CAN_HOLD, PUBLISH_REMARK, draftPublishProblem, quickMoveRemark } from './taskStatusModel';
+import { FORWARD_LABEL, BACK_STATUS, BACK_LABEL, CAN_HOLD, PUBLISH_REMARK, draftPublishProblem } from './taskStatusModel';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { DETAIL_HEADING_CLASS } from './taskFormFieldStyles';
 import { TaskStatusRemarkDialog } from './TaskStatusRemarkDialog';
@@ -776,10 +776,6 @@ export const TaskDetail = ({ task: initialTask, onClose }: TaskDetailProps) => {
       },
     },
   );
-  const startMove = (toStatus: Task['status']) => {
-    const quickRemark = quickMoveRemark(task.status, toStatus);
-    return quickRemark ? commitMove(toStatus, quickRemark) : setAdvanceTo(toStatus);
-  };
   const deleteMutation = useDeleteTaskMutation();
   const stopRepeatMutation = useStopRepeatMutation();
   const confirm = useConfirm();
@@ -928,7 +924,7 @@ export const TaskDetail = ({ task: initialTask, onClose }: TaskDetailProps) => {
             nextStatus={nextStatus}
             onAdvance={() => {
               if (task.status === 'draft') publish();
-              else if (nextStatus) startMove(nextStatus);
+              else if (nextStatus) setAdvanceTo(nextStatus);
             }}
             onHold={CAN_HOLD.includes(task.status) ? () => setAdvanceTo('on_hold') : null}
             onBack={BACK_STATUS[task.status] && !frontLine ? () => setAdvanceTo(BACK_STATUS[task.status] as Task['status']) : null}

@@ -41,7 +41,7 @@ export const hodTatLeg = (ticket: HodLegFields, now: Date): TatLeg | null => {
 
 export const userTatLeg = (ticket: UserLegFields, now: Date): TatLeg | null => {
   if (!ticket.claimedAt) return null
-  const end = ticket.closedAt ?? ticket.submittedAt
+  const end = ticket.submittedAt ?? ticket.closedAt
   const ms = spanMs(ticket.claimedAt, end, now)
   const targetMs = ticket.tatDueAt ? Math.max(0, ticket.tatDueAt.getTime() - ticket.claimedAt.getTime()) : null
   const finished = end ?? now

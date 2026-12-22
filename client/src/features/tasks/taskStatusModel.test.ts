@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { moveKindOf, quickMoveRemark } from './taskStatusModel';
 
 describe('quickMoveRemark', () => {
-  it('saves starting and resuming work without asking', () => {
+  it('has a remark ready when starting or resuming is left blank', () => {
     expect(quickMoveRemark('todo', 'in_progress')).toBe('Started work.');
     expect(quickMoveRemark('on_hold', 'in_progress')).toBe('Resumed work.');
   });
 
-  it('asks for a remark on every other move', () => {
+  it('needs a written remark on every other move', () => {
     expect(quickMoveRemark('in_progress', 'pending_approval')).toBeUndefined();
     expect(quickMoveRemark('in_progress', 'on_hold')).toBeUndefined();
     expect(quickMoveRemark('in_progress', 'todo')).toBeUndefined();

@@ -12,6 +12,7 @@ import {
     foldChecklist,
     foldTasks,
     foldTickets,
+    overallOfBlocks,
     rankFields,
     type ChecklistScore,
     type DelegationScore,
@@ -145,14 +146,17 @@ const bucketsFor = (period: TrendPeriod, from: string, to: string): { label: str
     return out
 }
 
-type Target = { name: string; taskWhere: SQL | undefined; ticketWhere: SQL | undefined; checklistFor: (viewer: AccessTokenPayload, from: string, to: string) => Promise<ReportMetrics | null> }
+type DayWindow = { from: string; to: string }
+type Target = { name: string; taskWhere: SQL | undefined; ticketWhere: SQL | undefined; checklistFor: (viewer: AccessTokenPayload, windows: readonly DayWindow[]) => Promise<(ReportMetrics | null)[]> }
 
-const personMetrics = (viewer: AccessTokenPayload, from: string, to: string, userId: string) =>
-    checklistReportService.build(viewer, { from, to, groupBy: "person" }, userId).then((r) => r.people.find((p) => p.userId === userId) ?? null)
-const totalsMetrics = (viewer: AccessTokenPayload, from: string, to: string, storeId?: string) =>
-    checklistReportService.build(viewer, { from, to, groupBy: "department", storeId }).then((r) => r.totals)
-const departmentMetrics = (viewer: AccessTokenPayload, from: string, to: string, departmentId: string) =>
-    checklistReportService.build(isDepartmentHeadRole(viewer.role) ? { ...viewer, role: "PC" } : viewer, { from, to, groupBy: "department", departmentId }).then((r) => r.departments.find((d) => d.departmentId === departmentId) ?? null)
+const personMetrics = (viewer: AccessTokenPayload, windows: readonly DayWindow[], userId: string) =>
+    checklistReportService.buildWindows(viewer, { groupBy: "person" }, windows, userId).then((reports) => reports.map((r) => r.people.find((p) => p.userId === userId) ?? null))
+const totalsMetrics = (viewer: AccessTokenPayload, windows: readonly DayWindow[], storeId?: string) =>
+    checklistReportService.buildWindows(viewer, { groupBy: "department", storeId }, windows).then((reports) => reports.map((r) => r.totals))
+const departmentMetrics = (viewer: AccessTokenPayload, windows: readonly DayWindow[], departmentId: string) =>
+    checklistReportService
+        .buildWindows(isDepartmentHeadRole(viewer.role) ? { ...viewer, role: "PC" } : viewer, { groupBy: "department", departmentId }, windows)
+        .then((reports) => reports.map((r) => r.departments.find((d) => d.departmentId === departmentId) ?? null))
 
 export type OrgCounts = {
     stores: { active: number; inactive: number }
@@ -218,7 +222,7 @@ export const scoreService = {
                 name: `${target.firstName} ${target.lastName ?? ""}`.trim(),
                 taskWhere: or(eq(tasks.assigneeId, id), inArray(tasks.id, db.select({ taskId: taskAdditionalAssignees.taskId }).from(taskAdditionalAssignees).where(eq(taskAdditionalAssignees.userId, id)))),
                 ticketWhere: eq(tickets.assigneeId, id),
-                checklistFor: (v, from, to) => personMetrics(v, from, to, id),
+                checklistFor: (v, windows) => personMetrics(v, windows, id),
             }
         }
 
@@ -228,7 +232,7 @@ export const scoreService = {
                 name: "Whole organisation",
                 taskWhere: undefined,
                 ticketWhere: undefined,
-                checklistFor: (v, from, to) => totalsMetrics(v, from, to),
+                checklistFor: (v, windows) => totalsMetrics(v, windows),
             }
         }
 
@@ -240,7 +244,7 @@ export const scoreService = {
                 name: dept.name,
                 taskWhere: eq(tasks.departmentId, id),
                 ticketWhere: eq(tickets.departmentId, id),
-                checklistFor: (v, from, to) => departmentMetrics(v, from, to, id),
+                checklistFor: (v, windows) => departmentMetrics(v, windows, id),
             }
         }
 
@@ -251,47 +255,49 @@ export const scoreService = {
             name: store.name,
             taskWhere: inArray(tasks.departmentId, db.select({ id: departments.id }).from(departments).where(eq(departments.storeId, id))),
             ticketWhere: eq(tickets.storeId, id),
-            checklistFor: (v, from, to) => totalsMetrics(v, from, to, id),
+            checklistFor: (v, windows) => totalsMetrics(v, windows, id),
         }
     },
 
-    async forScope(viewer: AccessTokenPayload, scope: ScoreScope, id: string, from: string, to: string, resolved?: Target): Promise<Scores> {
-        const target = resolved ?? (await this.resolve(viewer, scope, id))
-        const win = windowOf(from, to)
+    async forScope(viewer: AccessTokenPayload, scope: ScoreScope, id: string, from: string, to: string): Promise<Scores> {
+        const target = await this.resolve(viewer, scope, id)
+        const [blocks] = await this.blocksForWindows(viewer, target, [{ from, to }])
+        return { scope, id, name: target.name, from, to, ...blocks!, ...rankFields(blocks!) }
+    },
+
+    /** Loads the rows for the whole span once, then scores each window from them. */
+    async blocksForWindows(viewer: AccessTokenPayload, target: Target, windows: readonly DayWindow[]): Promise<ModuleBlocks[]> {
+        if (!windows.length) return []
+        const spans = windows.map((w) => windowOf(w.from, w.to))
+        const start = new Date(Math.min(...spans.map((w) => w.start.getTime())))
+        const end = new Date(Math.max(...spans.map((w) => w.end.getTime())))
         const now = new Date()
 
         const [checklistMetrics, taskRows, ticketRows] = await Promise.all([
-            target.checklistFor(viewer, from, to).catch((err: unknown) => {
+            target.checklistFor(viewer, windows).catch((err: unknown) => {
                 console.error("scores: checklist part failed", err)
-                return null
+                return []
             }),
             db
                 .select(taskCols)
                 .from(tasks)
-                .where(and(DELEGATION_ONLY, gte(tasks.dueDate, win.start), lt(tasks.dueDate, win.end), target.taskWhere)),
+                .where(and(DELEGATION_ONLY, gte(tasks.dueDate, start), lt(tasks.dueDate, end), target.taskWhere)),
             db
                 .select(ticketCols)
                 .from(tickets)
-                .where(and(isNull(tickets.deletedAt), isNull(tickets.declinedAt), eq(tickets.awaitingHeadApproval, false), gte(tickets.tatDueAt, win.start), lt(tickets.tatDueAt, win.end), target.ticketWhere)),
+                .where(and(isNull(tickets.deletedAt), isNull(tickets.declinedAt), eq(tickets.awaitingHeadApproval, false), gte(tickets.tatDueAt, start), lt(tickets.tatDueAt, end), target.ticketWhere)),
         ])
 
-        const blocks = blocksFor({ now, win }, checklistMetrics, ticketRows, taskRows.map((t) => ({ ...t, finishedAt: finishedAt(t) })))
-        return { scope, id, name: target.name, from, to, ...blocks, ...rankFields(blocks) }
+        const finishedTasks = taskRows.map((t) => ({ ...t, finishedAt: finishedAt(t) }))
+        // foldTickets and foldTasks keep only the rows due inside their own window.
+        return spans.map((win, i) => blocksFor({ now, win }, checklistMetrics[i], ticketRows, finishedTasks))
     },
 
     async trend(viewer: AccessTokenPayload, scope: ScoreScope, id: string, period: TrendPeriod, from: string, to: string): Promise<ScoreTrend> {
         const target = await this.resolve(viewer, scope, id)
         const buckets = bucketsFor(period, from, to)
-        const out: TrendBucket[] = []
-        for (let i = 0; i < buckets.length; i += 4) {
-            const slice = buckets.slice(i, i + 4)
-            const scored = await Promise.all(slice.map((b) => withScoreSlot(() => this.forScope(viewer, scope, id, b.from, b.to, target))))
-            scored.forEach((s, k) => {
-                const bucket = slice[k]
-                if (bucket) out.push({ label: bucket.label, from: bucket.from, to: bucket.to, checklist: s.checklist, ticket: s.ticket, delegation: s.delegation, overall: s.overall })
-            })
-        }
-        return { scope, id, name: target.name, period, buckets: out }
+        const scored = await withScoreSlot(() => this.blocksForWindows(viewer, target, buckets))
+        return { scope, id, name: target.name, period, buckets: buckets.map((b, i) => ({ ...b, ...scored[i]!, overall: overallOfBlocks(scored[i]!) })) }
     },
 
     async report(viewer: AccessTokenPayload, from: string, to: string, parts: { people?: boolean; stores?: boolean } = {}): Promise<ScoreReport> {

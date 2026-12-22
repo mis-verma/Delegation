@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PRIORITY_CHIP_META, PRIORITY_SELECTED_CLASS } from '../../components/priorityChip';
 import type { Task } from '../../api/task';
 
 export const TaskDetailRow = ({ label, icon: Icon, tone, children }: { label: string; icon: LucideIcon; tone: string; children: ReactNode }) => (
@@ -16,12 +16,6 @@ export const TaskDetailRow = ({ label, icon: Icon, tone, children }: { label: st
 
 const PRIORITIES: readonly Task['priority'][] = ['low', 'medium', 'high'];
 
-const PRIORITY_SEGMENT: Record<Task['priority'], { label: string; on: string }> = {
-  low: { label: 'Low', on: 'bg-surface text-text ring-1 ring-border/60' },
-  medium: { label: 'Medium', on: 'bg-priority-medium/10 text-priority-medium-ink ring-1 ring-priority-medium/30' },
-  high: { label: 'High', on: 'bg-priority-high/10 text-priority-high-ink ring-1 ring-priority-high/30' },
-};
-
 export const TaskPrioritySegment = ({ value, onChange, disabled }: { value: Task['priority']; onChange: (next: Task['priority']) => void; disabled: boolean }) => (
   <div role="radiogroup" aria-label="Priority" className="grid w-full grid-cols-3 gap-1 rounded-xl border border-border/60 bg-surface-hover/40 p-1">
     {PRIORITIES.map((p) => {
@@ -35,12 +29,12 @@ export const TaskPrioritySegment = ({ value, onChange, disabled }: { value: Task
           disabled={disabled}
           onClick={() => onChange(p)}
           className={cn(
-            'flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 t-meta font-display font-bold outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed sm:min-h-9',
-            on ? PRIORITY_SEGMENT[p].on : 'text-text-muted hover:text-text',
+            'flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 t-meta font-display font-bold outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed sm:min-h-9',
+            on ? PRIORITY_SELECTED_CLASS[p] : 'border-transparent text-text-muted hover:text-text',
           )}
         >
           {on && p === 'high' && <ArrowUp className="size-4" strokeWidth={2.75} aria-hidden="true" />}
-          {PRIORITY_SEGMENT[p].label}
+          {PRIORITY_CHIP_META[p].label}
         </button>
       );
     })}
