@@ -1,26 +1,19 @@
 import { useWatch, type Control } from 'react-hook-form';
 import { Check } from 'lucide-react';
+import { missingTicketFields } from './missingTicketFields';
 import type { TicketFields } from './ticketFormSchema';
 
-export const FormProgress = ({ control, showOnPhone }: {
+export const FormProgress = ({ control, subcategoryRequired, showOnPhone }: {
   control: Control<TicketFields>;
-  requirePerson?: boolean;
+  subcategoryRequired: (categoryId: string | undefined) => boolean;
   showOnPhone: boolean;
 }) => {
-  const [title, description, mode, categoryId, departmentId, dueDate, dueTime] = useWatch({
+  const [title, description, assignmentMode, categoryId, subcategoryId, departmentId, dueDate, dueTime] = useWatch({
     control,
-    name: ['title', 'description', 'assignmentMode', 'categoryId', 'departmentId', 'dueDate', 'dueTime'],
+    name: ['title', 'description', 'assignmentMode', 'categoryId', 'subcategoryId', 'departmentId', 'dueDate', 'dueTime'],
   });
 
-  const missing: string[] = [];
-  if ((title ?? '').trim().length < 5) missing.push('title');
-  if ((description ?? '').trim().length < 10) missing.push('description');
-  if (mode === 'AUTO') {
-    if (!categoryId) missing.push('category');
-  } else {
-    if (!categoryId && !departmentId) missing.push('department');
-    if (!dueDate || !dueTime) missing.push('due date');
-  }
+  const missing = missingTicketFields({ title, description, assignmentMode, categoryId, subcategoryId, departmentId, dueDate, dueTime }, subcategoryRequired);
 
   const phoneClass = showOnPhone ? '' : 'max-sm:hidden';
   if (missing.length === 0) {

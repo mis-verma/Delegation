@@ -36,3 +36,23 @@ export const buildCategoryIndex = (categories: readonly Category[] | undefined):
 };
 
 export const hasActiveSubcategory = (category: Category | undefined): boolean => !!category?.subcategories.some((s) => s.isActive);
+
+export interface TicketDefaults {
+  departmentId: string;
+  assigneeId: string | null;
+  tatHours: number | null;
+  priority: Category['priority'];
+}
+
+/** What a category and its subcategory set on a ticket. Same rule as `mergeSubcategory` on the server: another department does not keep the category's person. */
+export const ticketDefaultsFor = (category: Category, subcategory: Subcategory | null): TicketDefaults => {
+  const categoryDepartmentId = departmentIdOf(category);
+  const departmentId = subcategory?.departmentId ?? categoryDepartmentId;
+  const categoryPersonId = departmentId === categoryDepartmentId ? category.assigneeIds?.[0]?.id ?? null : null;
+  return {
+    departmentId,
+    assigneeId: subcategory?.assigneeId ?? categoryPersonId,
+    tatHours: subcategory?.tatHours ?? category.tatHours,
+    priority: subcategory?.priority ?? category.priority,
+  };
+};

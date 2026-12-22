@@ -201,6 +201,8 @@ export const Modal = ({
           {...dragHandleProps}
           className={cn(
             'flex items-start justify-between gap-3 shrink-0 px-5 py-3.5 max-sm:pt-6 border-b border-border/40',
+            // A lone title on a phone sits level with the close button.
+            (hideDescriptionOnPhone || !description) && 'max-sm:items-center',
             draggable && 'sm:pt-5',
             draggable && (isDragging ? 'sm:cursor-grabbing sm:touch-none' : 'sm:cursor-grab sm:touch-none'),
             headerClassName,

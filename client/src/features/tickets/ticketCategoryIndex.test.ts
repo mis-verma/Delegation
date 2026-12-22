@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCategoryIndex, departmentIdOf, hasActiveSubcategory } from './ticketCategoryIndex';
+import { buildCategoryIndex, departmentIdOf, hasActiveSubcategory, ticketDefaultsFor } from './ticketCategoryIndex';
 import type { Category, Subcategory } from '../../api/categories';
 
 const sub = (id: string, name: string, isActive = true) => ({ id, name, isActive }) as Subcategory;
@@ -45,5 +45,23 @@ describe('category index', () => {
     expect(hasActiveSubcategory(index.byId.get('b'))).toBe(true);
     expect(hasActiveSubcategory(undefined)).toBe(false);
     expect(hasActiveSubcategory(category('d', 'Plain', true, [sub('d1', 'Off', false)]))).toBe(false);
+  });
+});
+
+describe('ticketDefaultsFor', () => {
+  const owner = { id: 'p1', firstName: 'A', lastName: null, email: 'a' };
+  const parent: Category = { id: 'c', name: 'Computer', isActive: true, departmentId: { id: 'd1', name: 'IT' }, assigneeIds: [owner], tatHours: 48, priority: 'HIGH', subcategories: [] };
+  const child: Subcategory = { id: 's', categoryId: 'c', name: 'Printer', isActive: true, priority: null, tatHours: null, assigneeId: null, departmentId: null, sortOrder: 0 };
+
+  it('uses the category when the subcategory sets nothing', () => {
+    expect(ticketDefaultsFor(parent, child)).toEqual({ departmentId: 'd1', assigneeId: 'p1', tatHours: 48, priority: 'HIGH' });
+  });
+
+  it("uses the subcategory's own person, time and priority", () => {
+    expect(ticketDefaultsFor(parent, { ...child, assigneeId: 'p2', tatHours: 4, priority: 'CRITICAL' })).toEqual({ departmentId: 'd1', assigneeId: 'p2', tatHours: 4, priority: 'CRITICAL' });
+  });
+
+  it("drops the category's person when the subcategory goes to another department", () => {
+    expect(ticketDefaultsFor(parent, { ...child, departmentId: 'd2' })).toMatchObject({ departmentId: 'd2', assigneeId: null });
   });
 });

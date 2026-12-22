@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
+export const MIN_TITLE_LENGTH = 5;
+export const MIN_DESCRIPTION_LENGTH = 10;
+
 const baseTicketSchema = z.object({
-  title: z.string().trim().min(5, 'Add a short title (at least 5 characters)'),
+  title: z.string().trim().min(MIN_TITLE_LENGTH, `Add a short title (at least ${MIN_TITLE_LENGTH} characters)`),
   description: z.string().trim(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
   assignmentMode: z.enum(['AUTO', 'MANUAL'], { error: 'Choose Auto or Manual to continue' }),
@@ -13,14 +16,13 @@ const baseTicketSchema = z.object({
   dueTime: z.string().optional().or(z.literal('')),
   startDate: z.string().optional().or(z.literal('')),
   tagIds: z.array(z.string()).max(12).optional(),
-  teamEmpty: z.boolean().optional(),
 });
 
-export const buildTicketSchema = ({ requirePerson, headCanPick, subcategoryRequired }: { requirePerson: boolean; headCanPick: (departmentId: string | undefined) => boolean; subcategoryRequired: (categoryId: string | undefined) => boolean }) =>
+export const buildTicketSchema = ({ subcategoryRequired }: { subcategoryRequired: (categoryId: string | undefined) => boolean }) =>
   baseTicketSchema
     .refine(
-      (data) => data.assignmentMode !== 'MANUAL' || data.description.length >= 10,
-      { message: 'Say a bit more about it (at least 10 characters)', path: ['description'] },
+      (data) => data.assignmentMode !== 'MANUAL' || data.description.length >= MIN_DESCRIPTION_LENGTH,
+      { message: `Say a bit more about it (at least ${MIN_DESCRIPTION_LENGTH} characters)`, path: ['description'] },
     )
     .refine(
       (data) => data.assignmentMode !== 'AUTO' || !!data.categoryId,
@@ -33,10 +35,6 @@ export const buildTicketSchema = ({ requirePerson, headCanPick, subcategoryRequi
     .refine(
       (data) => data.assignmentMode !== 'MANUAL' || !!data.categoryId || !!data.departmentId,
       { message: 'Choose a department', path: ['departmentId'] },
-    )
-    .refine(
-      (data) => !requirePerson || data.assignmentMode !== 'MANUAL' || !!data.categoryId || !!data.assigneeId || !!data.teamEmpty || headCanPick(data.departmentId || undefined),
-      { message: 'Pick who should handle it', path: ['assigneeId'] },
     )
     .refine(
       (data) => data.assignmentMode !== 'MANUAL' || (!!data.dueDate && !!data.dueTime),
