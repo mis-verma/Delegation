@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../../components/ui/dialog';
-import { ChecklistProgressBar, SlidingTabs, type SlidingTabOption } from '../../../components';
+import { SlidingTabs, type SlidingTabOption } from '../../../components';
 import { cn } from '@/lib/utils';
-import { ChecklistIconTile } from './ChecklistIconTile';
-import { CHECKLIST_ICON_MAP } from './checklistIconMap';
 import { ChecklistBuilder } from './builder/ChecklistBuilder';
 import { ChecklistScoreBreakdown } from '../instance/ChecklistScoreBreakdown';
 import { smallInverseRateToneClass, smallRateToneClass, plural } from '../checklistDisplay';
-import { scheduleLabel } from './scheduleLabel';
+import { longScheduleLabel } from './scheduleLabel';
 import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
 
 type QuickTab = 'scores' | 'edit';
@@ -23,43 +21,26 @@ interface ChecklistQuickViewProps {
   onClose: () => void;
 }
 
-const StatTile = ({ label, tip, value, tone, bar }: { label: string; tip: string; value: number | null; tone?: string; bar?: number }) => (
-  <div title={tip} className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border bg-surface p-2 md:p-4">
-    <span className="line-clamp-2 t-meta font-semibold uppercase leading-tight tracking-wide text-text-light">{label}</span>
-    <span className={cn('t-stat font-display tabular-nums', value === null ? 'text-text-light' : tone ?? 'text-text')}>
-      {value === null ? '—' : `${value}%`}
-    </span>
-    {bar !== undefined && <ChecklistProgressBar done={bar} total={100} bare thin />}
+const StatTile = ({ label, tip, value, tone }: { label: string; tip: string; value: number | null; tone?: string }) => (
+  <div title={tip} className="flex min-w-0 flex-col gap-1 rounded-xl border border-border/60 bg-surface px-3 py-3 text-center">
+    <dd className={cn('order-1 t-stat font-display tabular-nums', value === null ? 'text-text-muted' : tone ?? 'text-text')}>
+      {value === null ? 'None' : `${value}%`}
+    </dd>
+    <dt className="order-2 t-meta text-text-muted">{label}</dt>
   </div>
 );
 
 const ScoresPanel = ({ definition }: { definition: ChecklistDefinition }) => (
   <div className="flex min-w-0 flex-col gap-4">
-    <div className="grid grid-cols-4 gap-2 md:gap-3">
-      <StatTile
-        label="Today"
-        tip="Done on the current run"
-        value={definition.currentRate}
-        tone={definition.currentRate === 100 ? 'text-success' : undefined}
-      />
-      <StatTile
-        label="All time"
-        tip="Done across every run so far"
-        value={definition.completionRate}
-        tone={definition.completionRate === null ? undefined : smallRateToneClass(definition.completionRate)}
-        bar={definition.completionRate ?? undefined}
-      />
-      <StatTile label="Photo proof" tip="Photos that passed the check" value={definition.qualityRate} />
-      <StatTile
-        label="Flagged"
-        tip="Answers that were flagged"
-        value={definition.issueRate}
-        tone={definition.issueRate ? smallInverseRateToneClass(definition.issueRate) : undefined}
-      />
-    </div>
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-surface-hover/40 px-4 py-3">
-      <p className="min-w-0 t-meta text-text-muted">
-        {scheduleLabel(definition)} · {plural(definition.storeIds.length, 'store')} · {plural(definition.items.length, 'question')}
+    <dl aria-label="Scores" className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+      <StatTile label="Done now" tip="How much of the current run is done" value={definition.currentRate} tone={definition.currentRate === 100 ? 'text-success' : undefined} />
+      <StatTile label="Done overall" tip="Across every run so far" value={definition.completionRate} tone={definition.completionRate === null ? undefined : smallRateToneClass(definition.completionRate)} />
+      <StatTile label="Photos passed" tip="Photos that passed the check" value={definition.qualityRate} />
+      <StatTile label="Flagged" tip="Answers that raised an issue" value={definition.issueRate} tone={definition.issueRate ? smallInverseRateToneClass(definition.issueRate) : undefined} />
+    </dl>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 px-4 py-3">
+      <p className="min-w-0 text-sm text-text-secondary">
+        {longScheduleLabel(definition)} · {plural(definition.storeIds.length, 'store')} · {plural(definition.items.length, 'question')}
       </p>
       <ChecklistScoreBreakdown definitionId={definition.id} title={definition.name} />
     </div>
@@ -70,10 +51,9 @@ const QuickBody = ({ definition, initialTab, onClose }: { definition: ChecklistD
   const [tab, setTab] = useState<QuickTab>(initialTab);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-border/60 px-4 py-3.5 sm:px-5 sm:py-4 sm:pr-16">
-        <ChecklistIconTile icon={CHECKLIST_ICON_MAP[definition.icon]} name={definition.name} size="dot" />
+      <div className="flex flex-none flex-wrap items-center gap-3 border-b border-border/60 px-4 py-3 sm:px-5 sm:pr-16">
         <div className="min-w-0 flex-1 max-sm:pr-10">
-          <DialogTitle className="line-clamp-2 font-display text-base font-bold leading-snug text-text" title={definition.name}>
+          <DialogTitle className="line-clamp-2 t-section font-display font-bold leading-snug text-text" title={definition.name}>
             {definition.name}
           </DialogTitle>
           <DialogDescription className="sr-only">Scores and edit for {definition.name}</DialogDescription>

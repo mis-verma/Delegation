@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { ListChecks } from 'lucide-react';
 import { Button, Modal } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { plural } from '../../checklistDisplay';
@@ -60,7 +59,6 @@ export const SettingSpreadPicker = ({ plan, onClose, onApply }: SettingSpreadPic
       open
       onClose={onClose}
       size="lg"
-      icon={<ListChecks size={18} strokeWidth={2.25} />}
       title="Choose questions"
       description={plan.texts.join(' · ')}
       footer={
@@ -73,7 +71,7 @@ export const SettingSpreadPicker = ({ plan, onClose, onApply }: SettingSpreadPic
       }
     >
       <div className="flex flex-col gap-3">
-        <p className="t-meta text-text-muted">Only questions this fits are listed. It replaces what they have for the same setting.</p>
+        <p className="t-meta text-text-muted">Only questions that can use this setting are listed.</p>
         <div className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60">
           <TickRow {...tickState(allKeys)} className="bg-surface-hover/50">
             <span className="flex-1 t-card font-display font-bold text-text">Select all</span>

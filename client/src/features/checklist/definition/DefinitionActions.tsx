@@ -34,7 +34,7 @@ export const DefinitionActions = ({ definition, onDelete, deleting, compact = fa
             onClick={() => navigate(addPeoplePath(id))}
             className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-surface px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:border-primary-300 hover:text-primary-700 focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:h-11 dark:hover:text-primary-300"
           >
-            <UserPlus className="size-3.5" aria-hidden />
+            <UserPlus size={16} aria-hidden />
             Add people
           </button>
         </div>
@@ -62,9 +62,9 @@ export const DefinitionActions = ({ definition, onDelete, deleting, compact = fa
             type="button"
             aria-label={`More actions for ${name}`}
             disabled={deleting}
-            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-muted outline-none transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 sm:size-9"
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-muted outline-none transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 sm:size-9 pointer-coarse:size-11"
           >
-            <MoreVertical className="size-4" strokeWidth={2.25} aria-hidden />
+            <MoreVertical size={16} aria-hidden />
           </button>
         }
       />

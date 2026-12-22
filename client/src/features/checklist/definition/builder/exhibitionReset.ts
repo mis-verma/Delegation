@@ -1,20 +1,18 @@
 import type { ChecklistExhibitionReset } from '../../../../api/checklistDefinitions';
 
-const PLAN_AHEAD = "Plan one month at a time: when next month's roster is out, change the rows and apply them to every checklist.";
-
 export const EXHIBITION_RESET_COPY: Record<ChecklistExhibitionReset, { option: string; repeats: string; window: string; note: string; startNext: string }> = {
   EXHIBITION: {
     option: 'Once per exhibition',
     repeats: 'One run per exhibition',
     window: 'Open from the first to the last day of each exhibition',
-    note: `Staff get one checklist for each exhibition, open from its first to its last day. It shows on their phones from the exhibition's first day. Answers stay as they are across the run. The next exhibition starts a fresh one, and earlier ones stay in history. ${PLAN_AHEAD}`,
+    note: 'Staff get one checklist per exhibition, open from its first day to its last. Answers stay until it ends, then the next exhibition starts a fresh one.',
     startNext: 'One checklist for the whole exhibition.',
   },
   DAILY: {
     option: 'Fresh every day',
     repeats: 'A fresh run every exhibition day',
     window: 'Open all day, due by midnight',
-    note: `Staff get a fresh checklist on each day of every exhibition, on the weekdays picked above. Holidays and people's own week-offs don't skip it. Each day's checklist is due by midnight and then stays in history. Days between exhibitions have none. ${PLAN_AHEAD}`,
+    note: 'Staff get a fresh checklist on every exhibition day, due by midnight. Only the days picked under How often count; holidays and week-offs don’t skip it.',
     startNext: 'A fresh checklist every exhibition day.',
   },
 };

@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { Combobox, type ComboboxOption } from '../../../../components';
-import { SettingRow } from '../builder/SettingRow';
 import type { ChecklistTemplate } from '../../../../api/checklistTemplates';
 
 interface ImportFromTemplateFieldProps {
@@ -27,16 +26,17 @@ export const ImportFromTemplateField = ({ templates, onImport }: ImportFromTempl
   if (options.length === 0) return null;
 
   return (
-    <SettingRow label={<label htmlFor="import-from-template">Copy a template</label>}>
-      <div className="w-full sm:max-w-sm">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor="import-from-template" className="t-label">Copy from a template <span className="font-normal text-text-muted">(optional)</span></label>
+      <div className="w-full @lg/step:max-w-sm">
         <Combobox
           id="import-from-template"
           value=""
           onChange={onImport}
           options={options}
-          placeholder="Add steps from a template…"
+          placeholder="Pick a template to add its steps"
         />
       </div>
-    </SettingRow>
+    </div>
   );
 };

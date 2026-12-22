@@ -269,15 +269,15 @@ export const BuilderItemsList = ({
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
         <h3 className="t-card font-display font-bold text-text">
           Questions <span className="font-medium tabular-nums text-text-muted">{itemDrafts.length - unnamedCount}</span>
-          {unnamedCount > 0 && <span className="t-meta font-medium text-danger"> · {unnamedCount} unnamed</span>}
+          {unnamedCount > 0 && <span className="text-sm font-medium text-danger"> · {unnamedCount} blank</span>}
         </h3>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={onPreviewAll} className="@3xl/questions:hidden">
-            <Smartphone size={14} aria-hidden />
+          <Button variant="outline" size="sm" onClick={onPreviewAll} className="pointer-coarse:min-h-11 @3xl/step:hidden">
+            <Smartphone size={16} aria-hidden />
             Preview
           </Button>
           {itemDrafts.length > 1 && (
-            <Button variant="ghost" size="sm" onClick={() => setOpenKeys(allOpen ? new Set() : new Set(itemDrafts.map((d) => d.key)))}>
+            <Button variant="ghost" size="sm" className="pointer-coarse:min-h-11" onClick={() => setOpenKeys(allOpen ? new Set() : new Set(itemDrafts.map((d) => d.key)))}>
               {allOpen ? 'Close all' : 'Open all'}
             </Button>
           )}
@@ -331,7 +331,7 @@ export const BuilderItemsList = ({
 
         <DragOverlay>
           {activeDraft && (
-            <div className="flex cursor-grabbing items-center gap-2 rounded-lg border border-primary-400 bg-surface px-3 py-2">
+            <div className="flex cursor-grabbing items-center gap-2 rounded-xl border border-primary-400 bg-surface px-3 py-2">
               <GripVertical size={14} className="shrink-0 text-text-light" />
               <span className="truncate text-sm font-display font-medium text-text">{activeDraft.label.trim() || 'Untitled question'}</span>
             </div>
@@ -350,20 +350,19 @@ export const BuilderItemsList = ({
             onChange={(e) => setNewSectionName(e.target.value)}
             maxLength={MAX_SECTION_NAME_LENGTH}
             onKeyDown={(e) => e.key === 'Enter' && handleAddSection()}
-            placeholder="New section, e.g. Opening"
-            className="h-11 rounded-lg px-3 text-sm font-display sm:h-10"
+            placeholder="New section"
           />
           <Button variant="outline" onClick={handleAddSection} disabled={!newSectionName.trim() || isDuplicateSectionName} className="shrink-0 px-4">
-            <Plus size={14} aria-hidden />
+            <Plus size={16} aria-hidden />
             Add section
           </Button>
         </div>
-        {isDuplicateSectionName && <span className="t-meta text-danger">You already have a section with that name.</span>}
+        {isDuplicateSectionName && <span className="text-sm font-medium text-danger">You already have a section with that name.</span>}
       </div>
       {sections.length > 0 && groups[UNGROUPED].length === 0 && (
         <Button variant="ghost" size="sm" onClick={() => onAddQuestion(null)} className="self-start">
-          <Plus size={14} aria-hidden />
-          Add a question with no section
+          <Plus size={16} aria-hidden />
+          Add a question outside a section
         </Button>
       )}
     </div>

@@ -37,18 +37,18 @@ export const ReferencePhotoField = ({ url, onChange }: ReferencePhotoFieldProps)
           <ThumbImage src={`${UPLOADS_BASE}${url}`} alt="Example photo" width={320} className="size-20 rounded-lg border border-border object-cover" />
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
-              {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
+              {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />}
               Change
             </Button>
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => onChange('')}>
-              <X size={14} aria-hidden="true" />
+              <X size={16} aria-hidden="true" />
               Remove
             </Button>
           </div>
         </div>
       ) : (
         <Button type="button" variant="outline" size="sm" className="self-start" disabled={busy} onClick={() => inputRef.current?.click()}>
-          {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <ImagePlus size={14} aria-hidden="true" />}
+          {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <ImagePlus size={16} aria-hidden="true" />}
           Add an example photo
         </Button>
       )}

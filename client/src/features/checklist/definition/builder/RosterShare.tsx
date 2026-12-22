@@ -41,13 +41,13 @@ export const RosterShare = ({ storeIds, definitionId, rows, activeWeekdays, onUs
   if (!mine) {
     if (!theirs.length) return null;
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-500/25 bg-primary-500/[0.06] p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-surface-hover/40 p-3">
         <p className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
           <span className="t-card font-display font-bold text-text">Same as your other checklists</span>
           <span className="t-meta text-text-secondary">{names} already run {rosterSentence(theirs, activeWeekdays)}.</span>
         </p>
         <Button size="sm" onClick={() => onUse(theirs)}>
-          <Download size={14} aria-hidden="true" />
+          <Download size={16} aria-hidden="true" />
           Use the same roster
         </Button>
       </div>
@@ -58,10 +58,10 @@ export const RosterShare = ({ storeIds, definitionId, rows, activeWeekdays, onUs
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-surface-hover/40 p-3">
       <p className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
         <span className="t-card font-display font-bold text-text">{others.length} other {others.length === 1 ? 'checklist runs' : 'checklists run'} on these stores</span>
-        <span className="t-meta text-text-secondary">{names}. Next month, edit the rows above and apply them to all.</span>
+        <span className="t-meta text-text-secondary">{names}. Apply these dates to them too?</span>
       </p>
       <Button variant="outline" size="sm" disabled={!!problem || apply.isPending || same} onClick={() => void push()} title={problem ?? undefined}>
-        <CopyCheck size={14} aria-hidden="true" />
+        <CopyCheck size={16} aria-hidden="true" />
         {same ? 'All use this roster' : apply.isPending ? 'Applying' : 'Apply to all'}
       </Button>
     </div>

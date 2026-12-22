@@ -40,7 +40,7 @@ import { SettingSpreadPrompt } from './SettingSpreadPrompt';
 import { useSettingSpread } from './useSettingSpread';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 import {
-  ALL_WEEKDAYS, DEFAULT_WORKING_WEEKDAYS, STEPS, STEP_BLOCK_REASON, STEP_HEADING, EDIT_REVIEW_HEADING, type StepKey, BLANK_SNAPSHOT, snapshotKey, DEFAULT_OPENS_TIME, DEFAULT_CUTOFF_TIME, DEFAULT_LATE_UNTIL_TIME,
+  ALL_WEEKDAYS, DEFAULT_WORKING_WEEKDAYS, STEPS, STEP_BLOCK_REASON, type StepKey, BLANK_SNAPSHOT, snapshotKey, DEFAULT_OPENS_TIME, DEFAULT_CUTOFF_TIME, DEFAULT_LATE_UNTIL_TIME,
   toItemDraft, copiedChecklistName, buildItemPayloads, firstItemProblem, type BuilderSnapshot,
 } from './builderModel';
 import { todayPeriodBoundIso, RECURRENCE_LABEL } from '../../checklistDisplay';
@@ -118,6 +118,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   });
   const [maxStepReached, setMaxStepReached] = useState(step);
   const [direction, setDirection] = useState<1 | -1>(1);
+  const [triedStep, setTriedStep] = useState<number | null>(null);
   const stepTopRef = useRef<HTMLDivElement>(null);
   const stepMountedRef = useRef(false);
   useEffect(() => {
@@ -132,6 +133,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
 
   const goToStep = (index: number) => {
     dismissSpread();
+    setTriedStep(null);
     setDirection(index > step ? 1 : -1);
     setStep(index);
     setMaxStepReached(m => Math.max(m, index));
@@ -484,6 +486,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
 
   const handleNext = () => {
     if (isStepValid(step)) { goToStep(step + 1); return; }
+    setTriedStep(step);
     if (step === 0) revealAfterRender(() => document.getElementById('checklist-name'), true);
     else if (step === 2 && itemProblem?.key) {
       const key = itemProblem.key;
@@ -624,7 +627,6 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     onSelect: goToStep,
   };
   const stepKey = STEPS[step].key;
-  const heading = isEditing && stepKey === 'review' ? EDIT_REVIEW_HEADING : STEP_HEADING[stepKey];
   const stepBody: Record<StepKey, () => ReactNode> = {
     basics: () => (
       <ChecklistDetailsFields
@@ -637,40 +639,38 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
       />
     ),
     schedule: () => (
-      <>
-        <BuilderSchedulePanel
-          storeIds={storeIds}
-          onStoreIdsChange={handleStoreIdsChange}
-          recurrence={recurrence}
-          onRecurrenceChange={handleRecurrenceChange}
-          startDate={startDate}
-          onStartDateChange={setStartDate}
-          opensTime={opensTime}
-          onOpensTimeChange={setOpensTime}
-          cutoffTime={cutoffTime}
-          onCutoffTimeChange={setCutoffTime}
-          lateUntilTime={lateUntilTime}
-          onLateUntilTimeChange={setLateUntilTime}
-          activeWeekdays={activeWeekdays}
-          onActiveWeekdaysChange={setActiveWeekdays}
-          occurrenceDays={occurrenceDays}
-          onOccurrenceDaysChange={setOccurrenceDays}
-          endDate={endDate}
-          onEndDateChange={setEndDate}
-          exhibitions={exhibitions}
-          onExhibitionsChange={changeExhibitions}
-          exhibitionReset={exhibitionReset}
-          onExhibitionResetChange={setExhibitionReset}
-          earlyDays={earlyDays}
-          onEarlyDaysChange={setEarlyDays}
-          lateDays={lateDays}
-          onLateDaysChange={setLateDays}
-          includeOnLeave={includeOnLeave}
-          onIncludeOnLeaveChange={setIncludeOnLeave}
-          definitionId={definitionId}
-        />
-        <BuilderQuickAdd kinds={['store']} onStoreCreated={(store) => setStoreIds((prev) => (prev.includes(store.id) ? prev : [...prev, store.id]))} />
-      </>
+      <BuilderSchedulePanel
+        storeIds={storeIds}
+        onStoreIdsChange={handleStoreIdsChange}
+        recurrence={recurrence}
+        onRecurrenceChange={handleRecurrenceChange}
+        startDate={startDate}
+        onStartDateChange={setStartDate}
+        opensTime={opensTime}
+        onOpensTimeChange={setOpensTime}
+        cutoffTime={cutoffTime}
+        onCutoffTimeChange={setCutoffTime}
+        lateUntilTime={lateUntilTime}
+        onLateUntilTimeChange={setLateUntilTime}
+        activeWeekdays={activeWeekdays}
+        onActiveWeekdaysChange={setActiveWeekdays}
+        occurrenceDays={occurrenceDays}
+        onOccurrenceDaysChange={setOccurrenceDays}
+        endDate={endDate}
+        onEndDateChange={setEndDate}
+        exhibitions={exhibitions}
+        onExhibitionsChange={changeExhibitions}
+        exhibitionReset={exhibitionReset}
+        onExhibitionResetChange={setExhibitionReset}
+        earlyDays={earlyDays}
+        onEarlyDaysChange={setEarlyDays}
+        lateDays={lateDays}
+        onLateDaysChange={setLateDays}
+        includeOnLeave={includeOnLeave}
+        onIncludeOnLeaveChange={setIncludeOnLeave}
+        definitionId={definitionId}
+        quickAdd={<BuilderQuickAdd kinds={['store']} onStoreCreated={(store) => setStoreIds((prev) => (prev.includes(store.id) ? prev : [...prev, store.id]))} />}
+      />
     ),
     items: () => (
       <BuilderQuestionsStep
@@ -735,15 +735,9 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
         reviewerIds={reviewerIds}
         sectionValidity={sectionValidity}
         onEditSection={goToStep}
-        canSubmit={canSubmit}
         hasPeople={hasPeople}
-        hideSubmit
-        isSubmitting={mutation.isPending}
         isEditing={isEditing}
         isActive={isEditing ? existing?.isActive : undefined}
-        onSubmit={() => void handleSubmit()}
-        onReloadLatest={isConflict ? reloadLatest : undefined}
-        submitError={mutation.isError ? (mutation.error instanceof Error ? mutation.error.message : "Couldn't save this checklist. Try again.") : undefined}
       />
     ),
   };
@@ -756,7 +750,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
           <div
             className={cn(
               'flex flex-col gap-3 border-b border-border/60 bg-surface px-4 py-3',
-              embedded ? 'sticky top-0 z-20 sm:px-5' : 'rounded-t-2xl sm:gap-4 sm:px-6 sm:py-4',
+              embedded ? 'sticky top-0 z-20 sm:px-5' : 'rounded-t-2xl sm:px-5 sm:py-4',
             )}
           >
             {!embedded && (
@@ -767,20 +761,19 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
                 onBack={() => leave('/admin/scheduled-checklists')}
               />
             )}
-            {!embedded && <BuilderStepper {...stepperProps} variant="timeline" className="lg:hidden" />}
-            <BuilderStepper {...stepperProps} variant="strip" className={cn(!embedded && 'max-lg:hidden')} />
+            <BuilderStepper {...stepperProps} />
           </div>
 
-          <div className={cn('flex flex-col gap-6 px-4 pt-4', embedded ? 'sm:px-5 sm:pt-5' : 'sm:px-6 sm:pt-6')}>
+          <div className="flex min-w-0 flex-1 flex-col">
             <motion.div
               key={step}
               ref={stepTopRef}
               initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * 24 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: STEP_EASE }}
-              className={embedded ? 'scroll-mt-36 pb-6' : 'pb-28'}
+              className={cn('min-w-0 px-3 py-4 sm:px-5 sm:py-5', embedded && 'scroll-mt-36')}
             >
-              <BuilderStepFrame stepIndex={step} stepCount={STEPS.length} title={heading.title} description={heading.description}>
+              <BuilderStepFrame stepIndex={step} stepCount={STEPS.length} title={STEPS[step].label}>
                 {stepBody[stepKey]()}
               </BuilderStepFrame>
             </motion.div>
@@ -790,6 +783,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
               step={step}
               stepCount={STEPS.length}
               stepValid={isStepValid(step)}
+              triedNext={triedStep === step}
               blockReason={blockReasonFor(step)}
               isEditing={isEditing}
               isDirty={isDirty}
