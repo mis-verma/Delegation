@@ -41,7 +41,7 @@ export const TicketTatStages = memo(({ ticket }: { ticket: Ticket }) => {
                 <span className="t-card font-figure font-bold tabular-nums text-text">{formatTatSpan(stage.ms)}</span>
               </span>
               <span className="line-clamp-1 t-meta text-text-muted">
-                {stage.by ? `${stage.note} by ${stage.by}` : stage.note}
+                {stage.by && !stage.running ? `${stage.note} by ${stage.by}` : stage.note}
               </span>
             </li>
           );

@@ -38,8 +38,9 @@ import { getInitials } from '../../lib/getInitials';
 import { avatarColorClass } from '../../lib/avatarColors';
 import { errorMessage } from '../../lib/queryHelpers';
 import { STATUS_OPTIONS, STATUS_UPDATE_OPTIONS, HAND_IN_LABEL } from './detail/detailConstants';
-import { PRIORITY_CONFIG, formatDueLabel, ticketTat } from './ticketDisplay';
+import { PRIORITY_CONFIG, formatDueLabel, dueValueText, ticketTat } from './ticketDisplay';
 import { TatChip } from '../../components/tatChip';
+import { formatDayYearTime } from '../../lib/dateFormat';
 import { useSharedNow } from '../../lib/useSharedNow';
 import { TicketDetailHeader } from './detail/TicketDetailHeader';
 import { DETAIL_ROWS_CLASS, DETAIL_VALUE_CLASS, DetailRow } from '../../components/detailRow';
@@ -77,14 +78,6 @@ interface TicketDetailProps {
 
 const EDIT_FORM_ID = 'ticket-edit-form';
 
-const formatRaised = (iso: string) => {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return iso;
-  const sameYear = d.getFullYear() === new Date().getFullYear();
-  const day = d.toLocaleDateString(undefined, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
-  return `${day}, ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })}`;
-};
-const dueText = (text: string) => text.replace(/^Due\s+/i, '').replace(/^./, (c) => c.toUpperCase());
 const ROUTING_ROLES: readonly Role[] = ['ADMIN', 'PC', 'MANAGER', 'SENIOR'];
 const MOVABLE_STATUSES: readonly TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'ON_HOLD'];
 
@@ -397,7 +390,7 @@ export const TicketDetail = ({ ticket: initialTicket, onClose }: TicketDetailPro
 
                 {due && showDueRow && (
                   <DetailRow label="Due" icon={due.overdue ? AlarmClock : CalendarDays} tone={dueTone(due.overdue)} className="max-lg:col-span-2">
-                    <span className={cn(DETAIL_VALUE_CLASS, due.overdue && 'text-danger')}>{dueText(due.text)}</span>
+                    <span className={cn(DETAIL_VALUE_CLASS, due.overdue && 'text-danger')}>{dueValueText(due.text)}</span>
                     <TatChip tat={tat} className="ml-auto" />
                   </DetailRow>
                 )}
@@ -460,7 +453,7 @@ export const TicketDetail = ({ ticket: initialTicket, onClose }: TicketDetailPro
 
               <p className={DETAIL_SENT_CLASS}>
                 <CalendarDays size={12} className="shrink-0 text-text-light" strokeWidth={2.25} aria-hidden="true" />
-                {raisedByName ? `Sent by ${raisedByName}` : 'Sent'}, {formatRaised(ticket.createdAt)}
+                {raisedByName ? `Sent by ${raisedByName}` : 'Sent'}, {formatDayYearTime(new Date(ticket.createdAt))}
               </p>
             </div>
           </div>

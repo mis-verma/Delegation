@@ -70,7 +70,7 @@ const HistoryPreview = ({ statusUpdates }: { statusUpdates: Ticket['statusUpdate
 };
 
 const PHOTO_BUTTON_CLASS =
-  'inline-flex items-center justify-center gap-2 t-meta font-display font-semibold px-3 h-11 sm:h-9 rounded-lg border border-dashed border-border-hover text-text-secondary bg-surface-hover/30 hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 cursor-pointer transition-colors duration-150 focus-within:ring-2 focus-within:ring-primary-500/40 [&_svg]:text-primary-600 dark:[&_svg]:text-primary-300';
+  'inline-flex items-center justify-center gap-2 t-meta font-display font-semibold px-3 h-11 sm:h-9 rounded-lg border border-border text-text-secondary bg-surface hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 cursor-pointer transition-colors duration-150 focus-within:ring-2 focus-within:ring-primary-500/40 [&_svg]:text-primary-600 dark:[&_svg]:text-primary-300';
 
 export const PhotoAttachments = ({
   photos, onAddPhotos, onRemovePhoto,
@@ -85,7 +85,7 @@ export const PhotoAttachments = ({
     <span className="flex items-center gap-1.5 t-label">
       <ImagePlus size={14} className="text-text-light" aria-hidden /> Photo (optional)
     </span>
-    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center max-sm:[&>span>:first-child]:flex-1">
       <LivePhotoTrigger className={PHOTO_BUTTON_CLASS} onFiles={(files) => onAddPhotos(files, 'LIVE')}>
         <Camera size={14} strokeWidth={2.5} />
         <span>Camera</span>

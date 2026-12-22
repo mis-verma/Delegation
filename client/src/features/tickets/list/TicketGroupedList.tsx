@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import { WORK_GRID_CLASS } from '../../../components/workCard';
+import { cn } from '@/lib/utils';
 import { TicketListCard } from '../card/TicketListCard';
 import { TicketGroupHeader } from './TicketGroupHeader';
+import { TICKET_GRID_CLASS } from './ticketGrid';
 import { groupChecklistStats } from './ticketGrouping';
 import type { Ticket } from '../../../api/ticket';
 
@@ -18,6 +19,10 @@ interface TicketGroupedListProps {
   departmentNames: Map<string, string>;
 }
 
+/** Three cards across on a computer, two on a tablet. A small group takes only the columns it fills, so the next one sits beside it. */
+const groupSpan = (count: number) => (count === 1 ? '' : count === 2 ? 'sm:col-span-2' : 'sm:col-span-2 lg:col-span-3');
+const groupColumns = (count: number) => (count === 1 ? '' : count === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3');
+
 const TicketGroupedListComponent = ({
   groups,
   groupBy,
@@ -25,12 +30,12 @@ const TicketGroupedListComponent = ({
   departmentNames,
 }: TicketGroupedListProps) => {
   return (
-    <div className="flex flex-col gap-6">
+    <div className={cn(TICKET_GRID_CLASS, 'gap-y-6 grid-flow-row-dense')}>
       {groups.map((group) => {
         const stats = groupChecklistStats(group.tickets);
 
         return (
-          <div key={group.key} className="flex flex-col gap-3">
+          <div key={group.key} className={cn('flex min-w-0 flex-col gap-3', groupSpan(group.tickets.length))}>
             <TicketGroupHeader
               label={group.label}
               groupBy={groupBy}
@@ -38,16 +43,13 @@ const TicketGroupedListComponent = ({
               stats={stats}
             />
 
-            <ul className={WORK_GRID_CLASS}>
-              {group.tickets.map((ticket, index) => (
-                <li key={ticket.id}>
+            <ul className={cn('grid flex-1 grid-cols-1 gap-3', groupColumns(group.tickets.length))}>
+              {group.tickets.map((ticket) => (
+                <li key={ticket.id} className="min-w-0">
                   <TicketListCard
                     ticket={ticket}
-                    index={index}
                     onOpen={onSelectTicket}
-                    departmentName={
-                      groupBy === 'department' ? undefined : departmentNames.get(ticket.departmentId ?? '')
-                    }
+                    departmentName={groupBy === 'department' ? undefined : departmentNames.get(ticket.departmentId ?? '')}
                     hideAssignee={groupBy === 'assignee'}
                   />
                 </li>

@@ -7,9 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Ticket as TicketIcon, AlertCircle, Check, FileClock, Type, AlignLeft, Building2, Flag, Camera, Image as ImageIcon, Route, Clock, UserCheck, ShieldQuestion, ListTree, Sparkles, X } from 'lucide-react';
+import { AlertCircle, Check, FileClock, Type, AlignLeft, Building2, Flag, Camera, Image as ImageIcon, Route, Clock, UserCheck, ShieldQuestion, ListTree, Sparkles, X } from 'lucide-react';
 
-import { Button, Modal, Input, Combobox, ColorIconTile, DepartmentChip, IconChip, NoticeBanner, PriorityChip } from '../../components';
+import { Button, Modal, Input, Combobox, ColorIconTile, DepartmentChip, IconChip, PriorityChip } from '../../components';
 import { cn } from '@/lib/utils';
 import { useConfirm } from '@/components/confirmDialog';
 import { useCreateTicketMutation, useAssignableUsersQuery, useDepartmentsQuery, useDepartmentsWithHeadQuery } from './hook';
@@ -455,11 +455,27 @@ Who is affected: `;
   const summaryPersonName = [summaryPerson?.firstName, summaryPerson?.lastName].filter(Boolean).join(' ') || 'Person already set';
   const summaryTatHours = summary?.tatHours;
 
+  const targetDepartmentId = (assignmentMode === 'MANUAL' && departmentId) || summary?.departmentId || '';
+  const isTargetHead = (user?.role === 'MANAGER' || user?.role === 'SENIOR') && user.departmentId === targetDepartmentId;
+  const noActiveHead = !!headDepartmentIds && !!targetDepartmentId && !headDepartmentIds.has(targetDepartmentId);
+  const needsHeadOk = !!targetDepartmentId && !isTargetHead && !noActiveHead;
+  const targetDepartmentName = departments?.find((d) => d.id === targetDepartmentId)?.name;
+
+  const headNote = needsHeadOk && (
+    <p role="status" className="flex items-start gap-1.5 t-meta font-display text-text-secondary">
+      <ShieldQuestion className="mt-0.5 size-4 shrink-0 text-text-muted" aria-hidden />
+      <span className="min-w-0">
+        <span className="font-semibold text-text">{targetDepartmentName ? `The ${targetDepartmentName} head checks this first` : 'The department head checks this first'}</span>
+        {assigneeId ? ' and confirms the person and time.' : ', sets the time, then gives it to someone or lets the team claim it.'}
+      </span>
+    </p>
+  );
+
   const categorySummary = selectedCategory && (
     <div className={INFO_BOX_CLASS}>
       <p className="flex items-center gap-1.5 t-meta font-display font-semibold text-text">
         <Route size={14} className="text-text-light" aria-hidden />
-        Goes where "{selectedCategory.name}" sends it
+        Goes to
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {summaryDepartmentName ? <DepartmentChip name={summaryDepartmentName} /> : null}
@@ -471,25 +487,14 @@ Who is affected: `;
         <IconChip icon={Clock} tone="bg-text-muted" label={summaryTatHours ? `Due in ${summaryTatHours} hours` : 'Due in the standard time'} />
         <PriorityChip meta={PRIORITY_CONFIG[priority]} />
       </div>
-      <p className="t-meta font-display text-text-muted">
-        {ownScopeOnly
-          ? (!summaryPersonId ? 'The department head gives it to someone, or the team claims it.' : 'Nothing else to choose.')
-          : !summaryPersonId
-            ? (assignmentMode === 'AUTO'
-              ? 'Nobody is set for this category yet. The department head sets the time, then gives it to someone or lets the team claim it. Switch to Manual to pick a person now.'
-              : 'Nobody is set for this category yet. Pick a person below, or leave it open for the team to claim.')
-            : assignmentMode === 'AUTO'
-              ? 'Nothing else to choose. Switch to Manual for a different person.'
-              : 'Filled in for you. You can change the person or the due time.'}
-      </p>
+      {!summaryPersonId && !needsHeadOk && (
+        <p className="t-meta font-display text-text-muted">
+          {ownScopeOnly ? 'Anyone in the team can claim it.' : 'Anyone in the team can claim it. Switch to Manual to pick a person now.'}
+        </p>
+      )}
+      {headNote}
     </div>
   );
-
-  const targetDepartmentId = (assignmentMode === 'MANUAL' && departmentId) || summary?.departmentId || '';
-  const isTargetHead = (user?.role === 'MANAGER' || user?.role === 'SENIOR') && user.departmentId === targetDepartmentId;
-  const noActiveHead = !!headDepartmentIds && !!targetDepartmentId && !headDepartmentIds.has(targetDepartmentId);
-  const needsHeadOk = !!targetDepartmentId && !isTargetHead && !noActiveHead;
-  const targetDepartmentName = departments?.find((d) => d.id === targetDepartmentId)?.name;
 
   const dueError = errors.dueDate?.message ?? errors.dueTime?.message ?? errors.startDate?.message;
   const dueField = (
@@ -499,8 +504,8 @@ Who is affected: `;
         icon={<Clock size={14} className="text-text-light" />}
         required
         hint={assignmentMode === 'MANUAL' && !assigneeId && departmentId
-          ? 'With nobody picked, this sets how long they get, counted from when someone claims it.'
-          : 'Pick a quick option or an exact day and time. Quick options are due at 6 PM.'}
+          ? 'The time starts when someone claims it.'
+          : 'Quick options are due at 6 PM.'}
         error={dueError}
       >
         <DueDateField
@@ -589,7 +594,6 @@ Who is affected: `;
         label="Subcategory"
         icon={<ListTree size={14} className="text-text-light" />}
         required
-        hint="It can set its own team, priority, due time and person."
         error={errors.subcategoryId?.message}
       >
         <Combobox
@@ -626,15 +630,9 @@ Who is affected: `;
     </div>
   );
 
-  const headNotice = needsHeadOk && (
-    <NoticeBanner tone="neutral" icon={ShieldQuestion}>
-      <span className="font-semibold">{targetDepartmentName ? `The ${targetDepartmentName} head checks this first.` : 'The department head checks this first.'}</span> {assigneeId ? 'They confirm the person and set the time.' : 'They set the time, then give it to someone or open it for the team to claim.'} If they decline, you will see why.
-    </NoticeBanner>
-  );
-
   const whereSection = (
-            <section key={`where-${assignmentMode}`} className="view-enter flex flex-col gap-5" aria-label="Where it goes">
-              <StepHeading step={2} title="Where it goes" />
+            <section key={`where-${assignmentMode}`} className="view-enter flex flex-col gap-4" aria-label="Where it goes">
+              <StepHeading step={1} title="Where it goes" />
 
             {ownScopeOnly ? (
               assignmentMode === 'AUTO' ? (
@@ -677,7 +675,7 @@ Who is affected: `;
                           : !departmentId
                           ? 'Pick a team first to see its people.'
                           : needsHeadOk
-                          ? `Leave it empty and the ${targetDepartmentName ?? 'team'} head sets the time, then gives it to someone or lets the team claim it.`
+                          ? undefined
                           : `Leave it empty and anyone in ${targetDepartmentName ?? 'the team'} can claim it. Their time starts when they claim.`}
                         error={errors.assigneeId?.message}
                       >
@@ -699,7 +697,7 @@ Who is affected: `;
               </>
             )}
 
-              {headNotice}
+              {assignmentMode === 'MANUAL' && headNote && <div className={INFO_BOX_CLASS}>{headNote}</div>}
             </section>
   );
 
@@ -707,23 +705,23 @@ Who is affected: `;
     <AssignmentModeToggle
       frontLine={ownScopeOnly}
       hideLabel
+      hideHelp
       mode={assignmentMode}
       onChange={switchMode}
     />
   );
 
   return (
-    <Modal hideDescriptionOnPhone
+    <Modal
       open
       onClose={discard}
       dirty={dirty}
       size="2xl"
-      icon={<TicketIcon className="w-5 h-5" />}
+      header={<div className="w-full sm:max-w-xs">{modeToggle}</div>}
       title={draft ? 'Finish draft ticket' : 'New ticket'}
       description="Pick how it is routed, then describe the problem."
       footer={footer}
       contentClassName="h-[90dvh] sm:h-[min(90dvh,46rem)]"
-      headerClassName="sm:items-center sm:[&>div]:items-center"
       bodyClassName="p-0 sm:p-0 overflow-y-auto"
     >
       <form
@@ -734,17 +732,13 @@ Who is affected: `;
         noValidate
       >
         <div className="flex min-w-0 flex-col gap-6">
-          <section className="flex min-w-0 flex-col gap-3" aria-label="How to send it">
-            <StepHeading step={1} title="How to route it" />
-            {modeToggle}
-          </section>
           {modeChosen && whereSection}
         </div>
 
         {modeChosen && (
-          <div className={cn(FORM_PANEL_CLASS, 'gap-6')}>
-            <section className="flex min-w-0 flex-col gap-5" aria-label="What happened">
-              <StepHeading step={3} title="What happened" />
+          <div className={cn(FORM_PANEL_CLASS, 'gap-4')}>
+            <section className="flex min-w-0 flex-col gap-4" aria-label="What happened">
+              <StepHeading step={2} title="What happened" />
 
             <div data-field="title">
               <FormField
@@ -752,7 +746,7 @@ Who is affected: `;
                 htmlFor="title"
                 icon={<Type size={14} className="text-text-light" />}
                 required
-                hint={assignmentMode === 'AUTO' ? 'Filled in when you pick a category. You can change it.' : 'Short and specific: what is wrong and where.'}
+                hint={assignmentMode === 'AUTO' && !categoryId ? 'Filled in when you pick a category. You can change it.' : undefined}
                 error={errors.title?.message}
               >
                 <Input
@@ -770,7 +764,6 @@ Who is affected: `;
                 icon={<AlignLeft size={14} className="text-text-light" />}
                 required={assignmentMode === 'MANUAL'}
                 optional={assignmentMode !== 'MANUAL'}
-                hint="What went wrong, when it started and who it affects. Tap the camera to add a photo."
                 error={errors.description?.message}
               >
                 <Controller
@@ -782,7 +775,7 @@ Who is affected: `;
                       value={field.value ?? ''}
                       onChange={field.onChange}
                       onBlur={field.onBlur}
-                      rows={5}
+                      rows={assignmentMode === 'MANUAL' ? 4 : 5}
                       placeholder="e.g. Since this morning the printer shows an error light and no bills come out. Customers are waiting at the counter."
                       toolbar={<PhotoToolbar onAdd={addPhotos} />}
                       containerClassName={errors.description ? 'border-danger' : undefined}
@@ -796,13 +789,10 @@ Who is affected: `;
             </section>
 
             {assignmentMode === 'MANUAL' && (
-              <section className="view-enter flex flex-col gap-5" aria-label="Extra details">
-                <StepHeading step={4} title="Extra details" />
-
+              <section className="view-enter flex flex-col gap-4" aria-label="Extra details">
                 <FormField
                   label="Priority"
                   icon={<Flag size={14} className="text-text-light" />}
-                  hint="Critical means work has stopped. Medium is the usual choice."
                 >
                   <TicketPriorityChipPicker fullWidth value={priority} onChange={v => setValue('priority', v, { shouldDirty: true })} />
                 </FormField>

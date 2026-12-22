@@ -12,7 +12,7 @@ import {
   Button,
   ChecklistItemDraftRow, emptyChecklistItemDraft, moveDraftItem, type ChecklistItemDraft,
 } from '../../components';
-import { DETAIL_SECTION_HEADING } from './detail/detailConstants';
+import { DETAIL_SECTION_HEADING, DETAIL_SECTION_TILE } from './detail/detailConstants';
 import { SmoothItem } from '../../components/smoothItem';
 import {
   useAddChecklistMutation,
@@ -410,7 +410,7 @@ export const ChecklistPanel = ({ ticketId, checklists, workerIds = [] }: Checkli
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h3 className={DETAIL_SECTION_HEADING}>
-          <ListChecks size={14} className="text-text-light" aria-hidden />
+          <span className={DETAIL_SECTION_TILE} aria-hidden="true"><ListChecks size={14} strokeWidth={2.25} /></span>
           Checklist
         </h3>
         {isAdmin && !adding && (

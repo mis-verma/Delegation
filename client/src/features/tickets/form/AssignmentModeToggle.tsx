@@ -7,9 +7,10 @@ interface AssignmentModeToggleProps {
   onChange: (mode: 'MANUAL' | 'AUTO') => void;
   frontLine?: boolean;
   hideLabel?: boolean;
+  hideHelp?: boolean;
 }
 
-export const AssignmentModeToggle = ({ mode, onChange, frontLine = false, hideLabel = false }: AssignmentModeToggleProps) => {
+export const AssignmentModeToggle = ({ mode, onChange, frontLine = false, hideLabel = false, hideHelp = false }: AssignmentModeToggleProps) => {
   const options = frontLine ? FRONT_LINE_OPTIONS : ASSIGNMENT_OPTIONS;
   return (
     <div className="flex flex-col gap-1.5">
@@ -28,9 +29,11 @@ export const AssignmentModeToggle = ({ mode, onChange, frontLine = false, hideLa
         options={options.map(({ value, label, icon }) => ({ value, label, icon }))}
         onChange={onChange}
       />
-      <p className="px-1 t-meta font-display text-text-muted">
-        {options.find((o) => o.value === mode)?.help}
-      </p>
+      {!hideHelp && (
+        <p className="px-1 t-meta font-display text-text-muted">
+          {options.find((o) => o.value === mode)?.help}
+        </p>
+      )}
     </div>
   );
 };

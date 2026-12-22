@@ -9,6 +9,7 @@ import { IconChip } from '../../../components/iconChip';
 import { StatusChip, getStatusChipMeta, type StatusChipStatus } from '../../../components/statusChip';
 import { TONE, type ActivityTone } from '../../../components/activityTimeline/activityTones';
 import { ROLE_LABEL } from '../../admin/roleBadge';
+import { getTicketStatusLabel } from '../../../lib/ticketStatusLabel';
 import type { Ticket, TicketAttachment } from '../../../api/ticket';
 import type { Role } from '../../../api/auth';
 import { formatDayYearTime } from '../../../lib/dateFormat';
@@ -93,8 +94,8 @@ const buildSteps = (ticket: Ticket, departmentName?: string): Step[] => {
       return {
         id: su.id,
         icon: Activity,
-        tone: 'warning',
-        chip: <IconChip icon={Activity} tone="bg-warning" label="Work update" className="border-warning/30 bg-warning/10" labelClassName="text-warning" />,
+        tone: 'info',
+        chip: <IconChip icon={Activity} tone="bg-info" label="Work update" />,
         who: su.changedByUser,
         at: su.createdAt,
         remark: su.remark,
@@ -105,12 +106,14 @@ const buildSteps = (ticket: Ticket, departmentName?: string): Step[] => {
     const completed = su.toStatus === 'PENDING_APPROVAL';
     const key = su.toStatus.toLowerCase() as StatusChipStatus;
     const meta = getStatusChipMeta(key);
-    const label = sentBack ? 'Sent back to work' : completed ? 'Marked completed' : undefined;
+    const label = sentBack ? 'Sent back to work' : completed ? 'Marked completed' : getTicketStatusLabel(su.toStatus);
     return {
       id: su.id,
       icon: sentBack ? Undo2 : meta.icon,
-      tone: sentBack ? 'danger' : completed ? 'primary' : key === 'on_hold' ? 'muted' : key === 'in_progress' ? 'warning' : 'info',
-      chip: <StatusChip status={key} label={label} icon={sentBack ? Undo2 : undefined} />,
+      tone: sentBack ? 'danger' : completed ? 'primary' : key === 'on_hold' ? 'muted' : key === 'in_progress' ? 'info' : 'primary',
+      chip: key === 'in_progress' && !sentBack
+        ? <IconChip icon={meta.icon} tone="bg-info" label={label} />
+        : <StatusChip status={key} label={label} icon={sentBack ? Undo2 : undefined} />,
       who: su.changedByUser,
       at: su.createdAt,
       remark: su.remark,
@@ -179,7 +182,7 @@ export const TicketStatusHistory = ({ ticket, departmentName, onPreview }: Ticke
           return (
             <li key={step.id} className="relative">
               <span
-                className={`absolute -left-11 top-2.5 z-10 flex size-8 items-center justify-center rounded-full text-white ring-4 ring-surface ${step.pending ? 'bg-surface-hover text-warning border border-warning/60' : TONE[step.tone]}`}
+                className={`absolute -left-11 top-2.5 z-10 flex size-8 items-center justify-center rounded-full ring-4 ring-surface ${step.pending ? 'border border-warning/60 bg-surface text-warning' : `text-white ${TONE[step.tone]}`}`}
                 aria-hidden
               >
                 <Icon size={14} strokeWidth={2.5} />
@@ -207,7 +210,7 @@ export const TicketStatusHistory = ({ ticket, departmentName, onPreview }: Ticke
                       <span className="inline-flex min-w-0 items-center gap-1.5 t-meta font-display font-semibold text-text">
                         <Avatar name={name} size="xs" />
                         <span className="truncate">{name}</span>
-                        {roleLabel && <span className="font-medium text-text-muted">· {roleLabel}</span>}
+                        {roleLabel && <span className="shrink-0 whitespace-nowrap font-medium text-text-muted">· {roleLabel}</span>}
                       </span>
                     )}
                     {step.whoNote && <span className="t-meta font-display font-medium text-warning">{step.whoNote}</span>}

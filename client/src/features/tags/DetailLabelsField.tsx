@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Tag as TagIcon } from 'lucide-react';
 import { LabelsField } from './LabelsField';
 import { useTagsQuery } from './hook';
@@ -16,10 +16,16 @@ interface DetailLabelsFieldProps {
   lockApplied?: boolean;
 }
 
-const ICON_TILE = (
-  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-800 text-white" title="Labels" aria-hidden="true">
-    <TagIcon className="size-3.5" strokeWidth={2.25} />
-  </span>
+const LabelledRow = ({ children }: { children: ReactNode }) => (
+  <section className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3" aria-label="Labels">
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-800 text-white" aria-hidden="true">
+      <TagIcon className="size-4" strokeWidth={2.25} />
+    </span>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <h3 className="t-meta font-display font-semibold text-text-muted">Labels</h3>
+      {children}
+    </div>
+  </section>
 );
 
 export const DetailLabelsField = ({ current, onSave, canCreate, readOnly, headingClassName, hideHeading = false, iconOnly = false, lockApplied = false }: DetailLabelsFieldProps) => {
@@ -36,12 +42,11 @@ export const DetailLabelsField = ({ current, onSave, canCreate, readOnly, headin
     if (!current.length) return null;
     if (iconOnly) {
       return (
-        <div className="flex items-center gap-2.5 min-w-0" aria-label="Labels">
-          {ICON_TILE}
+        <LabelledRow>
           <div className="flex min-w-0 flex-wrap gap-1.5">
             {current.map((t) => <TagChip key={t.id} tag={t} showLabelOnMobile />)}
           </div>
-        </div>
+        </LabelledRow>
       );
     }
     return (
@@ -66,12 +71,9 @@ export const DetailLabelsField = ({ current, onSave, canCreate, readOnly, headin
 
   if (iconOnly) {
     return (
-      <div className="flex items-center gap-2.5 min-w-0" aria-label="Labels">
-        {ICON_TILE}
-        <div className="min-w-0 flex-1">
-          <LabelsField hideHeading tags={known} selectedIds={ids} onChange={(next) => { setIds(next); onSave(next); }} canCreate={canCreate} lockedIds={lockApplied ? current.map((t) => t.id) : undefined} />
-        </div>
-      </div>
+      <LabelledRow>
+        <LabelsField hideHeading tags={known} selectedIds={ids} onChange={(next) => { setIds(next); onSave(next); }} canCreate={canCreate} lockedIds={lockApplied ? current.map((t) => t.id) : undefined} />
+      </LabelledRow>
     );
   }
 
