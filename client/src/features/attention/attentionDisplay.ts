@@ -49,6 +49,18 @@ export const DAY_LOOK: Record<DayState, { cell: string; label: string; glyph: Lu
   noExhibition: { cell: 'text-text-light', label: 'No exhibition', glyph: Minus },
 };
 
+// Every day is a circle so the grid reads as one set. Filled, partly filled and missed days are soft
+// discs with a tick, dash or cross; open days are a primary-tinted ring; days with nothing due are a faint ring.
+export const DAY_DISC: Record<DayState, string> = {
+  done: DAY_LOOK.done.cell,
+  partial: DAY_LOOK.partial.cell,
+  missed: DAY_LOOK.missed.cell,
+  open: 'rounded-full border-2 border-primary-500/60 bg-primary-500/5 text-primary-600 dark:text-primary-300',
+  none: 'rounded-full border border-border/70 text-text-light',
+  // Between exhibitions, for someone who only has exhibition checklists: a dash, not a ring.
+  noExhibition: 'text-text-light',
+};
+
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

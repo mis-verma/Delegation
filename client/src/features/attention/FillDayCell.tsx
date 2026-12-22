@@ -8,19 +8,7 @@ import { Skeleton, InlineError } from '../../components';
 import { checklistInstanceApi, type ChecklistInstance } from '../../api/checklistInstances';
 import type { DayCell, DayState } from '../../api/exceptions';
 import { answerText } from '../checklist/instance/answerText';
-import { DAY_LOOK, dayMonthOf } from './attentionDisplay';
-
-// Every day is a circle so the grid reads as one set. Filled, partly filled and missed days are soft
-// discs with a tick, dash or cross; open days are a primary-tinted ring; days with nothing due are a faint ring.
-const RING: Record<DayState, string> = {
-  done: DAY_LOOK.done.cell,
-  partial: DAY_LOOK.partial.cell,
-  missed: DAY_LOOK.missed.cell,
-  open: 'rounded-full border-2 border-primary-500/60 bg-primary-500/5 text-primary-600 dark:text-primary-300',
-  none: 'rounded-full border border-border/70 text-text-light',
-  // Between exhibitions, for someone who only has exhibition checklists: a dash, not a ring.
-  noExhibition: 'text-text-light',
-};
+import { DAY_DISC, DAY_LOOK, dayMonthOf } from './attentionDisplay';
 
 const GLYPH: Partial<Record<DayState, typeof Check>> = { done: Check, partial: Minus, missed: X, noExhibition: Minus };
 
@@ -93,7 +81,7 @@ export const FillDayCell = memo(({ userId, personName, cell, future = false }: F
   const Glyph = GLYPH[cell.state];
   const label = `${dayMonthOf(cell.date)}: ${look.label}${cell.total ? ` (${cell.done} of ${cell.total} done)` : ''}`;
   const mark = (
-    <span aria-hidden="true" className={cn('flex size-6 items-center justify-center sm:size-7', RING[cell.state])}>
+    <span aria-hidden="true" className={cn('flex size-6 items-center justify-center sm:size-7', DAY_DISC[cell.state])}>
       {Glyph && <Glyph size={14} strokeWidth={3} />}
     </span>
   );

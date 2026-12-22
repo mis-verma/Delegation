@@ -24,7 +24,7 @@ export const StatusPhoneStrip = <K extends string>({ items, counts, display, act
   const formatCount = useStatCountFormat();
   return (
     <div role="group" aria-label={label} className={cn('grid gap-1 rounded-2xl border border-border/60 bg-surface p-1 sm:hidden', COLS[items.length] ?? 'grid-cols-4')}>
-      {items.map(({ key, label: itemLabel, tone, labelTone = 'text-text-secondary' }) => {
+      {items.map(({ key, label: itemLabel, tone, labelTone = 'text-text-secondary', fixed }) => {
         const shown = display?.[key] ?? formatCount(counts[key]);
         const body = (
           <>
@@ -32,7 +32,7 @@ export const StatusPhoneStrip = <K extends string>({ items, counts, display, act
             <span className={cn('max-w-full text-center t-meta font-display font-semibold leading-tight', labelTone)}>{itemLabel}</span>
           </>
         );
-        if (!onToggle) {
+        if (!onToggle || fixed) {
           return (
             <div key={key} className={TILE}>{body}</div>
           );

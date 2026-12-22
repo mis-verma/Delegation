@@ -22,7 +22,7 @@ export const FillPeriodTable = ({ rows, loading, onOpen }: FillPeriodTableProps)
         <tr>
           <th scope="col" className="sticky left-0 top-0 z-30 border-b border-border/60 bg-surface px-3 py-2 text-left t-meta font-display font-semibold text-text-secondary">Person</th>
           <th scope="col" className={cn(COUNT_HEAD_CLASS, 'sticky top-0 z-20 border-b border-border/60 bg-surface')}>Completion</th>
-          <th scope="col" className={cn(COUNT_HEAD_CLASS, 'sticky top-0 z-20 border-b border-border/60 bg-surface')}>Not filled</th>
+          <th scope="col" className={cn(COUNT_HEAD_CLASS, 'sticky top-0 z-20 border-b border-border/60 bg-surface')}>Missed</th>
           <th scope="col" className={cn(COUNT_HEAD_CLASS, 'sticky top-0 z-20 border-l border-b border-border/60 bg-surface')} title={COMPLIANCE_HELP}>Compliance</th>
         </tr>
       </thead>
@@ -54,7 +54,7 @@ export const FillPeriodTable = ({ rows, loading, onOpen }: FillPeriodTableProps)
                   </button>
                 </th>
                 <td className={cn(COUNT_CELL_CLASS, 'p-0')}>
-                  <FillCountCell done={c.done} due={c.due} pct={c.completion} unit="checklists" emptyTitle="Nothing was due to this person in this period" />
+                  <FillCountCell done={c.done} due={c.due} pct={c.completion} emptyTitle="Nothing was due to this person in this period" />
                 </td>
                 <td className={COUNT_CELL_CLASS}>
                   <span className={cn('t-card font-display font-semibold tabular-nums', c.notDone > 0 ? 'text-vivid-red-text' : 'text-text-light')}>{c.notDone}</span>

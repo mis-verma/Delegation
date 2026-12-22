@@ -41,7 +41,7 @@ export const FilterPanel = ({ label, count, onReset, step, children }: FilterPan
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Period and filters${count ? `, ${count} applied` : ''}`}
+          aria-label={`${label === 'Filters' ? label : 'Period and filters'}${count ? `, ${count} applied` : ''}`}
           className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-border/60 bg-surface px-3.5 t-meta font-display font-semibold text-text outline-none transition-colors duration-150 hover:border-border-hover focus-visible:ring-2 focus-visible:ring-primary-500/40 data-[state=open]:border-primary-500/50"
         >
           <SlidersHorizontal className="size-4 shrink-0 text-text-muted" aria-hidden="true" />

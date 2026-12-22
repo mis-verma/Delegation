@@ -25,6 +25,8 @@ export interface StatusFigureItem<K extends string> {
   note?: string;
   /** Set false to show the note only from 640px up. Phones get the number alone. */
   noteOnPhone?: boolean;
+  /** A figure to read among filter cards: it does not press. */
+  fixed?: boolean;
 }
 
 interface StatusFigureStatsProps<K extends string> {
@@ -129,7 +131,7 @@ export const StatusFigureStats = <K extends string>({
           </>
         );
 
-        if (!retry && !onToggle) {
+        if (!retry && (!onToggle || item.fixed)) {
           return (
             <div key={item.key} title={item.help} className={cn(CARD, oneRowPhone && PHONE_CARD)}>
               <span className="sr-only">{isLoading ? item.label : `${item.label}, ${shown}`}</span>

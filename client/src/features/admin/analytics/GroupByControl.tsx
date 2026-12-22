@@ -9,6 +9,7 @@ import { PeriodTabControl } from '../../dashboard/PeriodTabControl';
 import { useOrgToday } from '../../checklist/useOrgToday';
 import { ANALYTICS_LOCALE, defaultWindow, defaultWindowLabel, parseDateParam } from './analyticsDisplay';
 import { PERIOD_TABS, PERIOD_TAB_LABEL, activePreset, presetRange, type PeriodTab } from './presetRanges';
+import { useCompleteRangeOnly } from './useCompleteRangeOnly';
 
 export type GroupBy = 'day' | 'week' | 'month' | 'year';
 
@@ -24,29 +25,7 @@ interface GroupByControlProps {
   onGroupByChange: (groupBy: GroupBy) => void;
   range: DateRangeValue;
   onRangeChange: (range: DateRangeValue) => void;
-  hideRange?: boolean;
-  /** Sits on the date picker's row: beside it on phones, at the far right from `sm` up. */
-  aside?: ReactNode;
 }
-
-const useCompleteRangeOnly = (range: DateRangeValue, onRangeChange: (range: DateRangeValue) => void) => {
-  const [draft, setDraft] = useState<{ base: DateRangeValue; value: DateRangeValue } | null>(null);
-  const shown = draft && draft.base === range ? draft.value : range;
-
-  const handleChange = (next: DateRangeValue) => {
-    if (next.from && next.to) {
-      setDraft(null);
-      onRangeChange(next);
-    } else if (!next.from && !next.to) {
-      setDraft(null);
-      onRangeChange({ from: null, to: null });
-    } else {
-      setDraft({ base: range, value: next });
-    }
-  };
-
-  return { shown, handleChange };
-};
 
 const GroupByTabs = memo(({ groupBy, onGroupByChange }: Pick<GroupByControlProps, 'groupBy' | 'onGroupByChange'>) => (
   <Tabs value={groupBy} onValueChange={(v) => onGroupByChange(v as GroupBy)}>
@@ -61,25 +40,7 @@ const GroupByTabs = memo(({ groupBy, onGroupByChange }: Pick<GroupByControlProps
 ));
 GroupByTabs.displayName = 'GroupByTabs';
 
-export const GroupByControl = ({ groupBy, onGroupByChange, range, onRangeChange, hideRange = false, aside }: GroupByControlProps) => {
-  const { shown, handleChange } = useCompleteRangeOnly(range, onRangeChange);
-
-  return (
-    <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
-      <GroupByTabs groupBy={groupBy} onGroupByChange={onGroupByChange} />
-      {(!hideRange || aside) && (
-        <div className="flex min-w-0 items-center gap-2 sm:flex-1">
-          {!hideRange && <DateRangePicker value={shown} onChange={handleChange} placeholder="Custom range" pastPresets className="min-w-0 flex-1 sm:w-64 sm:flex-none" />}
-          <span className="hidden sm:block sm:flex-1" aria-hidden />
-          {aside}
-        </div>
-      )}
-    </div>
-  );
-};
-
-
-interface AnalyticsControlBarProps extends Omit<GroupByControlProps, 'hideRange'> {
+interface AnalyticsControlBarProps extends GroupByControlProps {
   updatedAt: number | null;
   isRefreshing: boolean;
   onRefresh: () => void;

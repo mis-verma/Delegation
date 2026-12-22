@@ -54,9 +54,9 @@ export const FillHub = ({ tab }: { tab?: 'compliance' }) => {
   };
 
   return (
-    <div className="flex flex-col gap-4 pt-2.5 sm:gap-5">
-      <SlidingTabs label="View" value={current} options={tabs} onChange={choose} size="sm" fill="phone" className="sm:w-fit" />
-      <div key={current} className="flex flex-col gap-5 animate-in fade-in duration-150 motion-reduce:animate-none">
+    <div className="flex flex-col gap-3 pt-2.5 sm:gap-4">
+      <SlidingTabs label="View" value={current} options={tabs} onChange={choose} size="sm" fill="phone" className="sm:w-fit max-sm:[&_button]:px-1.5 max-sm:[&_button>span]:gap-1.5 max-[360px]:[&_svg]:hidden" />
+      <div key={current} className="flex flex-col gap-4 animate-in fade-in duration-150 motion-reduce:animate-none">
         {current === 'person' && <FillHeatmapPage />}
         {current === 'checklist' && (
           <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>

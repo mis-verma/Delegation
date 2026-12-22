@@ -1,5 +1,5 @@
 import { KeyDates } from './KeyDates';
-import { Clock, Eye, ShieldCheck, Store, User, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Clock, Eye, ShieldCheck, Store, User, type LucideIcon } from 'lucide-react';
 import { memo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
@@ -9,6 +9,7 @@ import {
   formatDueShort,
   getInstanceView,
   instanceProgressToneClass,
+  isFlaggedAnswer,
   isNotOpenYet,
   runCadenceLabel, formatPeriodSpan, splitRunTitle } from '../checklistDisplay';
 import { useAuth } from '../../../context/AuthContext';
@@ -46,9 +47,9 @@ interface ChecklistInstanceCardProps {
   storeName?: string;
 }
 
-const Fact = ({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) => (
-  <span className="flex min-w-0 items-center gap-1.5">
-    <Icon className="size-3.5 shrink-0 text-text-muted" aria-hidden="true" />
+const Fact = ({ icon: Icon, tone, children }: { icon: LucideIcon; tone?: string; children: ReactNode }) => (
+  <span className={cn('flex min-w-0 items-center gap-1.5', tone)}>
+    <Icon className={cn('size-3.5 shrink-0', tone ?? 'text-text-muted')} aria-hidden="true" />
     <span className="min-w-0 truncate">{children}</span>
   </span>
 );
@@ -60,6 +61,8 @@ export const ChecklistInstanceCard = memo(({ instance, assignees, storeName }: C
   const notOpenYet = isNotOpenYet(view);
   const titleParts = splitRunTitle(instance.title);
   const due = formatDueShort(instance);
+  // Only where someone is checking the work: the person filling it already sees each answer.
+  const flagged = assignees === undefined ? 0 : instance.items.filter((item) => !item.isNotApplicable && item.isDone && isFlaggedAnswer(item)).length;
   const { user } = useAuth();
   const [previewOpen, setPreviewOpen] = useState(false);
   const isAdmin = user?.role === 'ADMIN';
@@ -105,6 +108,7 @@ export const ChecklistInstanceCard = memo(({ instance, assignees, storeName }: C
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 t-meta font-medium text-text-secondary">
           {storeName && <Fact icon={Store}>{storeName}</Fact>}
           {assignees && <Fact icon={User}>{assignees}</Fact>}
+          {flagged > 0 && <Fact icon={AlertTriangle} tone="text-danger">{flagged} flagged {flagged === 1 ? 'answer' : 'answers'}</Fact>}
           {closed && closedAt ? <Fact icon={Clock}>Closed {closedAt}</Fact> : !isComplete && due && !notOpenYet && <Fact icon={Clock}>{isDatedRecurrence(instance.recurrence) ? 'By' : 'Due'} {due}</Fact>}
           {instance.verificationStatus === 'APPROVED' && instance.verifiedAt && isAdminOrPC && <Fact icon={ShieldCheck}>Verified {formatDayTime(new Date(instance.verifiedAt))}</Fact>}
         </div>
