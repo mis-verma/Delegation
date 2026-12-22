@@ -2,9 +2,9 @@ import { useLiveOnlyAttachments } from '../../lib/useLiveOnlyAttachments';
 import { LivePhotoTrigger } from '../checklist/instance/LivePhotoTrigger';
 import { Camera, ImageUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { MoveChip, StatusRemarkDialog } from '../../components/statusRemarkDialog';
+import { StatusRemarkDialog } from '../../components/statusRemarkDialog';
 import { TONE } from '../../components/activityTimeline/activityTones';
-import type { StatusChipStatus } from '../../components/statusChip';
+import { StatusChip, type StatusChipStatus } from '../../components/statusChip';
 import { StatusPhotoThumbnail } from './detail/StatusPhotoThumbnail';
 import { updateStep } from './detail/historySteps';
 import { HAND_IN_LABEL } from './detail/detailConstants';
@@ -25,7 +25,7 @@ interface TicketStatusRemarkDialogProps {
   onRemovePhoto?: (index: number) => void;
 }
 
-const chip = (status: Ticket['status']) => <MoveChip status={status.toLowerCase() as StatusChipStatus} label={getTicketStatusLabel(status)} />;
+const chip = (status: Ticket['status']) => <StatusChip status={status.toLowerCase() as StatusChipStatus} label={getTicketStatusLabel(status)} />;
 
 const HISTORY_SHOWN = 2;
 

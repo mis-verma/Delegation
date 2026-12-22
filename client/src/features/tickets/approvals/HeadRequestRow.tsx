@@ -21,7 +21,7 @@ interface HeadRequestRowProps {
   departmentName?: string;
 }
 
-const PRIORITY_PILL: Record<Ticket['priority'], WorkPillTone> = { LOW: 'neutral', MEDIUM: 'priorityMedium', HIGH: 'priorityHigh', CRITICAL: 'priorityCritical' };
+const PRIORITY_PILL: Record<Ticket['priority'], WorkPillTone> = { LOW: 'priorityLow', MEDIUM: 'priorityMedium', HIGH: 'priorityHigh', CRITICAL: 'priorityCritical' };
 
 export const HeadRequestRow = ({ ticket, index, now, departmentName }: HeadRequestRowProps) => {
   const { user } = useAuth();

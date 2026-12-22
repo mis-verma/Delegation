@@ -1,4 +1,4 @@
-/** Red and green are solid with white text, like every other status badge; the rest stay soft. */
+/** Red and green are solid with white text; the rest stay soft. Statuses use `StatusChip`, not these. */
 export const WORK_PILL_TONE = {
   muted: 'bg-surface-hover text-text-muted',
   neutral: 'bg-surface-hover text-text-secondary',

@@ -9,11 +9,11 @@ interface ChipLook {
 }
 
 const DUE_LOOK: Record<DueLevel, ChipLook> = {
-  late: { icon: AlarmClockOff, tone: 'bg-danger', text: 'text-danger' },
-  soon: { icon: Hourglass, tone: 'bg-warning', text: 'text-warning' },
-  today: { icon: Clock3, tone: 'bg-warning', text: 'text-warning' },
-  tomorrow: { icon: CalendarClock, tone: 'bg-primary-600 dark:bg-primary-400' },
-  later: { icon: CalendarDays, tone: 'bg-text-muted' },
+  late: { icon: AlarmClockOff, tone: 'bg-alert' },
+  soon: { icon: Hourglass, tone: 'bg-status-progress' },
+  today: { icon: Clock3, tone: 'bg-status-progress' },
+  tomorrow: { icon: CalendarClock, tone: 'bg-priority-medium' },
+  later: { icon: CalendarDays, tone: 'bg-coral-500' },
 };
 
 const WAIT_LOOK: Record<WaitLevel, ChipLook> = {
@@ -32,7 +32,7 @@ interface DueChipProps {
 export const DueChip = ({ at, now, className }: DueChipProps) => {
   const info = dueInfo(new Date(at).getTime(), now);
   const look = DUE_LOOK[info.level];
-  return <IconChip icon={look.icon} tone={look.tone} label={info.label} labelClassName={look.text} className={className} />;
+  return <IconChip disc icon={look.icon} tone={look.tone} label={info.label} className={className} />;
 };
 
 interface WaitChipProps {

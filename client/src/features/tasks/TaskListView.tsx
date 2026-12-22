@@ -8,6 +8,7 @@ import { taskTat } from './taskTat';
 import { taskCode } from './taskDisplay';
 import { formatShortDate, taskAssigneeIds, type CardFieldVisibility } from './cardFields';
 import { getTaskChecklistProgress } from '../../lib/checklistProgress';
+import { TaskStatusChip } from './TaskStatusChip';
 import type { Task } from '../../api/task';
 
 interface TaskListViewProps {
@@ -19,22 +20,10 @@ interface TaskListViewProps {
   newlyAssignedTaskIds?: Set<string>;
 }
 
-type PillKey = Task['status'] | 'declined';
-
-const STATUS_PILL: Record<PillKey, { label: string; tone: WorkPillTone }> = {
-  draft: { label: 'Draft', tone: 'muted' },
-  todo: { label: 'To do', tone: 'neutral' },
-  in_progress: { label: 'In progress', tone: 'active' },
-  pending_approval: { label: 'In review', tone: 'review' },
-  done: { label: 'Done', tone: 'success' },
-  on_hold: { label: 'On hold', tone: 'warning' },
-  declined: { label: 'Declined', tone: 'danger' },
-};
-
 const PRIORITY_PILL: Record<Task['priority'], { label: string; tone: WorkPillTone }> = {
   high: { label: 'High', tone: 'priorityHigh' },
   medium: { label: 'Medium', tone: 'priorityMedium' },
-  low: { label: 'Low', tone: 'neutral' },
+  low: { label: 'Low', tone: 'priorityLow' },
 };
 
 /** Once the work is finished its priority is history, so it stops shouting. */
@@ -58,7 +47,6 @@ const TaskListViewComponent = ({
       const checklist = getTaskChecklistProgress(task);
       const department = task.departmentId ? departmentNames?.get(task.departmentId) : undefined;
       const owners = taskAssigneeIds(task).map((id) => assigneeNames?.get(id)).filter((n): n is string => !!n);
-      const pill = STATUS_PILL[task.declinedAt ? 'declined' : task.status];
       const priority = priorityPill(task);
       const meta = [
         fields.assignee && (owners.length ? owners.join(', ') : 'Unassigned'),
@@ -86,7 +74,7 @@ const TaskListViewComponent = ({
               {newlyAssignedTaskIds?.has(task.id) && (
                 <span className="inline-flex h-5 shrink-0 items-center rounded-md bg-success px-1.5 t-meta font-display font-bold uppercase leading-none tracking-wide text-white">New</span>
               )}
-              {fields.status && <WorkPill {...pill} className="ml-auto" />}
+              {fields.status && <TaskStatusChip status={task.status} declined={!!task.declinedAt} className="ml-auto" />}
             </div>
 
             <span className={WORK_CARD_TITLE_CLASS}>{task.title}</span>

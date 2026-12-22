@@ -4,7 +4,6 @@ import { Activity, ArrowRight, ArrowRightLeft, Ban, CalendarClock, Check, Chevro
 import { cn } from '@/lib/utils';
 import { ApiError } from '../../api/http';
 import type { Role } from '../../api/auth';
-import { IconChip } from '../iconChip';
 import { TICKET_STATUS_LABEL } from '../../lib/ticketStatusLabel';
 import type { TicketStatus } from '../../api/ticket';
 import { ROLE_LABEL } from '../../features/admin/roleBadge';
@@ -68,13 +67,10 @@ const Remark = ({ text }: { text: string }) => (
   <p className="rounded-lg bg-surface-hover/60 px-3 py-2 text-sm leading-relaxed text-text-secondary whitespace-pre-wrap break-words">{text}</p>
 );
 
-/** The same words and calm colour the ticket cards use, so "In progress" never reads as an error here. */
+/** The same words the ticket cards use. */
 const LogStatus = ({ status, className }: { status: StatusChipStatus; className?: string }) => {
-  const { icon, label } = getStatusChipMeta(status);
-  const text = TICKET_STATUS_LABEL[status.toUpperCase() as TicketStatus] ?? label;
-  return status === 'in_progress'
-    ? <IconChip icon={icon} tone="bg-info" label={text} className={className} />
-    : <StatusChip status={status} label={text} className={className} />;
+  const text = TICKET_STATUS_LABEL[status.toUpperCase() as TicketStatus] ?? getStatusChipMeta(status).label;
+  return <StatusChip status={status} label={text} className={className} />;
 };
 
 const StatusStep = ({ from, to }: { from?: string | null; to: string }) => {

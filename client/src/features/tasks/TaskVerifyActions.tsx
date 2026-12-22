@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { ShieldCheck, Undo2, Loader2 } from 'lucide-react';
 import { Button } from '../../components';
-import { MoveChip, StatusRemarkDialog } from '../../components/statusRemarkDialog';
+import { StatusRemarkDialog } from '../../components/statusRemarkDialog';
 import { useVerifyTaskMutation } from './hook';
 import { TaskStatusChip } from './TaskStatusChip';
-import { STATUS_LABEL } from './taskDisplay';
 import type { Task } from '../../api/task';
 
 interface TaskVerifyActionsProps {
@@ -36,7 +35,7 @@ export const TaskVerifyActions = ({ task, compact = false, onDecided, nested = f
       title="Send back for changes"
       itemTitle={task.title}
       from={<TaskStatusChip status={task.status} />}
-      to={<MoveChip status="in_progress" label={STATUS_LABEL.in_progress} />}
+      to={<TaskStatusChip status="in_progress" />}
       confirmLabel="Send back"
       description="Everyone on this delegation sees this."
       placeholder="e.g. The second counter's photos are missing. Please add them and mark it completed again."

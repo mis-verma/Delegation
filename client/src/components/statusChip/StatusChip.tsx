@@ -24,27 +24,17 @@ interface StatusChipConfig {
 }
 
 const STATUS_CHIP_CONFIG: Record<StatusChipStatus, StatusChipConfig> = {
-  due: { label: 'Due', tone: 'bg-warning', icon: Clock },
-  overdue: { label: 'Overdue', tone: 'bg-danger', icon: Clock },
-  on_hold: { label: 'On Hold', tone: 'bg-text-muted', icon: PauseCircle },
-  open: { label: 'Open', tone: 'bg-text-muted', icon: CircleDot },
-  in_progress: { label: 'In Progress', tone: 'bg-warning', icon: Clock },
-  in_review: { label: 'In Review', tone: 'bg-primary-600 dark:bg-primary-400', icon: Eye },
-  pending: { label: 'Pending', tone: 'bg-text-muted', icon: Clock },
-  pending_approval: { label: 'Pending Approval', tone: 'bg-primary-600 dark:bg-primary-400', icon: Eye },
-  completed: { label: 'Completed', tone: 'bg-success', icon: CheckCircle2 },
-  closed: { label: 'Closed', tone: 'bg-success', icon: CheckCircle2 },
-  declined: { label: 'Declined', tone: 'bg-danger', icon: Ban },
-};
-
-// A plain icon square next to grey text reads as unfinished. Warning statuses (Overdue, Due, Declined) are a solid
-// red chip with white text; the rest pick up a soft tint of the icon's colour.
-const STATUS_LOOK: Record<string, { frame: string; label: string }> = {
-  'bg-danger': { frame: 'border-transparent bg-alert', label: 'text-white' },
-  'bg-warning': { frame: 'border-transparent bg-alert', label: 'text-white' },
-  'bg-success': { frame: 'border-success/25 bg-success/8', label: 'text-success' },
-  'bg-text-muted': { frame: 'border-border/60 bg-surface-hover/60', label: 'text-text-secondary' },
-  'bg-primary-600 dark:bg-primary-400': { frame: 'border-primary-500/25 bg-primary-500/8', label: 'text-primary-700 dark:text-primary-300' },
+  due: { label: 'Due', tone: 'bg-status-progress', icon: Clock },
+  overdue: { label: 'Overdue', tone: 'bg-alert', icon: Clock },
+  on_hold: { label: 'On Hold', tone: 'bg-gold-deep', icon: PauseCircle },
+  open: { label: 'Open', tone: 'bg-coral-500', icon: CircleDot },
+  in_progress: { label: 'In Progress', tone: 'bg-priority-medium', icon: Clock },
+  in_review: { label: 'In Review', tone: 'bg-status-verify', icon: Eye },
+  pending: { label: 'Pending', tone: 'bg-coral-500', icon: Clock },
+  pending_approval: { label: 'Pending Approval', tone: 'bg-status-verify', icon: Eye },
+  completed: { label: 'Completed', tone: 'bg-success-strong', icon: CheckCircle2 },
+  closed: { label: 'Closed', tone: 'bg-success-strong', icon: CheckCircle2 },
+  declined: { label: 'Declined', tone: 'bg-alert', icon: Ban },
 };
 
 export interface StatusChipProps {
@@ -64,7 +54,6 @@ export const getStatusChipMeta = (status: StatusChipStatus) => STATUS_CHIP_CONFI
 export const StatusChip = ({ status, label, icon, title, className, iconOnlyOnMobile = false, children }: StatusChipProps) => {
   const config = STATUS_CHIP_CONFIG[status];
   const Icon = icon === false ? false : icon ?? config.icon;
-  const look = STATUS_LOOK[config.tone];
 
   return (
     <IconChip
@@ -72,8 +61,8 @@ export const StatusChip = ({ status, label, icon, title, className, iconOnlyOnMo
       tone={config.tone}
       label={label ?? config.label}
       title={title}
-      className={cn('shrink-0', look?.frame, className)}
-      labelClassName={look?.label}
+      className={cn('shrink-0', className)}
+      disc
       iconOnlyOnMobile={iconOnlyOnMobile}
     >
       {children}

@@ -1,5 +1,5 @@
-import { MoveChip, StatusRemarkDialog } from '../../components/statusRemarkDialog';
-import type { StatusChipStatus } from '../../components';
+import { StatusRemarkDialog } from '../../components/statusRemarkDialog';
+import { StatusChip, type StatusChipStatus } from '../../components';
 import { STATUS_LABEL } from './taskDisplay';
 import { confirmLabelFor, moveKindOf, quickMoveRemark, type MoveKind } from './taskStatusModel';
 import type { Task } from '../../api/task';
@@ -23,7 +23,7 @@ const STATUS_CHIP_KEY: Record<Task['status'], StatusChipStatus> = {
 };
 
 const StatusPill = ({ status }: { status: Task['status'] }) => (
-  <MoveChip status={STATUS_CHIP_KEY[status]} label={STATUS_LABEL[status]} />
+  <StatusChip status={STATUS_CHIP_KEY[status]} label={STATUS_LABEL[status]} />
 );
 
 const MOVE_COPY: Record<MoveKind, { title?: string; line: string }> = {

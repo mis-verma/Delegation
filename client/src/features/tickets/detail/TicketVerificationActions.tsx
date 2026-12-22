@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, ShieldCheck, Undo2 } from 'lucide-react';
-import { Button } from '../../../components';
-import { MoveChip, StatusRemarkDialog } from '../../../components/statusRemarkDialog';
+import { Button, StatusChip } from '../../../components';
+import { StatusRemarkDialog } from '../../../components/statusRemarkDialog';
 import { TICKET_STATUS_LABEL } from '../../../lib/ticketStatusLabel';
 
 interface TicketVerificationActionsProps {
@@ -58,8 +58,8 @@ export const TicketVerificationActions = ({ ticketTitle, isPending, finalApprova
         <StatusRemarkDialog
           title="Send back for changes"
           itemTitle={ticketTitle}
-          from={<MoveChip status="pending_approval" label={TICKET_STATUS_LABEL.PENDING_APPROVAL} />}
-          to={<MoveChip status="in_progress" label={TICKET_STATUS_LABEL.IN_PROGRESS} />}
+          from={<StatusChip status="pending_approval" label={TICKET_STATUS_LABEL.PENDING_APPROVAL} />}
+          to={<StatusChip status="in_progress" label={TICKET_STATUS_LABEL.IN_PROGRESS} />}
           confirmLabel="Send back"
           description="The person working on it sees this."
           placeholder="e.g. The photo of the fixed counter is missing."

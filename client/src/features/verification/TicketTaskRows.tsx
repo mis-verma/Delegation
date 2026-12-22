@@ -384,8 +384,8 @@ interface DecisionProps {
   onSendBack: (id: string, title: string, note: string, correction?: ChecklistCorrection) => void;
 }
 
-const TICKET_PRIORITY_PILL: Record<Ticket['priority'], WorkPillTone> = { LOW: 'neutral', MEDIUM: 'priorityMedium', HIGH: 'priorityHigh', CRITICAL: 'priorityCritical' };
-const TASK_PRIORITY_PILL: Record<Task['priority'], WorkPillTone> = { low: 'neutral', medium: 'priorityMedium', high: 'priorityHigh' };
+const TICKET_PRIORITY_PILL: Record<Ticket['priority'], WorkPillTone> = { LOW: 'priorityLow', MEDIUM: 'priorityMedium', HIGH: 'priorityHigh', CRITICAL: 'priorityCritical' };
+const TASK_PRIORITY_PILL: Record<Task['priority'], WorkPillTone> = { low: 'priorityLow', medium: 'priorityMedium', high: 'priorityHigh' };
 
 /** The approval-stage pill on a card. "Head approves first" is left off where the head is the one looking. */
 const StagePill = ({ label, showHeadStage }: { label: string | null; showHeadStage: boolean }) => {
