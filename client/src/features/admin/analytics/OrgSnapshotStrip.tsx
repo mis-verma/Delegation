@@ -35,8 +35,8 @@ const ICON_TEXT: Record<string, string> = {
 
 // Cells inside one shared panel, not four boxes: the panel is the outline, lines split the cells.
 const TILE_CLASS = 'group flex min-h-16 min-w-0 items-center gap-3 rounded-xl p-3 text-left max-sm:gap-2.5 max-sm:p-2.5';
-// Two by two on a phone, where four cells in a row cut the labels; one row split by lines from 640px up.
-const STRIP_CLASS = cn(STAT_SURFACE, 'grid grid-cols-2 gap-1 p-1 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-border/60');
+// Two by two where four cells in a row would wrap the labels; one row split by lines once the page is wide enough.
+const STRIP_CLASS = cn(STAT_SURFACE, 'grid grid-cols-2 gap-1 p-1 @4xl:grid-cols-4 @4xl:gap-0 @4xl:divide-x @4xl:divide-border/60');
 
 const OrgTile = ({ icon: Icon, label, value, caption, solid, captionClass, captionAlwaysVisible, to }: OrgTileProps) => {
   const navigate = useNavigate();
@@ -74,7 +74,7 @@ const OrgSnapshotStripBase = ({ counts, isPending, isError, onRetry }: OrgSnapsh
 
   if (isError) {
     return (
-      <section aria-labelledby={headingId}>
+      <section aria-labelledby={headingId} className="@container">
         <h2 id={headingId} className="sr-only">Your organisation</h2>
         <InlineError message="Could not load the organisation counts." onRetry={onRetry} />
       </section>
@@ -83,9 +83,9 @@ const OrgSnapshotStripBase = ({ counts, isPending, isError, onRetry }: OrgSnapsh
 
   if (isPending || !counts) {
     return (
-      <section aria-labelledby={headingId}>
+      <section aria-labelledby={headingId} className="@container">
         <h2 id={headingId} className="sr-only">Your organisation</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" role="status" aria-label="Loading the organisation counts">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 @4xl:grid-cols-4" role="status" aria-label="Loading the organisation counts">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
         </div>
       </section>
@@ -98,7 +98,7 @@ const OrgSnapshotStripBase = ({ counts, isPending, isError, onRetry }: OrgSnapsh
   const inactive = (n: number) => (n > 0 ? `${n} inactive` : 'All active');
 
   return (
-    <section aria-labelledby={headingId}>
+    <section aria-labelledby={headingId} className="@container">
       <h2 id={headingId} className="sr-only">Your organisation</h2>
       <div className={STRIP_CLASS}>
         <OrgTile icon={Store} label="Stores" value={stores.active} caption={inactive(stores.inactive)} solid="bg-vivid-blue" to="/admin/directory?tab=stores" />

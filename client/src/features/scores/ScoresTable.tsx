@@ -102,8 +102,8 @@ const FullTable = ({ view, rows, ranks, modules, sortKey, ascending, onSort, onO
       <caption className="sr-only">{caption}</caption>
       <thead className="sticky top-0 z-20">
         <tr>
-          <NumHead rowSpan={2} className="min-w-14 bg-surface-hover align-bottom">Rank</NumHead>
-          <th scope="col" rowSpan={2} aria-sort={sortKey === 'name' ? (ascending ? 'ascending' : 'descending') : 'none'} className="sticky left-0 z-30 bg-surface-hover px-3 py-2 align-bottom">
+          <NumHead rowSpan={2} className="min-w-14 bg-surface-hover align-bottom"><span className="inline-flex min-h-8 pointer-coarse:min-h-11 items-center">Rank</span></NumHead>
+          <th scope="col" rowSpan={2} aria-sort={sortKey === 'name' ? (ascending ? 'ascending' : 'descending') : 'none'} className="sticky left-0 z-30 min-w-54 bg-surface-hover bg-clip-padding px-3 py-2 align-bottom">
             <button type="button" onClick={() => onSort('name')} className="inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-0.5 t-meta font-display font-semibold text-text-secondary outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40">
               {NAME_HEAD[view]}
               {sortKey === 'name' && (ascending ? <ArrowUp className="size-3" aria-hidden="true" /> : <ArrowDown className="size-3" aria-hidden="true" />)}
@@ -111,7 +111,7 @@ const FullTable = ({ view, rows, ranks, modules, sortKey, ascending, onSort, onO
           </th>
           <SortHead label={SCORE_LABEL.overall} sortKey="overall" active={sortKey} ascending={ascending} onSort={onSort} rowSpan={2} className="border-l border-border/60 align-bottom" />
           <SortHead label={SCORE_LABEL.due} sortKey="due" active={sortKey} ascending={ascending} onSort={onSort} rowSpan={2} className="align-bottom" />
-          {modules.map((m) => <th key={m} scope="colgroup" colSpan={MEASURES.length} className="border-l border-border/60 bg-surface-hover px-3 pt-2 text-right t-meta font-display font-bold text-text">{MODULE_LABEL[m]}</th>)}
+          {modules.map((m) => <th key={m} scope="colgroup" colSpan={MEASURES.length} className="border-l border-border/60 bg-surface-hover px-3 pt-2 text-center t-meta font-display font-bold text-text">{MODULE_LABEL[m]}</th>)}
           <th scope="col" rowSpan={2} className="border-l border-border/60 bg-surface-hover"><span className="sr-only">Open</span></th>
         </tr>
         <tr>
@@ -130,7 +130,7 @@ const FullTable = ({ view, rows, ranks, modules, sortKey, ascending, onSort, onO
                   {ranks.get(r.id) ?? <span className="sr-only">Not ranked</span>}
                 </span>
               </NumCell>
-              <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-2 font-normal transition-colors group-hover:bg-surface-hover">
+              <th scope="row" className="sticky left-0 z-10 min-w-54 bg-surface bg-clip-padding px-3 py-2 font-normal transition-colors group-hover:bg-surface-hover">
                 <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r); }} className="flex min-h-9 pointer-coarse:min-h-11 items-center text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40">
                   <NameBlock row={r} view={view} scope={scope} />
                 </button>

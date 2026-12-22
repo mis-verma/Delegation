@@ -22,8 +22,8 @@ export const ModuleFigures = ({ module, completion, compliance, onTime }: Module
       {items.map((f, i) => (
         <div key={f.key} className={cn('flex min-w-0 flex-col gap-1.5', i > 0 && 'pl-2.5 sm:pl-3')}>
           <dt className="flex min-w-0 items-center gap-x-0.5 whitespace-nowrap t-meta text-text-muted">
-            <span className="@[22rem]:hidden">{f.short}</span>
-            <span className="hidden @[22rem]:inline min-w-0 truncate">{f.label}</span>
+            <span className="@[20rem]:hidden">{f.short}</span>
+            <span className="hidden @[20rem]:inline min-w-0 truncate">{f.label}</span>
           </dt>
           <dd className="t-stat font-display leading-tight"><ScorePct value={f.value} strong /></dd>
           <span className="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">

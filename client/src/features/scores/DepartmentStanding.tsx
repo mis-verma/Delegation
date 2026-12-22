@@ -4,7 +4,7 @@ import { IconChip } from '../../components';
 import type { ExplorerRow } from '../../api/scores';
 import { MODULE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
 import { ScorePct } from './ScorePct';
-import { GOOD_FROM, FAIR_FROM } from '../../lib/scoreBands';
+import { barTone } from './scoresDisplay';
 
 interface DepartmentStandingProps {
   rows: readonly ExplorerRow[];
@@ -13,8 +13,6 @@ interface DepartmentStandingProps {
   total: ExplorerRow;
   modules: readonly ScoreModule[];
 }
-
-const barTone = (value: number) => (value >= GOOD_FROM ? 'bg-success' : value >= FAIR_FROM ? 'bg-warning' : 'bg-danger');
 
 const ModuleBar = ({ module, mine, org }: { module: ScoreModule; mine: ExplorerRow; org: ExplorerRow }) => {
   const own = mine[module];

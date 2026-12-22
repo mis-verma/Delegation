@@ -140,7 +140,7 @@ export const OverviewRanking = memo(({ scoreWindow, fixedGroup, limit }: Overvie
                     <tr key={row.id} className="group cursor-pointer transition-colors duration-150 hover:bg-surface-hover/50" onClick={() => open(row)}>
                       <th scope="row" className="rounded-l-xl border-t border-border/40 py-2 pl-1 pr-3 text-left">
                         <button type="button" onClick={(e) => { e.stopPropagation(); open(row); }} className="flex min-h-9 w-full cursor-pointer flex-col items-start gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50">
-                          <span className="line-clamp-1 t-card font-display font-semibold text-text">{row.name}</span>
+                          <span title={row.name} className="line-clamp-2 t-card font-display font-semibold text-text">{row.name}</span>
                           <span className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-border/50" aria-hidden="true">
                             <span className={cn('block h-full rounded-full', TONE_BAR[tone])} style={{ width: `${Math.max(3, Math.min(100, row.overall ?? 0))}%` }} />
                           </span>

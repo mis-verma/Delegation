@@ -110,7 +110,7 @@ export const ModuleCarousel = ({ total, selected, onSelect, updating = false, pe
                   </span>
                   <span className="t-meta font-medium text-text-muted">{detail}</span>
                 </span>
-                <ScoreRing value={value} size={48} stroke={6} showValue={false} label={titleOf(key)} />
+                <span className="hidden shrink-0 @4xl:block"><ScoreRing value={value} size={48} stroke={6} showValue={false} label={titleOf(key)} /></span>
               </span>
             </button>
           );
@@ -126,7 +126,7 @@ export const ModuleCarousel = ({ total, selected, onSelect, updating = false, pe
         title="Scores"
         action={periodLabel ? <span className="t-meta font-medium text-text-muted tabular-nums">{periodLabel}</span> : undefined}
       />
-      <div className="p-4 sm:p-5">{body}</div>
+      <div className="@container p-4 sm:p-5">{body}</div>
     </section>
   );
 };

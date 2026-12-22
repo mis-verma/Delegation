@@ -69,7 +69,7 @@ export const DelegationScoreStrip = ({ from, to, isOrgWideRole }: DelegationScor
         <InlineError message="Could not load the delegation figures." onRetry={() => void scores.refetch()} />
       ) : (
         <div className="@container">
-          <div className="grid grid-cols-4 gap-2 @3xl:gap-3">
+          <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-4 @3xl:gap-3">
             <StatTile icon={ListChecks} iconTint="text-primary-600 dark:text-primary-400" label={SCORE_LABEL.due} value={text(totals?.due ?? 0)} isLoading={loading} caption={empty ? 'Nothing was due' : 'Came due in the period'} />
             <StatTile
               icon={Percent}

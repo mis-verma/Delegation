@@ -1,10 +1,10 @@
 import { CheckCheck, CircleDashed, Clock3, TimerOff, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatPct } from '../../lib/percent';
-import { rateToneClass } from '../checklist/checklistDisplay';
+import { TONE_TEXT, toneOf } from '../dashboard/scoreTone';
 
 export const ScorePct = ({ value, strong, className }: { value: number | null; strong?: boolean; className?: string }) => (
-  <span className={cn('tabular-nums', strong ? 'font-bold' : 'font-semibold', value === null ? 'text-text-light' : rateToneClass(value), className)}>
+  <span className={cn('tabular-nums', strong ? 'font-bold' : 'font-semibold', value === null ? 'text-text-light' : TONE_TEXT[toneOf(value)], className)}>
     {formatPct(value)}
   </span>
 );

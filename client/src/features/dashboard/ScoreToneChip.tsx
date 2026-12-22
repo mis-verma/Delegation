@@ -10,6 +10,6 @@ interface ScoreToneChipProps {
 export const ScoreToneChip = ({ value, className }: ScoreToneChipProps) => {
   if (value == null || !Number.isFinite(value)) return null;
   if (value >= GOOD_FROM) return <IconChip className={className} icon={CircleCheck} tone="bg-success" label="Good" />;
-  if (value >= FAIR_FROM) return <IconChip className={className} icon={CircleAlert} tone="bg-warning" label="Fair" />;
+  if (value >= FAIR_FROM) return <IconChip className={className} icon={CircleAlert} tone="bg-gold" label="Fair" />;
   return <IconChip className={className} icon={CircleArrowDown} tone="bg-danger" label="Low" />;
 };
