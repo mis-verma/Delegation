@@ -111,7 +111,7 @@ const ApprovalWaitingStripBase = ({ from: rawFrom, to: rawTo }: ApprovalWaitingS
         ) : (
           <div className="@container">
             {/* Open figures, no box each: the panel is the only box. */}
-            <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-3 [&>*:last-child:nth-child(odd)]:col-span-2 @3xl:[&>*:last-child:nth-child(odd)]:col-span-1">
+            <div className="grid grid-cols-2 gap-2 @xl:grid-cols-3 [&>*:last-child:nth-child(odd)]:col-span-2 @xl:[&>*:last-child:nth-child(odd)]:col-span-1">
               <FigureCard
                 label="Waiting for a decision"
                 short="Waiting"

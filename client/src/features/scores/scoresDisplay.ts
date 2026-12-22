@@ -4,7 +4,7 @@ import { exportPct } from '../../lib/exportTable';
 import { MODULE_LABEL, complianceLabel, SCORE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
 import { windowFor, type ScorePeriod } from '../dashboard/scorePeriods';
 import { checklistDrillHref, delegationDrillHref, ticketDrillHref, type DrillKind, type DrillSubject } from '../dashboard/scoreDrill';
-import { FAIR_FROM, GOOD_FROM } from '../../lib/scoreBands';
+import { TONE_BAR, toneOf } from '../dashboard/scoreTone';
 
 const MODULES: readonly ScoreModule[] = ['checklist', 'ticket', 'delegation'];
 export type Measure = 'completion' | 'compliance';
@@ -203,4 +203,4 @@ export const sharingLine = (view: ExplorerView, s: { runsWithSeveralAssignees: n
 };
 
 /** Bar colour for a score: good, fair or low, or a plain track when there is no score. */
-export const barTone = (value: number | null) => (value === null ? 'bg-border-hover' : value >= GOOD_FROM ? 'bg-success' : value >= FAIR_FROM ? 'bg-warning' : 'bg-danger');
+export const barTone = (value: number | null) => TONE_BAR[toneOf(value)];

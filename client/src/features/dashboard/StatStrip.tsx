@@ -52,7 +52,7 @@ export const StatStrip = memo(({ items, label }: StatStripProps) => {
   const prefetchOf = (href: string) => warm(pathOf(href));
 
   return (
-    <div role="group" aria-label={label}>
+    <div role="group" aria-label={label} className="@container">
       <div className={cn('grid divide-x divide-border/50 rounded-2xl bg-surface ring-1 ring-inset ring-border/60 sm:hidden', items.length === 3 ? 'grid-cols-3' : 'grid-cols-4')}>
         {items.map((item) => {
           const Icon = item.icon;
@@ -104,7 +104,7 @@ export const StatStrip = memo(({ items, label }: StatStripProps) => {
         })}
       </div>
 
-      <div className="hidden gap-3 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(min(100%,12.5rem),1fr))] lg:gap-4">
+      <div className={cn('hidden gap-3 sm:grid lg:gap-4', items.length === 3 ? 'grid-cols-3' : 'grid-cols-2 @4xl:grid-cols-4')}>
         {items.map((item, index) => {
           const tint = TINT[item.tint];
           const href = item.href;

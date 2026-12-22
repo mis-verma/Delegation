@@ -53,7 +53,7 @@ export interface StatTileProps {
   valueTone?: ValueTone;
 }
 
-const VALUE_TONE: Record<ValueTone, string> = { success: 'text-success', warning: 'text-vivid-amber-text', danger: 'text-danger' };
+const VALUE_TONE: Record<ValueTone, string> = { success: 'text-success', warning: 'text-gold-deep dark:text-gold', danger: 'text-danger' };
 
 const NO_DATA_VALUE = 'No data';
 const LOADING_VALUE = 'Loading';

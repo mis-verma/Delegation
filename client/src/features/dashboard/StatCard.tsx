@@ -28,7 +28,7 @@ interface StatCardProps {
   modern?: boolean;
 }
 
-const VALUE_TONE = { success: 'text-vivid-green-text', warning: 'text-vivid-amber-text', danger: 'text-vivid-red-text' } as const;
+const VALUE_TONE = { success: 'text-vivid-green-text', warning: 'text-gold-deep dark:text-gold', danger: 'text-vivid-red-text' } as const;
 
 const COMPACT_THRESHOLD = 10_000;
 

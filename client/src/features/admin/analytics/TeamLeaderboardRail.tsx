@@ -133,7 +133,6 @@ export const TeamLeaderboardRail = ({ from, to }: TeamLeaderboardRailProps) => {
     <section aria-labelledby={headingId} className={`${PANEL_CLASS} flex flex-1 flex-col gap-4 ${CARD_PAD}`}>
       <SectionHeader
         id={headingId}
-        level="card"
         title="Leaderboard"
         hint={<HowCalculated figure="overall" />}
         description="The five people doing best this period"

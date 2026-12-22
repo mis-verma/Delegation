@@ -223,7 +223,7 @@ export const PerformanceLeadersCard = ({ from, to, onViewFull, compact = false }
         id={headingId}
         title={compact ? 'Stores and departments' : 'How stores and departments are doing'}
         hint={compact ? undefined : <HowCalculated figure="overall" />}
-        description={compact ? undefined : `The best and the weakest, across tickets, delegations and checklists. Ranked from ${MIN_RANK_VOLUME} items.`}
+        description={compact ? undefined : `The best and the weakest, across tickets, delegations and checklists. Ranked once ${MIN_RANK_VOLUME} items are due.`}
         actions={
           <>
             <UpdatingNote show={updating} />

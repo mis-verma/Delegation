@@ -6,12 +6,12 @@ import { DeltaBadge } from '../../components/deltaBadge/DeltaBadge';
 import { TOGGLE_TRACK, TogglePill } from '../../components/slidingTabs/toggleStyle';
 import { ScoreToneChip } from '../dashboard/ScoreToneChip';
 import type { ExplorerRow } from '../../api/scores';
-import { GOOD_FROM } from '../../lib/scoreBands';
 import type { Delta } from '../../lib/percent';
 import { MODULE_LABEL, SCORE_LABEL, complianceLabel, type ScoreModule } from '../../lib/scoreLabels';
 import { CARD_PAD } from './controlStyles';
 import { HowCalculated, ModuleHowCalculated } from './HowCalculated';
 import { ScorePct } from './ScorePct';
+import { barTone } from './scoresDisplay';
 
 /** Whose numbers the phone view shows: everyone the viewer can see, or only their own work. */
 export type ScoresWho = 'overall' | 'mine';
@@ -20,10 +20,6 @@ const TAB_ICON: Record<ScoreModule, LucideIcon> = { checklist: ClipboardCheck, t
 // The tabs read like the bottom bar, so Delegation stays singular here.
 const TAB_LABEL: Record<ScoreModule, string> = { checklist: 'Checklists', ticket: 'Tickets', delegation: 'Delegation' };
 const TAB_COLS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3' };
-
-// Two bands on phones: at or above the Good line is emerald, anything under it is red.
-const BAR_TONE = { good: 'bg-success', low: 'bg-danger', none: 'bg-border-hover' } as const;
-const barBand = (value: number | null): keyof typeof BAR_TONE => (value === null ? 'none' : value >= GOOD_FROM ? 'good' : 'low');
 
 // The status grid, in reading order. Each cell reads its count off the module block.
 const STATUS_CELLS = [
@@ -70,7 +66,7 @@ const MetricRows = ({ module, row }: { module: ScoreModule; row: ExplorerRow }) 
             <span className="t-card font-display"><ScorePct value={f.value} strong /></span>
             <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">
               <span
-                className={cn('block h-full rounded-full transition-[width] duration-500 ease-out', BAR_TONE[barBand(f.value)])}
+                className={cn('block h-full rounded-full transition-[width] duration-500 ease-out', barTone(f.value))}
                 style={{ width: `${f.value === null ? 0 : Math.max(4, Math.min(100, f.value))}%` }}
               />
             </span>
@@ -171,7 +167,7 @@ export const ScoresMobileTotals = ({ row, modules, title, capped, who, whoOption
                   )}
                 >
                   {selected && <TogglePill id={`${baseId}-pill`} />}
-                  <Icon className={cn('relative z-10 size-4 shrink-0', selected && 'text-primary-700 dark:text-primary-300')} strokeWidth={2.4} aria-hidden="true" />
+                  <Icon className={cn('relative z-10 size-4 shrink-0 max-[359px]:hidden', selected && 'text-primary-700 dark:text-primary-300')} strokeWidth={2.4} aria-hidden="true" />
                   <span className="relative z-10 flex min-w-0 flex-col leading-tight">
                     <span className="truncate t-meta font-display font-semibold">{TAB_LABEL[m]}</span>
                     {b && b.due > 0 ? (
