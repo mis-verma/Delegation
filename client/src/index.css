@@ -22,11 +22,11 @@
   
   --color-activity-checklist: var(--color-primary-700);
  
-  /* Three clearly different hues (navy, violet, teal), so calendar dots and module lines can be told apart. */
+  /* Three clearly different hues (navy, violet, teal, with amber for to-dos), so calendar dots and module lines can be told apart. */
   --color-activity-delegation: #7c3aed;
   --color-activity-ticket: #0d9488;
   --color-series-compliance: #3f6f9e;
-  --color-activity-todo: #475569;
+  --color-activity-todo: #b45309;
   /* Score charts and module dots: one distinct hue per series, so a legend can tell them apart. */
   --color-score-overall: var(--color-primary-700);
   --color-score-checklist: #2b6cc4;
@@ -361,7 +361,7 @@ body {
   --color-activity-delegation: #a48bf0;
   --color-activity-ticket: #3cc0b2;
   --color-series-compliance: #3cc0b2;
-  --color-activity-todo: #9aa7bd;
+  --color-activity-todo: #e3a857;
   --color-score-overall: #b9c7da;
   --color-score-checklist: var(--color-primary-400);
   --color-score-ticket: #3cc0b2;

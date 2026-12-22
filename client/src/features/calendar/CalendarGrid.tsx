@@ -6,15 +6,18 @@ import {
   dayKey,
   isSameCalendarDay,
   WEEKDAY_LABELS,
+  CALENDAR_ITEM_ICON,
   CALENDAR_ITEM_LABEL,
+  CALENDAR_ITEM_LOOK,
   CALENDAR_ITEM_DOT_CLASS,
   type CalendarCreateKind,
   type CalendarItem,
-  type CalendarItemType,
 } from './calendarDisplay';
 
 const MAX_DOTS_PER_DAY = 3;
-const MAX_CHIPS_PER_DAY = 2;
+const MAX_CHIPS_PER_DAY = 3;
+/** Up to this many names get two lines each; busier days use one line so the row keeps its height. */
+const MAX_WRAPPED_CHIPS = 2;
 
 const KEY_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
@@ -22,7 +25,7 @@ type CellTone = 'selected' | 'quiet' | 'plain';
 type NumberTone = 'selected' | 'today' | 'outside' | 'weekend' | 'plain';
 
 const CELL_CLASS: Record<CellTone, string> = {
-  selected: '@min-[38rem]:bg-primary-500/10 @min-[38rem]:ring-2 @min-[38rem]:ring-inset @min-[38rem]:ring-primary-500',
+  selected: '@min-[38rem]:bg-primary-500/[0.04] @min-[38rem]:ring-1 @min-[38rem]:ring-inset @min-[38rem]:ring-primary-500',
   // Hover only with a mouse: a finger's tap would leave a grey box behind on a day that isn't picked.
   quiet: '@min-[38rem]:bg-surface-hover/40 pointer-fine:hover:bg-surface-hover',
   plain: 'bg-surface pointer-fine:hover:bg-surface-hover',
@@ -91,8 +94,9 @@ export const CalendarGrid = ({ days, month, today, selectedDay, itemsByDay, onSe
           const dotOverflow = dayItems.length - dots.length;
           const chips = dayItems.slice(0, MAX_CHIPS_PER_DAY);
           const chipOverflow = dayItems.length - chips.length;
+          const chipClamp = dayItems.length > MAX_WRAPPED_CHIPS ? 'line-clamp-1 break-all' : 'line-clamp-2 wrap-break-word';
           const longDate = date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-          const cellTone = firstOn<CellTone>([['selected', isSelected], ['quiet', !inMonth || isWeekend]], 'plain');
+          const cellTone = firstOn<CellTone>([['selected', isSelected], ['quiet', !inMonth]], 'plain');
           const numberTone = firstOn<NumberTone>([['selected', isSelected], ['today', isToday], ['outside', !inMonth], ['weekend', isWeekend]], 'plain');
 
           return (
@@ -129,16 +133,20 @@ export const CalendarGrid = ({ days, month, today, selectedDay, itemsByDay, onSe
                     </span>
 
                     <span className={cn('hidden @min-[38rem]:flex flex-col gap-1 min-w-0', !inMonth && 'opacity-60')}>
-                      {chips.map((item) => (
-                        <span
-                          key={item.id}
-                          title={item.title}
-                          className={cn('flex items-center gap-1.5 min-w-0 min-h-5 px-1.5 py-0.5 rounded-md t-meta font-medium', item.overdue ? 'bg-alert text-white' : 'bg-surface-hover text-text-secondary')}
-                        >
-                          <span className={`size-1.5 rounded-full shrink-0 ${CALENDAR_ITEM_DOT_CLASS[item.type]}`} />
-                          <span className="min-w-0 line-clamp-2 leading-tight wrap-break-word">{item.title}</span>
-                        </span>
-                      ))}
+                      {chips.map((item) => {
+                        const Icon = CALENDAR_ITEM_ICON[item.type];
+                        const look = CALENDAR_ITEM_LOOK[item.type];
+                        return (
+                          <span
+                            key={item.id}
+                            title={`${CALENDAR_ITEM_LABEL[item.type]}: ${item.title}${item.overdue ? ' (overdue)' : ''}`}
+                            className={cn('flex min-h-5 min-w-0 items-start gap-1.5 rounded-md px-1.5 py-0.5 t-meta font-medium', look.tint, item.completed && 'opacity-60')}
+                          >
+                            <Icon size={12} className={cn('mt-0.5 shrink-0', look.text)} aria-hidden="true" />
+                            <span className={cn('min-w-0 leading-tight', chipClamp, item.overdue ? 'text-danger' : 'text-text', item.completed && 'line-through')}>{item.title}</span>
+                          </span>
+                        );
+                      })}
                       {chipOverflow > 0 && (
                         <span className="px-1.5 t-meta font-display font-semibold text-text-muted">+{chipOverflow} more</span>
                       )}
@@ -164,15 +172,6 @@ export const CalendarGrid = ({ days, month, today, selectedDay, itemsByDay, onSe
             </div>
           );
         })}
-      </div>
-
-      <div className="grid grid-cols-3 gap-x-3 gap-y-1.5 border-t border-border/60 bg-surface-hover/30 px-3 py-2 sm:flex sm:flex-wrap sm:items-center">
-        {(Object.keys(CALENDAR_ITEM_LABEL) as CalendarItemType[]).map((type) => (
-          <span key={type} className="inline-flex min-w-0 items-center gap-1 t-meta font-medium text-text-muted">
-            <span className={cn('size-1.5 rounded-full', CALENDAR_ITEM_DOT_CLASS[type])} aria-hidden="true" />
-            {CALENDAR_ITEM_LABEL[type]}
-          </span>
-        ))}
       </div>
     </div>
   );

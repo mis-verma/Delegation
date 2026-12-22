@@ -14,6 +14,7 @@ import type { Todo, TodoPriority } from '../../api/todos';
 
 interface TodoFormModalProps {
   todo?: Todo;
+  defaultDueDate?: Date;
   onClose: () => void;
 }
 
@@ -26,13 +27,13 @@ interface KeptTodo {
   dueDate?: string | null;
 }
 
-export const TodoFormModal = ({ todo, onClose }: TodoFormModalProps) => {
+export const TodoFormModal = ({ todo, defaultDueDate, onClose }: TodoFormModalProps) => {
   const isEdit = !!todo;
   const { user } = useAuth();
   const keptKey = `todo:${user?.id ?? 'anon'}`;
   const [kept] = useState(() => (todo ? null : readKept<KeptTodo>(keptKey)));
   const [text, setText] = useState(todo?.text ?? kept?.text ?? '');
-  const [dueDate, setDueDate] = useState<Date | null>(todo?.dueDate ? new Date(todo.dueDate) : kept?.dueDate ? new Date(kept.dueDate) : null);
+  const [dueDate, setDueDate] = useState<Date | null>(todo?.dueDate ? new Date(todo.dueDate) : defaultDueDate ?? (kept?.dueDate ? new Date(kept.dueDate) : null));
   const [priority, setPriority] = useState<TodoPriority>(todo?.priority ?? kept?.priority ?? 'medium');
   const [completed, setCompleted] = useState(todo?.completed ?? false);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +76,7 @@ export const TodoFormModal = ({ todo, onClose }: TodoFormModalProps) => {
   const savedDue = todo?.dueDate ? new Date(todo.dueDate).toISOString() : null;
   const isDirty = todo
     ? text.trim() !== todo.text || priority !== todo.priority || completed !== todo.completed || dueIso !== savedDue
-    : text.trim().length > 0 || dueDate !== null;
+    : text.trim().length > 0 || (dueDate?.getTime() ?? null) !== (defaultDueDate?.getTime() ?? null);
 
   const handleDelete = () => {
     if (!todo) return;

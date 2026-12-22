@@ -33,7 +33,7 @@ export const ViewAsPicker = ({ onClose }: { onClose: () => void }) => {
       onClose={onClose}
       icon={<Eye className="size-5" />}
       title="Preview as a person"
-      description="See the app exactly as they see it. It is read only, and your Admin account is not changed."
+      description="See the app as they see it, without their private to-dos. It is read only, and your Admin account is not changed."
       size="lg"
       draggable
     >

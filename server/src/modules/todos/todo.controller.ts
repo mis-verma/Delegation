@@ -4,17 +4,18 @@ import { asyncHandler } from "../../utils/asyncHandler.js"
 import { createTodoSchema, updateTodoSchema, listTodosQuerySchema, clearCompletedSchema, restoreTodosSchema, importTodosSchema } from "./todo.validation.js"
 import { routeParam } from "../../utils/routeParam.js"
 import { AppError } from "../../utils/AppError.js"
+import { PRIVATE_TODO_SUMMARY } from "./todoPrivacy.js"
 import { readTodoFile } from "./todoImport.js"
 
 export const todoController = {
     list: asyncHandler(async (req: Request, res: Response) => {
         const { limit } = listTodosQuerySchema.parse(req.query)
-        const todos = await todoService.listForUser(req.user!.sub, limit)
+        const todos = req.viewingAs ? [] : await todoService.listForUser(req.user!.sub, limit)
         res.json({ success: true, data: todos })
     }),
 
     summary: asyncHandler(async (req: Request, res: Response) => {
-        const data = await todoService.summary(req.user!.sub)
+        const data = req.viewingAs ? PRIVATE_TODO_SUMMARY : await todoService.summary(req.user!.sub)
         res.json({ success: true, data })
     }),
 

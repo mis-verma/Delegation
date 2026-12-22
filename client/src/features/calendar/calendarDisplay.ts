@@ -1,9 +1,9 @@
-import { CheckSquare, TicketCheck, ClipboardCheck, type LucideIcon } from 'lucide-react';
+import { CheckSquare, ListTodo, TicketCheck, ClipboardCheck, type LucideIcon } from 'lucide-react';
 import { ACTIVITY_CATEGORY_DOT_CLASS } from '../dashboard/dashboardDisplay';
 import { EVENT_TYPE_ICONS, EVENT_TYPE_LABELS } from '../events/eventDisplay';
 import type { EventType } from '../../api/events';
 
-export type CalendarItemType = 'delegation' | 'ticket' | 'checklist' | EventType;
+export type CalendarItemType = 'delegation' | 'ticket' | 'checklist' | 'todo' | EventType;
 
 export interface CalendarItem {
   id: string;
@@ -28,6 +28,7 @@ export const CALENDAR_ITEM_LABEL: Record<CalendarItemType, string> = {
   delegation: 'Delegation',
   ticket: 'Ticket',
   checklist: 'Checklist',
+  todo: 'To-do',
   ...EVENT_TYPE_LABELS,
 };
 
@@ -35,6 +36,7 @@ export const CALENDAR_ITEM_ICON: Record<CalendarItemType, LucideIcon> = {
   delegation: CheckSquare,
   ticket: TicketCheck,
   checklist: ClipboardCheck,
+  todo: ListTodo,
   ...EVENT_TYPE_ICONS,
 };
 
@@ -42,11 +44,29 @@ export const CALENDAR_ITEM_DOT_CLASS: Record<CalendarItemType, string> = {
   delegation: ACTIVITY_CATEGORY_DOT_CLASS.delegation,
   ticket: ACTIVITY_CATEGORY_DOT_CLASS.ticket,
   checklist: ACTIVITY_CATEGORY_DOT_CLASS.checklist,
-  DEADLINE: 'bg-danger',
-  ANNOUNCEMENT: 'bg-coral-500',
-  // Amber, so a broadcast never reads as a red deadline.
-  BROADCAST: 'bg-chart-fair',
+  todo: ACTIVITY_CATEGORY_DOT_CLASS.todo,
+  // Events stay grey and differ by icon, so the four kinds of work keep a colour each.
+  DEADLINE: 'bg-text-muted',
+  ANNOUNCEMENT: 'bg-text-muted',
+  BROADCAST: 'bg-text-muted',
 };
+
+const EVENT_LOOK = { text: 'text-text-muted', tint: 'bg-surface-hover' };
+
+export const CALENDAR_ITEM_LOOK: Record<CalendarItemType, { text: string; tint: string }> = {
+  delegation: { text: 'text-activity-delegation', tint: 'bg-activity-delegation/10' },
+  ticket: { text: 'text-activity-ticket', tint: 'bg-activity-ticket/10' },
+  checklist: { text: 'text-activity-checklist dark:text-primary-300', tint: 'bg-activity-checklist/10' },
+  todo: { text: 'text-activity-todo', tint: 'bg-activity-todo/10' },
+  DEADLINE: EVENT_LOOK,
+  ANNOUNCEMENT: EVENT_LOOK,
+  BROADCAST: EVENT_LOOK,
+};
+
+export type CalendarFilterKey = 'checklist' | 'ticket' | 'delegation' | 'todo' | 'event';
+
+export const calendarFilterKey = (type: CalendarItemType): CalendarFilterKey =>
+  type === 'delegation' || type === 'ticket' || type === 'checklist' || type === 'todo' ? type : 'event';
 
 export const dayKey = (d: Date): string => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
@@ -64,10 +84,13 @@ export const buildMonthGrid = (year: number, month: number): Date[] => {
 
 export const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export type CalendarCreateKind = 'delegation' | 'ticket';
+export type CalendarCreateKind = 'delegation' | 'ticket' | 'todo';
 
-export const hasCalendarStatus = (type: CalendarItemType): boolean =>
-  type === 'delegation' || type === 'ticket' || type === 'checklist';
+export const CALENDAR_CREATE_OPTIONS: { kind: CalendarCreateKind; title: string; hint: string }[] = [
+  { kind: 'delegation', title: 'New delegation', hint: 'Give someone work with a due date' },
+  { kind: 'ticket', title: 'New ticket', hint: 'Raise an issue or request' },
+  { kind: 'todo', title: 'New to-do', hint: 'A private note to self. Only you see it' },
+];
 
 export type CalendarItemState = 'completed' | 'overdue' | 'pending';
 

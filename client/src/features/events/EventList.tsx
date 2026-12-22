@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, lazy, Suspense, type Compone
 import { useSearchParams } from 'react-router';
 import { preloadWhenIdle } from '../../lib/preloadWhenIdle';
 import { CalendarClock, Plus } from 'lucide-react';
-import { Button, Skeleton, GradientIconTile, InlineError, EmptyState, Fab, SearchField, SelectDropdown, ViewToggle, useConfirm } from '../../components';
+import { Button, Skeleton, InlineError, EmptyState, Fab, SearchField, SelectDropdown, ViewToggle, useConfirm } from '../../components';
 import { useAuth } from '@/context/AuthContext';
 import { useEventsQuery, useDeleteEventMutation } from './hook';
 import {
@@ -165,19 +165,8 @@ export const EventList = () => {
   const activeModal = showForm || editingEvent;
 
   return (
-    <div className="mx-auto flex w-full max-w-(--container-width) flex-col gap-3 pb-10 pt-2.5 sm:gap-6">
-      <header className="hidden items-center justify-between gap-3 sm:flex">
-        <div className="flex min-w-0 items-center gap-3">
-          <GradientIconTile icon={CalendarClock} />
-          <h1 className="t-section font-display font-bold text-text">Events</h1>
-        </div>
-        {canManage && (
-          <Button size="sm" variant="primary" className="hidden md:inline-flex" onClick={() => setShowForm(true)}>
-            <Plus size={16} aria-hidden="true" />
-            New event
-          </Button>
-        )}
-      </header>
+    <div className="mx-auto flex w-full max-w-(--container-width) flex-col gap-3 pb-10 pt-2.5 md:pb-16 sm:gap-6">
+      <h1 className="sr-only">Events</h1>
 
       <StatusFigureStats
         label="Events summary"
@@ -215,7 +204,7 @@ export const EventList = () => {
 
       {renderContent()}
 
-      {canManage && <Fab actions={[{ key: 'new', label: 'New event', icon: Plus, onClick: () => setShowForm(true) }]} />}
+      {canManage && <Fab allScreens actions={[{ key: 'new', label: 'New event', icon: Plus, onClick: () => setShowForm(true) }]} />}
 
       {activeModal && (
         <Suspense fallback={null}>

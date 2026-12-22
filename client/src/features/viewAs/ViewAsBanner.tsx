@@ -21,7 +21,7 @@ export const ViewAsBanner = () => {
       <p className="min-w-0 flex-1 t-meta font-display font-medium leading-snug">
         <span className="font-bold">Previewing as {user.name}</span>
         <span className="text-white/80"> · {ROLE_LABEL[user.role]}</span>
-        <span className="hidden text-white/80 sm:inline"> · Read only. You see exactly what they see, and nothing is saved.</span>
+        <span className="hidden text-white/80 sm:inline"> · Read only. You see what they see, except their private to-dos. Nothing is saved.</span>
       </p>
       <button
         type="button"

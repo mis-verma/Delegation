@@ -94,12 +94,13 @@ export const notificationController = {
             before: parseCursor(query.before),
             unreadOnly: query.unread === "1",
             limit: query.limit,
+            hideTodos: !!req.viewingAs,
         })
         res.json({ success : true , data : notifications })
     }),
 
     unreadCount : asyncHandler(async (req : Request , res : Response) => {
-        res.json({ success : true, data : { unread : await notificationService.unreadCountForUser(req.user!.sub, req.user!.role) } })
+        res.json({ success : true, data : { unread : await notificationService.unreadCountForUser(req.user!.sub, req.user!.role, !!req.viewingAs) } })
     }),
 
     markRead : asyncHandler(async (req : Request , res : Response) => {
