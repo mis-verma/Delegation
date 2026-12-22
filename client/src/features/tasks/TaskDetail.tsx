@@ -43,8 +43,9 @@ import { TaskApprovalTrail } from './TaskApprovalTrail';
 import { TaskHeadDecision } from './TaskHeadDecision';
 import { canAssignTask, canEditTaskContent, canMoveTask, viewOnlyReason } from './taskPermissions';
 import { DETAIL_SHEET_CLASS, DETAIL_BODY_CLASS, DETAIL_GRID_CLASS, DETAIL_MAIN_CLASS, DETAIL_ASIDE_CLASS, DETAIL_TITLE_CLASS, DETAIL_SENT_CLASS, DETAIL_FOOTER_CLASS } from '../../components/detailLayout';
-import { TaskDetailRow, TaskPrioritySegment } from './TaskDetailRow';
-import { PROPERTY_TRIGGER_CLASS, PROPERTY_VALUE_CLASS, dueTone } from '../tickets/detail/propertyStyles';
+import { DETAIL_VALUE_CLASS, DetailRow } from '../../components/detailRow';
+import { TaskPriorityChipPicker } from './TaskPriorityChipPicker';
+import { PROPERTY_TRIGGER_CLASS, dueTone } from '../tickets/detail/propertyStyles';
 import { cn } from '@/lib/utils';
 import { formatDayMonthYear, formatDayYearTime } from '../../lib/dateFormat';
 import { DETAIL_SECTION_HEADING, DETAIL_SECTION_TILE } from '../tickets/detail/detailConstants';
@@ -434,20 +435,15 @@ const TaskDueRow = ({ task, onUpdate, isViewOnly }: { task: Task; onUpdate: (pay
   const late = taskIsLate(task);
   const tat = taskTat(task, useSharedNow());
   return (
-    <TaskDetailRow label="Due" icon={CalendarDays} tone={dueTone(late)}>
-      <div className={cn('flex w-full min-w-0 gap-2', isViewOnly ? 'flex-wrap items-center' : 'flex-col items-start')}>
-      {isViewOnly ? (
-        task.dueDate ? (
-          <span className={cn(PROPERTY_VALUE_CLASS, late && 'text-danger')}>
-            {task.startDate && !late ? `${formatRangeDate(task.startDate)} to ${taskDueWords(task.dueDate)}` : late ? `Late since ${formatRangeDate(task.dueDate)}` : taskDueWords(task.dueDate)}
-          </span>
-        ) : <span className="t-meta text-text-light">No due date</span>
-      ) : (
+    <DetailRow label="Due" icon={CalendarDays} tone={dueTone(late)} aside={<TatChip tat={tat} hideNone />}>
+      {!isViewOnly ? (
         <TaskTimelineField task={task} onUpdate={onUpdate} />
-      )}
-      <TatChip tat={tat} hideNone className={isViewOnly ? 'ml-auto' : undefined} />
-      </div>
-    </TaskDetailRow>
+      ) : task.dueDate ? (
+        <span className={cn(DETAIL_VALUE_CLASS, late && 'text-danger')}>
+          {task.startDate && !late ? `${formatRangeDate(task.startDate)} to ${taskDueWords(task.dueDate)}` : late ? `Late since ${formatRangeDate(task.dueDate)}` : taskDueWords(task.dueDate)}
+        </span>
+      ) : <span className="t-meta text-text-muted">No due date</span>}
+    </DetailRow>
   );
 };
 
@@ -468,7 +464,6 @@ const TaskTimelineField = ({ task, onUpdate }: { task: Task; onUpdate: (payload:
         tiles
         showTime
         hidePresets
-        invalid={taskIsLate(task)}
         value={draft}
         dueOnly
         onChange={(range: DateRangeValue) => {
@@ -582,8 +577,8 @@ const TaskEditLayout = ({
       className={DETAIL_ASIDE_CLASS}
     >
       <div className="flex flex-col gap-2">
-        <dl className="flex flex-col divide-y divide-border/60 max-lg:rounded-2xl max-lg:border max-lg:border-border/60 max-lg:bg-surface max-lg:px-3">
-          <TaskDetailRow label="Assignee" icon={UserRound} tone="bg-primary-800">
+        <dl className="flex flex-col divide-y divide-border/60 max-lg:rounded-2xl max-lg:border max-lg:border-border/60 max-lg:bg-surface max-lg:px-3 max-lg:py-1">
+          <DetailRow label="Assignee" icon={UserRound} tone="bg-primary-800">
             <AssigneeField
               hideLabel
               selectedIds={selectedIds}
@@ -592,15 +587,15 @@ const TaskEditLayout = ({
               isLoading={isLoadingUsers}
               disabled={!canAssign}
             />
-          </TaskDetailRow>
+          </DetailRow>
 
-          <TaskDetailRow label="Priority" icon={Flag} tone={PRIORITY_MAP[task.priority].solid}>
-            <TaskPrioritySegment value={task.priority} onChange={(v) => onUpdate({ priority: v })} disabled={isViewOnly} />
-          </TaskDetailRow>
+          <DetailRow label="Priority" icon={Flag} tone={PRIORITY_MAP[task.priority].solid}>
+            <TaskPriorityChipPicker value={task.priority} onChange={(v) => onUpdate({ priority: v })} disabled={isViewOnly} fullWidth />
+          </DetailRow>
 
-          <TaskDetailRow label="Team" icon={Building2} tone="bg-coral-500">
+          <DetailRow label="Team" icon={Building2} tone="bg-coral-500">
             {isViewOnly || !canReassign ? (
-              departmentName ? <span className={PROPERTY_VALUE_CLASS}>{departmentName}</span> : <span className="t-meta text-text-light">None</span>
+              departmentName ? <span className={DETAIL_VALUE_CLASS}>{departmentName}</span> : <span className="t-meta text-text-light">None</span>
             ) : (
               <div className="w-full min-w-0">
                 <TaskFormDepartmentField
@@ -617,7 +612,7 @@ const TaskEditLayout = ({
                 />
               </div>
             )}
-          </TaskDetailRow>
+          </DetailRow>
 
           <TaskDueRow task={task} onUpdate={onUpdate} isViewOnly={isViewOnly} />
         </dl>

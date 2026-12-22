@@ -1,11 +1,12 @@
 import { memo } from 'react';
 import { TagChip } from '../../components';
 import {
-  TatText, WORK_CARD_CLASS, WORK_CARD_TITLE_CLASS, WORK_CODE_CLASS, WORK_GRID_CLASS, WORK_META_CLASS, WORK_NUMBER_CLASS, WorkPill, workNumber, type WorkPillTone,
+  TatText, WORK_CARD_CLASS, WORK_CARD_TITLE_CLASS, WORK_CODE_CLASS, WORK_GRID_CLASS, WORK_META_CLASS, WORK_NUMBER_CLASS, workNumber,
 } from '../../components/workCard';
+import { PriorityChip } from '../../components/priorityChip';
 import { useSharedNow } from '../../lib/useSharedNow';
 import { taskTat } from './taskTat';
-import { taskCode } from './taskDisplay';
+import { PRIORITY_MAP, taskCode } from './taskDisplay';
 import { formatShortDate, taskAssigneeIds, type CardFieldVisibility } from './cardFields';
 import { getTaskChecklistProgress } from '../../lib/checklistProgress';
 import { TaskStatusChip } from './TaskStatusChip';
@@ -19,18 +20,6 @@ interface TaskListViewProps {
   fields: CardFieldVisibility;
   newlyAssignedTaskIds?: Set<string>;
 }
-
-const PRIORITY_PILL: Record<Task['priority'], { label: string; tone: WorkPillTone }> = {
-  high: { label: 'High', tone: 'priorityHigh' },
-  medium: { label: 'Medium', tone: 'priorityMedium' },
-  low: { label: 'Low', tone: 'priorityLow' },
-};
-
-/** Once the work is finished its priority is history, so it stops shouting. */
-const priorityPill = (task: Task) => {
-  const look = PRIORITY_PILL[task.priority];
-  return task.status === 'done' || task.status === 'pending_approval' ? { ...look, tone: 'muted' as const } : look;
-};
 
 const TaskTat = ({ task }: { task: Task }) => <TatText state={taskTat(task, useSharedNow()).state} />;
 
@@ -47,7 +36,6 @@ const TaskListViewComponent = ({
       const checklist = getTaskChecklistProgress(task);
       const department = task.departmentId ? departmentNames?.get(task.departmentId) : undefined;
       const owners = taskAssigneeIds(task).map((id) => assigneeNames?.get(id)).filter((n): n is string => !!n);
-      const priority = priorityPill(task);
       const meta = [
         fields.assignee && (owners.length ? owners.join(', ') : 'Unassigned'),
         fields.department && department,
@@ -82,7 +70,7 @@ const TaskListViewComponent = ({
             {meta && <span className={WORK_META_CLASS}>{meta}</span>}
 
             <div className="flex min-w-0 flex-wrap items-center gap-2 pt-1">
-              {fields.priority && <WorkPill {...priority} />}
+              {fields.priority && <PriorityChip meta={PRIORITY_MAP[task.priority]} muted={task.status === 'done' || task.status === 'pending_approval'} />}
               {task.tags?.slice(0, 2).map((tag) => <TagChip key={tag.id} tag={tag} />)}
               {fields.dueDate && <TaskTat task={task} />}
             </div>

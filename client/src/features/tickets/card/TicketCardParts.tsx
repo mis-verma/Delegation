@@ -1,7 +1,8 @@
 import type { SyntheticEvent } from 'react';
 import { Hand, User } from 'lucide-react';
 import { IconChip } from '../../../components/iconChip';
-import { DeclinedNote, WorkPill, type WorkPillTone } from '../../../components/workCard';
+import { PriorityChip } from '../../../components/priorityChip';
+import { DeclinedNote } from '../../../components/workCard';
 import { StatusChip, type StatusChipStatus } from '../../../components/statusChip';
 import { TagChip } from '../../../components/tagChip';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -68,19 +69,8 @@ export const TicketDueText = ({ ticket, className, underHeading = false }: Ticke
   return <IconChip disc icon={icon} tone={tone} label={finished ? label : due ?? 'No due time'} title={due} className={className} />;
 };
 
-const PRIORITY_PILL: Record<Ticket['priority'], WorkPillTone> = {
-  LOW: 'priorityLow',
-  MEDIUM: 'priorityMedium',
-  HIGH: 'priorityHigh',
-  CRITICAL: 'priorityCritical',
-};
-
-/** Finished work keeps its priority in grey, so only open work stands out. */
 export const TicketCardPriority = ({ ticket }: TicketProps) => (
-  <WorkPill
-    label={PRIORITY_CONFIG[ticket.priority].label}
-    tone={ticket.status === 'CLOSED' || ticket.status === 'PENDING_APPROVAL' ? 'muted' : PRIORITY_PILL[ticket.priority]}
-  />
+  <PriorityChip meta={PRIORITY_CONFIG[ticket.priority]} muted={ticket.status === 'CLOSED' || ticket.status === 'PENDING_APPROVAL'} />
 );
 
 export const TicketCardTags = ({ ticket }: TicketProps) => {

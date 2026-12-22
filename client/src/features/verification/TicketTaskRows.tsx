@@ -384,9 +384,6 @@ interface DecisionProps {
   onSendBack: (id: string, title: string, note: string, correction?: ChecklistCorrection) => void;
 }
 
-const TICKET_PRIORITY_PILL: Record<Ticket['priority'], WorkPillTone> = { LOW: 'priorityLow', MEDIUM: 'priorityMedium', HIGH: 'priorityHigh', CRITICAL: 'priorityCritical' };
-const TASK_PRIORITY_PILL: Record<Task['priority'], WorkPillTone> = { low: 'priorityLow', medium: 'priorityMedium', high: 'priorityHigh' };
-
 /** The approval-stage pill on a card. "Head approves first" is left off where the head is the one looking. */
 const StagePill = ({ label, showHeadStage }: { label: string | null; showHeadStage: boolean }) => {
   const headFirst = !!label?.endsWith(' first');
@@ -415,7 +412,7 @@ export const TicketRow = memo(function TicketRow({ ticket, now, departmentName, 
     meta: [raisedByName ? `Sent by ${raisedByName}` : null, ticket.assignee ? `Handled by ${ticket.assignee.firstName}` : 'Nobody on it yet', departmentName].filter(Boolean).join(' • '),
     pills: (
       <>
-        <WorkPill label={PRIORITY_CONFIG[ticket.priority].label} tone={TICKET_PRIORITY_PILL[ticket.priority]} />
+        <PriorityChip meta={PRIORITY_CONFIG[ticket.priority]} />
         <StagePill label={stageLabel} showHeadStage={showHeadStage} />
       </>
     ),
@@ -487,7 +484,7 @@ export const TaskRow = memo(function TaskRow({ task, now, departmentName, raised
     meta: [task.assigneePerson ? `Done by ${task.assigneePerson.firstName}` : null, departmentName, task.dueDate ? `Due ${shortDate(task.dueDate)}` : null].filter(Boolean).join(' • '),
     pills: (
       <>
-        <WorkPill label={PRIORITY_MAP[task.priority].label} tone={TASK_PRIORITY_PILL[task.priority]} />
+        <PriorityChip meta={PRIORITY_MAP[task.priority]} />
         <StagePill label={stageLabel} showHeadStage={showHeadStage} />
       </>
     ),

@@ -143,7 +143,7 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
       type="button"
       aria-label={pickerLabel}
       title={single ? 'Change assignee' : 'Add or remove people'}
-      className="group/assign flex w-full flex-wrap items-center gap-1.5 min-h-10 max-w-full min-w-0 rounded-lg border border-border/60 bg-surface p-1 pr-2.5 text-left cursor-pointer outline-none transition-colors duration-150 ease-out hover:border-border-hover focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/20 [-webkit-tap-highlight-color:transparent]"
+      className="group/assign flex w-full flex-wrap items-center gap-1.5 min-h-10 pointer-coarse:min-h-11 max-w-full min-w-0 rounded-lg border border-border bg-surface p-1 pr-3 text-left cursor-pointer outline-none transition-colors duration-150 ease-out hover:border-border-hover focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/20 [-webkit-tap-highlight-color:transparent]"
     >
       {chips}
       {selectedUsers.length === 0 ? (

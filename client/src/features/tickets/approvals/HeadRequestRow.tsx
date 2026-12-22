@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Hand } from 'lucide-react';
 import { IconChip } from '../../../components';
-import { WorkPill, type WorkPillTone } from '../../../components/workCard';
+import { PriorityChip } from '../../../components/priorityChip';
+import { WorkPill } from '../../../components/workCard';
 import { useAuth } from '../../../context/AuthContext';
 import { PRIORITY_CONFIG, ticketCode } from '../ticketDisplay';
 import { useApproveAssignmentMutation, useDeclineTicketMutation, useDepartmentsQuery, useUpdateTicketMutation } from '../hook';
@@ -21,7 +22,6 @@ interface HeadRequestRowProps {
   departmentName?: string;
 }
 
-const PRIORITY_PILL: Record<Ticket['priority'], WorkPillTone> = { LOW: 'priorityLow', MEDIUM: 'priorityMedium', HIGH: 'priorityHigh', CRITICAL: 'priorityCritical' };
 
 export const HeadRequestRow = ({ ticket, index, now, departmentName }: HeadRequestRowProps) => {
   const { user } = useAuth();
@@ -53,7 +53,7 @@ export const HeadRequestRow = ({ ticket, index, now, departmentName }: HeadReque
         now={now}
         pills={
           <>
-            <WorkPill label={PRIORITY_CONFIG[ticket.priority].label} tone={PRIORITY_PILL[ticket.priority]} />
+            <PriorityChip meta={PRIORITY_CONFIG[ticket.priority]} />
             {asked && <WorkPill label={`${asked}h asked`} tone="active" />}
             {claimedByOther && <IconChip icon={Hand} tone="bg-primary-600" label={`Claimed by ${ticket.headClaimer?.firstName ?? 'another head'}`} />}
           </>

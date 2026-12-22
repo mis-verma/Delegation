@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { WorkPill, type WorkPillTone } from '../../components/workCard';
+import { PriorityChip } from '../../components/priorityChip';
 import { DeclineTicketDialog } from '../tickets/detail/DeclineTicketDialog';
 import { useApproveTaskAssignmentMutation, useDeclineTaskMutation, useRedirectTaskMutation } from './hook';
 import { useAuth } from '../../context/AuthContext';
@@ -20,7 +20,6 @@ interface HeadTaskRequestRowProps {
   departmentName?: string;
 }
 
-const PRIORITY_PILL: Record<Task['priority'], WorkPillTone> = { low: 'priorityLow', medium: 'priorityMedium', high: 'priorityHigh' };
 
 export const HeadTaskRequestRow = ({ task, index, now, raiserName, assigneeName, departmentName }: HeadTaskRequestRowProps) => {
   const [open, setOpen] = useState(false);
@@ -48,7 +47,7 @@ export const HeadTaskRequestRow = ({ task, index, now, raiserName, assigneeName,
         meta={meta}
         waitingSince={task.createdAt}
         now={now}
-        pills={<WorkPill label={PRIORITY_MAP[task.priority].label} tone={PRIORITY_PILL[task.priority]} />}
+        pills={<PriorityChip meta={PRIORITY_MAP[task.priority]} />}
         onOpen={() => setOpen(true)}
         onDecline={() => setDeclining(true)}
         onApprove={() => approveMut.mutate({ id: task.id })}

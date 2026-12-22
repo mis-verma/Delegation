@@ -2,6 +2,8 @@ import { StatusChip, type StatusChipStatus } from '../statusChip/StatusChip';
 import { PriorityChip } from '../priorityChip/PriorityChip';
 import { PRIORITY_MAP, STATUS_LABEL } from '../../features/tasks/taskDisplay';
 import { PRIORITY_CONFIG } from '../../features/tickets/ticketDisplay';
+import { BADGE_BASE } from '../iconChip';
+import { cn } from '../../lib/utils';
 import { labelChipClass } from '../../lib/labelColors';
 import type { AuditEntityType } from '../../api/auditLogs';
 
@@ -82,11 +84,7 @@ export const ActivityValue = ({
   return (
     <span
       title={text}
-      className={`inline-flex items-center min-w-0 max-w-[16rem] px-2.5 py-1 rounded-full border t-meta font-display font-semibold truncate ${
-        side === 'before'
-          ? 'border-border/60 bg-surface-hover/60 text-text-muted'
-          : 'border-primary-500/25 bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300'
-      }`}
+      className={cn(BADGE_BASE, 'max-w-64 border-border/60 bg-surface', side === 'before' ? 'text-text-muted' : 'text-text')}
     >
       <span className="truncate">{text}</span>
     </span>
