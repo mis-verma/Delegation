@@ -1,7 +1,7 @@
 name: Deploy
 
-# Auto-deploys on every push to main. workflow_dispatch is there too so a failed/stuck deploy can
-# be re-run by hand from the Actions tab without needing an empty commit.
+# Auto-deploys on every push to main, once every CI check has passed. workflow_dispatch is there too
+# so a failed/stuck deploy can be re-run by hand from the Actions tab without needing an empty commit.
 on:
   push:
     branches: [main]
@@ -15,8 +15,12 @@ env:
   NODE_VERSION: '22'
 
 jobs:
-  # Reuses the exact same lint/typecheck/build gate as ci.yml — a push to main that would have
-  # failed CI never gets the chance to fail deploy instead.
+  # The same checks as every branch and PR. `deploy` below needs them, so nothing ships if one fails.
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  # Runs alongside the checks, so waiting for them adds little time to a release.
   build:
     name: Build client + server
     runs-on: ubuntu-latest
@@ -89,7 +93,7 @@ jobs:
 
   deploy:
     name: Ship to CloudPanel VPS
-    needs: build
+    needs: [ci, build]
     runs-on: ubuntu-latest
     environment: production
     steps:
