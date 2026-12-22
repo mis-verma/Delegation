@@ -1,22 +1,25 @@
 import { lazy, Suspense, useMemo, useRef, useState, type TouchEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { AlertTriangle, ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
-import { EntityIconTile, FormChunkFallback, NoticeBanner } from '../../components';
+import { AlertTriangle, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Fab, FormChunkFallback, NoticeBanner } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { useTasksQuery } from '../tasks/hook';
 import { useTicketsBoardQuery } from '../tickets/hook';
 import { useMyChecklistDueDatesQuery, useMyChecklistInstancesQuery } from '../checklist/hook';
 import { useEventsQuery } from '../events/hook';
+import { useTodosQuery } from '../todo/hook';
 import { instanceDeadline } from '../checklist/checklistDisplay';
 import { isDatedRecurrence } from '../checklist/recurrenceRegistry';
+import { CalendarFilters } from './CalendarFilters';
 import { CalendarStats } from './CalendarStats';
 import { CalendarGrid } from './CalendarGrid';
 import { CalendarAgenda } from './CalendarAgenda';
 import { CalendarMonthPicker } from './CalendarMonthPicker';
-import { buildMonthGrid, dateFromDayKey, dayKey, defaultDueFor, localDayKey, type CalendarCreateKind, type CalendarItem } from './calendarDisplay';
+import { CALENDAR_CREATE_OPTIONS, CALENDAR_ITEM_ICON, buildMonthGrid, calendarFilterKey, dateFromDayKey, dayKey, defaultDueFor, localDayKey, type CalendarCreateKind, type CalendarFilterKey, type CalendarItem } from './calendarDisplay';
 
 const TaskForm = lazy(() => import('../tasks/TaskForm').then((m) => ({ default: m.TaskForm })));
 const TicketForm = lazy(() => import('../tickets/TicketForm').then((m) => ({ default: m.TicketForm })));
+const TodoFormModal = lazy(() => import('../todo/TodoFormModal').then((m) => ({ default: m.TodoFormModal })));
 
 const NAV_BUTTON =
   'flex size-10 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-lg text-text-muted transition-colors duration-150 ease-out hover:bg-surface-hover hover:text-text active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 pointer-fine:size-9';
@@ -37,15 +40,16 @@ export const CalendarPage = () => {
   const { data: allTickets, isPending: ticketsPending, isError: ticketsFailed } = useTicketsBoardQuery();
   const { data: instances = [], isPending: instancesPending } = useMyChecklistInstancesQuery({}, { limit: 200 });
   const { data: events, isPending: eventsPending } = useEventsQuery();
+  const { data: todos, isPending: todosPending, isError: todosFailed } = useTodosQuery();
   const grid = useMemo(() => buildMonthGrid(year, month), [year, month]);
   const { data: dueDates = [] } = useMyChecklistDueDatesQuery(localDayKey(grid[0]), localDayKey(grid[grid.length - 1]));
 
-  const isPending = tasksPending || ticketsPending || instancesPending || eventsPending;
-  const isError = tasksFailed || ticketsFailed;
+  const isPending = tasksPending || ticketsPending || instancesPending || eventsPending || todosPending;
+  const isError = tasksFailed || ticketsFailed || todosFailed;
 
   const runKeys = useMemo(() => new Set(instances.map((inst) => `${inst.definitionId}:${inst.periodKey}`)), [instances]);
 
-  const items = useMemo<CalendarItem[]>(() => {
+  const allItems = useMemo<CalendarItem[]>(() => {
     const mine = (...ids: (string | null | undefined)[]) => isOrgWideRole || ids.includes(user?.id);
     const due = (at: string | number, completed: boolean) => {
       const date = new Date(at);
@@ -67,9 +71,22 @@ export const CalendarPage = () => {
         id: `due-${d.definitionId}-${d.dueOn}`, title: d.name, type: 'checklist' as const, link: '/checklists',
         date: dateFromDayKey(d.dueOn), completed: false, overdue: false, allDay: true,
       })),
+      // The to-do list only ever holds the signed-in person's own, for admins too.
+      ...(todos ?? []).flatMap((t) => t.dueDate
+        ? [{ id: `todo-${t.id}`, title: t.text, type: 'todo' as const, link: '/todo', ...due(t.dueDate, t.completed) }]
+        : []),
       ...(events ?? []).map((e) => ({ id: `event-${e.id}`, title: e.title, type: e.type, link: '/events', date: new Date(e.eventDate), completed: false, overdue: false })),
     ];
-  }, [allTasks, allTickets, instances, dueDates, runKeys, events, isOrgWideRole, user?.id, now]);
+  }, [allTasks, allTickets, instances, dueDates, runKeys, events, todos, isOrgWideRole, user?.id, now]);
+
+  const [hidden, setHidden] = useState<ReadonlySet<CalendarFilterKey>>(() => new Set());
+  const toggleKind = (key: CalendarFilterKey) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  const items = useMemo(() => (hidden.size ? allItems.filter((i) => !hidden.has(calendarFilterKey(i.type))) : allItems), [allItems, hidden]);
 
   const itemsByDay = useMemo(() => {
     const map = new Map<string, CalendarItem[]>();
@@ -140,13 +157,9 @@ export const CalendarPage = () => {
   const closeForm = () => setCreating(null);
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-3 pt-2.5 sm:gap-6">
-      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <div className="hidden min-w-0 items-center gap-3 sm:flex">
-          <EntityIconTile icon={CalendarIcon} />
-          <h1 className="t-section font-display font-bold text-text">Calendar</h1>
-        </div>
-
+    <div className="flex w-full min-w-0 flex-col gap-3 pt-2.5 sm:gap-4 md:pb-16">
+      <h1 className="sr-only">Calendar</h1>
+      <header className="flex flex-col gap-3 lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-4">
         <nav aria-label="Month" className="flex min-w-0 items-stretch gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-0.5 rounded-xl border border-border/60 bg-surface p-0.5 sm:flex-none">
             <button type="button" onClick={() => goToMonth(-1)} aria-label="Previous month" className={NAV_BUTTON}>
@@ -165,11 +178,12 @@ export const CalendarPage = () => {
             Today
           </button>
         </nav>
+        <CalendarFilters hidden={hidden} onToggle={toggleKind} />
       </header>
 
       {isError && (
         <NoticeBanner tone="danger" icon={AlertTriangle}>
-          Some delegations or tickets didn&rsquo;t load, so the dates below may be incomplete.
+          Some delegations, tickets or to-dos didn&rsquo;t load, so the dates below may be incomplete.
         </NoticeBanner>
       )}
 
@@ -203,9 +217,24 @@ export const CalendarPage = () => {
         />
       </div>
 
+      <Fab
+        allScreens
+        icon={Plus}
+        aria-label="Add to the calendar"
+        sheetTitle={`Add for ${selectedDay.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`}
+        actions={CALENDAR_CREATE_OPTIONS.map(({ kind, title, hint }) => ({
+          key: kind,
+          label: title,
+          description: hint,
+          icon: CALENDAR_ITEM_ICON[kind],
+          onClick: () => startCreate(kind, selectedDay),
+        }))}
+      />
+
       <Suspense fallback={<FormChunkFallback />}>
         {creating?.kind === 'delegation' && <TaskForm onClose={closeForm} defaultDueDate={creating.due} />}
         {creating?.kind === 'ticket' && <TicketForm onClose={closeForm} defaultDueDate={creating.due} />}
+        {creating?.kind === 'todo' && <TodoFormModal onClose={closeForm} defaultDueDate={creating.due} />}
       </Suspense>
     </div>
   );

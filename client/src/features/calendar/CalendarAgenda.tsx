@@ -1,14 +1,13 @@
-import { AlertTriangle, CalendarCheck2, CheckCircle2, ChevronDown, ChevronRight, CircleDot, Plus, type LucideIcon } from 'lucide-react';
-import { IconChip, Skeleton } from '../../components';
+import { CalendarCheck2, ChevronRight, Lock } from 'lucide-react';
+import { Skeleton } from '../../components';
 import { cn } from '@/lib/utils';
-import { CalendarAddMenu } from './CalendarAddMenu';
 import {
   calendarItemState,
-  hasCalendarStatus,
   relativeDayLabel,
   CALENDAR_ITEM_LABEL,
   CALENDAR_ITEM_ICON,
   CALENDAR_ITEM_DOT_CLASS,
+  CALENDAR_ITEM_LOOK,
   type CalendarCreateKind,
   type CalendarItem,
   type CalendarItemState,
@@ -24,14 +23,16 @@ interface CalendarAgendaProps {
 }
 
 const CREATE_ACTIONS: { kind: CalendarCreateKind; label: string }[] = [
-  { kind: 'delegation', label: 'New delegation' },
-  { kind: 'ticket', label: 'New ticket' },
+  { kind: 'delegation', label: 'Delegation' },
+  { kind: 'ticket', label: 'Ticket' },
+  { kind: 'todo', label: 'To-do' },
 ];
 
-const STATE_LOOK: Record<CalendarItemState, { label: string; icon: LucideIcon; tone: string; text?: string }> = {
-  completed: { label: 'Done', icon: CheckCircle2, tone: 'bg-success', text: 'text-success' },
-  overdue: { label: 'Overdue', icon: AlertTriangle, tone: 'bg-danger', text: 'text-danger' },
-  pending: { label: 'Open', icon: CircleDot, tone: 'bg-primary-600 dark:bg-primary-400' },
+/** Open is the normal state, so only the other two are named. */
+const STATE_NOTE: Record<CalendarItemState, { label: string; text: string } | null> = {
+  completed: { label: 'Done', text: 'text-success-strong dark:text-success' },
+  overdue: { label: 'Overdue', text: 'text-danger' },
+  pending: null,
 };
 
 export const CalendarAgenda = ({ day, today, items, isPending, onOpenItem, onCreate }: CalendarAgendaProps) => {
@@ -53,20 +54,6 @@ export const CalendarAgenda = ({ day, today, items, isPending, onOpenItem, onCre
           </h2>
           <span className="t-meta font-medium text-text-muted">{countLabel}</span>
         </div>
-
-        <CalendarAddMenu
-          onPick={onCreate}
-          trigger={
-            <button
-              type="button"
-              className="group inline-flex h-11 shrink-0 cursor-pointer touch-manipulation items-center gap-1 rounded-xl bg-primary-800 pl-3 pr-2.5 t-meta font-display font-semibold text-white outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-primary-700 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-primary-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-50 pointer-fine:h-9"
-            >
-              <Plus size={14} strokeWidth={3} />
-              Add
-              <ChevronDown size={12} strokeWidth={2.5} className="opacity-80 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-            </button>
-          }
-        />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 py-1.5 sm:px-2">
@@ -80,7 +67,7 @@ export const CalendarAgenda = ({ day, today, items, isPending, onOpenItem, onCre
             <div className="flex flex-col gap-0.5">
               <p className="t-meta font-display font-semibold text-text">{isPastDay ? 'Nothing was due this day' : 'A clear day'}</p>
               <p className="max-w-[18rem] t-meta font-medium text-text-muted">
-                {isPastDay ? 'You can still log a delegation or ticket against it.' : 'Add a delegation or a ticket for this date.'}
+                {isPastDay ? 'You can still log work against it.' : 'Add something for this date.'}
               </p>
             </div>
             <div className="flex w-full gap-2">
@@ -91,6 +78,7 @@ export const CalendarAgenda = ({ day, today, items, isPending, onOpenItem, onCre
                     key={kind}
                     type="button"
                     onClick={() => onCreate(kind)}
+                    aria-label={`New ${label.toLowerCase()}`}
                     className="flex h-11 flex-1 cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-border/60 bg-surface px-2 t-meta font-display font-semibold text-text-secondary transition-[border-color,color,transform] duration-150 ease-out hover:border-primary-500/40 hover:text-primary-700 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:hover:text-primary-300 pointer-fine:h-9"
                   >
                     <Icon size={14} strokeWidth={2.5} />
@@ -103,7 +91,8 @@ export const CalendarAgenda = ({ day, today, items, isPending, onOpenItem, onCre
         ) : (
           <ul className="flex flex-col divide-y divide-border/50">
             {items.map((item) => {
-              const look = STATE_LOOK[calendarItemState(item)];
+              const note = STATE_NOTE[calendarItemState(item)];
+              const Icon = CALENDAR_ITEM_ICON[item.type];
               return (
                 <li key={item.id}>
                   <button
@@ -115,13 +104,20 @@ export const CalendarAgenda = ({ day, today, items, isPending, onOpenItem, onCre
                       {item.allDay ? 'Due' : item.date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })}
                     </span>
                     <span className={cn('w-1 shrink-0 self-stretch rounded-full', CALENDAR_ITEM_DOT_CLASS[item.type])} aria-hidden="true" />
-                    <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className={cn('line-clamp-2 t-card font-display font-semibold leading-snug', item.completed ? 'text-text-muted line-through decoration-text-light' : 'text-text')}>{item.title}</span>
                       <span className="flex flex-wrap items-center gap-1.5">
-                        <IconChip icon={CALENDAR_ITEM_ICON[item.type]} tone={CALENDAR_ITEM_DOT_CLASS[item.type]} label={CALENDAR_ITEM_LABEL[item.type]} />
-                        {hasCalendarStatus(item.type) && (
-                          <IconChip icon={look.icon} tone={look.tone} label={look.label} labelClassName={look.text} />
+                        <span className={cn('inline-flex items-center gap-1.5 t-meta font-semibold', CALENDAR_ITEM_LOOK[item.type].text)}>
+                          <Icon size={14} aria-hidden="true" />
+                          {CALENDAR_ITEM_LABEL[item.type]}
+                        </span>
+                        {item.type === 'todo' && (
+                          <span className="inline-flex items-center gap-1 t-meta font-medium text-text-muted">
+                            <Lock size={12} aria-hidden="true" />
+                            Only you
+                          </span>
                         )}
+                        {note && <span className={cn('t-meta font-semibold', note.text)}>{note.label}</span>}
                       </span>
                     </span>
                     <ChevronRight size={16} strokeWidth={2.5} className="shrink-0 text-text-light transition-colors duration-150 group-hover:text-primary-500" aria-hidden="true" />

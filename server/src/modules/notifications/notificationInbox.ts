@@ -1,24 +1,27 @@
 import { db } from '../../config/db.js';
 import { notifications } from '../../db/schema/core.js';
 import { checklistInstances } from '../../db/schema/index.js';
-import { eq, and, count, desc, inArray, lt, or, sql } from 'drizzle-orm';
+import { eq, and, count, desc, inArray, lt, notInArray, or, sql } from 'drizzle-orm';
 import { closedFromPastDayExpr, missedInstanceIds } from '../checklistInstances/checklistMissedRun.js';
 import { AppError } from '../../utils/AppError.js';
 import { FILLABLE_NOTICE_TYPES } from './notificationCore.js';
+import { TODO_NOTICE_TYPES } from '../todos/todoPrivacy.js';
+
+const withoutTodos = (hide?: boolean) => (hide ? notInArray(notifications.type, [...TODO_NOTICE_TYPES]) : undefined);
 
 const stillFillableFor = (role?: string) => (role === 'ADMIN' || role === 'PC')
   ? undefined
   : sql`NOT (${notifications.type} IN (${sql.join(FILLABLE_NOTICE_TYPES.map((t) => sql`${t}`), sql`, `)}) AND IFNULL(${notifications.checklistInstanceId} IN (SELECT ${checklistInstances.id} FROM ${checklistInstances} WHERE ${closedFromPastDayExpr}), 0))`;
 
-export const unreadCountForUser = async (userId: string, role?: string): Promise<number> => {
+export const unreadCountForUser = async (userId: string, role?: string, hideTodos?: boolean): Promise<number> => {
   const [row] = await db
     .select({ unread: count() })
     .from(notifications)
-    .where(and(eq(notifications.recipientId, userId), eq(notifications.isRead, false), stillFillableFor(role)));
+    .where(and(eq(notifications.recipientId, userId), eq(notifications.isRead, false), stillFillableFor(role), withoutTodos(hideTodos)));
   return row?.unread ?? 0;
 };
 
-export type InboxPage = { before?: { at: Date; id: string }; unreadOnly?: boolean; limit?: number };
+export type InboxPage = { before?: { at: Date; id: string }; unreadOnly?: boolean; limit?: number; hideTodos?: boolean };
 
 const DEFAULT_LIMIT = 50;
 
@@ -29,7 +32,7 @@ export const listForUser = async (userId: string, role?: string, page: InboxPage
   const rows = await db
     .select()
     .from(notifications)
-    .where(and(eq(notifications.recipientId, userId), stillFillableFor(role), olderThan(page.before), page.unreadOnly ? eq(notifications.isRead, false) : undefined))
+    .where(and(eq(notifications.recipientId, userId), stillFillableFor(role), withoutTodos(page.hideTodos), olderThan(page.before), page.unreadOnly ? eq(notifications.isRead, false) : undefined))
     .orderBy(desc(notifications.createdAt), desc(notifications.id))
     .limit(page.limit ?? DEFAULT_LIMIT);
   const missed = await missedInstanceIds(rows.map((r) => r.checklistInstanceId).filter((id): id is string => !!id));

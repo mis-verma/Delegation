@@ -1,11 +1,6 @@
 import type { ReactNode } from 'react';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { CALENDAR_ITEM_DOT_CLASS, CALENDAR_ITEM_ICON, type CalendarCreateKind } from './calendarDisplay';
-
-const OPTIONS: { kind: CalendarCreateKind; title: string; hint: string }[] = [
-  { kind: 'delegation', title: 'New delegation', hint: 'Give someone work with a due date' },
-  { kind: 'ticket', title: 'New ticket', hint: 'Raise an issue or request' },
-];
+import { CALENDAR_CREATE_OPTIONS, CALENDAR_ITEM_DOT_CLASS, CALENDAR_ITEM_ICON, type CalendarCreateKind } from './calendarDisplay';
 
 interface CalendarAddMenuProps {
   trigger: ReactNode;
@@ -17,7 +12,7 @@ export const CalendarAddMenu = ({ trigger, onPick, align = 'end' }: CalendarAddM
   <DropdownMenu>
     <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
     <DropdownMenuContent align={align} sideOffset={8} className="w-72 max-w-[calc(100vw-2rem)] rounded-xl p-1.5">
-      {OPTIONS.map(({ kind, title, hint }) => {
+      {CALENDAR_CREATE_OPTIONS.map(({ kind, title, hint }) => {
         const Icon = CALENDAR_ITEM_ICON[kind];
         return (
           <DropdownMenuItem key={kind} onClick={() => onPick(kind)} className="gap-3 px-2 py-2 min-h-12 rounded-lg cursor-pointer">
