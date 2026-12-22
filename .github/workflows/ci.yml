@@ -1,13 +1,16 @@
 name: CI
 
-# Runs on every push and every PR — this is the "does it still build" gate, separate from
+# Runs on every branch push and every PR — this is the "does it still build" gate, separate from
 # deploy.yml (which only runs on main and actually ships to the VPS). Keeping them as two
 # workflows means a PR from a branch gets full validation without ever touching production.
+# On main, deploy.yml calls this file and ships only if it passes, so main is left out of `push`
+# here to avoid running the same checks twice.
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!main']
   pull_request:
     branches: [main]
+  workflow_call:
 
 # Cancels a still-running run for the same branch when a new commit lands, so pushing twice in a
 # row doesn't burn two full runs back to back.
