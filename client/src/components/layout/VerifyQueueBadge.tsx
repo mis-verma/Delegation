@@ -26,8 +26,8 @@ export const VerifyQueueBadge = ({ compact = false, srOnly = false, className }:
       title={title}
       aria-hidden="true"
       className={cn(
-        'ml-1 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 t-meta font-display font-bold leading-none tabular-nums text-white',
-        late ? 'bg-danger' : 'bg-primary-600 dark:bg-primary-500',
+        'ml-1 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 t-meta font-display font-bold leading-none tabular-nums',
+        late ? 'bg-danger/10 text-danger' : 'bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-200',
         className,
       )}
     >
