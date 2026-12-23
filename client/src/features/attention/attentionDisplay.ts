@@ -4,7 +4,7 @@ import {
   X,
   CalendarX2, CheckCircle2, CircleDashed, ClipboardX, Clock3, Hourglass, Repeat, Send, TicketX, Timer, Undo2, type LucideIcon,
 } from 'lucide-react';
-import type { AttentionLevel, DayState, PersonAttentionDetail, PersonStatus, RunState } from '../../api/exceptions';
+import type { AttentionLevel, DayCell, DayState, PersonAttentionDetail, PersonStatus, RunState } from '../../api/exceptions';
 import { GOOD_FROM, FAIR_FROM } from '../../lib/scoreBands';
 
 export type AttentionChip = { key: string; icon: LucideIcon; label: string; tone: string; text?: string };
@@ -61,10 +61,24 @@ export const DAY_DISC: Record<DayState, string> = {
   noExhibition: 'text-text-light',
 };
 
+export const LATE_DISC = 'rounded-full bg-status-progress/15 text-late dark:bg-status-progress/25';
+const LATE_LOOK = { disc: LATE_DISC, label: 'Filled late', glyph: Clock3 };
+
+type DayLook = { disc: string; label: string; glyph: LucideIcon | null };
+
+/** How a day reads in the grid: a finished day with a late one in it says so, and a day begun but not finished does too. */
+export const dayLookOf = (cell: Pick<DayCell, 'state' | 'late' | 'started' | 'done'>): DayLook => {
+  if (cell.state === 'done' && cell.late) return LATE_LOOK;
+  const look = { disc: DAY_DISC[cell.state], label: DAY_LOOK[cell.state].label, glyph: DAY_LOOK[cell.state].glyph };
+  return cell.state === 'open' && (cell.started || cell.done > 0) ? { ...look, label: 'Started, still open' } : look;
+};
+
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const weekdayOf = (ymd: string) => WEEKDAY[new Date(`${ymd}T00:00:00.000Z`).getUTCDay()];
+/** "Fri 11 Dec" */
+export const fullDayOf = (ymd: string) => `${weekdayOf(ymd)} ${dayMonthOf(ymd)}`;
 export const dayMonthOf = (ymd: string) => {
   const d = new Date(`${ymd}T00:00:00.000Z`);
   return `${d.getUTCDate()} ${MONTH[d.getUTCMonth()]}`;

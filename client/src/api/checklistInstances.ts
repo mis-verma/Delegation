@@ -447,7 +447,7 @@ export type WeeklyReport = {
   columns: { key: string; label: string }[];
   days: string[];
   holidays: Record<string, string>;
-  rows: (ReportScore & { definitionId: string; scopeKey: string; name: string; storeId: string; storeName: string; cells: WeeklyCell[] })[];
+  rows: (ReportScore & { definitionId: string; scopeKey: string; name: string; recurrence?: ChecklistRecurrence; storeId: string; storeName: string; cells: WeeklyCell[] })[];
   byStore: StoreScore[];
   summary: ReportScore;
 };
@@ -560,8 +560,9 @@ export const checklistInstanceApi = {
     apiFetch<ApiResponse<ChecklistInstance>>(`/checklist-instances/${id}`)
       .then(r => ({ ...r, data: normalizeInstance(r.data) })),
 
-  getPeriodReport: (from: string, to: string, storeId?: string, departmentId?: string, groupBy?: PeriodReportGrouping) =>
-    apiFetch<ApiResponse<WeeklyReport>>(`/checklist-instances/reports/period${buildQuery({ from, to, storeId, departmentId, groupBy })}`),
+  /** Every repeating checklist, or only the daily ones with `daily`. */
+  getPeriodReport: (from: string, to: string, storeId?: string, departmentId?: string, groupBy?: PeriodReportGrouping, daily = false) =>
+    apiFetch<ApiResponse<WeeklyReport>>(`/checklist-instances/reports/period${buildQuery({ from, to, storeId, departmentId, groupBy, daily: daily ? '1' : undefined })}`),
 
   getDepartmentScores: (from: string, to: string, storeId?: string) =>
     apiFetch<ApiResponse<DepartmentScore[]>>(`/checklist-instances/reports/departments${buildQuery({ from, to, storeId })}`),
@@ -571,7 +572,7 @@ export const checklistInstanceApi = {
       `/checklist-instances${buildQuery({ definitionId, ...paging })}`,
     ).then(r => ({ ...r, data: normalizeInstances(r.data) })),
 
-  list: (filter: { storeId?: string; assigneeId?: string; status?: ChecklistInstanceStatus; cadence?: ChecklistCadence; from?: string; to?: string; includeDeleted?: boolean; excludeOwn?: boolean; q?: string } & PageParams = {}) =>
+  list: (filter: { storeId?: string; assigneeId?: string; definitionId?: string; status?: ChecklistInstanceStatus; cadence?: ChecklistCadence; from?: string; to?: string; includeDeleted?: boolean; excludeOwn?: boolean; q?: string } & PageParams = {}) =>
     apiFetch<ApiResponse<ChecklistInstance[]> & { meta: ChecklistInstancePage }>(
       `/checklist-instances${buildQuery({
         ...filter,

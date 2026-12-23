@@ -512,11 +512,11 @@ export const useDepartmentScoresQuery = (from: string, to: string, storeId: stri
   });
 };
 
-export const usePeriodReportQuery = (from: string, to: string, storeId?: string, departmentId?: string, enabled = true, groupBy: PeriodReportGrouping = 'scope') => {
+export const usePeriodReportQuery = (from: string, to: string, storeId?: string, departmentId?: string, enabled = true, groupBy: PeriodReportGrouping = 'scope', daily = false) => {
   const { token } = useAuth();
   return useQuery({
-    queryKey: ['checklist-instances', 'period-report', from, to, storeId ?? '', departmentId ?? '', groupBy],
-    queryFn: () => checklistInstanceApi.getPeriodReport(from, to, storeId, departmentId, groupBy).then(r => r.data),
+    queryKey: ['checklist-instances', 'period-report', from, to, storeId ?? '', departmentId ?? '', groupBy, daily],
+    queryFn: () => checklistInstanceApi.getPeriodReport(from, to, storeId, departmentId, groupBy, daily).then(r => r.data),
     enabled: !!token && enabled,
     retry: handleQueryRetry,
     placeholderData: keepPreviousData,

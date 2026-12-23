@@ -20,6 +20,7 @@ import { rankScoreboard } from './reportScoreboardRank';
 import { useOrgToday } from '../useOrgToday';
 import { ReportSummary } from './ReportSummary';
 import { PERIOD_LABEL, PERIODS, windowFor, type ScorePeriod } from '../../dashboard/scorePeriods';
+import { RECURRENCE_LABEL, RECURRENCE_ORDER } from '../recurrenceRegistry';
 
 type ReportView = 'checklists' | 'departments' | 'stores' | 'periods';
 const VIEW_OPTIONS: SelectDropdownOption<ReportView>[] = [
@@ -29,9 +30,10 @@ const VIEW_OPTIONS: SelectDropdownOption<ReportView>[] = [
   { value: 'periods', label: 'Week to year', lead: <CalendarRange className="size-4 shrink-0 text-text-muted" aria-hidden="true" /> },
 ];
 
-const PERIOD_SHORT: Partial<Record<ScorePeriod, string>> = { quarter: 'Qtr' };
+const PERIOD_OPTIONS = PERIODS.map((value) => ({ value, label: PERIOD_LABEL[value] }));
 
-const URL_DEFAULTS = { period: 'week', offset: '0', storeId: '', departmentId: '', report: 'checklists', rshow: 'all', rsort: 'name', q: '' };
+
+const URL_DEFAULTS = { period: 'week', offset: '0', storeId: '', departmentId: '', report: 'checklists', rshow: 'all', rsort: 'name', repeat: 'all', q: '' };
 
 const parseOffset = (v: string): number => {
   const n = Number(v);
@@ -70,6 +72,7 @@ export const ChecklistWeeklyReport = () => {
   const view = VIEW_OPTIONS.find((o) => o.value === f.report)?.value ?? 'checklists';
   const show = FILL_SHOWS.find((x) => x === f.rshow) ?? 'all';
   const sort = FILL_SORTS.find((x) => x === f.rsort) ?? 'name';
+  const repeat = RECURRENCE_ORDER.find((x) => x === f.repeat);
   const setPeriod = (next: ScorePeriod) => patch({ period: next, offset: '0' });
   const setOffset = (next: number | ((o: number) => number)) => patch({ offset: String(typeof next === 'function' ? next(offset) : next) });
   const setStoreId = (id: string) => patch({ storeId: id });
@@ -111,9 +114,13 @@ export const ChecklistWeeklyReport = () => {
   const rows = data?.rows;
   const needle = query.trim().toLowerCase();
   const matchedRows = useMemo(
-    () => (rows ?? []).filter((r) => !needle || r.name.toLowerCase().includes(needle) || r.storeName.toLowerCase().includes(needle)),
-    [rows, needle],
+    () => (rows ?? []).filter((r) => !repeat || r.recurrence === repeat).filter((r) => !needle || r.name.toLowerCase().includes(needle) || r.storeName.toLowerCase().includes(needle)),
+    [rows, needle, repeat],
   );
+  const repeatOptions = useMemo(() => {
+    const present = new Set((rows ?? []).map((r) => r.recurrence));
+    return [{ value: 'all', label: 'Any' }, ...RECURRENCE_ORDER.filter((x) => present.has(x) || x === repeat).map((value) => ({ value: value as string, label: RECURRENCE_LABEL[value] }))];
+  }, [rows, repeat]);
   const showCounts = useMemo(() => ({
     all: matchedRows.length,
     behind: matchedRows.filter((r) => matchesShow(r, 'behind')).length,
@@ -155,19 +162,22 @@ export const ChecklistWeeklyReport = () => {
   const showStoreFilter = view !== 'stores';
   const showDepartmentFilter = canPickDepartment && view !== 'departments';
   const departmentName = canPickDepartment ? departments.find((d) => d.id === departmentId)?.name : undefined;
-  const clearWhere = () => patch({ storeId: '', departmentId: '' });
+  const clearWhere = () => patch({ storeId: '', departmentId: '', repeat: 'all' });
   const applied: AppliedFilter[] = [];
   if (storeId && showStoreFilter) applied.push({ key: 'store', label: storeName ?? 'One store', onRemove: () => setStoreId('') });
   if (departmentId && showDepartmentFilter) applied.push({ key: 'dept', label: departmentName ?? 'One department', onRemove: () => setDepartmentId('') });
 
-  const clearNarrowing = () => { setQuery(''); patch({ rshow: 'all', q: '' }); };
+  if (repeat && view === 'checklists') applied.push({ key: 'repeat', label: `${RECURRENCE_LABEL[repeat]} only`, onRemove: () => patch({ repeat: 'all' }) });
+
+  const clearNarrowing = () => { setQuery(''); patch({ rshow: 'all', repeat: 'all', q: '' }); };
   const [full, setFull] = useState(false);
   const fullButtonId = useId();
 
   useEffect(() => {
     if (!full) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFull(false);
+      // An open popup takes Escape first and marks it handled.
+      if (e.key === 'Escape' && !e.defaultPrevented) setFull(false);
     };
     document.addEventListener('keydown', onKey);
     const previousOverflow = document.body.style.overflow;
@@ -191,14 +201,18 @@ export const ChecklistWeeklyReport = () => {
     >
       <section aria-label="Report controls" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="min-w-0 flex-1 max-sm:order-1 sm:w-44 sm:flex-none">
-            <SelectDropdown aria-label="Show results by" value={view} options={VIEW_OPTIONS} onChange={setView} triggerClassName="h-11" />
+          <div className="min-w-0 flex-1 max-sm:order-2 sm:w-44 sm:flex-none">
+            <SelectDropdown aria-label="Show results by" value={view} options={VIEW_OPTIONS} onChange={setView} triggerClassName="h-11 max-[360px]:[&>span>svg]:hidden" />
           </div>
           {view !== 'periods' && (
-            <>
-              <PeriodTabControl value={period} options={PERIODS} labels={PERIOD_LABEL} shortLabels={PERIOD_SHORT} onChange={setPeriod} fill="phone" className="w-full max-sm:order-2 sm:w-auto max-sm:[&_button]:px-1.5" />
+            <div className="order-1 flex w-full items-center gap-2 sm:order-none sm:contents">
+              <PeriodTabControl value={period} options={PERIODS} labels={PERIOD_LABEL} onChange={setPeriod} className="hidden sm:flex" />
+              <div className="w-28 shrink-0 sm:hidden">
+                <SelectDropdown aria-label="Period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} triggerClassName="h-11" />
+              </div>
               <PeriodStepper
-                className="max-sm:order-2 max-sm:w-full"
+                compact
+                className="min-w-0 max-sm:flex-1"
                 label={range.label}
                 onPrev={() => setOffset((o) => o - 1)}
                 onNext={() => setOffset((o) => Math.min(0, o + 1))}
@@ -208,15 +222,15 @@ export const ChecklistWeeklyReport = () => {
                 todayLabel={offset !== 0 ? `This ${periodWord}` : undefined}
                 onToday={offset !== 0 ? () => setOffset(0) : undefined}
               />
-            </>
+            </div>
           )}
           <div className="flex items-center gap-2 max-sm:contents sm:min-w-fit sm:flex-1 sm:justify-end">
             {view === 'checklists' && (
-              <div className="w-full max-sm:order-2 sm:min-w-44 sm:flex-1 2xl:w-52 2xl:flex-none">
+              <div className="w-full max-sm:order-3 sm:min-w-44 sm:flex-1 2xl:w-52 2xl:flex-none">
                 <Input id="report-search" icon={Search} placeholder="Search a checklist" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-label="Search checklists" className="h-11" />
               </div>
             )}
-            <div className="flex shrink-0 items-center gap-2 max-sm:order-1">
+            <div className="flex shrink-0 items-center gap-2 max-sm:order-2">
               {(showStoreFilter || showDepartmentFilter) && (
                 <FilterPanel label="Filters" count={applied.length} onReset={clearWhere}>
                   {showStoreFilter && (
@@ -227,6 +241,11 @@ export const ChecklistWeeklyReport = () => {
                   {showDepartmentFilter && (
                     <FilterSection title="Department">
                       <Combobox id="weekly-department" label="Department" value={departmentId} onChange={setDepartmentId} options={departmentOptions} emptyOptionLabel="All departments" placeholder="All departments" isLoading={departmentsPending} />
+                    </FilterSection>
+                  )}
+                  {view === 'checklists' && (
+                    <FilterSection title="How often">
+                      <SelectDropdown aria-label="How often" value={repeat ?? 'all'} options={repeatOptions} onChange={(next) => patch({ repeat: next })} />
                     </FilterSection>
                   )}
                   {view === 'checklists' && (
@@ -328,7 +347,7 @@ export const ChecklistWeeklyReport = () => {
       {view === 'checklists' && isError && <InlineError message="We couldn't load the report. Check your connection and try again." onRetry={() => refetch()} />}
 
       {view === 'checklists' && !isPending && !isError && rows?.length === 0 && (
-        <EmptyState icon={SearchX} title={`No daily checklists in this ${periodWord}`} description="Try another period, store or department." action={emptyAction} />
+        <EmptyState icon={SearchX} title={`No checklists were due in this ${periodWord}`} description="Try another period, store or department." action={emptyAction} />
       )}
 
       {view === 'checklists' && shownData && !!rows?.length && (

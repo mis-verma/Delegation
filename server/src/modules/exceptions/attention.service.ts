@@ -19,11 +19,13 @@ import { closedFromPastDayExpr, localNowSql, missedFromPastDayExpr, runClosingSq
 import { isHod, parentNotDeletedExpr } from "../checklistInstances/checklistInstance.service.js"
 import { notificationService } from "../notifications/notification.service.js"
 import { scoreService } from "../scores/score.service.js"
+import { notIdleHolidayRunSql } from "../scores/offDayRules.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { AppError } from "../../utils/AppError.js"
 import { isAdminOrPc } from "../../utils/roles.js"
 import { criticalWeightOn, unansweredCheckableOn, weightedGoodExpr, weightedScoredExpr } from "../checklistReports/checklistReport.service.js"
 import { personFillFigures, type PersonAnswerFact, type PersonRunFact } from "./personFill.js"
+import { countedRuns, fillTotals, mostMissed, tallyByDay, worstWeekday } from "./fillInsights.js"
 import { groupPersonExhibitions, withExhibitionDay, type PersonExhibitions } from "./exhibitionDays.js"
 
 const MINUTE_MS = 60_000
@@ -77,7 +79,19 @@ export type PersonAttention = {
     lastRemindedAt: string | null
 }
 
-export type DayCell = { date: string; state: DayState; total: number; missed: number; done: number }
+export type DayCell = {
+    date: string
+    state: DayState
+    total: number
+    missed: number
+    done: number
+    /** Filled after the deadline. */
+    late?: number
+    /** Begun but not filled yet. */
+    started?: number
+    /** Not open for filling yet today. */
+    upcoming?: number
+}
 
 type Scope = { orgWide: true; departmentId?: string; storeId?: string } | { orgWide: false; departmentId: string }
 
@@ -162,6 +176,12 @@ const loadTodayRuns = async (where: SQL | undefined, now: number): Promise<Today
     })
 }
 
+/**
+ * Scores leaves out an unfinished run due on a Sunday or holiday, so the day grid does too. While it can still be
+ * filled it stays in view.
+ */
+const countsInScoresSql = sql`(${runDeadlineSql} > ${localNowSql} OR ${notIdleHolidayRunSql("`ChecklistInstance`")})`
+
 const loadDailyFill = async (where: SQL | undefined, from: string, to: string, today: string): Promise<Map<string, Map<string, { total: number; missed: number; done: number }>>> => {
     const dueDay = sql<string>`DATE_FORMAT(DATE_SUB(${runDeadlineSql}, INTERVAL 1 SECOND), '%Y-%m-%d')`
     const rows = await db
@@ -181,6 +201,7 @@ const loadDailyFill = async (where: SQL | undefined, from: string, to: string, t
             sql`${runDeadlineSql} <= TIMESTAMP(DATE_ADD(${to}, INTERVAL 1 DAY))`,
             sql`${checklistInstances.recurrence} <> 'ONE_TIME'`,
             parentNotDeletedExpr,
+            countsInScoresSql,
             where,
         ))
         .groupBy(checklistInstanceAssignees.userId, dueDay)
@@ -239,82 +260,111 @@ const loadExhibitionDays = async (where: SQL | undefined, from: string, to: stri
 const creditedUserSql = sql<string | null>`(CASE WHEN ${checklistInstanceItems.sendBackCount} > 0 AND ${checklistInstanceItems.sentBackFrom} IS NOT NULL THEN ${checklistInstanceItems.sentBackFrom} ELSE ${checklistInstanceItems.completedBy} END)`
 const lastDoneAtSql = sql`(SELECT MAX(ti.completedAt) FROM ${checklistInstanceItems} ti WHERE ti.instanceId = ${checklistInstances.id})`
 
-const loadPersonFacts = async (where: SQL | undefined, from: string, to: string, today: string) => {
-    const dueDay = sql<string>`DATE_FORMAT(DATE_SUB(${runDeadlineSql}, INTERVAL 1 SECOND), '%Y-%m-%d')`
-    const window = and(
-        sql`${checklistInstances.periodStart} >= DATE_SUB(TIMESTAMP(${from}), INTERVAL 400 DAY)`,
-        sql`${runDeadlineSql} > TIMESTAMP(${from})`,
-        sql`${runDeadlineSql} <= TIMESTAMP(DATE_ADD(${to}, INTERVAL 1 DAY))`,
-        sql`${checklistInstances.recurrence} <> 'ONE_TIME'`,
-        parentNotDeletedExpr,
-        where,
-    )
-    const [runRows, answerRows] = await Promise.all([
-        db
-            .select({
-                userId: checklistInstanceAssignees.userId,
-                instanceId: checklistInstances.id,
-                day: dueDay,
-                deadline: sql<string>`DATE_FORMAT(${runDeadlineSql}, '%Y-%m-%dT%H:%i:%s')`,
-                totalItems: totalItemsSql,
-                doneItems: doneItemsSql,
-                unansweredWeight: unansweredWeightSql,
-                completedFirstAt: checklistInstances.completedFirstAt,
-                lastDoneAt: sql<Date | null>`${lastDoneAtSql}`.mapWith(checklistInstanceItems.completedAt),
-                missed: sql<number>`CASE WHEN ${missedFromPastDayExpr} THEN 1 ELSE 0 END`,
-                filled: sql<number>`CASE WHEN ${checklistInstances.submittedAt} IS NOT NULL OR ${checklistInstances.verificationStatus} IN ('PENDING_APPROVAL', 'APPROVED') THEN 1 ELSE 0 END`,
-            })
-            .from(checklistInstanceAssignees)
-            .innerJoin(checklistInstances, eq(checklistInstances.id, checklistInstanceAssignees.instanceId))
-            .innerJoin(users, eq(users.id, checklistInstanceAssignees.userId))
-            .where(window),
-        db
-            .select({
-                userId: creditedUserSql,
-                instanceId: checklistInstanceItems.instanceId,
-                good: weightedGoodExpr,
-                scored: weightedScoredExpr,
-            })
-            .from(checklistInstanceItems)
-            .innerJoin(checklistInstances, eq(checklistInstances.id, checklistInstanceItems.instanceId))
-            .innerJoin(checklistInstanceAssignees, and(eq(checklistInstanceAssignees.instanceId, checklistInstanceItems.instanceId), sql`${checklistInstanceAssignees.userId} = ${creditedUserSql}`))
-            .innerJoin(users, eq(users.id, checklistInstanceAssignees.userId))
-            .where(window)
-            .groupBy(checklistInstanceItems.instanceId, creditedUserSql),
-    ])
+const runWindowSql = (where: SQL | undefined, from: string, to: string) => and(
+    sql`${checklistInstances.periodStart} >= DATE_SUB(TIMESTAMP(${from}), INTERVAL 400 DAY)`,
+    sql`${runDeadlineSql} > TIMESTAMP(${from})`,
+    sql`${runDeadlineSql} <= TIMESTAMP(DATE_ADD(${to}, INTERVAL 1 DAY))`,
+    sql`${checklistInstances.recurrence} <> 'ONE_TIME'`,
+    parentNotDeletedExpr,
+    countsInScoresSql,
+    where,
+)
+
+/** Every person's runs due from `from` to `to`, one entry per person on a run. */
+const loadRunFacts = async (where: SQL | undefined, from: string, to: string, today: string): Promise<Map<string, PersonRunFact[]>> => {
+    const rows = await db
+        .select({
+            userId: checklistInstanceAssignees.userId,
+            instanceId: checklistInstances.id,
+            definitionId: checklistInstances.definitionId,
+            checklistName: checklistDefinitions.name,
+            day: sql<string>`DATE_FORMAT(DATE_SUB(${runDeadlineSql}, INTERVAL 1 SECOND), '%Y-%m-%d')`,
+            deadline: sql<string>`DATE_FORMAT(${runDeadlineSql}, '%Y-%m-%dT%H:%i:%s')`,
+            totalItems: totalItemsSql,
+            doneItems: doneItemsSql,
+            unansweredWeight: unansweredWeightSql,
+            completedFirstAt: checklistInstances.completedFirstAt,
+            lastDoneAt: sql<Date | null>`${lastDoneAtSql}`.mapWith(checklistInstanceItems.completedAt),
+            missed: sql<number>`CASE WHEN ${missedFromPastDayExpr} THEN 1 ELSE 0 END`,
+            filled: sql<number>`CASE WHEN ${filledSql} THEN 1 ELSE 0 END`,
+            opened: sql<number>`CASE WHEN ${openedSql} THEN 1 ELSE 0 END`,
+        })
+        .from(checklistInstanceAssignees)
+        .innerJoin(checklistInstances, eq(checklistInstances.id, checklistInstanceAssignees.instanceId))
+        .innerJoin(users, eq(users.id, checklistInstanceAssignees.userId))
+        .leftJoin(checklistDefinitions, eq(checklistDefinitions.id, checklistInstances.definitionId))
+        .where(runWindowSql(where, from, to))
 
     const runsByUser = new Map<string, PersonRunFact[]>()
-    for (const r of runRows) {
+    for (const r of rows) {
         if (r.day > today) continue
         const totalItems = Number(r.totalItems)
         const doneItems = Number(r.doneItems)
         const complete = totalItems > 0 && doneItems >= totalItems
         const doneAt = r.completedFirstAt ?? r.lastDoneAt
         const onTime = complete && (!doneAt || doneAt.getTime() <= localToUtcMs(r.deadline))
-        const fact: PersonRunFact = { instanceId: r.instanceId, day: r.day, totalItems, doneItems, missed: Number(r.missed) > 0, filled: Number(r.filled) > 0, onTime, unansweredWeight: Number(r.unansweredWeight) }
+        const fact: PersonRunFact = {
+            instanceId: r.instanceId,
+            day: r.day,
+            totalItems,
+            doneItems,
+            missed: Number(r.missed) > 0,
+            filled: Number(r.filled) > 0,
+            onTime,
+            late: complete && !onTime,
+            opened: Number(r.opened) > 0,
+            unansweredWeight: Number(r.unansweredWeight),
+            definitionId: r.definitionId,
+            ...(r.checklistName ? { checklistName: r.checklistName } : {}),
+        }
         const list = runsByUser.get(r.userId)
         if (list) list.push(fact)
         else runsByUser.set(r.userId, [fact])
     }
+    return runsByUser
+}
+
+const loadAnswerFacts = async (where: SQL | undefined, from: string, to: string): Promise<Map<string, PersonAnswerFact[]>> => {
+    const rows = await db
+        .select({
+            userId: creditedUserSql,
+            instanceId: checklistInstanceItems.instanceId,
+            good: weightedGoodExpr,
+            scored: weightedScoredExpr,
+        })
+        .from(checklistInstanceItems)
+        .innerJoin(checklistInstances, eq(checklistInstances.id, checklistInstanceItems.instanceId))
+        .innerJoin(checklistInstanceAssignees, and(eq(checklistInstanceAssignees.instanceId, checklistInstanceItems.instanceId), sql`${checklistInstanceAssignees.userId} = ${creditedUserSql}`))
+        .innerJoin(users, eq(users.id, checklistInstanceAssignees.userId))
+        .where(runWindowSql(where, from, to))
+        .groupBy(checklistInstanceItems.instanceId, creditedUserSql)
+
     const answersByUser = new Map<string, PersonAnswerFact[]>()
-    for (const a of answerRows) {
+    for (const a of rows) {
         if (!a.userId) continue
         const fact = { instanceId: a.instanceId, good: Number(a.good), scored: Number(a.scored) }
         const list = answersByUser.get(a.userId)
         if (list) list.push(fact)
         else answersByUser.set(a.userId, [fact])
     }
-    return (userId: string) => personFillFigures(runsByUser.get(userId) ?? [], answersByUser.get(userId) ?? [], today)
+    return answersByUser
 }
 
-const cellOf = (date: string, today: string, c: { total: number; missed: number; done: number } | undefined): DayCell => {
+type DayCounts = { total: number; missed: number; done: number; late?: number; started?: number; upcoming?: number }
+
+const cellOf = (date: string, today: string, c: DayCounts | undefined): DayCell => {
     if (!c || c.total === 0) return { date, state: "none", total: 0, missed: 0, done: 0 }
     const finished = date < today ? c.total - c.missed : c.done
     const state: DayState =
         c.missed === 0 ? (date < today || c.done >= c.total ? "done" : "open")
         : c.missed >= c.total ? "missed"
         : "partial"
-    return { date, state, total: c.total, missed: c.missed, done: finished }
+    return {
+        date, state, total: c.total, missed: c.missed, done: finished,
+        ...(c.late ? { late: c.late } : {}),
+        ...(date === today && c.started ? { started: c.started } : {}),
+        ...(date === today && c.upcoming ? { upcoming: c.upcoming } : {}),
+    }
 }
 
 const streakOf = (byDay: Map<string, { total: number; missed: number }> | undefined, today: string) => {
@@ -568,24 +618,31 @@ export const attentionService = {
         const today = orgDay(Date.now())
         const end = to > today ? today : to
         const where = userScope(scope)
-        const [people, fill, figuresFor, exhibitions] = await Promise.all([
+        // A streak runs back past the first day on screen, so a view that ends today reads far enough to count it.
+        const streakFrom = addDays(today, -STREAK_LOOKBACK_DAYS)
+        const factsFrom = end === today && streakFrom < from ? streakFrom : from
+        const [people, factsByUser, answersByUser, exhibitions] = await Promise.all([
             db
                 .select({ id: users.id, firstName: users.firstName, lastName: users.lastName, avatarUrl: users.avatarUrl, departmentName: departments.name, storeName: stores.name })
                 .from(users)
                 .leftJoin(departments, eq(departments.id, users.departmentId))
                 .leftJoin(stores, eq(stores.id, users.storeId))
                 .where(where),
-            loadDailyFill(where, from, end, today),
-            loadPersonFacts(where, from, end, today),
+            loadRunFacts(where, factsFrom, end, today),
+            loadAnswerFacts(where, from, end),
             loadExhibitionDays(where, from, to),
         ])
+        const runsInView = new Map([...factsByUser].flatMap(([id, runs]) => {
+            const shown = factsFrom === from ? runs : runs.filter((r) => r.day >= from)
+            return shown.length ? [[id, shown] as const] : []
+        }))
         const days: string[] = []
         for (let d = from; d <= to; d = addDays(d, 1)) days.push(d)
         const rows = people
-            .filter((p) => fill.has(p.id))
+            .filter((p) => runsInView.has(p.id))
             .map((p) => {
-                const byDay = fill.get(p.id)
-                const counted = days.map((d) => (d > today ? { date: d, state: "none" as DayState, total: 0, missed: 0, done: 0 } : cellOf(d, today, byDay?.get(d))))
+                const byDay = tallyByDay(factsByUser.get(p.id) ?? [])
+                const counted = days.map((d) => (d > today ? { date: d, state: "none" as DayState, total: 0, missed: 0, done: 0 } : cellOf(d, today, byDay.get(d))))
                 // Totals come from the days runs are due; a whole-exhibition run shown on its other days counts once.
                 const due = counted.reduce((n, c) => n + (c.state === "open" ? 0 : c.total), 0)
                 const missed = counted.reduce((n, c) => n + c.missed, 0)
@@ -601,11 +658,21 @@ export const attentionService = {
                     missed,
                     fillRate: due > 0 ? Math.round(((due - missed) / due) * 100) : null,
                     missedStreak: streakOf(byDay, today),
-                    ...figuresFor(p.id),
+                    ...personFillFigures(runsInView.get(p.id) ?? [], answersByUser.get(p.id) ?? [], today),
                 }
             })
             .sort((a, b) => (a.fillRate ?? 101) - (b.fillRate ?? 101) || a.name.localeCompare(b.name))
-        return { from, to, today, days, people: rows }
+        const counted = countedRuns(runsInView.values(), today)
+        return { from, to, today, days, people: rows, totals: fillTotals(counted), mostMissed: mostMissed(counted), worstWeekday: worstWeekday(counted) }
+    },
+
+    /** The totals alone, for comparing one period with another. */
+    async fillTotals(viewer: AccessTokenPayload, from: string, to: string, filter: { departmentId?: string; storeId?: string } = {}) {
+        const scope = scopeOf(viewer, filter)
+        if (!scope) throw AppError.forbidden()
+        const today = orgDay(Date.now())
+        const runs = await loadRunFacts(userScope(scope), from, to > today ? today : to, today)
+        return fillTotals(countedRuns(runs.values(), today))
     },
 
     async remind(viewer: AccessTokenPayload, userIds: string[]) {

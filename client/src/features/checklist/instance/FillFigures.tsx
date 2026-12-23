@@ -12,6 +12,8 @@ export interface FillFigure<K extends string> {
   /** A shorter word for the phone strip. */
   short?: string;
   help: string;
+  /** A line under the number from 1024px up, such as how it compares with the period before. */
+  note?: string;
   count: number;
   /** Set for a rate: it shows as a percentage in place of the count, or a dash when null. */
   pct?: number | null;
@@ -38,7 +40,7 @@ export const FillFigures = <K extends string>({ label, figures, isLoading, activ
   const display = Object.fromEntries(
     figures.filter((f) => f.pct !== undefined).map((f) => [f.key, f.pct == null ? '–' : formatWholePct(f.pct)]),
   ) as Partial<Record<K, string>>;
-  const cards = figures.map<StatusFigureItem<K>>(({ key, kind, tone, label: name, help, fixed }) => ({ key, kind, tone, label: name, help, fixed }));
+  const cards = figures.map<StatusFigureItem<K>>(({ key, kind, tone, label: name, help, note, fixed }) => ({ key, kind, tone, label: name, help, note, fixed }));
   const strip = figures.map<StatusPhoneItem<K>>((f) => ({ key: f.key, label: f.short ?? f.label, tone: phoneTone(f), fixed: f.fixed }));
   const shared = { label, counts, display, isLoading, active, onToggle };
   return (

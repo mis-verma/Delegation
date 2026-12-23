@@ -49,6 +49,10 @@ exceptionRouter.get('/heatmap', requireRole(...OVERSIGHT), asyncHandler(async (r
   const { from, to, ...filter } = heatmapSchema.parse(req.query);
   res.json({ success: true, data: await attentionService.heatmap(req.user!, from, to, filter) });
 }));
+exceptionRouter.get('/heatmap/totals', requireRole(...OVERSIGHT), asyncHandler(async (req, res) => {
+  const { from, to, ...filter } = heatmapSchema.parse(req.query);
+  res.json({ success: true, data: await attentionService.fillTotals(req.user!, from, to, filter) });
+}));
 exceptionRouter.get('/approvals', requireRole(...OVERSIGHT), asyncHandler(async (req, res) => {
   const { from, to } = approvalSchema.parse(req.query);
   const user = req.user!;

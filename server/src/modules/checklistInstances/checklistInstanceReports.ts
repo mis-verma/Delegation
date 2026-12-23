@@ -18,7 +18,7 @@ import {
     checklistDefinitions,
 
 } from "../../db/schema/index.js"
-import { eq, and, inArray, desc, asc, sql, gt, gte, lte, lt } from "drizzle-orm"
+import { eq, and, inArray, desc, asc, sql, gt, gte, lte, lt, ne } from "drizzle-orm"
 import { runDeadlineMs } from "./checklistRunEnd.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { env } from "../../config/env.js"
@@ -207,7 +207,7 @@ export const personRuns = async (personId: string, filter: { page?: number; limi
 // groupBy "checklist" folds every scope and store of one checklist into a single row.
 export type PeriodReportGrouping = "scope" | "checklist"
 
-export const periodReport = async (user: AccessTokenPayload, from: string, to: string, storeId?: string, departmentId?: string, groupBy: PeriodReportGrouping = "scope") => {
+export const periodReport = async (user: AccessTokenPayload, from: string, to: string, storeId?: string, departmentId?: string, groupBy: PeriodReportGrouping = "scope", dailyOnly = false) => {
     const byChecklist = groupBy === "checklist"
     const DAY = 86_400_000
     const startMs = Date.parse(`${from}T00:00:00.000Z`)
@@ -264,7 +264,7 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
     }
 
     const conditions = [
-        eq(checklistInstances.recurrence, "DAILY"),
+        dailyOnly ? eq(checklistInstances.recurrence, "DAILY") : ne(checklistInstances.recurrence, "ONE_TIME"),
         // Overlap, not start: a whole-exhibition run that began before the window still covers its days in it.
         gt(checklistInstances.periodEnd, new Date(startMs)),
         lte(checklistInstances.periodStart, new Date(endMs)),
@@ -286,6 +286,7 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
         title: checklistInstances.title,
         storeId: checklistInstances.storeId,
         scopeKey: checklistInstances.scopeKey,
+        recurrence: checklistInstances.recurrence,
         periodStart: checklistInstances.periodStart,
         periodEnd: checklistInstances.periodEnd,
         cutoffTime: checklistInstances.cutoffTime,
@@ -302,7 +303,7 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
         .leftJoin(checklistInstanceItems, eq(checklistInstanceItems.instanceId, checklistInstances.id))
         .where(and(...conditions))
         .groupBy(
-            checklistInstances.id, checklistInstances.definitionId, checklistInstances.title, checklistInstances.storeId, checklistInstances.scopeKey,
+            checklistInstances.id, checklistInstances.definitionId, checklistInstances.title, checklistInstances.storeId, checklistInstances.scopeKey, checklistInstances.recurrence,
             checklistInstances.periodStart, checklistInstances.periodEnd, checklistInstances.cutoffTime, checklistInstances.opensTime,
             checklistInstances.completedFirstAt,
         )
@@ -365,7 +366,8 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
         const total = Number(r.total), done = Number(r.done)
         if (total === 0) return false
         const date = r.periodStart.toISOString().slice(0, 10)
-        if (isIdleHolidayRun(offDayRules, { date, recurrence: "DAILY", complete: done === total, storeId: r.storeId }, hasExtraDay(offDayRules, date) ? assigneesByRun.get(r.id) ?? [] : [])) return false
+        // A run due on a day off drops out once its time is up. Until then it can still be filled, so it stays in view.
+        if (now >= deadlineOf(r) && isIdleHolidayRun(offDayRules, { date, recurrence: r.recurrence, complete: done === total, storeId: r.storeId }, hasExtraDay(offDayRules, date) ? assigneesByRun.get(r.id) ?? [] : [])) return false
         if (done === 0 && opensAtOf(r) > now) return false
         return true
     })
@@ -403,7 +405,9 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
     const figuresOfTally = (t: Tally | undefined): Figures => figuresOf(t?.outcomes ?? [], t?.good ?? 0, t?.scored ?? 0, t?.questions)
     const totals = newTally()
     const storeTotals = new Map<string, Tally>()
-    const rows = [...grouped.values()].map((g) => {
+    // A run from before the window is only here to fill in the days of an exhibition that carries on into it.
+    const inWindow = (g: Group) => exhibitionsOf.has(g.definitionId) || g.runs.some((r) => r.periodStart.getTime() >= startMs)
+    const rows = [...grouped.values()].filter(inWindow).map((g) => {
         const acc = newTally()
         const dayOf = (r: Run) => r.periodStart.toISOString().slice(0, 10)
         const byDay = groupRows(g.runs, dayOf)
@@ -452,6 +456,7 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
             definitionId: g.definitionId,
             scopeKey: g.scopeKey,
             name: g.name,
+            recurrence: g.runs[g.runs.length - 1]?.recurrence ?? "DAILY",
             storeId: onlyStore,
             storeName: g.storeIds.size > 1 ? `${g.storeIds.size} stores` : storeNames.get(g.storeId) ?? "Store",
             cells,
