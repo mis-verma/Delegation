@@ -1,22 +1,15 @@
-import { CheckCircle2, FileClock, ListChecks, PauseCircle } from 'lucide-react';
-import { StatusFigureStats, type StatusFigureItem } from '../../../dashboard/StatusFigureStats';
+import { cn } from '@/lib/utils';
+import { Skeleton } from '../../../../components';
+import { useStatCountFormat } from '../../../../lib/statCount';
 import { StatusPhoneStrip } from '../../../dashboard/StatusPhoneStrip';
 import { doneTone, plainTone, type StatusPhoneItem } from '../../../dashboard/statusPhoneItems';
 import type { StatusFilter } from './listOptions';
 
-// The same icon and colour each state has on its pill.
-const CARDS: readonly StatusFigureItem<StatusFilter>[] = [
-  { key: 'all', kind: 'total', label: 'All checklists', note: 'Every one you can see', help: 'Show every checklist', tone: { icon: ListChecks, tile: 'bg-primary-600', selected: 'border-primary-500/45 bg-primary-500/[0.06]' } },
-  { key: 'active', kind: 'completed', label: 'Active', note: 'Running on schedule', help: 'Show only active checklists', tone: { icon: CheckCircle2, tile: 'bg-success-strong', selected: 'border-success/50 bg-success/[0.07]' } },
-  { key: 'draft', kind: 'pending', label: 'Draft', note: 'Nobody added yet', help: 'Show only drafts', tone: { icon: FileClock, tile: 'bg-vivid-blue', selected: 'border-vivid-blue/50 bg-vivid-blue/[0.07]' } },
-  { key: 'paused', kind: 'pending', label: 'Paused', note: 'Switched off for now', help: 'Show only paused checklists', tone: { icon: PauseCircle, tile: 'bg-text-muted', selected: 'border-text-muted/50 bg-text-muted/[0.08]' } },
-];
-
-const STRIP: readonly StatusPhoneItem<StatusFilter>[] = [
-  { key: 'all', label: 'All', tone: plainTone },
-  { key: 'active', label: 'Active', tone: doneTone },
-  { key: 'draft', label: 'Draft', tone: plainTone },
-  { key: 'paused', label: 'Paused', tone: plainTone },
+const ITEMS: readonly (StatusPhoneItem<StatusFilter> & { help: string })[] = [
+  { key: 'all', label: 'All', tone: plainTone, help: 'Every checklist' },
+  { key: 'active', label: 'Active', tone: doneTone, help: 'Running on schedule' },
+  { key: 'draft', label: 'Draft', tone: plainTone, help: 'Nobody added yet' },
+  { key: 'paused', label: 'Paused', tone: plainTone, help: 'Switched off for now' },
 ];
 
 interface ChecklistStatusFiguresProps {
@@ -28,15 +21,33 @@ interface ChecklistStatusFiguresProps {
   onChange: (status: StatusFilter) => void;
 }
 
-/** How many checklists are in each state. Pressing one shows only those; pressing it again shows all. */
+/** How many checklists are in each state, in one slim row. Pressing one shows only those; pressing it again shows all. */
 export const ChecklistStatusFigures = ({ counts, isLoading, isError, onRetry, active, onChange }: ChecklistStatusFiguresProps) => {
+  const formatCount = useStatCountFormat();
   const toggle = (key: StatusFilter) => onChange(key === active ? 'all' : key);
   const label = 'Checklists by status';
   return (
     <div>
-      <StatusPhoneStrip label={label} items={STRIP} counts={counts} isLoading={isLoading || isError} active={active} onToggle={toggle} />
-      <div className="hidden sm:block">
-        <StatusFigureStats label={label} items={CARDS} counts={counts} isLoading={isLoading} error={isError} onRetry={onRetry} active={active} onToggle={toggle} />
+      <StatusPhoneStrip label={label} items={ITEMS} counts={counts} isLoading={isLoading || isError} active={active} onToggle={toggle} />
+      <div role="group" aria-label={label} className="hidden grid-cols-4 gap-2 sm:grid">
+        {ITEMS.map(({ key, label: name, tone, help }) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={active === key}
+            aria-label={isError ? `${name}, couldn't load. Press to try again` : isLoading ? name : `${name}, ${formatCount(counts[key])}`}
+            title={isError ? "Couldn't load. Press to try again." : help}
+            onClick={isError ? onRetry : () => toggle(key)}
+            className={cn(
+              'flex min-h-10 min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 outline-none pointer-coarse:min-h-11',
+              'transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985]',
+              active === key ? 'border-primary-500/45 bg-primary-500/10' : 'border-border bg-surface hover:border-border-hover hover:bg-surface-hover',
+            )}
+          >
+            <span className="truncate text-sm font-display font-semibold text-text-secondary">{name}</span>
+            {isLoading ? <Skeleton className="h-5 w-7" /> : <span className={cn('t-card font-display font-bold tabular-nums', isError ? 'text-text-light' : tone(counts[key]))}>{isError ? '-' : formatCount(counts[key])}</span>}
+          </button>
+        ))}
       </div>
     </div>
   );
