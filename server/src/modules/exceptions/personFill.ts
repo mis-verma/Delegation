@@ -10,6 +10,12 @@ export type PersonRunFact = {
     onTime: boolean
     /** Weight of the checkable questions left unanswered; counted as checked and not OK when the run was missed. */
     unansweredWeight?: number
+    /** Finished, but after its deadline. */
+    late?: boolean
+    /** False while its opening time today is still ahead. */
+    opened?: boolean
+    definitionId?: string
+    checklistName?: string
 }
 
 export type PersonAnswerFact = { instanceId: string; good: number; scored: number }
@@ -26,7 +32,8 @@ export type PersonFillFigures = {
     compliancePct: number | null
 }
 
-const dayIsOpen = (runs: readonly PersonRunFact[], day: string, today: string) => {
+/** A day still in progress: nothing missed yet and something left to fill. */
+export const dayIsOpen = (runs: readonly PersonRunFact[], day: string, today: string) => {
     const missed = runs.filter((r) => r.missed).length
     const filled = runs.filter((r) => r.filled).length
     return missed === 0 && day >= today && filled < runs.length

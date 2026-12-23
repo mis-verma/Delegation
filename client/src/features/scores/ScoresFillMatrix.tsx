@@ -27,7 +27,7 @@ interface ScoresFillMatrixProps {
 
 export const ScoresFillMatrix = ({ from, to, today, windowLabel, storeId, departmentId, storeName, departmentName, filtered, onClearFilters }: ScoresFillMatrixProps) => {
   const tooLong = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS > MAX_SPAN_DAYS;
-  const { data, isPending, isError, isPlaceholderData, refetch } = usePeriodReportQuery(from, to, storeId, departmentId, !tooLong);
+  const { data, isPending, isError, isPlaceholderData, refetch } = usePeriodReportQuery(from, to, storeId, departmentId, !tooLong, 'scope', true);
   const how = howCalculated('completion', 'checklist');
   const csvTitle = exportTitle({ what: 'Scores, daily fill matrix', from, to, period: windowLabel, filters: { Store: storeName, Department: departmentName } });
 

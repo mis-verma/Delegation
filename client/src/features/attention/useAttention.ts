@@ -11,6 +11,7 @@ export const ATTENTION_KEYS = {
   people: ['exceptions', 'people'] as const,
   person: (id: string) => ['exceptions', 'person', id] as const,
   heatmap: (from: string, to: string, departmentId: string, storeId: string) => ['exceptions', 'heatmap', from, to, departmentId, storeId] as const,
+  fillTotals: (from: string, to: string, departmentId: string, storeId: string) => ['exceptions', 'fill-totals', from, to, departmentId, storeId] as const,
   approvals: (from: string, to: string) => ['exceptions', 'approvals', from, to] as const,
   actionPoints: ['exceptions', 'action-points'] as const,
   approvalDays: (from: string, to: string) => ['exceptions', 'approval-days', from, to] as const,
@@ -59,6 +60,18 @@ export const useFillHeatmap = (from: string, to: string, departmentId = '', stor
     retry: handleQueryRetry,
     staleTime: 60_000,
     placeholderData: (prev) => prev,
+  });
+};
+
+/** The totals of an earlier period, to say whether this one is going better or worse. */
+export const useFillTotals = (from: string, to: string, departmentId = '', storeId = '', active = true) => {
+  const enabled = useCanOversee() && active;
+  return useQuery({
+    queryKey: ATTENTION_KEYS.fillTotals(from, to, departmentId, storeId),
+    queryFn: () => peopleApi.fillTotals(from, to, { departmentId: departmentId || undefined, storeId: storeId || undefined }),
+    enabled,
+    retry: handleQueryRetry,
+    staleTime: 10 * 60_000,
   });
 };
 

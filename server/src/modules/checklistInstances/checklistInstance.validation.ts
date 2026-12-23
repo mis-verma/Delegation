@@ -147,6 +147,8 @@ export const periodReportQuerySchema = z.object({
     storeId: z.string().min(1).optional(),
     departmentId: z.string().min(1).optional(),
     groupBy: z.enum(["scope", "checklist"]).optional(),
+    /** "1" keeps the report to daily checklists; otherwise every repeating checklist is in it. */
+    daily: z.enum(["0", "1"]).optional().transform((v) => v === "1"),
 }).refine((q) => q.from <= q.to, "From must be on or before To")
   .refine((q) => Date.parse(q.to + "T00:00:00Z") - Date.parse(q.from + "T00:00:00Z") <= 366 * 86_400_000, "Pick at most one year")
 

@@ -5,6 +5,8 @@ import { Skeleton } from '../../components';
 import { SlidingTabs, type SlidingTabOption } from '../../components/slidingTabs';
 import { ADMIN_AREA_ROLES } from '../../api/auth';
 import { useAuth } from '../../context/AuthContext';
+import { useOrgToday } from '../checklist/useOrgToday';
+import { carryFilters, type FillTab } from './carryFilters';
 import { FillHeatmapPage } from './FillHeatmapPage';
 
 // Import the modules directly, not the checklist barrel: the barrel drags in the builder and the run detail (~400 KB) that this page never shows.
@@ -13,24 +15,19 @@ const loadComplianceBoard = () => import('../checklist/instance/ChecklistComplia
 const ChecklistWeeklyReport = lazy(() => loadWeeklyReport().then((m) => ({ default: m.ChecklistWeeklyReport })));
 const ChecklistComplianceBoard = lazy(() => loadComplianceBoard().then((m) => ({ default: m.ChecklistComplianceBoard })));
 
-type FillTab = 'person' | 'checklist' | 'compliance';
-
 const TABS: readonly SlidingTabOption<FillTab>[] = [
   { value: 'person', label: 'By person', shortLabel: 'People', icon: Users },
   { value: 'checklist', label: 'By checklist', shortLabel: 'Checklists', icon: ListChecks },
   { value: 'compliance', label: 'Compliance', icon: ClipboardCheck },
 ];
 
-/** Where each tab lives: By person and By checklist share one page through `?by=`, Compliance keeps its own route. */
-const TAB_LINK: Record<FillTab, { pathname: string; search: string }> = {
-  person: { pathname: '/team/fill', search: '' },
-  checklist: { pathname: '/team/fill', search: '?by=checklist' },
-  compliance: { pathname: '/team/fill/compliance', search: '' },
-};
+/** By person and By checklist share one page through `?by=`, Compliance keeps its own route. */
+const TAB_PATH: Record<FillTab, string> = { person: '/team/fill', checklist: '/team/fill', compliance: '/team/fill/compliance' };
 
 export const FillHub = ({ tab }: { tab?: 'compliance' }) => {
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const today = useOrgToday();
   const { user } = useAuth();
   // Load the other view's code now, so switching never waits on it.
   useEffect(() => { void loadWeeklyReport(); void loadComplianceBoard(); }, []);
@@ -41,16 +38,8 @@ export const FillHub = ({ tab }: { tab?: 'compliance' }) => {
   const tabs = canSeeCompliance ? TABS : TABS.filter((t) => t.value !== 'compliance');
 
   const choose = (next: FillTab) => {
-    if (tab !== 'compliance' && next !== 'compliance') {
-      setParams((prev) => {
-        const solo = new URLSearchParams(prev);
-        if (next === 'checklist') solo.set('by', 'checklist');
-        else solo.delete('by');
-        return solo;
-      }, { replace: true });
-      return;
-    }
-    void navigate(TAB_LINK[next]);
+    const search = carryFilters(current, next, params, today).toString();
+    void navigate({ pathname: TAB_PATH[next], search: search && `?${search}` }, { replace: TAB_PATH[next] === TAB_PATH[current] });
   };
 
   return (

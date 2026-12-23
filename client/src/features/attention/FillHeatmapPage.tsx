@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Grid3x3, Minus, Search, Trophy } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Grid3x3, Search, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AppliedFilters, Combobox, EmptyState, ExportMenu, InlineError, Input, NoticeBanner, PeriodStepper, SelectDropdown, Skeleton, SlidingTabs, type AppliedFilter } from '../../components';
 import { FILL_SORTS, FILL_SORT_OPTIONS, sortByScore, type FillSort } from '../checklist/instance/fillView';
 import { fillFilterCounts, fillFilterOptions, matchesFillFilter, type FillFilter } from './fillFilter';
 import { exportPct, exportTitle, type TableRows } from '../../lib/exportTable';
 import { FillFigures, type FillFigure } from '../checklist/instance/FillFigures';
-import { COMPLETION_TONE } from '../checklist/instance/fillFigureTones';
-import { FillCountCell } from '../checklist/instance/FillCountCell';
-import { COMPLIANCE_HELP, COUNT_CELL_CLASS, COUNT_HEAD_CLASS, countText } from '../checklist/instance/fillCount';
+import { COMPLETION_TONE, ON_TIME_TONE } from '../checklist/instance/fillFigureTones';
+import { countText } from '../checklist/instance/fillCount';
 import { ApiError } from '../../api/http';
 import { useAuth } from '../../context/AuthContext';
 import { useDepartmentsQuery, useStoresQuery } from '../tickets/hook';
@@ -16,40 +15,35 @@ import { useOrgToday } from '../checklist/useOrgToday';
 import { windowFor } from '../dashboard/scorePeriods';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
 import { useUrlFilters } from '../../lib/useUrlFilters';
+import { useScoreExplorer } from '../scores/useScoreExplorer';
+import { sortRows } from '../scores/scoresDisplay';
+import { dayLookOf } from './attentionDisplay';
+import { carryFilters } from './carryFilters';
+import { FillDayGrid } from './FillDayGrid';
+import { FillInsights } from './FillInsights';
+import { FillPeriodTable } from './FillPeriodTable';
+import { summarizeToday } from './fillToday';
+import { FillTodayCard } from './FillTodayCard';
+import { FilterPanel, FilterSection } from './FilterPanel';
+import { PersonAttentionSheet } from './PersonAttentionSheet';
+import { changeText, previousWindow } from './previousWindow';
+import { useCanOversee, useFillHeatmap, useFillTotals } from './useAttention';
 
 type FillScope = 'week' | 'month' | 'year' | 'all';
 const FILL_SCOPES: readonly FillScope[] = ['week', 'month', 'year', 'all'];
 const FILL_SCOPE_LABEL: Record<FillScope, string> = { week: 'Week', month: 'Month', year: 'Year', all: 'All' };
 // Week and Month show the day grid. Year and All show one total per person, so they start from the first day on record.
 const ALL_DATA_FROM = '2000-01-01';
-type PeriodKey = 'completion' | 'people' | 'perfect' | 'notFilled';
+type PeriodKey = 'completion' | 'onTime' | 'people' | 'perfect' | 'notFilled';
+const SCOPE_OPTIONS = FILL_SCOPES.map((value) => ({ value, label: FILL_SCOPE_LABEL[value] }));
 
 // Every filter lives in the URL, so Back from a person or a checklist lands on the same view.
 const URL_DEFAULTS = { scope: 'month', back: '0', dept: '', store: '', show: 'all', sort: 'low', q: '' };
-const FILL_FILTERS: readonly FillFilter[] = ['all', 'behind', 'streak', 'perfect'];
+const FILL_FILTERS: readonly FillFilter[] = ['all', 'behind', 'streak', 'perfect', 'waiting'];
 const parseBack = (v: string): number => {
   const n = Number(v);
   return Number.isInteger(n) && n <= 0 && n > -1000 ? n : 0;
 };
-import { useCanOversee, useFillHeatmap } from './useAttention';
-import { FillPeriodTable } from './FillPeriodTable';
-import { FillDayCell } from './FillDayCell';
-import { FilterPanel, FilterSection } from './FilterPanel';
-import { useScoreExplorer } from '../scores/useScoreExplorer';
-import { sortRows } from '../scores/scoresDisplay';
-import { PersonAttentionSheet } from './PersonAttentionSheet';
-import { LevelAvatar } from './AttentionParts';
-import { DAY_DISC, DAY_LOOK, weekdayOf } from './attentionDisplay';
-import type { DayState } from '../../api/exceptions';
-
-const LEGEND: DayState[] = ['done', 'partial', 'missed', 'open', 'none'];
-
-// From 640px up the two totals stay pinned at the right while the days scroll under them; a phone has no room to pin them.
-// An inset line, not a border: collapsed table borders don't travel with a sticky cell.
-const PIN_EDGE = 'shadow-[inset_1px_0_0_var(--color-border)]';
-const PIN_FILLED = cn('bg-surface sm:sticky sm:right-28 sm:z-10', PIN_EDGE);
-const PIN_COMPLIANCE = cn('bg-surface sm:sticky sm:right-0 sm:z-10', PIN_EDGE);
-
 export const FillHeatmapPage = () => {
   const { user } = useAuth();
   const orgWide = user?.role === 'ADMIN' || user?.role === 'PC' || user?.role === 'OWNER';
@@ -83,24 +77,23 @@ export const FillHeatmapPage = () => {
   const stores = useStoresQuery(orgWide);
 
   const data = heatmap.data;
-  const hasNoExhibition = useMemo(() => !!data?.people.some((p) => p.cells.some((c) => c.state === 'noExhibition')), [data]);
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const all = data?.people ?? [];
     return q ? all.filter((p) => p.name.toLowerCase().includes(q) || p.departmentName?.toLowerCase().includes(q)) : all;
   }, [data, query]);
 
-  const filterCounts = useMemo(() => fillFilterCounts(rows), [rows]);
+  const filterCounts = useMemo(() => fillFilterCounts(rows, today), [rows, today]);
   const shown = useMemo(
-    () => sortByScore(rows.filter((p) => matchesFillFilter(p, filter)), (p) => p.fillRate, (p) => p.name, sort),
-    [rows, filter, sort],
+    () => sortByScore(rows.filter((p) => matchesFillFilter(p, filter, today)), (p) => p.fillRate, (p) => p.name, sort),
+    [rows, filter, sort, today],
   );
 
   const canOversee = useCanOversee();
   const periodParams = canOversee
     ? { from: win.from, to: win.to, view: 'person' as const, departmentId: departmentId || undefined, storeId: storeId || undefined }
     : null;
-  const periodExplorer = useScoreExplorer(periodParams, !!periodParams);
+  const periodExplorer = useScoreExplorer(periodParams, !!periodParams && !isDayScope);
   const periodRows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const all = (periodExplorer.data?.rows ?? []).filter((r) => r.kind === 'person');
@@ -108,28 +101,53 @@ export const FillHeatmapPage = () => {
     return sortRows(matched, 'checklist.completion', true);
   }, [periodExplorer.data, query]);
 
+  const scopeWord = FILL_SCOPE_LABEL[scope].toLowerCase();
   const narrowed = query.trim() !== '' || (isDayScope && filter !== 'all');
+  // Week and Month add up the day grid itself, so the figures and the rows under them always agree.
+  const daySummary = useMemo(() => {
+    const withDue = shown.filter((p) => p.due > 0);
+    const totals = narrowed ? undefined : data?.totals;
+    if (totals) return { completion: totals.completionPct, onTime: totals.onTimePct, missed: totals.missed, people: withDue.length };
+    const due = withDue.reduce((n, p) => n + p.due, 0);
+    const missed = withDue.reduce((n, p) => n + p.missed, 0);
+    const late = withDue.reduce((n, p) => n + p.cells.reduce((m, c) => m + (c.late ?? 0), 0), 0);
+    const done = due - missed;
+    return { completion: due > 0 ? (done / due) * 100 : null, onTime: done > 0 ? ((done - late) / done) * 100 : null, missed, people: withDue.length };
+  }, [shown, narrowed, data]);
   const periodSummary = useMemo(() => {
-    const shownIds = isDayScope && filter !== 'all' ? new Set(shown.map((p) => p.userId)) : null;
-    const withDue = periodRows.filter((r) => r.checklist.due > 0 && (!shownIds || shownIds.has(r.id)));
+    const withDue = periodRows.filter((r) => r.checklist.due > 0);
     const due = withDue.reduce((n, r) => n + r.checklist.due, 0);
     const done = withDue.reduce((n, r) => n + r.checklist.done, 0);
-    const total = periodExplorer.data?.total.checklist;
-    const whole = !narrowed && total;
+    const whole = narrowed ? undefined : periodExplorer.data?.total.checklist;
     return {
-      completion: whole ? total.completion : due > 0 ? (done / due) * 100 : null,
+      completion: whole ? whole.completion : due > 0 ? (done / due) * 100 : null,
       people: withDue.length,
       perfect: withDue.filter((r) => r.checklist.notDone === 0).length,
-      notFilled: whole ? total.notDone : withDue.reduce((n, r) => n + r.checklist.notDone, 0),
+      notFilled: whole ? whole.notDone : withDue.reduce((n, r) => n + r.checklist.notDone, 0),
     };
-  }, [periodRows, periodExplorer.data, narrowed, isDayScope, filter, shown]);
+  }, [periodRows, periodExplorer.data, narrowed]);
 
-  const figures: FillFigure<PeriodKey>[] = [
-    { key: 'completion', kind: 'total', tone: COMPLETION_TONE, label: 'Completion', help: 'Checklists filled, on time or late, out of checklists due, for everyone shown. Counted the same way as Scores', count: 0, pct: periodSummary.completion },
-    { key: 'people', kind: 'total', label: 'People', help: 'People with a checklist due in this period', count: periodSummary.people },
-    { key: 'perfect', kind: 'completed', label: 'Never missed', short: 'Perfect', help: 'People who filled every checklist due in this period', count: periodSummary.perfect },
-    { key: 'notFilled', kind: 'late', label: 'Missed', help: 'Checklists due in this period that were not filled', count: periodSummary.notFilled },
-  ];
+  const before = previousWindow(scope === 'week' ? 'week' : 'month', offset, today);
+  const previous = useFillTotals(before.from, before.to, departmentId, storeId, isDayScope && !narrowed);
+  const changeOf = (now: number | null, then: number | null | undefined) => (narrowed ? null : changeText(now, then, scopeWord));
+  const completionChange = changeOf(daySummary.completion, previous.data?.completionPct);
+
+  const completionFigure = (pct: number | null, note?: string | null): FillFigure<PeriodKey> => (
+    { key: 'completion', kind: 'total', tone: COMPLETION_TONE, label: 'Completion', help: 'Checklists filled, on time or late, out of checklists due', count: 0, pct, note: note ?? undefined }
+  );
+  const figures: FillFigure<PeriodKey>[] = isDayScope
+    ? [
+      completionFigure(daySummary.completion, completionChange),
+      { key: 'onTime', kind: 'total', tone: ON_TIME_TONE, label: 'On time', help: 'Out of the filled ones, how many were filled before the deadline', count: 0, pct: daySummary.onTime, note: changeOf(daySummary.onTime, previous.data?.onTimePct) ?? undefined },
+      { key: 'notFilled', kind: 'late', label: 'Missed', help: 'Checklists due in this period that were not filled', count: daySummary.missed },
+      { key: 'people', kind: 'total', label: 'People', help: 'People with a checklist due in this period', count: daySummary.people },
+    ]
+    : [
+      completionFigure(periodSummary.completion),
+      { key: 'people', kind: 'total', label: 'People', help: 'People with a checklist due in this period', count: periodSummary.people },
+      { key: 'perfect', kind: 'completed', label: 'Never missed', short: 'Perfect', help: 'People who filled every checklist due in this period', count: periodSummary.perfect },
+      { key: 'notFilled', kind: 'late', label: 'Missed', help: 'Checklists due in this period that were not filled', count: periodSummary.notFilled },
+    ];
 
   const exportPeriodRows = (): TableRows => [
     ['Person', 'Department', 'Checklists due', 'Checklists filled', 'Completion %', 'Not filled', 'Answers right %'],
@@ -144,16 +162,6 @@ export const FillHeatmapPage = () => {
     ]),
   ];
 
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const hasRows = rows.length > 0;
-  useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    const th = el.querySelector<HTMLElement>('[data-today="true"]');
-    // Today sits at the right edge with a small peek of tomorrow, so the past days that matter fill the view.
-    el.scrollLeft = th ? Math.max(0, th.offsetLeft + th.offsetWidth + 24 - el.clientWidth) : 0;
-  }, [data?.today, data?.from, hasRows]);
-
   const forbidden = heatmap.error instanceof ApiError && heatmap.error.status === 403;
 
   const exportRows = (): TableRows => [
@@ -166,7 +174,7 @@ export const FillHeatmapPage = () => {
       p.name,
       p.departmentName ?? '',
       p.storeName ?? '',
-      ...p.cells.map((c) => (c.total ? `${DAY_LOOK[c.state].label} (${c.done}/${c.total})` : DAY_LOOK[c.state].label)),
+      ...p.cells.map((c) => (c.total ? `${dayLookOf(c).label} (${c.done}/${c.total})` : dayLookOf(c).label)),
       countText(p.due - p.missed, p.due),
       exportPct(p.fillRate),
       p.questionsDone ?? null,
@@ -190,18 +198,22 @@ export const FillHeatmapPage = () => {
       Search: query.trim() || null,
     },
   });
-  const scopeWord = FILL_SCOPE_LABEL[scope].toLowerCase();
   const applied: AppliedFilter[] = [];
   if (departmentId) applied.push({ key: 'dept', label: departments.data?.find((d) => d.id === departmentId)?.name ?? 'One department', onRemove: () => setDepartmentId('') });
   if (storeId) applied.push({ key: 'store', label: stores.data?.find((st) => st.id === storeId)?.name ?? 'One store', onRemove: () => setStoreId('') });
   const clearWhere = () => patch({ dept: '', store: '' });
   const figuresNode = isDayScope && (forbidden || (heatmap.isError && !data)) ? null : (
-    <FillFigures label="Fill summary" figures={figures} isLoading={periodExplorer.isPending} />
+    <FillFigures label="Fill summary" figures={figures} isLoading={isDayScope ? heatmap.isPending : periodExplorer.isPending} />
   );
   // Days still to come hold nothing to read, so a month stops at today. A week keeps its seven columns.
-  const isShownDay = (day: string) => scope !== 'month' || !data || day <= data.today;
-  const days = (data?.days ?? []).filter(isShownDay);
-  const hasFutureDays = !!data && days.some((d) => d > data.today);
+  const days = useMemo(() => (data?.days ?? []).filter((d) => scope !== 'month' || !data || d <= data.today), [data, scope]);
+  const todaySummary = useMemo(() => summarizeToday(rows, today), [rows, today]);
+  const showToday = isDayScope && !!data && days.includes(today) && todaySummary.people > 0;
+  const checklistHref = (name: string) => {
+    const next = carryFilters('person', 'checklist', new URLSearchParams({ scope, back: String(offset), dept: departmentId, store: storeId }), today);
+    next.set('q', name);
+    return `/team/fill?${next.toString()}`;
+  };
 
   const periodBody = (
     <>
@@ -233,9 +245,13 @@ export const FillHeatmapPage = () => {
     <div className="flex w-full flex-col gap-4">
       <section aria-label="Filters" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={setScope} className="w-full sm:w-auto" fill="phone" />
+          <PeriodTabControl value={scope} options={FILL_SCOPES} labels={FILL_SCOPE_LABEL} onChange={setScope} className="hidden sm:flex" />
+          <div className="w-28 shrink-0 sm:hidden">
+            <SelectDropdown aria-label="Period" value={scope} options={SCOPE_OPTIONS} onChange={setScope} triggerClassName="h-11" />
+          </div>
           {scope !== 'all' && (
             <PeriodStepper
+              compact
               className="min-w-0 flex-1 sm:flex-none"
               label={win.label}
               onPrev={() => setOffset((o) => o - 1)}
@@ -247,8 +263,8 @@ export const FillHeatmapPage = () => {
               onToday={offset !== 0 ? () => setOffset(0) : undefined}
             />
           )}
-          <div className="flex items-center gap-2 max-sm:contents sm:min-w-fit sm:flex-1 sm:justify-end">
-            <div className="w-full max-sm:order-last sm:min-w-44 sm:flex-1 2xl:w-52 2xl:flex-none">
+          <div className="flex w-full items-center gap-2 sm:w-auto sm:min-w-fit sm:flex-1 sm:justify-end">
+            <div className="min-w-0 flex-1 sm:min-w-44 2xl:w-52 2xl:flex-none">
               <Input id="fill-search" icon={Search} placeholder="Search a name" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" aria-label="Search people" className="h-11" />
             </div>
             {(orgWide || isDayScope) && (
@@ -302,8 +318,14 @@ export const FillHeatmapPage = () => {
         <InlineError message="Couldn't load the fill chart." onRetry={() => void heatmap.refetch()} />
       ) : (
         <>
+          <div className="contents sm:grid sm:gap-3 xl:auto-cols-fr xl:grid-flow-col">
+            {showToday && <FillTodayCard summary={todaySummary} showingWaiting={filter === 'waiting'} onToggleWaiting={() => setFilter(filter === 'waiting' ? 'all' : 'waiting')} />}
+            {data && !narrowed && (
+              <FillInsights className="max-sm:order-last" mostMissed={data.mostMissed ?? []} worstWeekday={data.worstWeekday} change={completionChange} hrefFor={checklistHref} />
+            )}
+          </div>
           <section aria-label="People" className="flex flex-col gap-3">
-            <SlidingTabs label="Show" value={filter} options={fillFilterOptions(filterCounts)} onChange={setFilter} size="sm" fill="phone" className="sm:w-fit max-sm:[&_button]:px-1 max-sm:[&_button>span]:gap-1 max-sm:[&_svg]:hidden max-[360px]:[&_button]:flex-auto max-[360px]:[&_button]:px-0" />
+            <SlidingTabs label="Show" value={filter === 'waiting' ? 'all' : filter} options={fillFilterOptions(filterCounts)} onChange={setFilter} size="sm" fill="phone" className="sm:w-fit max-sm:[&_button]:px-1 max-sm:[&_button>span]:gap-1 max-sm:[&_svg]:hidden max-[360px]:[&_button]:flex-auto max-[360px]:[&_button]:px-0" />
 
             {heatmap.isPending ? (
               <div className="flex flex-col gap-2" role="status" aria-label="Loading">
@@ -314,92 +336,7 @@ export const FillHeatmapPage = () => {
             ) : shown.length === 0 ? (
               <EmptyState size="compact" icon={Trophy} title="Nobody here" description="Try another filter." action={{ label: 'Show everyone', onClick: () => setFilter('all') }} />
             ) : (
-              <div ref={scrollerRef} className={cn('relative sm:max-h-[min(72svh,56rem)] overflow-auto overscroll-x-contain rounded-2xl border border-border/60 bg-surface custom-scrollbar transition-opacity duration-200', heatmap.isFetching && 'opacity-80')}>
-                <table className="w-max min-w-full border-collapse">
-                  <caption className="sr-only">Checklist fill by person, {win.label}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" className="sticky left-0 top-0 z-30 border-b border-border/60 bg-surface px-3 py-2 text-left t-meta font-display font-semibold text-text-secondary">Person</th>
-                      {days.map((d) => {
-                        const future = d > data!.today;
-                        return (
-                          <th key={d} scope="col" data-today={d === data!.today} className={cn('sticky top-0 z-20 w-6 min-w-6 border-b border-border/60 bg-surface px-0 py-2 text-center', d === data!.today && 'bg-[color-mix(in_oklab,var(--color-primary-500)_10%,var(--color-surface))]')}>
-                            <span className={cn('flex flex-col items-center leading-tight', future && 'opacity-50')}>
-                              <span className={cn('t-meta font-semibold tabular-nums', d === data!.today ? 'text-primary-700 dark:text-primary-300' : 'text-text-secondary')}>{Number(d.slice(8))}</span>
-                              <span className="t-meta text-text-muted">{weekdayOf(d).slice(0, 1)}</span>
-                            </span>
-                          </th>
-                        );
-                      })}
-                      <th scope="col" className={cn(COUNT_HEAD_CLASS, 'w-28 min-w-28 sticky top-0 z-20 border-b border-border/60 bg-surface sm:right-28 sm:z-30', PIN_EDGE)} title="Checklists filled, on time or late, out of checklists due">Completion</th>
-                      <th scope="col" className={cn(COUNT_HEAD_CLASS, 'w-28 min-w-28 sticky top-0 z-20 border-b border-border/60 bg-surface sm:right-0 sm:z-30', PIN_EDGE)} title={COMPLIANCE_HELP}>Compliance</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
-                    {shown.map((p) => (
-                      <tr key={p.userId} className="group transition-colors duration-150 hover:bg-surface-hover/40">
-                        <th scope="row" className="sticky left-0 z-10 bg-surface px-2 py-1.5 text-left font-normal transition-colors duration-150 group-hover:bg-surface-hover">
-                          <button
-                            type="button"
-                            onClick={() => setOpenPerson(p.userId)}
-                            className="flex min-h-11 w-32 sm:w-56 items-center gap-2 rounded-lg px-1 text-left outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/40 cursor-pointer"
-                          >
-                            <span className="hidden sm:contents">
-                              <LevelAvatar name={p.name} src={p.avatarUrl} level={p.missedStreak >= 2 ? 'red' : null} size="sm" />
-                            </span>
-                            <span className="flex min-w-0 flex-col">
-                              <span className="line-clamp-2 leading-snug break-words t-card font-display font-semibold text-text">{p.name}</span>
-                              {p.missedStreak >= 2 ? (
-                                <span className="t-meta font-medium leading-tight text-danger">Missed {p.missedStreak} days<span className="max-sm:hidden"> running</span></span>
-                              ) : (p.departmentName || p.storeName) ? (
-                                <span className="line-clamp-2 t-meta leading-tight text-text-muted sm:line-clamp-1">{[p.departmentName, p.storeName].filter(Boolean).join(', ')}</span>
-                              ) : null}
-                            </span>
-                          </button>
-                        </th>
-                        {p.cells.filter((c) => isShownDay(c.date)).map((c) => (
-                          <td key={c.date} className={cn('px-0 py-1.5 text-center', c.date === data!.today && 'bg-primary-500/10')}>
-                            <FillDayCell userId={p.userId} personName={p.name} cell={c} future={c.date > data!.today} />
-                          </td>
-                        ))}
-                        <td className={cn(COUNT_CELL_CLASS, PIN_FILLED, 'w-28 min-w-28 transition-colors duration-150 group-hover:bg-surface-hover')}>
-                            <FillCountCell done={p.due - p.missed} due={p.due} pct={p.fillRate} />
-                        </td>
-                        <td className={cn(COUNT_CELL_CLASS, PIN_COMPLIANCE, 'w-28 min-w-28 transition-colors duration-150 group-hover:bg-surface-hover')}>
-                          <FillCountCell done={p.answersGood} due={p.answersChecked} pct={p.compliancePct} emptyTitle={`No answers of theirs were checked in this ${scopeWord}`} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {shown.length > 0 && (
-            <ul className="grid w-full grid-cols-2 gap-x-3 gap-y-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-y-1" aria-label="Legend">
-              {LEGEND.map((s) => {
-                const Glyph = DAY_LOOK[s].glyph;
-                return (
-                  <li key={s} className="flex items-center gap-1.5 whitespace-nowrap t-meta font-medium text-text-muted">
-                    <span className={cn('flex size-4 shrink-0 items-center justify-center', DAY_DISC[s])} aria-hidden>
-                      {Glyph && <Glyph size={10} strokeWidth={3.25} />}
-                    </span>
-                    {DAY_LOOK[s].label}
-                  </li>
-                );
-              })}
-              {hasFutureDays && (
-                <li className="flex items-center gap-1.5 whitespace-nowrap t-meta font-medium text-text-muted">
-                  <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden><span className="size-1.5 rounded-full bg-border" /></span>
-                  Not yet
-                </li>
-              )}
-              {hasNoExhibition && (
-                <li className="flex items-center gap-1.5 whitespace-nowrap t-meta font-medium text-text-muted">
-                  <Minus className="size-4 shrink-0 text-text-light" strokeWidth={3} aria-hidden />
-                  {DAY_LOOK.noExhibition.label}
-                </li>
-              )}
-            </ul>
+              <FillDayGrid data={data!} people={shown} days={days} label={win.label} updating={heatmap.isFetching} onOpenPerson={setOpenPerson} />
             )}
           </section>
         </>
