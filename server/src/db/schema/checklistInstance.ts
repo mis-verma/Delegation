@@ -45,10 +45,12 @@ export const checklistInstances = mysqlTable(
     lateEndNotifiedAt: datetime('lateEndNotifiedAt', { mode: 'date' }),
     lateReminderNotifiedAt: datetime('lateReminderNotifiedAt', { mode: 'date' }),
     dueSoonNotifiedAt: datetime('dueSoonNotifiedAt', { mode: 'date' }),
+    /** No longer written: dueNoticeDaysLeft tracks every reminder. */
     upcomingNotifiedAt: datetime('upcomingNotifiedAt', { mode: 'date' }),
     openedNotifiedAt: datetime('openedNotifiedAt', { mode: 'date' }),
     earlyDays: int('earlyDays').notNull().default(DEFAULT_EARLY_DAYS),
     lateDays: int('lateDays').notNull().default(0),
+    /** The last reminder day sent, counted down to the due day: 5, 2, 1, -1, -5. Null before the first. */
     dueNoticeDaysLeft: int('dueNoticeDaysLeft'),
     periodKey: varchar('periodKey', { length: 191 }).notNull(),
     scopeKey: varchar('scopeKey', { length: 191 }).notNull().default(''),

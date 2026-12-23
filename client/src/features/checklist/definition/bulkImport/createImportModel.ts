@@ -2,6 +2,7 @@ import type { AnswerMode, CreateImportGroupPreview, CreateImportGroupPayload, Cr
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { NEEDS_OPTIONS, parseOptions } from './answerTypes';
 import { DEFAULT_CUTOFF_TIME, DEFAULT_LATE_UNTIL_TIME, DEFAULT_OPENS_TIME } from '../builder/builderModel';
+import { defaultDayWindow, type DayWindow } from '../../recurrenceRegistry';
 import { clockLabel } from '../builder/scheduleSummary';
 import { hasScheduleTimeMismatch, isTimedRecurrence, lateWindowProblem } from '../builder/scheduleWindow';
 
@@ -66,6 +67,12 @@ export const needsMoreOptions = (item: Pick<EditableItem, 'answer' | 'optionsTex
   NEEDS_OPTIONS.has(item.answer) && parseOptions(item.optionsText).length < 2;
 
 export const isTimed = (g: Pick<EditableGroup, 'recurrence'>) => g.recurrence !== '' && isTimedRecurrence(g.recurrence);
+
+/** The early and late days a checklist gets: what the sheet or the reviewer set, else its recurrence's own. */
+export const dayWindowOf = (g: Pick<EditableGroup, 'recurrence' | 'earlyDays' | 'lateDays'>): DayWindow => {
+  const fallback = defaultDayWindow(g.recurrence || 'DAILY');
+  return { earlyDays: g.earlyDays ?? fallback.earlyDays, lateDays: g.lateDays ?? fallback.lateDays };
+};
 
 // Runs on a date: everything except daily.
 export const isDated = (g: Pick<EditableGroup, 'recurrence'>) => g.recurrence !== '' && g.recurrence !== 'DAILY';

@@ -6,17 +6,12 @@ import { notificationService } from "../modules/notifications/notification.servi
 import { settingsService } from "../modules/settings/settings.service.js"
 import { deadlineExpr, localNowExpr, parentNotDeletedExpr } from "../modules/checklistInstances/checklistInstance.service.js"
 import { missedInstanceIds } from "../modules/checklistInstances/checklistMissedRun.js"
-import { describeRunEnd, hasRunClosingPassed, runClosingMs } from "../modules/checklistInstances/checklistRunEnd.js"
+import { hasRunClosingPassed, runClosingMs } from "../modules/checklistInstances/checklistRunEnd.js"
 import { formatClock } from "../modules/checklistDefinitions/lateWindow.js"
 import { env } from "../config/env.js"
 import { groupValues } from "../utils/groupBy.js"
 
 const NOTIFIER_BATCH_SIZE = 500;
-
-const fillUntilLabel = (row: { lateUntilTime: string | null; lateDays: number } & Parameters<typeof runClosingMs>[0]): string | undefined => {
-    if (row.lateDays > 0) return describeRunEnd(runClosingMs(row, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES), env.CHECKLIST_TIMEZONE_OFFSET_MINUTES)
-    return row.lateUntilTime ? formatClock(row.lateUntilTime) : undefined
-}
 
 const isOverdueAndIncomplete = sql`(
     NOT EXISTS (SELECT 1 FROM ${checklistInstanceItems} i WHERE i.instanceId = ${checklistInstances.id})
@@ -69,9 +64,10 @@ const notifyOverdueInstances = async () => {
                 _id: row.id,
                 title: row.title,
                 storeId: row.storeId,
-                assigneeIds: assigneeIdsByInstance.get(row.id) ?? [],
+                // A run with late days reminds its people through sendPendingNotices; here only the store's PC hears of it.
+                assigneeIds: row.lateDays > 0 ? [] : assigneeIdsByInstance.get(row.id) ?? [],
                 closed: closedIds.has(row.id),
-                fillUntil: closedIds.has(row.id) ? undefined : fillUntilLabel(row),
+                fillUntil: !closedIds.has(row.id) && row.lateUntilTime ? formatClock(row.lateUntilTime) : undefined,
             })
             notifiedIds.push(row.id)
         } catch (err) {

@@ -10,7 +10,13 @@ const PATH_BY_TYPE_PREFIX: ReadonlyArray<readonly [string, string]> = [
     ["APPROVAL_COVER_", "/tickets/approvals"],
 ]
 
-const FALLBACK_PATH_BY_TYPE: Readonly<Record<string, string>> = { CHECKLIST_REMINDER_NUDGE: "/checklists" }
+const FALLBACK_PATH_BY_TYPE: Readonly<Record<string, string>> = {
+    CHECKLIST_REMINDER_NUDGE: "/checklists",
+    // One notice about several checklists has no single run to open.
+    CHECKLIST_UPCOMING: "/checklists",
+    CHECKLIST_DUE_COUNTDOWN: "/checklists",
+    CHECKLIST_OVERDUE: "/checklists",
+}
 
 /** The page a tapped phone or browser alert opens. */
 export const pathFor = (n: AlertTarget) => {

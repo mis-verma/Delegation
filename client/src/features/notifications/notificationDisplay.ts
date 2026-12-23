@@ -18,6 +18,7 @@ const OUTCOME: Array<{ match: string; icon: LucideIcon; tile: string }> = [
   { match: 'HANDED_OVER', icon: Handshake, tile: 'bg-primary-600 text-white' },
   { match: 'COMMENT', icon: MessageSquare, tile: 'bg-info text-white' },
   { match: 'OPENED', icon: DoorOpen, tile: 'bg-success-strong text-white' },
+  { match: 'DUE_COUNTDOWN', icon: CalendarClock, tile: 'bg-primary-600 text-white' },
   { match: 'UPCOMING', icon: CalendarClock, tile: 'bg-primary-600 text-white' },
   { match: 'REVIEWER_ADDED', icon: UserPlus, tile: 'bg-primary-600 text-white' },
   { match: 'UNCLAIMED', icon: UserX, tile: 'bg-alert text-white' },
@@ -52,6 +53,9 @@ export const notificationLook = (type: string) => {
   };
 };
 
+// One notice about several checklists has no single run to open. Keep in step with pathFor in server/src/modules/notifications/pushRules.ts.
+const MY_CHECKLISTS_TYPES: ReadonlySet<string> = new Set(['CHECKLIST_REMINDER_NUDGE', 'CHECKLIST_UPCOMING', 'CHECKLIST_DUE_COUNTDOWN', 'CHECKLIST_OVERDUE']);
+
 export const notificationPath = (n: Pick<Notification, 'ticketId' | 'taskId' | 'checklistInstanceId'> & { type?: string }) => {
   if (n.type?.startsWith('SYSTEM_')) return '/admin/system-health';
   if (n.type === 'WORK_HANDED_OVER') return '/';
@@ -62,7 +66,7 @@ export const notificationPath = (n: Pick<Notification, 'ticketId' | 'taskId' | '
   if (n.ticketId) return `/tickets?open=${n.ticketId}`;
   if (n.taskId) return `/tasks?open=${n.taskId}`;
   if (n.checklistInstanceId) return `/checklists/${n.checklistInstanceId}`;
-  if (n.type === 'CHECKLIST_REMINDER_NUDGE') return '/checklists';
+  if (n.type && MY_CHECKLISTS_TYPES.has(n.type)) return '/checklists';
   return null;
 };
 

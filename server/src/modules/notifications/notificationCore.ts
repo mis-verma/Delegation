@@ -6,9 +6,7 @@ import { createId } from '@paralleldrive/cuid2';
 import { getIO } from '../../sockets/socket.js';
 import { pushService } from './push.service.js';
 
-export const DUE_COUNTDOWN_TYPE = 'CHECKLIST_DUE_COUNTDOWN';
-
-export const FILLABLE_NOTICE_TYPES = ['CHECKLIST_DUE_SOON', 'CHECKLIST_OPENED', 'CHECKLIST_UPCOMING', DUE_COUNTDOWN_TYPE, 'CHECKLIST_OVERDUE', 'CHECKLIST_DRAFT_REMINDER'];
+export const FILLABLE_NOTICE_TYPES = ['CHECKLIST_DUE_SOON', 'CHECKLIST_OPENED', 'CHECKLIST_UPCOMING', 'CHECKLIST_DUE_COUNTDOWN', 'CHECKLIST_OVERDUE', 'CHECKLIST_DRAFT_REMINDER'];
 
 export const notifySafely = async (fn: () => Promise<unknown>) => {
   try {

@@ -141,7 +141,7 @@ export const checklistDefinitionService = {
                 exhibitionReset: input.exhibitionReset ?? 'EXHIBITION',
                 ...scheduleBounds(input),
                 ...windowTimesFor(input.recurrence, input),
-                ...definitionDayWindow(input),
+                ...definitionDayWindow(input.recurrence, input),
                 assigneeRoles: input.assigneeRoles ?? [],
                 icon: input.icon,
                 responseMode: input.responseMode ?? "SHARED",
