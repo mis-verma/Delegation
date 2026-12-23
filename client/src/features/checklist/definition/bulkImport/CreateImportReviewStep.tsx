@@ -1,6 +1,6 @@
 import { memo, useCallback, useId, useState } from 'react';
 import { AlertCircle, ChevronDown, Trash2 } from 'lucide-react';
-import { Button, DatePicker, Input } from '../../../../components';
+import { Button, DatePicker } from '../../../../components';
 import { UserMultiSelect } from '../../../../components/userMultiSelect';
 import { SelectDropdown } from '../../../../components/dropdown/SelectDropdown';
 import { PANEL_CLASS } from '../../../../components/entityCard';
@@ -11,7 +11,8 @@ import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { AnswerTypeSelect, ItemOptionsField, ProofSelect } from './AnswerTypeControls';
 import { TimeFields } from './TimeFields';
 import { NEEDS_OPTIONS } from './answerTypes';
-import { DEFAULT_EARLY_DAYS, DEFAULT_LATE_DAYS, MAX_EARLY_LATE_DAYS, clampDays } from '../builder/dueWindow';
+import { DayWindowFields } from '../builder/DayWindowFields';
+import { DEFAULT_EARLY_DAYS, DEFAULT_LATE_DAYS } from '../builder/dueWindow';
 import {
   SUPPORTED_RECURRENCES, dueDayLabel, groupProblem, hasOwnTimes, isDated, isTimed, plural, timeWindowLabel, toDayKey,
   type AnswerScope, type EditableGroup, type EditableItem,
@@ -115,8 +116,6 @@ const StoreChips = ({ group, stores, onChange }: {
   </div>
 );
 
-const DAY_INPUT = 'tabular-nums';
-
 // The due date, and for weekly and longer the early and late days, as the sheet gave them. One-time checklists have only the date.
 const DueFields = ({ group, update }: { group: EditableGroup; update: (patch: Partial<EditableGroup>) => void }) => (
   <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,13rem)_10rem_10rem]">
@@ -130,32 +129,14 @@ const DueFields = ({ group, update }: { group: EditableGroup; update: (patch: Pa
       />
     </div>
     {!isTimed(group) && (
-      <>
-        <Input
-          id={`${group.key}-early`}
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={MAX_EARLY_LATE_DAYS}
-          label="Shows early (days)"
-          className={DAY_INPUT}
-          value={group.earlyDays ?? DEFAULT_EARLY_DAYS}
-          disabled={group.excluded}
-          onChange={(e) => update({ earlyDays: clampDays(e.target.value) })}
-        />
-        <Input
-          id={`${group.key}-late`}
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={MAX_EARLY_LATE_DAYS}
-          label="Can finish late (days)"
-          className={DAY_INPUT}
-          value={group.lateDays ?? DEFAULT_LATE_DAYS}
-          disabled={group.excluded}
-          onChange={(e) => update({ lateDays: clampDays(e.target.value) })}
-        />
-      </>
+      <DayWindowFields
+        idPrefix={group.key}
+        earlyDays={group.earlyDays ?? DEFAULT_EARLY_DAYS}
+        onEarlyDaysChange={(earlyDays) => update({ earlyDays })}
+        lateDays={group.lateDays ?? DEFAULT_LATE_DAYS}
+        onLateDaysChange={(lateDays) => update({ lateDays })}
+        disabled={group.excluded}
+      />
     )}
   </div>
 );

@@ -25,7 +25,7 @@ export const buildMonthGrid = (monthDate: Date) => {
   return Array.from({ length: rows * 7 }, (_, i) => new Date(year, month, 1 - startOffset + i));
 };
 
-export { formatDayMonth as formatDay, formatClock12 as formatClock } from '../../lib/dateFormat';
+export { formatDayMonthYear as formatDay, formatClock12 as formatClock } from '../../lib/dateFormat';
 
 export const fullDayLabel = (d: Date) =>
   d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

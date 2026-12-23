@@ -6,7 +6,7 @@ import { rosterSentence, type ExhibitionDraft } from './exhibitionRange';
 import { EXHIBITION_RESET_COPY } from './exhibitionReset';
 import { SummaryLine } from './SummaryList';
 import { canOfferLateWindow, isOvernightWindow, isTimedRecurrence } from './scheduleWindow';
-import { clockLabel, earlySentence, repeatSentence, windowSentence } from './scheduleSummary';
+import { clockLabel, dayWindowSentence, repeatSentence, windowSentence } from './scheduleSummary';
 
 export interface ScheduleSummaryProps {
   storeIds: string[];
@@ -37,7 +37,7 @@ export const ScheduleSummary = ({
   const isDaily = recurrence === 'DAILY';
   const hasRoster = isDaily && exhibitions.length > 0;
   const showsLate = !hasRoster && !!lateUntilTime && canOfferLateWindow(recurrence, opensTime, cutoffTime);
-  const early = earlySentence(recurrence, earlyDays, lateDays);
+  const dayWindow = dayWindowSentence(recurrence, earlyDays, lateDays);
   const openText = [
     hasRoster && EXHIBITION_RESET_COPY[exhibitionReset].window,
     isTimedRecurrence(recurrence) && windowSentence(opensTime, cutoffTime, isOvernightWindow(opensTime, cutoffTime)),
@@ -61,7 +61,7 @@ export const ScheduleSummary = ({
       )}
       {openText && <SummaryLine icon={Clock}>{openText}</SummaryLine>}
       {showsLate && <SummaryLine icon={Hourglass}>Late until {clockLabel(lateUntilTime)}</SummaryLine>}
-      {early && <SummaryLine icon={Hourglass}>{early}</SummaryLine>}
+      {dayWindow && <SummaryLine icon={Hourglass}>{dayWindow}</SummaryLine>}
       <SummaryLine icon={Store}>{storesText}</SummaryLine>
       {isDaily && includeOnLeave && <SummaryLine icon={Plane}>People on leave or travel fill it too</SummaryLine>}
     </ul>

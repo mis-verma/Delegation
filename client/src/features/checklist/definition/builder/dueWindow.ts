@@ -22,7 +22,9 @@ const LATE_TEXT: readonly { applies: (n: number) => boolean; text: (n: number) =
 
 const pick = (rules: typeof EARLY_TEXT, n: number) => rules.find((r) => r.applies(n))!.text(n);
 
-export const dueWindowSentence = (earlyDays: number, lateDays: number): string => `${pick(EARLY_TEXT, earlyDays)}. ${pick(LATE_TEXT, lateDays)}`;
+export const earlySentence = (earlyDays: number): string => pick(EARLY_TEXT, earlyDays);
+
+export const dueWindowSentence = (earlyDays: number, lateDays: number): string => `${earlySentence(earlyDays)}. ${pick(LATE_TEXT, lateDays)}`;
 
 export const monthlyDueLabel = (picked: readonly number[]): string =>
   picked.length ? `The ${ordinalDay(picked[0])}` : 'Last day';

@@ -1,6 +1,7 @@
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { ordinalDay } from '../../../../components/monthDayPicker';
 import { RECURRENCE_REGISTRY } from '../../recurrenceRegistry';
+import { formatDayMonthYear } from '../../../../lib/dateFormat';
 import { dueWindowSentence } from './dueWindow';
 
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -35,7 +36,7 @@ export const repeatSentence = (recurrence: ChecklistRecurrence, startDate: strin
   const date = parseDay(startDate);
   if (!date) return recurrence === 'ONE_TIME' ? 'Pick the due date.' : 'Pick a start date to see when it runs.';
   const weekday = WEEKDAY_NAMES[date.getDay()];
-  const from = `starting ${shortDate(date)}`;
+  const from = `starting ${formatDayMonthYear(date)}`;
   switch (recurrence) {
     case 'TWICE_WEEKLY':
       return picked.length === 2 ? `Every ${pickedLabel(recurrence, picked)}, ${from}` : 'Pick the two days of the week it runs.';
@@ -50,7 +51,7 @@ export const repeatSentence = (recurrence: ChecklistRecurrence, startDate: strin
     case 'QUARTERLY':
       return `Every 3 months on the ${ordinal(date.getDate())}, ${from}`;
     case 'YEARLY':
-      return `Every year on ${shortDate(date)}, ${from} ${date.getFullYear()}`;
+      return `Every year on ${shortDate(date)}, ${from}`;
     default:
       return `Once, on ${weekday} ${shortDate(date)} ${date.getFullYear()}`;
   }
@@ -63,5 +64,5 @@ export const windowSentence = (opensTime: string, cutoffTime: string, overnight:
   return `Open ${clockLabel(opensTime)} to ${clockLabel(cutoffTime)}${overnight ? ', closes the next morning' : ''}`;
 };
 
-export const earlySentence = (recurrence: ChecklistRecurrence, earlyDays: number, lateDays: number): string | null =>
+export const dayWindowSentence = (recurrence: ChecklistRecurrence, earlyDays: number, lateDays: number): string | null =>
   RECURRENCE_REGISTRY[recurrence].leadDays === 0 ? null : dueWindowSentence(earlyDays, lateDays);
