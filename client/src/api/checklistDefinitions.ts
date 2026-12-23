@@ -150,9 +150,18 @@ export type CreateChecklistDefinitionItemPayload = {
 export type ExhibitionRange = { start: string; end: string; location?: string; venue?: string; venueClass?: string };
 
 /** The other daily checklists on some stores, and the roster the most recently edited one carries. */
+export type ExhibitionSibling = {
+  id: string;
+  name: string;
+  isActive: boolean;
+  hasRoster: boolean;
+  exhibitionRanges: ExhibitionRange[] | null;
+  storeIds: string[];
+};
+
 export type ExhibitionSiblings = {
   roster: ExhibitionRange[] | null;
-  definitions: { id: string; name: string; isActive: boolean; hasRoster: boolean }[];
+  definitions: ExhibitionSibling[];
 };
 
 export type CreateChecklistDefinitionPayload = {
@@ -272,7 +281,7 @@ export const checklistDefinitionApi = {
   getExhibitionSiblings: (storeIds: string[], excludeId?: string) =>
     apiFetch<ApiResponse<ExhibitionSiblings>>(`/checklist-definitions/exhibition-roster${buildQuery({ storeIds: storeIds.join(','), excludeId })}`).then((r) => r.data),
 
-  applyExhibitionRoster: (payload: { storeIds: string[]; excludeId?: string; exhibitionRanges: ExhibitionRange[] }) =>
+  applyExhibitionRoster: (payload: { storeIds: string[]; excludeId?: string; definitionIds: string[]; exhibitionRanges: ExhibitionRange[] }) =>
     apiFetch<ApiResponse<{ applied: { id: string; name: string }[] }>>('/checklist-definitions/exhibition-roster', { method: 'POST', body: JSON.stringify(payload) }).then((r) => r.data),
 
   startNextExhibition: (id: string, payload: { end: string; location?: string; venue?: string; venueClass?: string }) =>

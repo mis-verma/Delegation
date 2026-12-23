@@ -30,7 +30,7 @@ const STATE_LABEL: Record<StepState, string> = {
 };
 
 const BOX: Record<StepState, string> = {
-  current: 'border-transparent bg-primary-700 text-white dark:bg-primary-600',
+  current: 'border-transparent bg-primary-700 text-white dark:bg-primary-600 @max-lg/steps:bg-transparent dark:@max-lg/steps:bg-transparent',
   done: 'cursor-pointer border-border/60 bg-surface text-text hover:border-border-hover',
   attention: 'cursor-pointer border-alert/50 bg-surface text-text hover:border-alert',
   locked: 'cursor-not-allowed border-border/60 bg-surface-hover/40 text-text-muted',
@@ -52,6 +52,15 @@ const discTone = (state: StepState, tone: string) => {
   return state === 'locked' ? 'bg-text-light/50' : tone;
 };
 
+/** A phone has no room for six coloured boxes: only the open step is solid, finished ones are tinted. */
+const PHONE_DISC: Record<StepState, string> = {
+  current: '@max-lg/steps:bg-primary-700 dark:@max-lg/steps:bg-primary-600',
+  done: '@max-lg/steps:bg-primary-500/10 @max-lg/steps:text-primary-700 dark:@max-lg/steps:bg-primary-500/20 dark:@max-lg/steps:text-primary-200',
+  attention: '',
+  locked: '@max-lg/steps:bg-surface-hover @max-lg/steps:text-text-light',
+  upcoming: '@max-lg/steps:bg-surface-hover @max-lg/steps:text-text-secondary',
+};
+
 const Step = ({ step, index, state, onSelect }: { step: StepItem; index: number; state: StepState; onSelect: (index: number) => void }) => {
   const Icon = state === 'attention' ? AlertCircle : step.icon;
   const note = state === 'attention' ? 'Needs fixing' : state === 'locked' ? '' : step.summary;
@@ -64,15 +73,15 @@ const Step = ({ step, index, state, onSelect }: { step: StepItem; index: number;
       aria-label={`Step ${index + 1}: ${step.label}. ${STATE_LABEL[state]}`}
       title={note || undefined}
       className={cn(
-        'flex h-full min-h-12 w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 outline-none transition-colors duration-150 ease-out',
+        'flex h-full min-h-11 w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 outline-none transition-colors duration-200 ease-out @max-lg/steps:border-transparent @max-lg/steps:bg-transparent @lg/steps:min-h-12 @lg/steps:py-2',
         'focus-visible:ring-2 focus-visible:ring-primary-500/40 @4xl/steps:flex-row @4xl/steps:justify-start @4xl/steps:gap-2 @4xl/steps:px-2.5',
         BOX[state],
       )}
     >
-      <span className={cn('relative flex size-7 shrink-0 items-center justify-center rounded-full text-white', discTone(state, step.tone))} aria-hidden="true">
+      <span className={cn('relative flex size-9 shrink-0 items-center justify-center rounded-full text-white transition-colors duration-200 ease-out @lg/steps:size-7', discTone(state, step.tone), PHONE_DISC[state])} aria-hidden="true">
         <Icon className="size-4" />
         {state === 'done' && (
-          <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full border-2 border-surface bg-success-strong">
+          <span className="absolute -bottom-1 -right-1 hidden size-4 items-center justify-center rounded-full border-2 border-surface bg-success-strong @lg/steps:flex">
             <Check className="size-2.5" />
           </span>
         )}
@@ -89,7 +98,7 @@ const Step = ({ step, index, state, onSelect }: { step: StepItem; index: number;
   );
 };
 
-/** One row of steps at every width: icons on phones, icon and name on tablets, plus what was filled in on desktop. */
+/** One row of steps at every width: plain icons on phones, icon and name on tablets, plus what was filled in on desktop. */
 export const BuilderStepper = (props: BuilderStepperProps) => {
   const { steps, current, onSelect } = props;
   const step = steps[current];
@@ -102,8 +111,9 @@ export const BuilderStepper = (props: BuilderStepperProps) => {
           </li>
         ))}
       </ol>
-      <p className="t-meta text-text-muted @lg/steps:hidden" aria-live="polite">
-        Step {current + 1} of {steps.length}: <span className="font-semibold text-text">{step.label}</span>
+      <p className="flex items-center justify-between gap-2 @lg/steps:hidden" aria-live="polite">
+        <span key={step.key} className="view-enter t-card font-display font-bold text-text">{step.label}</span>
+        <span className="t-meta tabular-nums text-text-muted">Step {current + 1} of {steps.length}</span>
       </p>
     </nav>
   );

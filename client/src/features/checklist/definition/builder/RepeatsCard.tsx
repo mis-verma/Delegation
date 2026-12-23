@@ -55,7 +55,8 @@ export const RepeatsCard = ({
       {recurrence === 'DAILY' && (
         <BuilderField label="Days it runs" hint="Each person’s own week-off is skipped too.">
           <div className="flex flex-col gap-2">
-            <div role="group" aria-label="Quick day sets" className="flex flex-wrap gap-2">
+            {/* The seven days below do the same job in one row, so a phone skips the shortcuts. */}
+            <div role="group" aria-label="Quick day sets" className="hidden flex-wrap gap-2 @lg/step:flex">
               {WEEKDAY_PRESETS.map((preset) => (
                 <ToggleChip key={preset.label} on={sameDays(activeWeekdays, preset.days)} onClick={() => onActiveWeekdaysChange(preset.days)}>
                   {preset.label}

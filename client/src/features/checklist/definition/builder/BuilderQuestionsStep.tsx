@@ -8,7 +8,8 @@ import { AddQuestionModal } from './AddQuestionModal';
 import { BuilderItemsList } from './BuilderItemsList';
 import { BuilderQuestionsAside } from './BuilderQuestionsAside';
 import { ChecklistPreviewSheet } from './ChecklistPhonePreview';
-import { BuilderSection } from './BuilderSection';
+import { cn } from '@/lib/utils';
+import { BuilderSection, FLAT_ON_PHONE } from './BuilderSection';
 import { STEPS } from './builderModel';
 import { ChoiceTiles, type ChoiceOption } from './ChoiceTile';
 import { QUESTION_TYPES, type QuestionTypeEntry } from './questionTypes';
@@ -60,7 +61,7 @@ export const BuilderQuestionsStep = ({
   return (
     <>
       <div className="grid grid-cols-1 items-start gap-4 @3xl/step:grid-cols-[minmax(0,1fr)_16rem] @5xl/step:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex min-w-0 flex-col gap-4" onFocusCapture={trackFocus}>
+        <div className={cn('flex min-w-0 flex-col gap-4', FLAT_ON_PHONE)} onFocusCapture={trackFocus}>
           <BuilderSection title="How it is scored" icon={Gauge} tone={TONE}>
             <ChoiceTiles label="How it is scored" options={SCORING_OPTIONS} value={scoringMode} tone={TONE} onChange={onScoringModeChange} className="grid-cols-1 @lg/step:grid-cols-2" />
             <ImportFromTemplateField templates={templates} onImport={onImportTemplate} />

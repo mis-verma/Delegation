@@ -28,17 +28,18 @@ export const ChoiceTile = ({ on, label, hint, icon, tone, onClick, role = 'check
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={cn(
-        'flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left outline-none transition-colors duration-150 ease-out active:scale-[0.985]',
+        'flex min-h-13 w-full min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left outline-none transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.985]',
         'focus-visible:ring-2 focus-visible:ring-primary-500/40 focus-visible:ring-offset-1 focus-visible:ring-offset-surface',
         on ? 'border-transparent bg-primary-700 text-white hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-700' : 'border-border/60 bg-surface text-text hover:border-border-hover',
       )}
     >
-      <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full text-white', on ? 'bg-white/20' : tone)} aria-hidden="true">
-        <Icon className="size-4" />
+      <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full text-white transition-colors duration-150 ease-out', on ? 'bg-white/20' : tone)} aria-hidden="true">
+        <Icon key={on ? 'on' : 'off'} className={cn('size-4', on && 'animate-in zoom-in-50 duration-150 ease-out')} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="line-clamp-2 text-sm font-display font-semibold leading-snug">{label}</span>
-        {hint && <span className={cn('line-clamp-2 t-meta leading-snug', on ? 'text-white/80' : 'text-text-muted')}>{hint}</span>}
+        {/* A phone explains only the choice that is on; the row is tall enough either way, so nothing moves. */}
+        {hint && <span className={cn('line-clamp-1 t-meta leading-snug @lg/step:line-clamp-2', on ? 'text-white/80' : 'text-text-muted @max-lg/step:hidden')}>{hint}</span>}
       </span>
     </button>
   );

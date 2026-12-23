@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Button, Modal } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { plural } from '../../checklistDisplay';
 import { questionTypeOf } from './questionTypes';
+import { TickRow } from './TickRow';
 import { questionFacts, type SpreadPlan, type SpreadTarget } from './questionSettings';
 
 interface SettingSpreadPickerProps {
@@ -20,21 +21,6 @@ const groupTargets = (targets: readonly SpreadTarget[]) =>
     const items = targets.filter((target) => sectionOf(target) === section);
     return { section, items, keys: items.map(keyOf) };
   });
-
-const TickRow = ({ checked, mixed = false, onChange, className, children }: {
-  checked: boolean; mixed?: boolean; onChange: () => void; className?: string; children: ReactNode;
-}) => (
-  <label className={cn('flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 transition-colors duration-150 hover:bg-surface-hover/60 has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-primary-500/40', className)}>
-    <input
-      type="checkbox"
-      checked={checked}
-      ref={(node) => { if (node) node.indeterminate = mixed; }}
-      onChange={onChange}
-      className="size-4 shrink-0 cursor-pointer accent-primary-600 outline-none"
-    />
-    {children}
-  </label>
-);
 
 export const SettingSpreadPicker = ({ plan, onClose, onApply }: SettingSpreadPickerProps) => {
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());

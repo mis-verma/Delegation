@@ -129,9 +129,9 @@ export const useApplyExhibitionRosterMutation = () => {
     onSuccess: ({ applied }) => {
       queryClient.invalidateQueries({ queryKey: ['checklist-definitions'] });
       queryClient.invalidateQueries({ queryKey: ['checklist-instances'] });
-      toast.success(`Roster applied to ${applied.length} ${applied.length === 1 ? 'checklist' : 'checklists'}`);
+      toast.success(`Dates copied to ${applied.length} ${applied.length === 1 ? 'checklist' : 'checklists'}`);
     },
-    onError: (err) => notifyError(err, "Couldn't apply the roster. Try again."),
+    onError: (err) => notifyError(err, "Couldn't copy the dates. Try again."),
   });
 };
 

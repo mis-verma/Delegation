@@ -139,7 +139,11 @@ export const OpenHoursCard = ({
       </div>
 
       {problem && <ScheduleNote tone="danger">{problem}</ScheduleNote>}
-      {!sameTime && <WindowTimeline opensTime={opensTime} cutoffTime={cutoffTime} lateUntilTime={offerLate ? lateUntilTime : ''} />}
+      {!sameTime && (
+        <div className="hidden @lg/step:block">
+          <WindowTimeline opensTime={opensTime} cutoffTime={cutoffTime} lateUntilTime={offerLate ? lateUntilTime : ''} />
+        </div>
+      )}
       {!problem && lateNote && <ScheduleNote>{lateNote}</ScheduleNote>}
     </BuilderSection>
   );

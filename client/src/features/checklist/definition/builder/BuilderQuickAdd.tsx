@@ -46,8 +46,8 @@ export const BuilderQuickAdd = ({ kinds, storeIds = [], onStoreCreated, onPerson
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-4">
-      <span className="t-meta text-text-muted">Not in the list?</span>
+    <div className="flex flex-wrap items-center gap-2 @lg/step:border-t @lg/step:border-border/60 @lg/step:pt-4">
+      <span className="hidden t-meta text-text-muted @lg/step:inline">Not in the list?</span>
       {allowed.map((kind) => {
         const { label, icon: Icon } = KIND_META[kind];
         return (
