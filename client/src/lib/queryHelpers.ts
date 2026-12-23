@@ -76,7 +76,8 @@ const RETRY_MAX_MS = 15_000;
 
 export const queryRetryDelay = (failureCount: number, error: unknown): number => {
   const asked = error instanceof ApiError ? error.retryAfterMs : undefined;
-  const base = asked ?? Math.min(RETRY_BASE_MS * 2 ** failureCount, RETRY_MAX_MS);
+  if (asked) return Math.round(asked + Math.random() * RETRY_BASE_MS);
+  const base = Math.min(RETRY_BASE_MS * 2 ** failureCount, RETRY_MAX_MS);
   return Math.round(base * (0.5 + Math.random()));
 };
 

@@ -58,7 +58,7 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
     [search, pill],
   );
   const { rows, counts } = useVisibleChecklistRows(allRows, filters, hiddenIds, now);
-  const { sections, collapsed, toggleSection } = useChecklistSections(rows, 'date');
+  const { sections, toggleSection, showWholeSection } = useChecklistSections(rows, 'date');
   const filtersActive = !!search || pill !== 'waiting';
   const { bulk, approveClean } = useBulkApprove({ hold, release, refresh });
   const approveSectionClean = useCallback((section: ChecklistSection) => approveClean(section.cleanIds, filtersActive, section), [approveClean, filtersActive]);
@@ -139,7 +139,6 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
 
       <ApprovalList
         sections={sections}
-        collapsed={collapsed}
         leavingIds={leavingIds}
         activeId={null}
         groupedByDay
@@ -153,6 +152,7 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
         isFetchingMore={query.isFetchingNextPage}
         onLoadMore={loadMore}
         onToggleSection={toggleSection}
+        onShowSection={showWholeSection}
         onApproveClean={approveSectionClean}
         onOpen={setOpenId}
         onApprove={approve}

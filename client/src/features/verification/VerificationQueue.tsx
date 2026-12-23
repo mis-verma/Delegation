@@ -100,7 +100,7 @@ export const VerificationQueue = () => {
   const refresh = useRefreshAfterDecision();
   const { heldIds, hiddenIds, leavingIds, schedule, hold, release } = useDeferredDecisions({ afterSaved: refresh });
   const { rows: visibleRows, counts: pillCounts } = useVisibleChecklistRows(allRows, params, hiddenIds, now);
-  const { sections, openRows, collapsed, toggleSection } = useChecklistSections(visibleRows, params.group);
+  const { sections, openRows, toggleSection, showWholeSection } = useChecklistSections(visibleRows, params.group);
 
   const canSeeDecided = viewer?.role !== 'APPROVAL_MANAGER';
   const decisionsQuery = useDecidedTodayQuery(canSeeDecided);
@@ -186,10 +186,11 @@ export const VerificationQueue = () => {
     const rows = shown.some((r) => r.id === id) ? shown : allVisible;
     const idx = rows.findIndex((r) => r.id === id);
     const next = idx < 0 ? null : (rows[idx + 1] ?? rows[idx - 1] ?? null);
-    // On a wide screen the side list stays in view, so the next run from the same person opens in place.
-    const decided = idx < 0 ? null : rows[idx];
-    const samePerson = decided ? rows.filter((r) => r.id !== id && personKeyOf(r) === personKeyOf(decided)) : [];
-    const nextOfPerson = samePerson.find((r) => rows.indexOf(r) > idx) ?? samePerson[0] ?? null;
+    // On a wide screen the side list stays in view, so the next run from the same person opens in place,
+    // including one its section still keeps behind "Show more".
+    const at = allVisible.findIndex((r) => r.id === id);
+    const isSamePerson = (r: ChecklistRow) => r.id !== id && personKeyOf(r) === personKeyOf(allVisible[at]);
+    const nextOfPerson = at < 0 ? null : (allVisible.slice(at + 1).find(isSamePerson) ?? allVisible.find(isSamePerson) ?? null);
     const rowEl = document.querySelector(`[data-queue-row="${CSS.escape(id)}"]`)?.closest('li');
     const hadFocus = !!rowEl && rowEl.contains(document.activeElement);
     if (openId !== id && (!wide || (current !== id && !hadFocus))) return;
@@ -448,7 +449,6 @@ export const VerificationQueue = () => {
       {showChecklists && (
         <ApprovalList
           sections={sections}
-          collapsed={collapsed}
           leavingIds={leavingIds}
           activeId={isDesktop ? activeId : null}
           groupedByDay={params.group === 'date'}
@@ -462,6 +462,7 @@ export const VerificationQueue = () => {
           isFetchingMore={checklistQuery.isFetchingNextPage}
           onLoadMore={loadMore}
           onToggleSection={toggleSection}
+          onShowSection={showWholeSection}
           onApproveClean={approveSectionClean}
           onOpen={openRun}
           onApprove={approve}

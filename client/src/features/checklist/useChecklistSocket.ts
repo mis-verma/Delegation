@@ -12,9 +12,9 @@ export const useChecklistSocket = () => {
     if (!token) return;
 
     const socket = connectSocket(token);
-    const definitions = createCoalescedInvalidator(queryClient, ['checklist-definitions'], LIST_REFRESH.waitMs, LIST_REFRESH.jitterMs);
-    const instances = createCoalescedInvalidator(queryClient, ['checklist-instances'], LIST_REFRESH.waitMs, LIST_REFRESH.jitterMs);
-    const analytics = createCoalescedInvalidator(queryClient, ['analytics'], HEAVY_REFRESH.waitMs, HEAVY_REFRESH.jitterMs);
+    const definitions = createCoalescedInvalidator(queryClient, ['checklist-definitions'], LIST_REFRESH);
+    const instances = createCoalescedInvalidator(queryClient, ['checklist-instances'], LIST_REFRESH);
+    const analytics = createCoalescedInvalidator(queryClient, ['analytics'], HEAVY_REFRESH);
     const scores = createScoreCacheInvalidator(queryClient);
     const invalidateDefinitions = () => definitions.schedule();
     const invalidateInstances = () => { instances.schedule(); analytics.schedule(); scores.schedule(); };

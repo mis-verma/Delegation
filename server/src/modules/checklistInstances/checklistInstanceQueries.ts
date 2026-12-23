@@ -364,11 +364,14 @@ const newerDecisionExists = sql`EXISTS (
         AND newer.action IN ('APPROVE', 'REJECT', 'SEND_BACK') AND newer.createdAt > ${auditLogs.createdAt}
 )`
 
-/** Approvals and send-backs between two dates (today when no date is given), newest first, with totals for the whole span. */
-export const decisions = async (user: AccessTokenPayload, query: { from?: string; to?: string; page?: number; limit?: number } = {}) => {
+/**
+ * Approvals and send-backs between two dates (today when no date is given), newest first. `result` narrows the list
+ * and its total; the approved and sent-back counts, per day and overall, always cover the whole span.
+ */
+export const decisions = async (user: AccessTokenPayload, query: { from?: string; to?: string; result?: "approved" | "sent_back"; page?: number; limit?: number } = {}) => {
     const paging = paginate(query.page, query.limit)
     const orgWide = isAdminOrPc(user.role)
-    if (!orgWide && !isHod(user)) return { data: [], meta: { ...buildMeta(paging, 0), approved: 0, sentBack: 0 } }
+    if (!orgWide && !isHod(user)) return { data: [], meta: { ...buildMeta(paging, 0), approved: 0, sentBack: 0, days: [] } }
 
     const offsetMs = env.CHECKLIST_TIMEZONE_OFFSET_MINUTES * 60_000
     const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v)
@@ -392,13 +395,21 @@ export const decisions = async (user: AccessTokenPayload, query: { from?: string
         )`)
     }
 
-    const countQuery = db.select({
+    const resultCondition = query.result
+        ? query.result === "approved" ? eq(auditLogs.action, "APPROVE") : ne(auditLogs.action, "APPROVE")
+        : undefined
+
+    const localDay = sql<string>`DATE_FORMAT(DATE_ADD(${auditLogs.createdAt}, INTERVAL ${sql.raw(String(env.CHECKLIST_TIMEZONE_OFFSET_MINUTES))} MINUTE), '%Y-%m-%d')`
+    const dayCountsQuery = db.select({
+        day: localDay,
         total: sql<number>`COUNT(*)`,
         approved: sql<number>`COALESCE(SUM(${auditLogs.action} = 'APPROVE'), 0)`,
     })
         .from(auditLogs)
         .innerJoin(checklistInstances, eq(checklistInstances.id, auditLogs.entityId))
         .where(and(...conditions))
+        .groupBy(localDay)
+        .orderBy(desc(localDay))
 
     const rowsQuery = db.select({
         id: auditLogs.id,
@@ -418,14 +429,16 @@ export const decisions = async (user: AccessTokenPayload, query: { from?: string
         .innerJoin(checklistInstances, eq(checklistInstances.id, auditLogs.entityId))
         .leftJoin(stores, eq(stores.id, checklistInstances.storeId))
         .leftJoin(users, eq(users.id, auditLogs.actorId))
-        .where(and(...conditions))
+        .where(and(...conditions, resultCondition))
         .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
         .limit(paging.limit)
         .offset(paging.offset)
 
-    const [[counts], rows] = await Promise.all([countQuery, rowsQuery])
-    const total = Number(counts?.total ?? 0)
-    const approved = Number(counts?.approved ?? 0)
+    const [dayCounts, rows] = await Promise.all([dayCountsQuery, rowsQuery])
+    const days = dayCounts.map((d) => ({ day: d.day, approved: Number(d.approved), sentBack: Number(d.total) - Number(d.approved) }))
+    const approved = days.reduce((sum, d) => sum + d.approved, 0)
+    const sentBack = days.reduce((sum, d) => sum + d.sentBack, 0)
+    const total = query.result === "approved" ? approved : query.result === "sent_back" ? sentBack : approved + sentBack
 
     const data = rows.map((r): ChecklistDecision => {
         let after: unknown = r.after
@@ -449,5 +462,5 @@ export const decisions = async (user: AccessTokenPayload, query: { from?: string
             isApprovedNow: r.verificationStatus === "APPROVED",
         }
     })
-    return { data, meta: { ...buildMeta(paging, total), approved, sentBack: total - approved } }
+    return { data, meta: { ...buildMeta(paging, total), approved, sentBack, days } }
 }
