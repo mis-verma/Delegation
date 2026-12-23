@@ -8,9 +8,11 @@ interface SearchFieldProps {
   label: string;
   placeholder?: string;
   className?: string;
+  /** A chance to get the list ready before the first key. */
+  onFocus?: () => void;
 }
 
-export const SearchField = ({ value, onChange, label, placeholder = 'Search', className }: SearchFieldProps) => {
+export const SearchField = ({ value, onChange, label, placeholder = 'Search', className, onFocus }: SearchFieldProps) => {
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Escape' || !value) return;
     e.preventDefault();
@@ -27,6 +29,7 @@ export const SearchField = ({ value, onChange, label, placeholder = 'Search', cl
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
+        onFocus={onFocus}
         placeholder={placeholder}
         enterKeyHint="search"
         autoComplete="off"

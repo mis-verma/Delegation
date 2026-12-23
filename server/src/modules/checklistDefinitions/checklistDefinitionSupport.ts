@@ -226,9 +226,25 @@ export const statsByDefinition = async (definitionIds: string[]): Promise<Map<st
 export const hydrateDefinitions = async (definitionRows: (typeof checklistDefinitions.$inferSelect)[]) => {
     if (!definitionRows.length) return []
     const definitionIds = definitionRows.map((d) => d.id)
-    const stats = await statsByDefinition(definitionIds)
+    const [stats, storeLinks, assigneeLinks, reviewerLinks, items] = await Promise.all([
+        statsByDefinition(definitionIds),
+        db.select().from(checklistDefinitionStores).where(inArray(checklistDefinitionStores.definitionId, definitionIds)),
+        db.select().from(checklistDefinitionAssignees).where(inArray(checklistDefinitionAssignees.definitionId, definitionIds)),
+        db.select().from(checklistDefinitionReviewers).where(inArray(checklistDefinitionReviewers.definitionId, definitionIds)),
+        db.select().from(checklistDefinitionItems).where(inArray(checklistDefinitionItems.definitionId, definitionIds)).orderBy(asc(checklistDefinitionItems.order)),
+    ])
+    const assigneeIdList = [...new Set(assigneeLinks.map((l) => l.userId))]
+    const itemIds = items.map((i) => i.id)
+    const [assigneeDepartments, auditUserLinks] = await Promise.all([
+        assigneeIdList.length
+            ? db.select({ userId: users.id, departmentName: departments.name })
+                .from(users)
+                .innerJoin(departments, eq(departments.id, users.departmentId))
+                .where(inArray(users.id, assigneeIdList))
+            : [],
+        itemIds.length ? db.select().from(checklistDefinitionItemAuditUsers).where(inArray(checklistDefinitionItemAuditUsers.itemId, itemIds)) : [],
+    ])
 
-    const storeLinks = await db.select().from(checklistDefinitionStores).where(inArray(checklistDefinitionStores.definitionId, definitionIds))
     const storeIdsByDefinition = new Map<string, string[]>()
     for (const link of storeLinks) {
         const list = storeIdsByDefinition.get(link.definitionId) ?? []
@@ -236,7 +252,6 @@ export const hydrateDefinitions = async (definitionRows: (typeof checklistDefini
         storeIdsByDefinition.set(link.definitionId, list)
     }
 
-    const assigneeLinks = await db.select().from(checklistDefinitionAssignees).where(inArray(checklistDefinitionAssignees.definitionId, definitionIds))
     const assigneeIdsByDefinition = new Map<string, string[]>()
     for (const link of assigneeLinks) {
         const list = assigneeIdsByDefinition.get(link.definitionId) ?? []
@@ -244,16 +259,8 @@ export const hydrateDefinitions = async (definitionRows: (typeof checklistDefini
         assigneeIdsByDefinition.set(link.definitionId, list)
     }
 
-    const assigneeIdList = [...new Set(assigneeLinks.map((l) => l.userId))]
-    const assigneeDepartments = assigneeIdList.length
-        ? await db.select({ userId: users.id, departmentName: departments.name })
-            .from(users)
-            .innerJoin(departments, eq(departments.id, users.departmentId))
-            .where(inArray(users.id, assigneeIdList))
-        : []
     const departmentByUser = new Map(assigneeDepartments.map((r) => [r.userId, r.departmentName]))
 
-    const reviewerLinks = await db.select().from(checklistDefinitionReviewers).where(inArray(checklistDefinitionReviewers.definitionId, definitionIds))
     const reviewerIdsByDefinition = new Map<string, string[]>()
     for (const link of reviewerLinks) {
         const list = reviewerIdsByDefinition.get(link.definitionId) ?? []
@@ -261,9 +268,6 @@ export const hydrateDefinitions = async (definitionRows: (typeof checklistDefini
         reviewerIdsByDefinition.set(link.definitionId, list)
     }
 
-    const items = await db.select().from(checklistDefinitionItems).where(inArray(checklistDefinitionItems.definitionId, definitionIds)).orderBy(asc(checklistDefinitionItems.order))
-    const itemIds = items.map((i) => i.id)
-    const auditUserLinks = itemIds.length ? await db.select().from(checklistDefinitionItemAuditUsers).where(inArray(checklistDefinitionItemAuditUsers.itemId, itemIds)) : []
     const auditUserIdsByItem = new Map<string, string[]>()
     for (const link of auditUserLinks) {
         const list = auditUserIdsByItem.get(link.itemId) ?? []

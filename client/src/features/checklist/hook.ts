@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useInfiniteQuery, useMutation, useQueryClient, keepPreviousData, type QueryClient } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, infiniteQueryOptions, useMutation, useQueryClient, keepPreviousData, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -27,6 +27,7 @@ import type { DashboardQueryOptions } from '../../lib/dashboardQuery';
 const KEYS = {
   definitions:            (filters: ListChecklistDefinitionsParams) => ['checklist-definitions', filters] as const,
   definitionsSummary:     (filters: ChecklistDefinitionsSummaryParams) => ['checklist-definitions', 'summary', filters] as const,
+  definitionSearchPool:   (filters: ListChecklistDefinitionsParams) => ['checklist-definitions', 'search-pool', filters] as const,
   definitionDetail:       (id: string) => ['checklist-definitions', 'detail', id] as const,
   myInstances:            (status?: ChecklistInstanceStatus) => ['checklist-instances', 'mine', status ?? 'all'] as const,
   instanceDetail:         (id: string) => ['checklist-instances', 'detail', id] as const,
@@ -38,7 +39,9 @@ const KEYS = {
     ['checklist-instances', 'recycle', filter] as const,
 };
 
-const DEFINITIONS_PAGE_SIZE = 30;
+export const DEFINITIONS_PAGE_SIZE = 30;
+/** The most the server gives in one answer. With more checklists than this, search waits for the server. */
+const SEARCH_POOL_SIZE = 200;
 
 export const useChecklistScoringGapsQuery = () => {
   const { token } = useAuth();
@@ -62,6 +65,23 @@ export const useChecklistDefinitionsQuery = (filters: Omit<ListChecklistDefiniti
     retry: handleQueryRetry,
     placeholderData: keepPreviousData,
   });
+};
+
+/** Every checklist under these filters, kept ready so a search can be answered on this device. `pool` is null until all are here. */
+export const useChecklistSearchPool = (filters: Omit<ListChecklistDefinitionsParams, 'page' | 'limit' | 'search'>, enabled: boolean) => {
+  const { token } = useAuth();
+  const queryClient = useQueryClient();
+  const options = infiniteQueryOptions({
+    queryKey: KEYS.definitionSearchPool(filters),
+    queryFn: () => checklistDefinitionApi.getAll({ ...filters, page: 1, limit: SEARCH_POOL_SIZE }),
+    initialPageParam: 1,
+    getNextPageParam: () => undefined,
+    staleTime: 60_000,
+  });
+  const { data } = useInfiniteQuery({ ...options, enabled: enabled && !!token, retry: handleQueryRetry });
+  const page = data?.pages[0];
+  const warmUp = () => { if (token) void queryClient.prefetchInfiniteQuery(options); };
+  return { pool: page && !page.meta?.hasNext ? page.data : null, warmUp };
 };
 
 export const useChecklistDefinitionsSummaryQuery = (filters: ChecklistDefinitionsSummaryParams = {}) => {
