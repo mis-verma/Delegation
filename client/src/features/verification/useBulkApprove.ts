@@ -37,7 +37,7 @@ export const useBulkApprove = ({ hold, release, refresh, onStart }: Options) => 
   }, [confirm, hold, release, refresh, onStart]);
 
   const approveClean = useCallback((ids: string[], filtersActive: boolean, section?: ChecklistSection) => {
-    const from = section ? ` from ${section.label}, ${section.detail}` : '';
+    const from = section ? ` from ${[section.label, section.detail].filter(Boolean).join(', ')}` : '';
     return approveMany(ids, {
       title: `Approve ${ids.length} ${ids.length === 1 ? 'checklist' : 'checklists'} with no issues${from}?`,
       description: `${filtersActive ? 'These are the ones with no issues in your current view. ' : ''}Each one is fully compliant, has its photos and was never sent back. They are approved right away.`,

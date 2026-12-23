@@ -157,7 +157,7 @@ export const BuilderReviewStep = ({
               { label: storeIds.length === 1 ? 'Store' : 'Stores', value: storeIds.length },
               { label: named.length === 1 ? 'Question' : 'Questions', value: named.length },
               { label: keptAssignees.length === 1 ? 'Person' : 'People', value: keptAssignees.length },
-              { label: activeReviewers.length === 1 ? 'Reviewer' : 'Reviewers', value: activeReviewers.length },
+              { label: activeReviewers.length === 1 ? 'Approver' : 'Approvers', value: activeReviewers.length },
             ]}
           />
           {isActive !== undefined && (
@@ -203,9 +203,9 @@ export const BuilderReviewStep = ({
         {named.length === 0 ? <p className="text-sm text-text-muted">No questions yet.</p> : <QuestionList items={named} />}
       </ReviewCard>
 
-      <ReviewCard step={3} valid={sectionValidity[3]} onEdit={onEditSection} hint={activeReviewers.length > 0 ? plural(activeReviewers.length, 'reviewer') : undefined}>
+      <ReviewCard step={3} valid={sectionValidity[3]} onEdit={onEditSection} hint={activeReviewers.length > 0 ? plural(activeReviewers.length, 'approver') : undefined}>
         {everyone.isError && <InlineError message="We couldn’t load the people." onRetry={() => everyone.refetch()} />}
-        {activeReviewers.length > 0 ? <SelectedPeopleChips ids={activeReviewers} label="Reviewers" /> : <p className="text-sm text-text-muted">No one extra. PC and Admin review it.</p>}
+        {activeReviewers.length > 0 ? <SelectedPeopleChips ids={activeReviewers} label="People who can approve" /> : <p className="text-sm text-text-muted">No one extra. Any PC or Admin can approve it.</p>}
         {droppedReviewers > 0 && <ScheduleNote tone="danger">{peopleCount(droppedReviewers)} no longer active will be left out.</ScheduleNote>}
       </ReviewCard>
 

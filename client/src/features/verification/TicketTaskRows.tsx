@@ -6,7 +6,7 @@ import { Button, Dropdown, IconChip, PriorityChip, DepartmentChip } from '../../
 import { WORK_CARD_TITLE_CLASS, WORK_CODE_CLASS, WORK_META_CLASS, WORK_NUMBER_CLASS, WorkPill, workNumber, type WorkPillTone } from '../../components/workCard';
 import { haptic } from '../../lib/haptics';
 import { taskCode } from '../tasks/taskDisplay';
-import { DecisionButtons, ROW_LINK, ROW_META, ROW_SURFACE, ROW_TITLE, WaitingTag } from './ChecklistQueueRow';
+import { DecisionButtons, ROW_LINK, ROW_META, ROW_SURFACE, ROW_TITLE, WaitingTag } from './rowParts';
 import { CorrectionDialog } from './CorrectionDialog';
 import { previewCorrectionItems, type CorrectionItem, type SendBackPayload } from './correctionItems';
 import { useReviewDraft } from './useReviewDraft';

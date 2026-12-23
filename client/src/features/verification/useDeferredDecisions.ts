@@ -1,10 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { notifyError } from '../../lib/queryHelpers';
 import { ApiError } from '../../api/http';
 import type { DecisionKind } from './decisionCache';
 
 const UNDO_WINDOW_MS = 5_000;
+/** Matches the 200ms fold of a decided row. A bigger batch goes at once, so the page never animates dozens of rows. */
+const LEAVE_MS = 200;
+const LEAVE_AT_MOST = 12;
+const NONE: ReadonlySet<string> = new Set();
+
+const without = (from: ReadonlySet<string>, ids: Iterable<string>): ReadonlySet<string> => {
+  const next = new Set(from);
+  for (const id of ids) next.delete(id);
+  return next.size === 0 ? NONE : next;
+};
 
 export interface DecisionRequest {
   id: string;
@@ -26,21 +36,22 @@ interface Options {
 }
 
 export const useDeferredDecisions = ({ afterSaved, delayMs = UNDO_WINDOW_MS }: Options = {}) => {
-  const [heldIds, setHeldIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [heldIds, setHeldIds] = useState<ReadonlySet<string>>(NONE);
+  const [leavingIds, setLeavingIds] = useState<ReadonlySet<string>>(NONE);
   const queued = useRef(new Map<string, Queued>());
   const afterSavedRef = useRef(afterSaved);
   useEffect(() => { afterSavedRef.current = afterSaved; });
 
   const hold = useCallback((ids: string[]) => {
     setHeldIds((prev) => new Set([...prev, ...ids]));
+    if (ids.length > LEAVE_AT_MOST) return;
+    setLeavingIds((prev) => new Set([...prev, ...ids]));
+    window.setTimeout(() => setLeavingIds((prev) => without(prev, ids)), LEAVE_MS);
   }, []);
 
   const release = useCallback((ids: string[]) => {
-    setHeldIds((prev) => {
-      const next = new Set(prev);
-      for (const id of ids) next.delete(id);
-      return next;
-    });
+    setHeldIds((prev) => without(prev, ids));
+    setLeavingIds((prev) => without(prev, ids));
   }, []);
 
   const fire = useCallback(async (id: string, keepalive: boolean) => {
@@ -101,5 +112,8 @@ export const useDeferredDecisions = ({ afterSaved, delayMs = UNDO_WINDOW_MS }: O
     };
   }, [flushAll]);
 
-  return { heldIds, schedule, undo, hold, release, flushAll };
+  /** Decided rows that have finished folding away. Lists drop these; counts use `heldIds`, which change at once. */
+  const hiddenIds = useMemo(() => (leavingIds.size === 0 ? heldIds : without(heldIds, leavingIds)), [heldIds, leavingIds]);
+
+  return { heldIds, hiddenIds, leavingIds, schedule, undo, hold, release, flushAll };
 };

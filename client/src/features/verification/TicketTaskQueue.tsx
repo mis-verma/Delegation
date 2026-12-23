@@ -10,7 +10,7 @@ import type { DecisionTarget } from './useRefreshAfterDecision';
 import { runPaced } from './pacedRun';
 import { TicketRow, TaskRow } from './TicketTaskRows';
 import { UNASSIGNED, formatWaiting, type QueueTab } from './verificationModel';
-import { ROW_GRID, rowLayoutOf, type ChecklistQueueLayout } from './checklistQueueLayout';
+import { ROW_GRID, type RowLayout } from './rowGrid';
 import { SectionTitle as SectionHeading } from './SectionTitle';
 import { summarize, taskWaitingSince, ticketWaitingSince } from './sectionStats';
 import type { Ticket } from '../../api/ticket';
@@ -103,15 +103,14 @@ interface TicketTaskQueueProps {
     release: (ids: string[]) => void;
   };
   refresh: (target?: DecisionTarget | DecisionTarget[]) => Promise<unknown>;
-  layout: ChecklistQueueLayout;
+  layout: RowLayout;
 }
 
 export const TicketTaskQueue = ({
   tab, tickets: allTickets, tasks: allTasks, isPending, departmentId, departmentNameOf, filtersActive, hideEmpty = false, failed, onRetry, onShowAll, onOpenDepartment, onClearDepartment, onClearFilters,
   now, personNameById, decisions, refresh, layout,
 }: TicketTaskQueueProps) => {
-  const rowLayout = rowLayoutOf(layout);
-  const compact = rowLayout === 'list';
+  const compact = layout === 'list';
   const confirm = useConfirm();
   const { heldIds, schedule, hold, release } = decisions;
   const tickets = useMemo(() => allTickets.filter((t) => !heldIds.has(t.id)), [allTickets, heldIds]);
@@ -234,7 +233,7 @@ export const TicketTaskQueue = ({
 
   if (isPending) {
     return departmentId ? (
-      <div className={ROW_GRID[rowLayout]} aria-busy="true">
+      <div className={ROW_GRID[layout]} aria-busy="true">
         <RowSkeleton />
         <RowSkeleton />
         <RowSkeleton />
@@ -293,7 +292,7 @@ export const TicketTaskQueue = ({
       {showTickets && (
         <section className="flex flex-col gap-3" aria-label="Tickets">
           <SectionHeading section="tickets" stats={ticketStats} now={now} />
-          <div className={ROW_GRID[rowLayout]}>
+          <div className={ROW_GRID[layout]}>
             {visibleTickets.length === 0 && !ticketsFailed && <div className="col-span-full"><EmptyState size="compact" icon={CheckCircle2} tone="success" title="No tickets waiting here" /></div>}
             {visibleTickets.map((t, index) => (
               <TicketRow
@@ -317,7 +316,7 @@ export const TicketTaskQueue = ({
       {showTasks && (
         <section className="flex flex-col gap-3" aria-label="Delegations">
           <SectionHeading section="delegations" stats={taskStats} now={now} />
-          <div className={ROW_GRID[rowLayout]}>
+          <div className={ROW_GRID[layout]}>
             {visibleTasks.length === 0 && !tasksFailed && <div className="col-span-full"><EmptyState size="compact" icon={CheckCircle2} tone="success" title="No delegations waiting here" /></div>}
             {visibleTasks.map((t, index) => (
               <TaskRow

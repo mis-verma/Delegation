@@ -605,6 +605,7 @@ export const userService = {
             email: users.email,
             role: users.role,
             departmentId: users.departmentId,
+            storeId: users.storeId,
             avatarUrl: users.avatarUrl,
         })
             .from(users)

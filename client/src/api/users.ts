@@ -9,6 +9,7 @@ export type AssignableUser = {
     email:        string;
     role:         Role;
     departmentId: string | null;
+    storeId?:     string | null;
     avatarUrl?:   string | null;
 };
 

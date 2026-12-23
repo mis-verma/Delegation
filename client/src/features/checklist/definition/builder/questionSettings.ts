@@ -16,6 +16,8 @@ interface QuestionSetting {
 export interface SpreadTarget {
   draft: ItemDraft;
   patch: Partial<ItemDraft>;
+  /** What the settings about to change say today. */
+  now: string[];
 }
 
 export interface SpreadPlan {
@@ -136,14 +138,15 @@ const introducesProblem = (before: ItemDraft, after: ItemDraft) => {
 };
 
 const targetOf = (origin: ItemDraft, source: ItemDraft, settings: readonly QuestionSetting[]) => (draft: ItemDraft): SpreadTarget | null => {
-  const after = settings
-    .filter((setting) => setting.fits(origin, draft))
-    .reduce<ItemDraft>((current, setting) => {
-      const next = { ...current, ...(setting.patch?.(source, current) ?? pick(source, setting.fields)) };
-      return introducesProblem(current, next) ? current : next;
-    }, draft);
+  const fitting = settings.filter((setting) => setting.fits(origin, draft));
+  const after = fitting.reduce<ItemDraft>((current, setting) => {
+    const next = { ...current, ...(setting.patch?.(source, current) ?? pick(source, setting.fields)) };
+    return introducesProblem(current, next) ? current : next;
+  }, draft);
   const changed = (Object.keys(draft) as (keyof ItemDraft)[]).filter(differs(draft, after));
-  return changed.length ? { draft, patch: pick(after, changed) } : null;
+  if (!changed.length) return null;
+  const replaced = fitting.filter((setting) => setting.fields.some((field) => changed.includes(field)));
+  return { draft, patch: pick(after, changed), now: textsOf(draft, replaced) };
 };
 
 export const planSpread = (origin: ItemDraft, drafts: readonly ItemDraft[]): SpreadPlan | null => {

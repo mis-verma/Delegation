@@ -37,6 +37,7 @@ export const useSettingSpread = (itemDrafts: ItemDraft[], setItemDrafts: Dispatc
     setItemDrafts((drafts) => patchDrafts(drafts, new Map(picked.map((target) => [target.draft.key, target.patch]))));
     setOrigin(null);
     toast.success(`Changed ${plural(picked.length, 'question')}`, {
+      description: 'Save the checklist to keep it.',
       duration: 6000,
       action: {
         label: 'Undo',

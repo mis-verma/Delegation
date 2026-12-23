@@ -22,6 +22,12 @@ describe('planSpread', () => {
     expect(result?.texts).toEqual(['Yes: photo', 'No: reason']);
   });
 
+  it('says what each question has today, only for what would change', () => {
+    const others = [draft('b', { noActions: ['CREATE_ISSUE'], allowNotApplicable: false }), draft('c', { isCritical: true })];
+    const result = plan(draft('a'), { isCritical: true, noActions: ['ASK_REASON'] }, others);
+    expect(result?.targets.map((target) => target.now)).toEqual([['Not critical', 'No: ticket'], ['No: no follow-up']]);
+  });
+
   it('copies only the changed setting and leaves the rest of the question alone', () => {
     const other = draft('b', { noActions: ['CREATE_ISSUE'], allowNotApplicable: false, section: 'Cash' });
     const result = plan(draft('a', { noActions: ['ASK_REASON'] }), { isCritical: true }, [other]);
