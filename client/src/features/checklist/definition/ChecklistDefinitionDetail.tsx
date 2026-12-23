@@ -1,7 +1,7 @@
 import { memo, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarPlus, ClipboardX, Copy, ListTodo, Pencil } from 'lucide-react';
 import { Link, useParams, useNavigate } from 'react-router';
-import { Skeleton, Breadcrumbs, Button, EmptyState, InlineError, Loader, Switch, PANEL_CLASS, formatWeekdays } from '../../../components';
+import { Skeleton, Breadcrumbs, Button, EmptyState, InlineError, Loader, Switch, PANEL_CLASS } from '../../../components';
 import { definitionState, STATE_LABEL, addPeoplePath } from './definitionState';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -11,52 +11,24 @@ import { ApiError } from '../../../api/http';
 import { DefinitionRunRow } from './DefinitionRunRow';
 import { DefinitionStatePill } from './DefinitionStatePill';
 import {
-  formatDate,
   instanceProgressStatus,
   INSTANCE_STATUS_LABEL,
   rateToneClass,
   rateBarClass,
   inverseRateToneClass,
   inverseRateBarClass,
-  orgDayKey,
-  orgWeekday,
-  RECURRENCE_LABEL,
   isInstanceOverdue,
-  plural,
   type InstanceProgressStatus,
 } from '../checklistDisplay';
-import { isDatedRecurrence, runEarlyDays } from '../recurrenceRegistry';
-import { monthlyDueLabel } from './builder/dueWindow';
+import { noRunReason, scheduleFacts } from './definitionSchedule';
 import { StoreCompletionList } from './StoreCompletionList';
 import { NextExhibitionDialog } from './NextExhibitionDialog';
-import { EXHIBITION_RESET_COPY } from './builder/exhibitionReset';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
-import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
 
 const STATUS_ORDER: InstanceProgressStatus[] = ['TODO', 'IN_PROGRESS', 'COMPLETED'];
 
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
 const LIST_PATH = '/admin/scheduled-checklists';
 const INSTANCE_LIMIT = 100;
-
-const noRunReason = (definition: ChecklistDefinition): string => {
-  const todayKey = orgDayKey(Date.now());
-  const startKey = orgDayKey(new Date(definition.startDate).getTime());
-  const weekday = orgWeekday();
-  if (!definition.isActive && !definition.assigneeIds.length) return 'This is a draft. Add people and it goes live.';
-  if (!definition.isActive) return 'It is paused. Switch it on at the top to start again.';
-  if (startKey > todayKey) {
-    return definition.recurrence === 'DAILY' || definition.recurrence === 'ONE_TIME'
-      ? `It starts on ${formatDate(definition.startDate)}.`
-      : `It starts on ${formatDate(definition.startDate)}. Staff see the first run 3 days before.`;
-  }
-  if (!definition.assigneeIds.length) return 'Nobody is added yet. Edit it and pick who fills it in.';
-  if (definition.recurrence === 'DAILY' && definition.activeWeekdays && !definition.activeWeekdays.includes(weekday)) {
-    return `${DAY_NAMES[weekday]} is off for this checklist. It runs ${formatWeekdays(definition.activeWeekdays)}.`;
-  }
-  return `Today's run shows within the hour, unless everyone on it has the day off.`;
-};
 
 // Short enough to sit beside its label on a 320px phone.
 const COPIES_LABEL = { SHARED: 'One per store', PER_DEPARTMENT: 'Per department', PER_USER: 'Per person' } as const;
@@ -283,16 +255,12 @@ export const ChecklistDefinitionDetail = () => {
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 pt-3 t-meta font-display sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-6 sm:pt-4">
           {[
             { label: 'Stores', value: definition.storeIds.length === 0 ? 'None' : String(definition.storeIds.length), title: storeNames ?? undefined },
-            { label: 'Repeats', value: definition.exhibitionRanges?.length ? EXHIBITION_RESET_COPY[definition.exhibitionReset ?? 'EXHIBITION'].repeats : RECURRENCE_LABEL[definition.recurrence] ?? definition.recurrence },
+            ...scheduleFacts(definition),
             { label: 'People', value: String(definition.assigneeIds.length) },
-            { label: 'Starts', value: formatDate(definition.startDate) },
-            { label: 'Due', value: definition.recurrence === 'MONTHLY' ? `${monthlyDueLabel(definition.occurrenceDays ?? [])} of the month` : '' },
-            { label: 'Shows early', value: isDatedRecurrence(definition.recurrence) ? plural(runEarlyDays(definition), 'day') : '' },
-            { label: 'Can finish late', value: isDatedRecurrence(definition.recurrence) ? plural(definition.lateDays ?? 0, 'day') : '' },
             { label: 'Copies', value: COPIES_LABEL[definition.responseMode] },
             { label: 'Version', value: `v${definition.version}` },
-          ].filter((m) => m.value).map((m) => (
-            <div key={m.label} className="flex min-w-0 items-baseline gap-1.5" title={m.title}>
+          ].map((m) => (
+            <div key={m.label} className="flex min-w-0 items-baseline gap-1.5" title={'title' in m ? m.title : undefined}>
               <dt className="shrink-0 text-text-muted">{m.label}</dt>
               <dd className="min-w-0 break-words font-semibold tabular-nums text-text">{m.value}</dd>
             </div>

@@ -1,10 +1,10 @@
 import { Clock, Moon, Sun, Sunrise, Sunset, type LucideIcon } from 'lucide-react';
-import { DatePicker, Input, TimePicker, ToggleChip } from '../../../../components';
+import { DatePicker, TimePicker, ToggleChip } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { isTimedRecurrence, canOfferLateWindow, hasScheduleTimeMismatch, isOvernightWindow, lateWindowProblem } from './scheduleWindow';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { BuilderField, BuilderSection } from './BuilderSection';
-import { MAX_EARLY_LATE_DAYS, clampDays } from './dueWindow';
+import { DayWindowFields } from './DayWindowFields';
 import { ScheduleNote } from './ScheduleNote';
 import { clockLabel, startDateHint } from './scheduleSummary';
 import { parseDateStr, toDateStr } from './scheduleDates';
@@ -75,25 +75,12 @@ export const OpenHoursCard = ({
       <BuilderSection title="When it starts" icon={Clock} tone={tone}>
         <div className="grid grid-cols-2 items-start gap-3 @2xl/step:grid-cols-3">
           <div className="col-span-full @2xl/step:col-span-1">{dateField}</div>
-          <Input
-            id="schedule-early-days"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={MAX_EARLY_LATE_DAYS}
-            label="Days early"
-            value={earlyDays}
-            onChange={(e) => onEarlyDaysChange(clampDays(e.target.value))}
-          />
-          <Input
-            id="schedule-late-days"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={MAX_EARLY_LATE_DAYS}
-            label="Days late"
-            value={lateDays}
-            onChange={(e) => onLateDaysChange(clampDays(e.target.value))}
+          <DayWindowFields
+            idPrefix="schedule"
+            earlyDays={earlyDays}
+            onEarlyDaysChange={onEarlyDaysChange}
+            lateDays={lateDays}
+            onLateDaysChange={onLateDaysChange}
           />
         </div>
       </BuilderSection>

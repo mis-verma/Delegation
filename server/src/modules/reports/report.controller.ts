@@ -4,7 +4,7 @@ import { reportExportQuerySchema, departmentReportQuerySchema, approvalTatQueryS
 import { overdueSnapshotService } from "./overdueSnapshot.service.js";
 import { approvalTatService } from "./approvalTat.service.js";
 import { biScopeFor } from "../../utils/biScope.js";
-import { REPORT_ROW_STREAMS, REPORT_COLUMNS, type ReportModule } from "./report.service.js";
+import { REPORT_ROW_STREAMS, REPORT_COLUMNS, withLocalTimes, type ReportModule } from "./report.service.js";
 import { streamCsv, type CsvColumn } from "../../utils/csv.js";
 import { streamXlsx, streamWorkbook } from "../../utils/xlsx.js";
 import { streamPdf, formatPdfDay, PDF_MAX_ROWS, type PdfSection } from "../../utils/pdf.js";
@@ -73,7 +73,7 @@ const exportHandler = (reportModule: ReportModule) =>
             });
             return;
         }
-        await exporters[format](res, rows, columns, reportModule);
+        await exporters[format](res, withLocalTimes(rows, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES), columns, reportModule);
     });
 
 const DEPARTMENT_REPORT_LABEL: Record<"tickets" | "tasks", string> = { tickets: "tickets", tasks: "delegations" };
@@ -92,6 +92,7 @@ const departmentExportHandler = asyncHandler(async (req: Request, res: Response)
     const report = await departmentReportService.build(module, { from, to, granularity, filters });
     const label = DEPARTMENT_REPORT_LABEL[module];
     const details = () => REPORT_ROW_STREAMS[module](from, to, filters);
+    const sheetDetails = () => withLocalTimes(details(), env.CHECKLIST_TIMEZONE_OFFSET_MINUTES);
     const datePart = new Date().toISOString().slice(0, 10);
 
     if (format === "pdf") {
@@ -122,7 +123,7 @@ const departmentExportHandler = asyncHandler(async (req: Request, res: Response)
         await streamWorkbook(res, [
             { name: "Summary", columns: summaryColumns(module), rows: report.summary },
             { name: "By period", columns: periodColumns, rows: report.periods },
-            { name: "Details", columns: REPORT_COLUMNS[module], rows: details() },
+            { name: "Details", columns: REPORT_COLUMNS[module], rows: sheetDetails() },
         ]);
         return;
     }
@@ -130,7 +131,7 @@ const departmentExportHandler = asyncHandler(async (req: Request, res: Response)
     const part = content === "details" ? "details" : content === "periods" ? "by-period" : "summary";
     res.setHeader("Content-Type", CONTENT_TYPES.csv);
     res.setHeader("Content-Disposition", `attachment; filename="${label}-${part}-${datePart}.csv"`);
-    if (content === "details") return streamCsv(res, details(), REPORT_COLUMNS[module]);
+    if (content === "details") return streamCsv(res, sheetDetails(), REPORT_COLUMNS[module]);
     if (content === "periods") return streamCsv(res, report.periods, periodColumns);
     return streamCsv(res, report.summary, summaryColumns(module));
 });

@@ -39,6 +39,19 @@ export const runScheduleCells = (run: RunSchedule) => ({
     lateUntilTime: clockOrEmpty(run.lateUntilTime),
 });
 
+const TIME_KEYS = ["createdAt", "closedAt", "dueDate"] as const;
+
+const localTime = (iso: string, offsetMinutes: number): string =>
+    new Date(new Date(iso).getTime() + offsetMinutes * 60_000).toISOString().slice(0, 16).replace("T", " ");
+
+/** Rows for CSV and Excel, with times on the organisation's clock ("2026-12-23 18:30"). The PDF writer does this itself. */
+export async function* withLocalTimes(rows: AsyncIterable<Record<string, unknown>>, offsetMinutes: number): AsyncGenerator<Record<string, unknown>> {
+    for await (const row of rows) {
+        const times = TIME_KEYS.flatMap((key) => (typeof row[key] === "string" && row[key] ? [[key, localTime(row[key], offsetMinutes)]] : []));
+        yield { ...row, ...Object.fromEntries(times) };
+    }
+}
+
 export const TICKET_COLUMNS: CsvColumn[] = [
     { key: "id", label: "Ticket ID" },
     { key: "title", label: "Title", width: 38 },
