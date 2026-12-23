@@ -1,5 +1,5 @@
 import type { ExhibitionDraft } from './exhibitionRange';
-import { DEFAULT_EARLY_DAYS, DEFAULT_LATE_DAYS } from './dueWindow';
+import { defaultDayWindow } from '../../recurrenceRegistry';
 import { Type, CalendarClock, ListChecks, ShieldCheck, Users, ClipboardCheck } from 'lucide-react';
 import { draftPayload, draftProblem } from '../../questionTypes/model';
 import type { ItemDraft } from '../itemDraft';
@@ -126,6 +126,6 @@ export const DEFAULT_LATE_UNTIL_TIME = '21:00';
 
 export const BLANK_SNAPSHOT: BuilderSnapshot = {
   name: '', description: '', icon: 'store', storeIds: [], recurrence: 'DAILY', scoringMode: 'RULE', startDate: '',
-  opensTime: DEFAULT_OPENS_TIME, cutoffTime: DEFAULT_CUTOFF_TIME, lateUntilTime: DEFAULT_LATE_UNTIL_TIME, activeWeekdays: DEFAULT_WORKING_WEEKDAYS, occurrenceDays: [], endDate: '', exhibitions: [], exhibitionReset: 'EXHIBITION', earlyDays: DEFAULT_EARLY_DAYS, lateDays: DEFAULT_LATE_DAYS, includeOnLeave: false, responseMode: 'SHARED',
+  opensTime: DEFAULT_OPENS_TIME, cutoffTime: DEFAULT_CUTOFF_TIME, lateUntilTime: DEFAULT_LATE_UNTIL_TIME, activeWeekdays: DEFAULT_WORKING_WEEKDAYS, occurrenceDays: [], endDate: '', exhibitions: [], exhibitionReset: 'EXHIBITION', ...defaultDayWindow('DAILY'), includeOnLeave: false, responseMode: 'SHARED',
   assigneeIds: [], reviewerIds: [], itemDrafts: [], sections: [],
 };

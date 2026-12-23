@@ -22,8 +22,7 @@ import { useStorePeople, splitByVisible, peopleCount } from './useStorePeople';
 import { revealAfterRender, questionFieldOf } from './reveal';
 import { BuilderSchedulePanel } from './BuilderSchedulePanel';
 import { canOfferLateWindow, hasScheduleTimeMismatch, isDateBeforeToday, isTimedRecurrence, lateWindowProblem } from './scheduleWindow';
-import { PICKER_SIZE, RECURRENCE_REGISTRY } from '../../recurrenceRegistry';
-import { DEFAULT_EARLY_DAYS, DEFAULT_LATE_DAYS } from './dueWindow';
+import { PICKER_SIZE, RECURRENCE_REGISTRY, defaultDayWindow } from '../../recurrenceRegistry';
 import { BuilderAssignPanel } from './BuilderAssignPanel';
 import { BuilderQuestionsStep } from './BuilderQuestionsStep';
 import { BuilderQuickAdd } from './BuilderQuickAdd';
@@ -102,8 +101,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const [endDate, setEndDate] = useState('');
   const [exhibitions, setExhibitions] = useState<ExhibitionDraft[]>([]);
   const [exhibitionReset, setExhibitionReset] = useState<ChecklistExhibitionReset>('EXHIBITION');
-  const [earlyDays, setEarlyDays] = useState(DEFAULT_EARLY_DAYS);
-  const [lateDays, setLateDays] = useState(DEFAULT_LATE_DAYS);
+  const [earlyDays, setEarlyDays] = useState(BLANK_SNAPSHOT.earlyDays);
+  const [lateDays, setLateDays] = useState(BLANK_SNAPSHOT.lateDays);
   const [includeOnLeave, setIncludeOnLeave] = useState(false);
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [responseMode, setResponseMode] = useState<ChecklistResponseMode>('SHARED');
@@ -186,8 +185,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     setEndDate(def.endDate?.slice(0, 10) ?? '');
     setExhibitions(rosterFromPayload(def.exhibitionRanges));
     setExhibitionReset(def.exhibitionReset ?? 'EXHIBITION');
-    setEarlyDays(def.earlyDays ?? DEFAULT_EARLY_DAYS);
-    setLateDays(def.lateDays ?? DEFAULT_LATE_DAYS);
+    setEarlyDays(def.earlyDays ?? defaultDayWindow(def.recurrence).earlyDays);
+    setLateDays(def.lateDays ?? defaultDayWindow(def.recurrence).lateDays);
     setIncludeOnLeave(def.includeOnLeave ?? false);
     setAssigneeIds(def.assigneeIds);
     setResponseMode(def.responseMode ?? 'SHARED');
@@ -213,8 +212,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
       endDate: def.endDate?.slice(0, 10) ?? '',
       exhibitions: rosterFromPayload(def.exhibitionRanges),
       exhibitionReset: def.exhibitionReset ?? 'EXHIBITION',
-      earlyDays: def.earlyDays ?? DEFAULT_EARLY_DAYS,
-      lateDays: def.lateDays ?? DEFAULT_LATE_DAYS,
+      earlyDays: def.earlyDays ?? defaultDayWindow(def.recurrence).earlyDays,
+      lateDays: def.lateDays ?? defaultDayWindow(def.recurrence).lateDays,
       includeOnLeave: def.includeOnLeave ?? false,
       responseMode: def.responseMode ?? 'SHARED',
       assigneeIds: def.assigneeIds,
@@ -481,6 +480,12 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const handleRecurrenceChange = (next: ChecklistRecurrence) => {
     if (pickerOf(next) !== pickerOf(recurrence)) setOccurrenceDays([]);
     setRecurrence(next);
+    // Days still on the old recurrence's defaults follow the new one; days set by hand stay.
+    const before = defaultDayWindow(recurrence);
+    const after = defaultDayWindow(next);
+    const hidden = isTimedRecurrence(recurrence);
+    if (hidden || earlyDays === before.earlyDays) setEarlyDays(after.earlyDays);
+    if (hidden || lateDays === before.lateDays) setLateDays(after.lateDays);
     if (next === 'ONE_TIME' && isDateBeforeToday(startDate)) setStartDate('');
     if (!isTimedRecurrence(next)) {
       setOpensTime('');

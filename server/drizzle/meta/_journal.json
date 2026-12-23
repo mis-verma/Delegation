@@ -939,6 +939,13 @@
       "when": 1795424400000,
       "tag": "0133_ticket_claim_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "5",
+      "when": 1795510800000,
+      "tag": "0134_checklist_day_windows",
+      "breakpoints": true
     }
   ]
 }

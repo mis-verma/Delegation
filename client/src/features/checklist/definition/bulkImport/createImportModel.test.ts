@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CreateImportGroupPreview } from '../../../../api/checklistCreateImport';
 import {
-  DEFAULT_SCHEDULE, countProofChanges, groupProblem, proofSwap, setProof, removeItem, setAnswer, setOptions, patchTimes, resolveTimes, timesProblem, timeWindowLabel, dueWindowLabel, toEditable, toPublishPayload, toggleIds, usesStartDate,
+  DEFAULT_SCHEDULE, countProofChanges, groupProblem, proofSwap, setProof, removeItem, setAnswer, setOptions, dayWindowOf, patchTimes, resolveTimes, timesProblem, timeWindowLabel, dueWindowLabel, toEditable, toPublishPayload, toggleIds, usesStartDate,
 } from './createImportModel';
 
 const preview = (over: Partial<CreateImportGroupPreview> = {}): CreateImportGroupPreview => ({
@@ -114,6 +114,13 @@ describe('bulk create import model', () => {
     const g = toEditable(preview({ cutoffTime: '09:00' }));
     expect(groupProblem(g)).toBe('Check the times');
     expect(groupProblem({ ...g, recurrence: 'WEEKLY' })).toBeNull();
+  });
+
+  it('gives untouched days the ones of the recurrence', () => {
+    const days = (patch: Partial<Parameters<typeof dayWindowOf>[0]>) => dayWindowOf({ recurrence: 'MONTHLY', earlyDays: null, lateDays: null, ...patch });
+    expect(days({})).toEqual({ earlyDays: 5, lateDays: 5 });
+    expect(days({ recurrence: 'WEEKLY' })).toEqual({ earlyDays: 3, lateDays: 3 });
+    expect(days({ lateDays: 0 })).toEqual({ earlyDays: 5, lateDays: 0 });
   });
 
   it('names people and stores the sheet asked for but nobody matched', () => {

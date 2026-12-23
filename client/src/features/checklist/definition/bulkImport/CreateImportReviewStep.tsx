@@ -12,9 +12,8 @@ import { AnswerTypeSelect, ItemOptionsField, ProofSelect } from './AnswerTypeCon
 import { TimeFields } from './TimeFields';
 import { NEEDS_OPTIONS } from './answerTypes';
 import { DayWindowFields } from '../builder/DayWindowFields';
-import { DEFAULT_EARLY_DAYS, DEFAULT_LATE_DAYS } from '../builder/dueWindow';
 import {
-  SUPPORTED_RECURRENCES, dueDayLabel, groupProblem, hasOwnTimes, isDated, isTimed, plural, timeWindowLabel, toDayKey,
+  SUPPORTED_RECURRENCES, dayWindowOf, dueDayLabel, groupProblem, hasOwnTimes, isDated, isTimed, plural, timeWindowLabel, toDayKey,
   type AnswerScope, type EditableGroup, type EditableItem,
 } from './createImportModel';
 
@@ -131,9 +130,8 @@ const DueFields = ({ group, update }: { group: EditableGroup; update: (patch: Pa
     {!isTimed(group) && (
       <DayWindowFields
         idPrefix={group.key}
-        earlyDays={group.earlyDays ?? DEFAULT_EARLY_DAYS}
+        {...dayWindowOf(group)}
         onEarlyDaysChange={(earlyDays) => update({ earlyDays })}
-        lateDays={group.lateDays ?? DEFAULT_LATE_DAYS}
         onLateDaysChange={(lateDays) => update({ lateDays })}
         disabled={group.excluded}
       />
@@ -149,6 +147,7 @@ const peopleText = (n: number) => (n === 0 ? 'No one yet' : n === 1 ? '1 person'
 const summaryChips = (group: EditableGroup, stores: readonly { id: string; name: string }[], problem: string | null) => {
   const storeNames = group.storeIds.map((id) => stores.find((s) => s.id === id)?.name).filter(Boolean) as string[];
   const windowed = isDated(group) && !isTimed(group);
+  const days = dayWindowOf(group);
   return [
     { key: 'skip', show: group.excluded, text: 'Skipped', tone: 'bg-surface-hover text-text-muted' },
     { key: 'problem', show: !!problem, text: problem ?? '', tone: 'bg-alert text-white' },
@@ -156,7 +155,7 @@ const summaryChips = (group: EditableGroup, stores: readonly { id: string; name:
     { key: 'items', show: true, text: plural(group.items.length, 'question'), tone: 'bg-surface-hover text-text-secondary' },
     { key: 'time', show: isTimed(group), text: timeWindowLabel(group), tone: 'bg-surface-hover text-text-secondary' },
     { key: 'due', show: isDated(group), text: group.dueDate ? `Due ${dueDayLabel(group.dueDate)}` : 'Due from start date', tone: 'bg-surface-hover text-text-secondary' },
-    { key: 'tat', show: windowed, text: `${group.earlyDays ?? DEFAULT_EARLY_DAYS}d early · ${group.lateDays ?? DEFAULT_LATE_DAYS}d late`, tone: 'bg-surface-hover text-text-secondary' },
+    { key: 'tat', show: windowed, text: `${days.earlyDays}d early · ${days.lateDays}d late`, tone: 'bg-surface-hover text-text-secondary' },
     { key: 'store', show: storeNames.length > 0, text: storeNames.length > 2 ? `${storeNames.slice(0, 2).join(', ')} +${storeNames.length - 2}` : storeNames.join(', '), tone: 'bg-surface-hover text-text-secondary' },
     { key: 'people', show: true, text: peopleText(group.personIds.length), tone: group.personIds.length ? 'bg-surface-hover text-text-secondary' : 'bg-warning/10 text-warning' },
   ].filter((c) => c.show);

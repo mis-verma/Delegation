@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import request from "supertest"
 import type { Application } from "express"
 import { createId } from "@paralleldrive/cuid2"
@@ -14,7 +14,7 @@ import { alarmClock, ringDueAlarms } from "../modules/checklistInstances/checkli
 import { latestAlarmSlot } from "../modules/checklistInstances/alarmSnooze.js"
 import { bootApp, PASSWORD } from "../test/integrationHarness.js"
 import { generateInstanceForDefinition, loadDefinitionForGeneration } from "./checklistInstanceGenerator.job.js"
-import { checklistsDueCountdown } from "./dueReminders.job.js"
+import { sendPendingNotices } from "../modules/checklistInstances/pendingNotice.service.js"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const today = orgLocalDate(new Date())
@@ -161,23 +161,74 @@ describe("accounts deadlines: early and late days, alarms and snooze", () => {
         expect(notices).toHaveLength(1)
     })
 
-    it("sends a due-in-2-days and a due-tomorrow notice once each, not on the day the run appeared", async () => {
-        const due = shift(today, 2)
-        const { id } = await create(monthly(due))
-        await generateAt(id, localAt(shift(due, -5), 10))
-        const [run] = await runsOf(id)
-        await db.update(checklistInstances).set({ upcomingNotifiedAt: localAt(shift(due, -5), 10) }).where(eq(checklistInstances.id, run!.id))
+    describe("pending notices", () => {
+        // Each test starts with nothing else waiting for the accountant, so a notice covers only its own runs.
+        beforeEach(async () => {
+            await db.update(checklistInstances).set({ verificationStatus: "APPROVED" }).where(eq(checklistInstances.storeId, storeId))
+            await db.delete(notifications).where(eq(notifications.recipientId, workerId))
+        })
 
-        const titles = async () => (await db.select().from(notifications)
-            .where(and(eq(notifications.checklistInstanceId, run!.id), eq(notifications.type, "CHECKLIST_DUE_COUNTDOWN")))).map((n) => n.title)
+        const waiting = async (dueKey: string, extra: Record<string, unknown> = {}) => {
+            const { id } = await create(monthly(dueKey, extra))
+            await generateAt(id, localAt(shift(dueKey, -5), 10))
+            return (await runsOf(id)).find((run) => run.periodKey === dueKey)!
+        }
+        const notices = async () => (await db.select().from(notifications).where(eq(notifications.recipientId, workerId)).orderBy(notifications.createdAt))
+            .filter((n) => ["CHECKLIST_UPCOMING", "CHECKLIST_DUE_COUNTDOWN", "CHECKLIST_OVERDUE"].includes(n.type))
+        const titles = async () => (await notices()).map((n) => n.title)
 
-        await checklistsDueCountdown(localAt(today, 8))
-        expect(await titles()).toEqual([])
-        await checklistsDueCountdown(localAt(today, 10))
-        await checklistsDueCountdown(localAt(today, 11))
-        expect(await titles()).toEqual([expect.stringMatching(/^Due in 2 days: /)])
-        await checklistsDueCountdown(localAt(shift(today, 1), 10))
-        expect((await titles()).sort()).toEqual([expect.stringMatching(/^Due in 2 days: /), expect.stringMatching(/^Due tomorrow: /)].sort())
+        it("follows one question from 5 days before to 5 days after, once per reminder, from 9 AM", async () => {
+            const due = shift(today, 8)
+            const run = await waiting(due)
+            const sent: string[] = []
+            const seen = new Set<string>()
+            for (let day = -5; day <= 6; day++) {
+                for (const hour of [8, 9, 15]) {
+                    await sendPendingNotices(localAt(shift(due, day), hour))
+                    const fresh = (await notices()).filter((n) => !seen.has(n.id))
+                    fresh.forEach((n) => { seen.add(n.id); sent.push(`${day} ${hour}:00 ${n.title}`) })
+                }
+            }
+            const question = "Challan paid and saved?"
+            expect(sent).toEqual([
+                `-5 9:00 Due in 5 days: ${question}`, `-2 9:00 Due in 2 days: ${question}`, `-1 9:00 Due tomorrow: ${question}`,
+                `1 9:00 Overdue: ${question}`, `5 9:00 Overdue, last day: ${question}`,
+            ])
+            expect((await notices()).every((n) => n.checklistInstanceId === run.id)).toBe(true)
+        })
+
+        it("sends a summary for a checklist with several questions, and one for several checklists", async () => {
+            const due = shift(today, 5)
+            const ten = Array.from({ length: 10 }, (_, i) => ({ label: `Question ${i + 1}`, itemType: "YES_NO" }))
+            const run = await waiting(due, { items: ten })
+            await sendPendingNotices(localAt(today, 10))
+            const [first] = await notices()
+            expect(first).toMatchObject({ title: `Due in 5 days: ${run.title}`, checklistInstanceId: run.id })
+            expect(first!.message).toMatch(/^Your monthly checklist is pending; please fill it out\. It is due on .* You can submit it early\.$/)
+            expect(first!.message).not.toContain("Question 1")
+
+            await waiting(shift(today, 4))
+            await sendPendingNotices(localAt(today, 11))
+            const all = await notices()
+            expect(all).toHaveLength(2)
+            expect(all.find((n) => n.id !== first!.id)).toMatchObject({ title: "Due in 4 days: 2 monthly checklists", checklistInstanceId: null })
+        })
+
+        it("stops once it is filled, and the last-day reminder still opens a run that can be filled", async () => {
+            const run = await waiting(shift(today, -5))
+            await sendPendingNotices(localAt(today, 10))
+            expect(await titles()).toEqual(["Overdue, last day: Challan paid and saved?"])
+            expect((await tickFirstItem(run.id)).status).toBe(200)
+            await db.update(checklistInstances).set({ dueNoticeDaysLeft: null }).where(eq(checklistInstances.id, run.id))
+            await sendPendingNotices(localAt(today, 11))
+            expect(await notices()).toHaveLength(1)
+        })
+
+        it("gives a new checklist the days of its recurrence when none are sent", async () => {
+            const { earlyDays: _early, lateDays: _late, ...withoutDays } = monthly(shift(today, 10))
+            expect(await create(withoutDays)).toMatchObject({ earlyDays: 5, lateDays: 5 })
+            expect(await create({ ...withoutDays, name: "Weekly one", recurrence: "WEEKLY", occurrenceDays: undefined })).toMatchObject({ earlyDays: 3, lateDays: 3 })
+        })
     })
 
     it("lists my upcoming due dates for the calendar", async () => {

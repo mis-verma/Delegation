@@ -2,7 +2,8 @@ import ExcelJS from "exceljs"
 import { db } from "../../config/db.js"
 import { stores, users } from "../../db/schema/index.js"
 import { ANSWER_MODES, ANSWER_MODE_HELP, ANSWER_MODE_TEXT } from "./checklistCreateAnswer.js"
-import { DEFAULT_EARLY_DAYS, MAX_EARLY_LATE_DAYS } from "../../db/schema/checklistDefinition.js"
+import { MAX_EARLY_LATE_DAYS } from "../../db/schema/checklistDefinition.js"
+import { defaultDayWindow } from "./dayWindow.js"
 
 // The popup's paste box shows these same columns in this order; keep the two in step.
 const HEADERS = ["Checklist Name", "Type", "Question", "Answer", "Options", "Person", "Store", "Time Slot", "Late until", "Due date", "Shows early (days)", "Can finish late (days)"] as const
@@ -21,8 +22,8 @@ const HOW_TO_FILL: [string, string][] = [
     ["Time Slot", "Optional. Daily and one-time checklists only. When it opens and closes, for example 9:00 AM - 11:00 AM. Empty uses the times you pick after uploading."],
     ["Late until", "Optional. Goes with a Time Slot. Staff can still fill it until this time, and it counts as late. For example 11:30 AM. Empty means no late window."],
     ["Due date", "Optional. Not used for daily checklists. The first date it is due, for example 07/01/2027 (day/month/year). Weekly repeats on that weekday, Monthly on that date every month (the last day in shorter months), Quarterly every 3 months and Yearly every year from it. Empty uses the start date you pick after uploading."],
-    ["Shows early (days)", `Optional. Weekly, monthly, quarterly and yearly only. How many days before the due date it appears on the team's list and can be filled. Empty means ${DEFAULT_EARLY_DAYS}.`],
-    ["Can finish late (days)", "Optional. Weekly, monthly, quarterly and yearly only. How many days after the due date it can still be finished. It then counts as filled late. Empty means 0, so it closes at the end of the due date."],
+    ["Shows early (days)", `Optional. Weekly, monthly, quarterly and yearly only. How many days before the due date it appears on the team's list and can be filled. Empty means ${defaultDayWindow("WEEKLY").earlyDays} for weekly and ${defaultDayWindow("MONTHLY").earlyDays} for the rest.`],
+    ["Can finish late (days)", `Optional. Weekly, monthly, quarterly and yearly only. How many days after the due date it can still be finished. It then counts as filled late. Empty means ${defaultDayWindow("WEEKLY").lateDays} for weekly and ${defaultDayWindow("MONTHLY").lateDays} for the rest; 0 closes it at the end of the due date.`],
 ]
 
 export const buildChecklistCreateImportTemplate = async (): Promise<Buffer> => {

@@ -1,5 +1,5 @@
 import { clockParts } from "../../utils/clock.js"
-import { DEFAULT_EARLY_DAYS } from "../../db/schema/checklistDefinition.js"
+import { defaultDayWindow } from "./dayWindow.js"
 export type LateWindowInput = {
     recurrence: string
     opensTime?: string | null
@@ -21,16 +21,16 @@ export const windowTimesFor = (recurrence: string, input: { opensTime?: string |
 
 export type DayWindowInput = { earlyDays?: number | null; lateDays?: number | null }
 
-export const definitionDayWindow = (input: DayWindowInput) => ({
-    earlyDays: input.earlyDays ?? DEFAULT_EARLY_DAYS,
-    lateDays: input.lateDays ?? 0,
-})
+export const definitionDayWindow = (recurrence: string, input: DayWindowInput) => {
+    const fallback = defaultDayWindow(recurrence)
+    return { earlyDays: input.earlyDays ?? fallback.earlyDays, lateDays: input.lateDays ?? fallback.lateDays }
+}
 
 export const runDayWindowFor = (recurrence: string, input: DayWindowInput) =>
-    isTimedRecurrence(recurrence) ? { earlyDays: 0, lateDays: 0 } : definitionDayWindow(input)
+    isTimedRecurrence(recurrence) ? { earlyDays: 0, lateDays: 0 } : definitionDayWindow(recurrence, input)
 
 export const runEarlyDays = (run: { recurrence?: string; earlyDays?: number | null }): number =>
-    !run.recurrence || isTimedRecurrence(run.recurrence) ? 0 : run.earlyDays ?? DEFAULT_EARLY_DAYS
+    !run.recurrence || isTimedRecurrence(run.recurrence) ? 0 : run.earlyDays ?? defaultDayWindow(run.recurrence).earlyDays
 
 export const runLateDays = (run: { recurrence?: string; lateDays?: number | null }): number =>
     !run.recurrence || isTimedRecurrence(run.recurrence) ? 0 : run.lateDays ?? 0

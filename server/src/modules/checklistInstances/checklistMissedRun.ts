@@ -21,7 +21,7 @@ export const runClosingSql = sql`CASE
     ELSE ${runDeadlineSql}
 END`
 
-const unfinished = sql`(
+export const unfinishedRunSql = sql`(
     NOT EXISTS (SELECT 1 FROM ${checklistInstanceItems} mi WHERE mi.instanceId = ${checklistInstances.id})
     OR EXISTS (SELECT 1 FROM ${checklistInstanceItems} mi WHERE mi.instanceId = ${checklistInstances.id} AND mi.isDone = 0)
 )`
@@ -29,14 +29,14 @@ const unfinished = sql`(
 export const missedFromPastDayExpr = sql`(
     ${checklistInstances.recurrence} <> 'ONE_TIME'
     AND ${checklistInstances.verificationStatus} <> 'REJECTED'
-    AND ${unfinished}
+    AND ${unfinishedRunSql}
     AND ${runDeadlineSql} <= ${localNowSql}
 )`
 
 export const closedFromPastDayExpr = sql`(
     ${checklistInstances.recurrence} <> 'ONE_TIME'
     AND ${checklistInstances.verificationStatus} <> 'REJECTED'
-    AND ${unfinished}
+    AND ${unfinishedRunSql}
     AND ${runClosingSql} <= ${localNowSql}
 )`
 

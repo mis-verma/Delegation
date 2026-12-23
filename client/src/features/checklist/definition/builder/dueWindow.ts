@@ -1,8 +1,5 @@
 import { ordinalDay } from '../../../../components/monthDayPicker';
-import { EARLY_DAYS } from '../../recurrenceRegistry';
 
-export const DEFAULT_EARLY_DAYS = EARLY_DAYS;
-export const DEFAULT_LATE_DAYS = 0;
 export const MAX_EARLY_LATE_DAYS = 30;
 
 export const clampDays = (value: string | number): number =>

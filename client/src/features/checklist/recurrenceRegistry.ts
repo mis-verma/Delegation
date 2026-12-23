@@ -5,23 +5,25 @@ export type PickerKind = 'weekdays' | 'monthDays';
 export interface RecurrenceSchema {
   label: string;
   description: string;
+  /** Days before the due date it opens, when nobody set it. Keep in step with server/src/modules/checklistDefinitions/dayWindow.ts. */
   leadDays: number;
+  /** Days after the due date it can still be filled, when nobody set it. */
+  graceDays: number;
   trailDays: number;
   picker?: PickerKind;
 }
 
-export const EARLY_DAYS = 3;
 const TRAIL_DAYS = 3;
 
 export const RECURRENCE_REGISTRY: Record<ChecklistRecurrence, RecurrenceSchema> = {
-  DAILY: { label: 'Daily', description: 'Every day, or only the weekdays you pick', leadDays: 0, trailDays: 0 },
-  TWICE_WEEKLY: { label: 'Twice a week', description: 'Two weekdays every week, like Mon and Thu', leadDays: EARLY_DAYS, trailDays: TRAIL_DAYS, picker: 'weekdays' },
-  WEEKLY: { label: 'Weekly', description: 'Same weekday every week', leadDays: EARLY_DAYS, trailDays: TRAIL_DAYS },
-  TWICE_MONTHLY: { label: 'Twice a month', description: 'Two dates every month, like the 1st and 15th', leadDays: EARLY_DAYS, trailDays: TRAIL_DAYS, picker: 'monthDays' },
-  MONTHLY: { label: 'Monthly', description: 'Same date every month', leadDays: EARLY_DAYS, trailDays: TRAIL_DAYS },
-  QUARTERLY: { label: 'Quarterly', description: 'Every 3 months', leadDays: EARLY_DAYS, trailDays: TRAIL_DAYS },
-  YEARLY: { label: 'Yearly', description: 'Once a year', leadDays: EARLY_DAYS, trailDays: TRAIL_DAYS },
-  ONE_TIME: { label: 'One-time', description: 'A single run', leadDays: 0, trailDays: 0 },
+  DAILY: { label: 'Daily', description: 'Every day, or only the weekdays you pick', leadDays: 0, graceDays: 0, trailDays: 0 },
+  TWICE_WEEKLY: { label: 'Twice a week', description: 'Two weekdays every week, like Mon and Thu', leadDays: 3, graceDays: 0, trailDays: TRAIL_DAYS, picker: 'weekdays' },
+  WEEKLY: { label: 'Weekly', description: 'Same weekday every week', leadDays: 3, graceDays: 3, trailDays: TRAIL_DAYS },
+  TWICE_MONTHLY: { label: 'Twice a month', description: 'Two dates every month, like the 1st and 15th', leadDays: 3, graceDays: 0, trailDays: TRAIL_DAYS, picker: 'monthDays' },
+  MONTHLY: { label: 'Monthly', description: 'Same date every month', leadDays: 5, graceDays: 5, trailDays: TRAIL_DAYS },
+  QUARTERLY: { label: 'Quarterly', description: 'Every 3 months', leadDays: 5, graceDays: 5, trailDays: TRAIL_DAYS },
+  YEARLY: { label: 'Yearly', description: 'Once a year', leadDays: 5, graceDays: 5, trailDays: TRAIL_DAYS },
+  ONE_TIME: { label: 'One-time', description: 'A single run', leadDays: 0, graceDays: 0, trailDays: 0 },
 };
 
 export const RECURRENCE_ORDER = Object.keys(RECURRENCE_REGISTRY) as ChecklistRecurrence[];
@@ -31,6 +33,11 @@ export const PICKER_SIZE = 2;
 export const RECURRENCE_LABEL = Object.fromEntries(
   RECURRENCE_ORDER.map((key) => [key, RECURRENCE_REGISTRY[key].label]),
 ) as Record<ChecklistRecurrence, string>;
+
+export type DayWindow = { earlyDays: number; lateDays: number };
+
+export const defaultDayWindow = (recurrence: ChecklistRecurrence): DayWindow =>
+  ({ earlyDays: RECURRENCE_REGISTRY[recurrence].leadDays, lateDays: RECURRENCE_REGISTRY[recurrence].graceDays });
 
 const DAY_MS = 86_400_000;
 
