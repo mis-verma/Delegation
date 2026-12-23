@@ -12,8 +12,8 @@ const RECURRENCES = ["Daily", "Weekly", "Monthly", "Quarterly", "Yearly", "One t
 const ANSWER_CHOICES = ANSWER_MODES.map((m) => ANSWER_MODE_TEXT[m])
 
 const HOW_TO_FILL: [string, string][] = [
-    ["Checklist Name", "Required. Rows with the same Checklist Name and Type become one checklist. Give several people the same name to share one checklist between them."],
-    ["Type", "Required. How often it runs: Daily, Weekly, Monthly, Quarterly, Yearly or One time."],
+    ["Checklist Name", "Required. Rows with the same Checklist Name and Type become one checklist; an empty name takes the one above it. Give several people the same name to share one checklist between them."],
+    ["Type", "Required. How often it runs: Daily, Weekly, Monthly, Quarterly, Yearly or One time. Enough on the first row of a checklist."],
     ["Question", "Required. One task or question per row, exactly as it should appear on the checklist."],
     ["Answer", `Optional. The question type, picked from the list. Empty means "${ANSWER_MODE_TEXT.YES_PHOTO_NO_REMARKS}". The types are listed below.`],
     ["Options", "Only for Multiple choice and Dropdown. At least two, separated by | (for example: Clean | Dirty | Not checked)."],

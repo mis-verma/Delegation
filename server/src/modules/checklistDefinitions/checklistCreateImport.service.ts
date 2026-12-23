@@ -1,10 +1,11 @@
 import { db } from "../../config/db.js"
-import { stores, users } from "../../db/schema/index.js"
+import { and, eq, inArray, isNull } from "drizzle-orm"
+import { checklistDefinitions, stores, users } from "../../db/schema/index.js"
 import { CHECKLIST_RECURRENCES, MAX_EARLY_LATE_DAYS, type ChecklistRecurrence, type ChecklistResponseMode } from "../../db/schema/checklistDefinition.js"
 import { env } from "../../config/env.js"
 import { AppError } from "../../utils/AppError.js"
 import { parseSheetRecords, type SheetRecord } from "../../utils/sheetRows.js"
-import { matchExactOrFuzzy, looksLikeEmail, type MatchConfidence } from "../../utils/fuzzyMatch.js"
+import { matchExactOrFuzzy, matchPerson, personLabel, type MatchConfidence } from "../../utils/fuzzyMatch.js"
 import { checklistDefinitionService } from "./checklistDefinition.service.js"
 import type { CreateChecklistDefinitionInput } from "./checklistDefinition.validation.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
@@ -78,6 +79,8 @@ export type CreateImportGroupPreview = {
 export type CreateImportPreviewResult = {
     rows: CreateImportMatchedRow[]
     groups: CreateImportGroupPreview[]
+    /** Names in the sheet that a checklist already has, in lower case. */
+    existingNames: string[]
     stores: { id: string; name: string }[]
     users: { id: string; name: string; email: string }[]
     warnings: string[]
@@ -101,7 +104,8 @@ export type CreateImportSchedule = { startDate?: string; opensTime?: string; cut
 
 export type CreateImportSummary = {
     created: number
-    failed: { name: string; message: string }[]
+    /** `index` is the checklist's place in the batch that was sent. */
+    failed: { index: number; name: string; message: string }[]
 }
 
 const HEADER_ALIASES: Record<string, keyof Omit<CreateImportRawRow, "rowIndex">> = {
@@ -218,7 +222,7 @@ const buildRowFromRecord = (record: SheetRecord, rowIndex: number): CreateImport
         const v = String(value ?? "").trim()
         if (v) mapped[canonical] = v
     }
-    if (!mapped.checklistName && !mapped.question && !mapped.personName) return null
+    if (!mapped.checklistName && !mapped.question && !mapped.personName && !mapped.storeName) return null
     return {
         rowIndex,
         checklistName: mapped.checklistName ?? "",
@@ -236,6 +240,23 @@ const buildRowFromRecord = (record: SheetRecord, rowIndex: number): CreateImport
         earlyText: mapped.earlyText ?? "",
         lateDaysText: mapped.lateDaysText ?? "",
     }
+}
+
+/**
+ * People often fill a checklist's name and type only on its first row. An empty name takes the one above it, and an
+ * empty type the one that checklist already has.
+ */
+export const fillBlankCells = (rows: CreateImportRawRow[]): CreateImportRawRow[] => {
+    const typeByName = new Map<string, string>()
+    let above = ""
+    return rows.map((row) => {
+        const checklistName = row.checklistName || above
+        const key = checklistName.toLowerCase()
+        const recurrenceText = row.recurrenceText || (typeByName.get(key) ?? "")
+        above = checklistName
+        if (recurrenceText) typeByName.set(key, recurrenceText)
+        return { ...row, checklistName, recurrenceText }
+    })
 }
 
 export const readRowTimes = (row: Pick<CreateImportRawRow, "opensText" | "closesText" | "lateText" | "slotText" | "dueText" | "earlyText" | "lateDaysText">, recurrence: ChecklistRecurrence | null = null): RowTimes => {
@@ -336,22 +357,23 @@ export const checklistCreateImportService = {
         const rows = records
             .map((r, i) => buildRowFromRecord(r, i + 1))
             .filter((r): r is CreateImportRawRow => r !== null)
-        return { rows, warnings }
+        return { rows: fillBlankCells(rows), warnings }
     },
 
     async matchRows(rawRows: CreateImportRawRow[]): Promise<CreateImportPreviewResult> {
-        const [allStores, allUsers] = await Promise.all([
+        const names = [...new Set(rawRows.map((r) => r.checklistName.trim()).filter(Boolean))]
+        const [allStores, allUsers, existing] = await Promise.all([
             db.select({ id: stores.id, name: stores.name }).from(stores),
-            db.select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName }).from(users),
+            db.select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.isActive, true)),
+            names.length
+                ? db.selectDistinct({ name: checklistDefinitions.name }).from(checklistDefinitions).where(and(inArray(checklistDefinitions.name, names), isNull(checklistDefinitions.deletedAt)))
+                : [],
         ])
-        const userLabel = (u: { firstName: string; lastName: string | null }) => `${u.firstName} ${u.lastName ?? ""}`.trim()
 
         const unknownAnswers: string[] = []
         const rows: CreateImportMatchedRow[] = rawRows.map((raw) => {
             const storeMatch = matchExactOrFuzzy(raw.storeName, allStores, (s) => s.name)
-            const personMatch = looksLikeEmail(raw.personName)
-                ? matchExactOrFuzzy(raw.personName, allUsers, (u) => u.email)
-                : matchExactOrFuzzy(raw.personName, allUsers, userLabel)
+            const personMatch = matchPerson(raw.personName, allUsers)
 
             const recurrence = parseRecurrenceText(raw.recurrenceText)
             const answer = readAnswerMode(raw.answerText)
@@ -374,8 +396,9 @@ export const checklistCreateImportService = {
         return {
             rows,
             groups: buildGroupPreviews(rows),
+            existingNames: existing.map((d) => d.name.trim().toLowerCase()),
             stores: allStores,
-            users: allUsers.map((u) => ({ id: u.id, name: userLabel(u), email: u.email })),
+            users: allUsers.map((u) => ({ id: u.id, name: personLabel(u), email: u.email })),
             warnings: unknownAnswers.length
                 ? [`Unknown type, set to Y/N + proof: ${unknownAnswers.slice(0, 5).join(", ")}${unknownAnswers.length > 5 ? ` and ${unknownAnswers.length - 5} more` : ""}.`]
                 : [],
@@ -387,8 +410,8 @@ export const checklistCreateImportService = {
         const startDate = schedule.startDate ?? new Date().toISOString()
 
         let created = 0
-        const failed: { name: string; message: string }[] = []
-        for (const group of groups) {
+        const failed: CreateImportSummary["failed"] = []
+        for (const [index, group] of groups.entries()) {
             try {
                 const input: CreateChecklistDefinitionInput = {
                     name: group.name,
@@ -408,7 +431,7 @@ export const checklistCreateImportService = {
                 await checklistDefinitionService.create(input, user)
                 created++
             } catch (err) {
-                failed.push({ name: group.name, message: err instanceof AppError ? err.message : "Failed to create this checklist." })
+                failed.push({ index, name: group.name, message: err instanceof AppError ? err.message : "Failed to create this checklist." })
             }
         }
         return { created, failed }

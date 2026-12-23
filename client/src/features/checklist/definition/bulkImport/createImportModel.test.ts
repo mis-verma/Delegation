@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CreateImportGroupPreview } from '../../../../api/checklistCreateImport';
 import {
-  DEFAULT_SCHEDULE, countProofChanges, groupProblem, proofSwap, setProof, removeItem, setAnswer, setOptions, dayWindowOf, patchTimes, resolveTimes, timesProblem, timeWindowLabel, dueWindowLabel, toEditable, toPublishPayload, toggleIds, usesStartDate,
+  DEFAULT_SCHEDULE, countProofChanges, groupChecks, groupProblems, clearChecks, describeGroup, failedGroups, nextToFix, patchGroup, proofSwap, setProof, removeItem, setAnswer, setOptions, dayWindowOf, patchTimes, resolveTimes, timesProblem, timeWindowLabel, toEditable, toEditableGroups, toPublishPayload, toggleIds, usesStartDate,
 } from './createImportModel';
 
 const preview = (over: Partial<CreateImportGroupPreview> = {}): CreateImportGroupPreview => ({
@@ -38,12 +38,12 @@ describe('bulk create import model', () => {
     expect(toEditable(preview({ recurrence: 'TWICE_WEEKLY' })).recurrence).toBe('');
   });
 
-  it('names the first problem in a fixed order', () => {
+  it('lists every problem in a fixed order', () => {
     const g = toEditable(preview());
-    expect(groupProblem(g)).toBeNull();
-    expect(groupProblem({ ...g, name: ' ' })).toBe('Needs a checklist name');
-    expect(groupProblem(setOptions([g], g.key, g.items[1]!.id, 'Good')[0]!)).toBe('"Tray state" needs at least two options');
-    expect(groupProblem({ ...g, storeIds: [] })).toBe('Pick at least one store');
+    expect(groupProblems(g)).toEqual([]);
+    expect(groupProblems({ ...g, name: ' ' })).toEqual(['Needs a checklist name']);
+    expect(groupProblems(setOptions([g], g.key, g.items[1]!.id, 'Good')[0]!)).toEqual(['"Tray state" needs at least two options']);
+    expect(groupProblems({ ...g, storeIds: [] })).toEqual(['Pick at least one store']);
   });
 
   it('sets the type for all, one checklist or picked questions and clears conflicts', () => {
@@ -100,20 +100,18 @@ describe('bulk create import model', () => {
     const payload = toPublishPayload([monthly, daily], DEFAULT_SCHEDULE);
     expect(payload.groups[0]).toMatchObject({ dueDate: '2027-01-07', earlyDays: 5, lateDays: 0 });
     expect(payload.groups[1]!.dueDate).toBeUndefined();
-    expect(dueWindowLabel(monthly)).toMatch(/^First due .*2027, shows 5 days early, can finish 0 days late$/);
-    expect(dueWindowLabel(daily)).toBeNull();
   });
 
   it('stops on a time it could not read until it is set or left out', () => {
     const g = toEditable(preview({ opensTime: null, cutoffTime: null, timeProblems: ['Time slot "evening"'] }));
-    expect(groupProblem(g)).toBe('Couldn\'t read Time slot "evening"');
-    expect(groupProblem({ ...g, unread: [] })).toBeNull();
+    expect(groupProblems(g)).toEqual(['Couldn\'t read Time slot "evening"']);
+    expect(groupProblems({ ...g, unread: [] })).toEqual([]);
   });
 
   it('checks a checklist\'s own times, but not ones it does not use', () => {
     const g = toEditable(preview({ cutoffTime: '09:00' }));
-    expect(groupProblem(g)).toBe('Check the times');
-    expect(groupProblem({ ...g, recurrence: 'WEEKLY' })).toBeNull();
+    expect(groupProblems(g)).toEqual(['Check the times']);
+    expect(groupProblems({ ...g, recurrence: 'WEEKLY' })).toEqual([]);
   });
 
   it('gives untouched days the ones of the recurrence', () => {
@@ -165,5 +163,53 @@ describe('bulk create import model', () => {
     expect(usesStartDate({ recurrence: 'MONTHLY', dueDate: '2027-01-18' })).toBe(false);
     expect(usesStartDate({ recurrence: 'YEARLY', dueDate: null })).toBe(true);
     expect(usesStartDate({ recurrence: 'DAILY', dueDate: '2027-01-18' })).toBe(true);
+  });
+
+  it('stops a name or question too long for the server to take', () => {
+    const g = toEditable(preview());
+    const long = 'x'.repeat(192);
+    expect(groupProblems({ ...g, name: long, items: [{ ...g.items[0]!, label: long }] })).toHaveLength(2);
+    expect(groupProblems({ ...g, items: [{ ...g.items[0]!, label: ' ' }] })).toEqual(['A question is empty']);
+  });
+
+  it('points out guessed names and a name already in use, and an edit settles only what it touches', () => {
+    const [g] = toEditableGroups({
+      groups: [preview({ rowIndexes: [2], items: [] })],
+      rows: [1, 2].map((rowIndex) => ({
+        rowIndex, raw: { checklistName: 'Opening', recurrenceText: '', question: '', personName: `Ravi ${rowIndex}`, storeName: 'Rohru' },
+        answer: 'YES_NO', options: [], recurrence: 'DAILY', personId: 'u1', personMatchConfidence: 'fuzzy', storeId: 's1', storeMatchConfidence: 'exact',
+      })),
+      existingNames: ['opening'], stores: [{ id: 's1', name: 'Rohru' }], users: [{ id: 'u1', name: 'Ravi Sharma', email: 'r@x.in' }], warnings: [],
+    });
+    expect(groupChecks(g!)).toEqual(['You already have a checklist with this name', 'Sheet says "Ravi 2", matched to Ravi Sharma']);
+    expect(groupChecks(patchGroup(g!, { name: 'Opening 2' }))).toEqual(['Sheet says "Ravi 2", matched to Ravi Sharma']);
+    expect(groupChecks(patchGroup(g!, { personIds: ['u2'] }))).toEqual(['You already have a checklist with this name']);
+    expect(groupChecks(clearChecks(g!))).toEqual([]);
+  });
+
+  it('goes round the checklists that need fixing, skipping ones left out', () => {
+    const at = (key: string, over = {}) => ({ ...toEditable(preview({ key })), ...over });
+    const groups = [at('a', { storeIds: [] }), at('b'), at('c', { name: '' }), at('d', { name: '', excluded: true })];
+    expect(nextToFix(groups, null)).toBe('a');
+    expect(nextToFix(groups, 'a')).toBe('c');
+    expect(nextToFix(groups, 'c')).toBe('a');
+    expect(nextToFix([at('b')], 'b')).toBeNull();
+  });
+
+  it('keeps only the checklists that failed, with the reason', () => {
+    const sent = ['a', 'b', 'c'].map((key) => toEditable(preview({ key })));
+    const failed = failedGroups(sent, { created: 2, failed: [{ index: 1, name: 'Opening', message: 'Store is closed.' }] });
+    expect(failed.map((g) => [g.key, g.failure])).toEqual([['b', 'Store is closed.']]);
+    expect(groupProblems(failed[0]!)).toEqual([]);
+  });
+
+  it('describes a checklist now and as it will be created', () => {
+    const stores = [{ id: 's1', name: 'Rohru' }];
+    const daily = toEditable(preview({ opensTime: null, cutoffTime: null }));
+    expect(describeGroup(daily, stores)).toEqual({ when: 'Daily · Time set later', where: 'Rohru · 2 questions · 1 person' });
+    expect(describeGroup(daily, stores, { ...DEFAULT_SCHEDULE, lateUntilTime: '' }).when).toBe('Daily · 9:30 AM – 6:30 PM');
+    const monthly = toEditable(preview({ recurrence: 'MONTHLY', dueDate: '2027-01-07' }));
+    expect(describeGroup(monthly, stores, DEFAULT_SCHEDULE).when).toBe('Monthly · Due 7 Jan 2027 · 5d early, 5d late');
+    expect(describeGroup({ ...monthly, dueDate: null }, stores, DEFAULT_SCHEDULE).when).toBe('Monthly · Starts today · 5d early, 5d late');
   });
 });
