@@ -21,16 +21,23 @@ const userOrIpKey = (req: Request): string => {
     return key
 }
 
-export const createApiLimiter = (store?: Store) => rateLimit({
+const isRead = (req: Request) => req.method === "GET" || req.method === "HEAD"
+
+const apiLimiter = (skip: (req: Request) => boolean, store?: Store) => rateLimit({
     windowMs: 60 * 1000,
     limit: (req) => (userOrIpKey(req).startsWith("user:") ? 300 : 600),
     keyGenerator: userOrIpKey,
+    skip,
     standardHeaders: true,
     legacyHeaders: false,
     store,
     passOnStoreError: true,
     message: { success: false, message: "Too many requests, please try again later." }
 })
+
+/** Reads and saves are counted apart, so screens refreshing in the background never block an approval or a form. */
+export const createApiReadLimiter = (store?: Store) => apiLimiter((req) => !isRead(req), store)
+export const createApiSaveLimiter = (store?: Store) => apiLimiter(isRead, store)
 
 export const createAuthLimiter = (store?: Store) => rateLimit({
     windowMs: 15 * 60 * 1000,

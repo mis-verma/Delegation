@@ -12,8 +12,8 @@ export const useTicketSocket = () => {
         if (!token) return;
 
         const socket = connectSocket(token);
-        const tickets = createCoalescedInvalidator(queryClient, ["tickets"], LIST_REFRESH.waitMs, LIST_REFRESH.jitterMs);
-        const analytics = createCoalescedInvalidator(queryClient, ["analytics"], HEAVY_REFRESH.waitMs, HEAVY_REFRESH.jitterMs);
+        const tickets = createCoalescedInvalidator(queryClient, ["tickets"], LIST_REFRESH);
+        const analytics = createCoalescedInvalidator(queryClient, ["analytics"], HEAVY_REFRESH);
         const scores = createScoreCacheInvalidator(queryClient);
         const invalidateTickets = () => { tickets.schedule(); analytics.schedule(); scores.schedule(); };
         const events = [

@@ -16,23 +16,29 @@ export type ChecklistDecision = {
   isApprovedNow: boolean;
 };
 
+export type ChecklistDecisionDay = { day: string; approved: number; sentBack: number };
+
 export type ChecklistDecisionPage = {
   data: ChecklistDecision[];
-  meta: { page: number; total: number; hasNext: boolean; approved: number; sentBack: number };
+  meta: { page: number; total: number; hasNext: boolean; approved: number; sentBack: number; days: ChecklistDecisionDay[] };
 };
+
+export type ChecklistDecisionResult = 'approved' | 'sent_back';
 
 export type ChecklistDecisionParams = {
   from?: string;
   to?: string;
+  result?: ChecklistDecisionResult;
   page?: number;
   limit?: number;
 };
 
 export const checklistDecisionApi = {
-  list: ({ from, to, page, limit }: ChecklistDecisionParams = {}) => {
+  list: ({ from, to, result, page, limit }: ChecklistDecisionParams = {}) => {
     const params = new URLSearchParams();
     if (from) params.set('from', from);
     if (to) params.set('to', to);
+    if (result) params.set('result', result);
     if (page) params.set('page', String(page));
     if (limit) params.set('limit', String(limit));
     const query = params.toString();

@@ -66,6 +66,15 @@ describe("approval history", () => {
         expect(meta).toMatchObject({ total: 3, approved: 2, sentBack: 1, hasNext: false })
     })
 
+    it("counts each local day, newest first", async () => {
+        const { meta } = await decisions(admin, { ...week, limit: 1 })
+        expect(meta.days).toEqual([
+            { day: "2031-03-09", approved: 1, sentBack: 0 },
+            { day: "2031-03-05", approved: 1, sentBack: 0 },
+            { day: "2031-03-04", approved: 0, sentBack: 1 },
+        ])
+    })
+
     it("marks a decision replaced even when the newer one is in a later week", async () => {
         const { data } = await decisions(admin, week)
         expect(data.map((d) => d.isLatest)).toEqual([true, false, false])
@@ -76,6 +85,15 @@ describe("approval history", () => {
         const { data, meta } = await decisions(admin, { ...week, page: 2, limit: 2 })
         expect(data).toHaveLength(1)
         expect(meta).toMatchObject({ total: 3, approved: 2, hasNext: false })
+    })
+
+    it("narrows to one result and keeps both counts", async () => {
+        const sentBack = await decisions(admin, { ...week, result: "sent_back" })
+        expect(sentBack.data.map((d) => d.action)).toEqual(["SEND_BACK"])
+        expect(sentBack.meta).toMatchObject({ total: 1, approved: 2, sentBack: 1, hasNext: false })
+        const approved = await decisions(admin, { ...week, result: "approved" })
+        expect(approved.data.map((d) => d.action)).toEqual(["APPROVE", "APPROVE"])
+        expect(approved.meta).toMatchObject({ total: 2, approved: 2, sentBack: 1 })
     })
 
     it("shows a department head only the checklists they review", async () => {

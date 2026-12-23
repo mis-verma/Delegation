@@ -136,6 +136,7 @@ export const listPendingVerificationQuerySchema = z.object({
 export const decisionsQuerySchema = z.object({
     from: reportBoundary.optional(),
     to: reportBoundary.optional(),
+    result: z.enum(["approved", "sent_back"]).optional(),
     page: z.coerce.number().int().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(200).optional(),
 })

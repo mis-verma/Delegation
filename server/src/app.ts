@@ -56,7 +56,7 @@ import { smartTaskConversationRouter } from "./modules/smartTaskConversations/sm
 import { todoRouter } from "./modules/todos/todo.routes.js"
 import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js"
 import { draftRouter } from "./modules/drafts/draft.routes.js"
-import { createApiLimiter, createAiLimiter , createWebhookLimiter, createPasswordChangeLimiter } from "./middleware/rateLimiter/rateLimiter.js"
+import { createApiReadLimiter, createApiSaveLimiter, createAiLimiter , createWebhookLimiter, createPasswordChangeLimiter } from "./middleware/rateLimiter/rateLimiter.js"
 import { requireDiskSpace } from "./utils/diskSpace.js"
 import { whatsappRouter } from "./modules/whatsapp/whatsapp.routes.js"
 import { doubletickRouter } from "./modules/doubletick/doubletick.routes.js"
@@ -115,6 +115,8 @@ class App {
                 callback(new Error('Not allowed by CORS'));
             },
             credentials: true,
+            // Without this the browser hides the header, and the app cannot tell how long to wait before trying again.
+            exposedHeaders: ['Retry-After'],
         }))
         this.app.use(express.json({
             limit: '1mb',
@@ -125,7 +127,8 @@ class App {
         this.app.use(captureRequestSource)
         this.app.use(discardUploadsOnFailure)
         if (env.NODE_ENV != 'test') this.app.use(morgan('dev'))
-        this.app.use(createApiLimiter(rateLimitStoreFactory?.('api')))
+        this.app.use(createApiReadLimiter(rateLimitStoreFactory?.('api')))
+        this.app.use(createApiSaveLimiter(rateLimitStoreFactory?.('api-save')))
         this.app.use(requireDiskSpace)
 
         this.app.use('/uploads', uploadSecurityHeaders(env.CLIENT_URL), (req: Request, res: Response, next) => {

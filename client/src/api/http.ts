@@ -84,7 +84,7 @@ const forceLogout = () => {
   window.location.href = '/login';
 };
 
-const TRANSIENT_STATUSES = new Set([429, 502, 503, 504]);
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
 const MAX_REQUEST_RETRIES = 2;
 const inFlightGets = new Map<string, Promise<unknown>>();
 
@@ -92,6 +92,15 @@ const backoffDelay = (attempt: number, retryAfterMs?: number) => {
   if (retryAfterMs && retryAfterMs > 0) return Math.min(retryAfterMs, 5000);
   return Math.min(350 * Math.pow(2, attempt) + Math.random() * 200, 3500);
 };
+
+const MAX_LIMIT_WAIT_MS = 60_000;
+
+/**
+ * How long to wait after a 429, or null when waiting will not help (the sign-in limits last many minutes and name no
+ * time). The server refuses these before doing any work, so a save can go again as safely as a read.
+ */
+const limitWaitMs = (status: number, retryAfterMs?: number): number | null =>
+  status === 429 && retryAfterMs && retryAfterMs <= MAX_LIMIT_WAIT_MS ? retryAfterMs + Math.random() * 1000 : null;
 
 export const apiFetch = async <T>(path: string, options: RequestInit = {}): Promise<T> => {
   const method = (options.method ?? 'GET').toUpperCase();
@@ -160,7 +169,14 @@ export const apiFetch = async <T>(path: string, options: RequestInit = {}): Prom
         }
       }
 
-      // Retry on transient server overloads (429, 502, 503, 504) for idempotent requests
+      const limitWait = limitWaitMs(res.status, retryAfterMsOf(res));
+      if (limitWait !== null && attempt < MAX_REQUEST_RETRIES) {
+        attempt++;
+        await sleep(limitWait);
+        continue;
+      }
+
+      // Retry on transient server overloads (502, 503, 504) for idempotent requests
       if (TRANSIENT_STATUSES.has(res.status) && attempt < MAX_REQUEST_RETRIES && (isGet || method === 'HEAD')) {
         attempt++;
         const wait = backoffDelay(attempt, retryAfterMsOf(res));
@@ -230,6 +246,11 @@ export const apiUpload = async <T>(path: string, body: FormData, onProgress?: Up
       throw new ApiError('Your session has ended. Please sign in again.', 401);
     }
     res = await xhrPost(path, body, newToken, null, onProgress);
+  }
+  const limitWait = limitWaitMs(res.status, res.retryAfterMs);
+  if (limitWait !== null) {
+    await sleep(limitWait);
+    res = await xhrPost(path, body, tokenStore.get(), null, onProgress);
   }
   if (res.status < 200 || res.status >= 300) {
     throw new ApiError(res.data?.message ?? 'Something went wrong. Please try again.', res.status, res.retryAfterMs);

@@ -16,7 +16,7 @@ const DAY_YEAR_FMT = new Intl.DateTimeFormat(undefined, { day: 'numeric', month:
 
 const NEAR_DAYS: Record<number, string> = { 0: 'Today', 1: 'Yesterday' };
 
-const dayHeading = (dayKey: string, today: string): Pick<ChecklistSection, 'label' | 'detail'> => {
+export const dayHeading = (dayKey: string, today: string): Pick<ChecklistSection, 'label' | 'detail'> => {
   const day = new Date(`${dayKey}T00:00:00.000Z`);
   const daysAgo = Math.round((Date.parse(`${today}T00:00:00.000Z`) - day.getTime()) / DAY_MS);
   const sameYear = dayKey.slice(0, 4) === today.slice(0, 4);

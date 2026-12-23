@@ -12,8 +12,8 @@ export const useTaskSocket = () => {
         if (!token) return;
 
         const socket = connectSocket(token);
-        const tasks = createCoalescedInvalidator(queryClient, ["tasks"], LIST_REFRESH.waitMs, LIST_REFRESH.jitterMs);
-        const analytics = createCoalescedInvalidator(queryClient, ["analytics"], HEAVY_REFRESH.waitMs, HEAVY_REFRESH.jitterMs);
+        const tasks = createCoalescedInvalidator(queryClient, ["tasks"], LIST_REFRESH);
+        const analytics = createCoalescedInvalidator(queryClient, ["analytics"], HEAVY_REFRESH);
         const scores = createScoreCacheInvalidator(queryClient);
         const invalidateTasks = () => { tasks.schedule(); analytics.schedule(); scores.schedule(); };
         const events = ["task:created", "task:updated", "task:deleted"] as const;

@@ -1,9 +1,5 @@
-import { ApiError } from '../../api/http';
-
 const PER_MINUTE = 180;
 const PARALLEL = 4;
-const MAX_RETRIES = 2;
-const FALLBACK_WAIT_MS = 3_000;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
@@ -12,6 +8,7 @@ export interface PacedResult<T> {
   failed: T[];
 }
 
+/** Runs a big batch a few at a time, slowly enough to stay under the server's limit. `apiFetch` waits out a refusal. */
 export const runPaced = async <T>(items: readonly T[], task: (item: T) => Promise<unknown>, onProgress?: (done: number) => void): Promise<PacedResult<T>> => {
   const gap = 60_000 / PER_MINUTE;
   const ok: T[] = [];
@@ -26,26 +23,16 @@ export const runPaced = async <T>(items: readonly T[], task: (item: T) => Promis
     if (at > now) await sleep(at - now);
   };
 
-  const attempt = async (item: T) => {
-    for (let tries = 0; ; tries++) {
-      await takeSlot();
-      try {
-        await task(item);
-        return true;
-      } catch (err) {
-        const throttled = err instanceof ApiError && err.status === 429;
-        if (!throttled || tries >= MAX_RETRIES) return false;
-        const wait = err.retryAfterMs ?? FALLBACK_WAIT_MS;
-        nextStart = Math.max(nextStart, Date.now() + wait);
-      }
-    }
-  };
-
   const worker = async () => {
     while (next < items.length) {
       const item = items[next++] as T;
-      if (await attempt(item)) ok.push(item);
-      else failed.push(item);
+      await takeSlot();
+      try {
+        await task(item);
+        ok.push(item);
+      } catch {
+        failed.push(item);
+      }
       onProgress?.(ok.length + failed.length);
     }
   };
