@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useEmbeddedBuilder } from './embeddedBuilder';
 
 export const RoundIcon = ({ icon: Icon, tone, className }: { icon: LucideIcon; tone: string; className?: string }) => (
   <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full text-white', tone, className)} aria-hidden="true">
@@ -59,14 +58,11 @@ export const FLAT_ON_PHONE =
   '@max-lg/step:gap-5 @max-lg/step:[&>section]:rounded-none @max-lg/step:[&>section]:border-0 @max-lg/step:[&>section]:p-0 @max-lg/step:[&>section]:pb-5 @max-lg/step:[&>section]:border-b @max-lg/step:[&>section:last-child]:border-b-0 @max-lg/step:[&>section:last-child]:pb-0';
 
 /** Every step: the work on the left, a live summary on the right that stays in view. */
-export const BuilderColumns = ({ label, aside, children, narrow = 'last' }: BuilderColumnsProps) => {
-  const embedded = useEmbeddedBuilder();
-  return (
-    <div className="grid grid-cols-1 items-start gap-4 @4xl/step:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className={cn('flex min-w-0 flex-col gap-4', FLAT_ON_PHONE)}>{children}</div>
-      <aside aria-label={label} className={cn('flex min-w-0 flex-col gap-4 @4xl/step:sticky', FLAT_ON_PHONE, embedded ? '@4xl/step:top-24' : '@4xl/step:top-4', NARROW[narrow])}>
-        {aside}
-      </aside>
-    </div>
-  );
-};
+export const BuilderColumns = ({ label, aside, children, narrow = 'last' }: BuilderColumnsProps) => (
+  <div className="grid grid-cols-1 items-start gap-4 @4xl/step:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className={cn('flex min-w-0 flex-col gap-4', FLAT_ON_PHONE)}>{children}</div>
+    <aside aria-label={label} className={cn('flex min-w-0 flex-col gap-4 @4xl/step:sticky @4xl/step:top-4', FLAT_ON_PHONE, NARROW[narrow])}>
+      {aside}
+    </aside>
+  </div>
+);

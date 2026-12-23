@@ -17,7 +17,7 @@ const TABS: SlidingTabOption<AsideTab>[] = [
 
 const ASIDE_HEIGHT = {
   page: 'top-24 max-h-[calc(100dvh_-_11.5rem)]',
-  popup: 'top-24 max-h-[calc(min(86dvh,48rem)_-_15rem)]',
+  popup: 'top-4 max-h-[calc(min(90dvh,54rem)_-_16.5rem)]',
 } as const;
 
 interface BuilderQuestionsAsideProps {

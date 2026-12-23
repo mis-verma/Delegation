@@ -7,6 +7,7 @@ import { Button, Dropdown, Input, type DropdownAction } from '../../../../compon
 import { plural } from '../../checklistDisplay';
 import type { ItemDraft } from '../itemDraft';
 import type { SectionId } from '../itemSections';
+import { useEmbeddedBuilder } from './embeddedBuilder';
 import { SectionSettingsDialog, type SectionSettings } from './SectionSettingsDialog';
 
 export interface SectionActions {
@@ -77,6 +78,7 @@ export const QuestionSection = ({
   id, title, items, otherSectionNames, isActive, onSelect, onAddQuestion, renderRow, bare = false, settings = NO_SETTINGS, storeIds, actions,
 }: QuestionSectionProps) => {
   const { setNodeRef, isOver } = useDroppable({ id });
+  const embedded = useEmbeddedBuilder();
   const [renaming, setRenaming] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -96,7 +98,7 @@ export const QuestionSection = ({
     <section
       aria-label={title}
       data-section-name={title}
-      className={cn('flex scroll-mt-40 flex-col overflow-clip rounded-2xl border bg-surface transition-colors duration-150', isActive && !bare ? 'border-primary-500/50' : 'border-border/60')}
+      className={cn('flex flex-col overflow-clip rounded-2xl border bg-surface transition-colors duration-150', embedded ? 'scroll-mt-4' : 'scroll-mt-40', isActive && !bare ? 'border-primary-500/50' : 'border-border/60')}
     >
       {!bare && (
         <header className="flex min-h-12 items-center justify-between gap-2 border-b border-border/60 bg-surface-hover/40 py-1.5 pl-3 pr-1.5 sm:pl-4 sm:pr-3">

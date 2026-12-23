@@ -112,7 +112,7 @@ export const ChecklistDetailsFields = ({
       </BuilderSection>
 
       <BuilderSection title="Icon" icon={Shapes} tone="bg-vivid-sky">
-        <div role="radiogroup" aria-label="Checklist icon" className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2 @lg/step:max-w-md @lg/step:grid-cols-7">
+        <div role="radiogroup" aria-label="Checklist icon" className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2">
           {CHECKLIST_ICON_KEYS.map((key, index) => {
             const Icon = CHECKLIST_ICON_MAP[key];
             const isSelected = icon === key;

@@ -22,7 +22,7 @@ export type { CreateButtonProps, CreateMenuItem } from './createButton';
 export type { FabAction }   from './fab';
 export { Dropdown, SelectDropdown } from './dropdown';
 export type { DropdownAction, SelectDropdownOption } from './dropdown';
-export { UserMultiSelect } from './userMultiSelect';
+export { PeoplePicker, UserMultiSelect } from './userMultiSelect';
 export { AccessoriesListEditor } from './accessoriesListEditor';
 export { DateRangePicker } from './dateRangePicker';
 export type { DateRangeValue } from './dateRangePicker';

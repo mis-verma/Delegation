@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { MapPin, Info, X, AlertCircle } from 'lucide-react';
-import { AccessoriesListEditor, AddChip, Button, Input, Segmented, ToggleChip } from '../../../../components';
+import { AccessoriesListEditor, AddChip, Button, Input, Segmented, ToggleChip, PeoplePicker } from '../../../../components';
 import { AuditUniformLists } from './AuditUniformLists';
-import { UserBulkPicker } from '../../UserBulkPicker';
+import { useDepartmentsQuery } from '../../hook';
+import { SelectedPeopleChips } from '../form/SelectedPeopleChips';
 import { FollowUpRules } from './FollowUpRules';
 import { PhotoRulesPanel } from './PhotoRulesPanel';
 import { HiddenPeopleNotice } from './HiddenPeopleNotice';
@@ -57,30 +58,26 @@ const hasNoAuditList = (d: ItemDraft) =>
   && Object.values(d.accessoriesByType).every((list) => list.length === 0);
 
 const AuditFields = ({ draft, onChange, storeIds, validPersonIds }: ItemTypeFieldsProps) => {
+  const { data: departments = [] } = useDepartmentsQuery();
   const { shown, hidden } = splitByVisible(draft.auditUserIds, validPersonIds ?? null);
   return (
   <SettingBlock>
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className={LABEL}>Who gets audited</span>
-        {shown.length > 0 && (
-          <span className="t-meta font-display font-medium text-text-muted">
-            {peopleCount(shown.length)}
-          </span>
-        )}
-      </div>
+      <span className={LABEL}>Who gets audited</span>
       {hidden.length > 0 && (
         <HiddenPeopleNotice
           message={`${peopleCount(hidden.length)} ${hidden.length === 1 ? 'is' : 'are'} not in the selected stores.`}
           onRemove={() => onChange({ auditUserIds: shown })}
         />
       )}
-      <UserBulkPicker
+      <PeoplePicker
+        title="Who gets audited"
         storeIds={storeIds ?? []}
+        departments={departments}
         selected={shown}
         onChange={(ids) => onChange({ auditUserIds: [...hidden, ...ids] })}
-        everyoneLabel="Everyone here"
       />
+      <SelectedPeopleChips ids={shown} label="People to audit" onRemove={(id) => onChange({ auditUserIds: draft.auditUserIds.filter((x) => x !== id) })} />
     </div>
     <AuditUniformLists draft={draft} onChange={onChange} />
     {hasNoAuditList(draft) && (

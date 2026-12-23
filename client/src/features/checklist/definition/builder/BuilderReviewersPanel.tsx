@@ -24,10 +24,7 @@ const APPROVAL_PATH = [
 
 export const BuilderReviewersPanel = ({ storeIds, reviewerIds, onReviewerIdsChange, people, isNew }: BuilderReviewersPanelProps) => {
   const { shown: active, hidden: inactive } = splitByVisible(reviewerIds, people.activePersonIds);
-  const hint = [
-    active.length > 0 && `${peopleCount(active.length)} picked${isNew ? '. PC is added for you' : ''}`,
-    'Optional. PC and Admin can always review',
-  ].find(Boolean);
+  const hint = isNew && active.length > 0 ? 'PC is added for you' : 'Optional. PC and Admin can always review';
   return (
     <BuilderColumns
       label="How approval works"
