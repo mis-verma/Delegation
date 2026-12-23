@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { Copy, Eye, Info, PauseCircle, Users } from 'lucide-react';
 import { Link } from 'react-router';
-import { Button, NoticeBanner } from '../../../../components';
+import { Button, NoticeBanner, PeoplePicker } from '../../../../components';
 import { useAssignableUsersQuery, useDepartmentsQuery } from '../../hook';
-import { UserBulkPicker } from '../../UserBulkPicker';
 import { SelectedPeopleChips } from '../form/SelectedPeopleChips';
 import { RESPONSE_MODE_ICON, RESPONSE_MODE_LABEL } from '../form/formConstants';
 import { plural } from '../../checklistDisplay';
@@ -97,16 +96,17 @@ export const BuilderAssignPanel = ({ storeIds, assigneeIds, onAssigneeIdsChange,
 
       <BuilderSection
         title="Who fills it in"
-        hint={peopleTotal > 0 ? `${peopleCount(peopleTotal)} picked` : 'Pick one or more people'}
         icon={Users}
         tone={TONE}
         aside={peopleTotal > 0 && <Button variant="ghost" size="sm" onClick={() => onAssigneeIdsChange(hidden)} className="pointer-coarse:min-h-11">Clear all</Button>}
       >
-        <UserBulkPicker
+        <PeoplePicker
+          title="Who fills it in"
           storeIds={storeIds}
+          departments={departments}
           selected={shown}
           onChange={(ids) => onAssigneeIdsChange([...hidden, ...ids])}
-          everyoneLabel="Everyone here"
+          everyoneLabel={storeIds.length === 1 ? 'Everyone at this store' : 'Everyone at these stores'}
           emptyHint={
             <p className="px-2 py-2 text-sm text-text-muted">
               Nobody works at {storeIds.length === 1 ? 'this store' : 'these stores'} yet. Set each person’s store in{' '}
@@ -115,7 +115,6 @@ export const BuilderAssignPanel = ({ storeIds, assigneeIds, onAssigneeIdsChange,
             </p>
           }
         />
-        {/* Under the list, so a new name never pushes the rows away from the finger. */}
         <SelectedPeopleChips ids={shown} label="Assigned people" onRemove={(id) => onAssigneeIdsChange(assigneeIds.filter((a) => a !== id))} />
         <BuilderQuickAdd
           kinds={['person', 'department']}

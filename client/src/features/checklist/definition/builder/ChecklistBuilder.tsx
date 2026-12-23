@@ -61,9 +61,11 @@ interface ChecklistBuilderProps {
   definitionId?: string;
   onDone?: () => void;
   embedded?: boolean;
+  /** Tells the popup around it whether closing would lose anything. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = false }: ChecklistBuilderProps = {}) => {
+export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = false, onDirtyChange }: ChecklistBuilderProps = {}) => {
   const { definitionId: routeId } = useParams();
   const definitionId = embeddedId ?? routeId;
   const isEditing = !!definitionId;
@@ -118,18 +120,14 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const [maxStepReached, setMaxStepReached] = useState(step);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [triedStep, setTriedStep] = useState<number | null>(null);
-  const stepTopRef = useRef<HTMLDivElement>(null);
+  const stepScrollRef = useRef<HTMLDivElement>(null);
   const pageTopRef = useRef<HTMLDivElement>(null);
   const stepMountedRef = useRef(false);
   useEffect(() => {
     if (!stepMountedRef.current) { stepMountedRef.current = true; return; }
-    if (!embedded) {
-      // The new step slides in, so the page goes to its top at once instead of scrolling past it.
-      pageTopRef.current?.scrollIntoView({ block: 'start' });
-      return;
-    }
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    stepTopRef.current?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    // The new step slides in, so it starts at its top at once instead of scrolling past it.
+    if (embedded) stepScrollRef.current?.scrollTo({ top: 0 });
+    else pageTopRef.current?.scrollIntoView({ block: 'start' });
   }, [step, embedded]);
 
   const spread = useSettingSpread(itemDrafts, setItemDrafts);
@@ -350,6 +348,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
 
   const confirm = useConfirm();
   useUnsavedChangesGuard(isDirtyNow, justSavedRef);
+  useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
 
   const updateDraft = useCallback((key: string, patch: Partial<ItemDraft>) => {
     trackSetting(key, patch);
@@ -754,13 +753,14 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
 
   return (
     <EmbeddedBuilderContext.Provider value={embedded}>
-      <div ref={pageTopRef} className={cn('flex min-w-0 flex-col', !embedded && 'scroll-mt-24 gap-4 pt-1 sm:pt-2.5')}>
+      <div ref={pageTopRef} className={cn('flex min-w-0 flex-col', embedded ? 'min-h-0 flex-1' : 'scroll-mt-24 gap-4 pt-1 sm:pt-2.5')}>
         {!embedded && <Breadcrumbs items={[...TRAIL, { label: isCopying ? 'Duplicate Checklist' : existing?.name ?? 'New Checklist' }]} className="max-sm:hidden" />}
-        <div className={cn('relative flex min-w-0 flex-col', !embedded && PANEL_CLASS)}>
+        <div className={cn('relative flex min-w-0 flex-col', embedded ? 'min-h-0 flex-1' : PANEL_CLASS)}>
           <div
             className={cn(
-              'flex flex-col gap-3 border-b border-border/60 bg-surface px-4 py-3',
-              embedded ? 'sticky top-0 z-20 sm:px-5' : 'rounded-t-2xl sm:px-5 sm:py-4',
+              'flex shrink-0 flex-col gap-3 border-b border-border/60 bg-surface px-4 py-3',
+              'sm:px-5',
+              !embedded && 'rounded-t-2xl sm:py-4',
             )}
           >
             {!embedded && (
@@ -774,19 +774,21 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
             <BuilderStepper {...stepperProps} />
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col">
-            <motion.div
-              key={step}
-              ref={stepTopRef}
-              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: STEP_EASE }}
-              className={cn('min-w-0 px-3 py-4 sm:px-5 sm:py-5', embedded && 'scroll-mt-36')}
-            >
-              <BuilderStepFrame stepIndex={step} stepCount={STEPS.length} title={STEPS[step].label}>
-                {stepBody[stepKey]()}
-              </BuilderStepFrame>
-            </motion.div>
+          <div className={cn('flex min-w-0 flex-1 flex-col', embedded && 'min-h-0')}>
+            {/* In the popup only the step scrolls, between the step row and the footer. */}
+            <div ref={stepScrollRef} className={cn('min-w-0', embedded && 'custom-scrollbar relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain')}>
+              <motion.div
+                key={step}
+                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: shouldReduceMotion ? 0.05 : 0.2, ease: STEP_EASE }}
+                className="min-w-0 px-4 py-4 sm:px-5 sm:py-5"
+              >
+                <BuilderStepFrame stepIndex={step} stepCount={STEPS.length} title={STEPS[step].label}>
+                  {stepBody[stepKey]()}
+                </BuilderStepFrame>
+              </motion.div>
+            </div>
 
             <BuilderFooter
               above={stepKey === 'items' && <SettingSpreadPrompt spread={spread} />}

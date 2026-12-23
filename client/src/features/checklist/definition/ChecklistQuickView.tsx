@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../../components/ui/dialog';
-import { SlidingTabs, type SlidingTabOption } from '../../../components';
+import { Modal, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { cn } from '@/lib/utils';
 import { ChecklistBuilder } from './builder/ChecklistBuilder';
 import { ChecklistScoreBreakdown } from '../instance/ChecklistScoreBreakdown';
@@ -47,36 +46,56 @@ const ScoresPanel = ({ definition }: { definition: ChecklistDefinition }) => (
   </div>
 );
 
-const QuickBody = ({ definition, initialTab, onClose }: { definition: ChecklistDefinition; initialTab: QuickTab; onClose: () => void }) => {
+const QuickViewModal = ({ definition, open, initialTab, onClose }: { definition: ChecklistDefinition; open: boolean; initialTab: QuickTab; onClose: () => void }) => {
   const [tab, setTab] = useState<QuickTab>(initialTab);
+  // Once opened, the editor stays behind the Scores tab, so switching never drops what was typed.
+  const [editing, setEditing] = useState(initialTab === 'edit');
+  const [dirty, setDirty] = useState(false);
+  const show = (next: QuickTab) => {
+    setTab(next);
+    if (next === 'edit') setEditing(true);
+  };
+
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex flex-none flex-wrap items-center gap-3 border-b border-border/60 px-4 py-3 sm:px-5 sm:pr-16">
-        <div className="min-w-0 flex-1 max-sm:pr-10">
-          <DialogTitle className="line-clamp-2 t-section font-display font-bold leading-snug text-text" title={definition.name}>
-            {definition.name}
-          </DialogTitle>
-          <DialogDescription className="sr-only">Scores and edit for {definition.name}</DialogDescription>
+    <Modal
+      open={open}
+      onClose={onClose}
+      dirty={dirty}
+      title={definition.name}
+      description={`Scores and edit for ${definition.name}`}
+      header={(
+        <div className="flex min-h-9 items-center justify-between gap-3">
+          <p aria-hidden="true" title={definition.name} className="line-clamp-2 min-w-0 t-section font-display font-bold leading-snug text-text">{definition.name}</p>
+          <SlidingTabs<QuickTab> label="Checklist view" value={tab} options={TABS} onChange={show} size="sm" className="shrink-0 max-sm:hidden" />
         </div>
-        <SlidingTabs<QuickTab> label="Checklist view" value={tab} options={TABS} onChange={setTab} size="sm" fill="phone" />
+      )}
+      size="3xl"
+      contentClassName="h-[90dvh] sm:h-[min(90dvh,54rem)]"
+      bodyClassName="gap-0 overflow-hidden p-0 sm:pb-0"
+    >
+      <div className="shrink-0 px-4 pt-3 sm:hidden">
+        <SlidingTabs<QuickTab> label="Checklist view" value={tab} options={TABS} onChange={show} size="sm" fill />
       </div>
-      <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
-        {tab === 'scores' ? (
-          <div className="p-4 sm:p-5">
-            <ScoresPanel definition={definition} />
-          </div>
-        ) : (
-          <ChecklistBuilder definitionId={definition.id} onDone={onClose} embedded />
-        )}
-      </div>
-    </div>
+      {tab === 'scores' && (
+        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          <ScoresPanel definition={definition} />
+        </div>
+      )}
+      {editing && (
+        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', tab !== 'edit' && 'hidden')}>
+          <ChecklistBuilder definitionId={definition.id} onDone={onClose} embedded onDirtyChange={setDirty} />
+        </div>
+      )}
+    </Modal>
   );
 };
 
-export const ChecklistQuickView = ({ definition, initialTab = 'scores', onClose }: ChecklistQuickViewProps) => (
-  <Dialog open={definition !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent className="flex h-[92dvh] w-full min-w-0 sm:w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:p-0 sm:h-[min(90dvh,54rem)] sm:max-w-5xl">
-      {definition && <QuickBody key={definition.id} definition={definition} initialTab={initialTab} onClose={onClose} />}
-    </DialogContent>
-  </Dialog>
-);
+/** Keeps the last checklist while the popup slides away, and starts afresh each time it opens. */
+export const ChecklistQuickView = ({ definition, initialTab = 'scores', onClose }: ChecklistQuickViewProps) => {
+  const open = definition !== null;
+  const [shown, setShown] = useState({ definition, open, turn: 0 });
+  if (shown.open !== open || (definition && shown.definition !== definition)) {
+    setShown({ definition: definition ?? shown.definition, open, turn: open && !shown.open ? shown.turn + 1 : shown.turn });
+  }
+  return shown.definition && <QuickViewModal key={shown.turn} definition={shown.definition} open={open} initialTab={initialTab} onClose={onClose} />;
+};
