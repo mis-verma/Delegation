@@ -48,6 +48,8 @@ export type CreateImportGroupPreview = {
 export type CreateImportPreviewResponse = {
   rows: CreateImportMatchedRow[];
   groups: CreateImportGroupPreview[];
+  /** Names in the sheet that a checklist already has, in lower case. */
+  existingNames: string[];
   stores: { id: string; name: string }[];
   users: { id: string; name: string; email: string }[];
   warnings: string[];
@@ -75,7 +77,8 @@ export type CreateImportPublishPayload = {
 
 export type CreateImportSummary = {
   created: number;
-  failed: { name: string; message: string }[];
+  /** `index` is the checklist's place in the batch that was sent. */
+  failed: { index: number; name: string; message: string }[];
 };
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:5050';

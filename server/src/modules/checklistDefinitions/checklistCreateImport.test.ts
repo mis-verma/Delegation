@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildGroupPreviews, dueScheduleFor, groupKeyOf, parseRecurrenceText, readRowTimes, scheduleTimesFor, type CreateImportMatchedRow } from "./checklistCreateImport.service.js"
+import { buildGroupPreviews, dueScheduleFor, fillBlankCells, groupKeyOf, parseRecurrenceText, readRowTimes, scheduleTimesFor, type CreateImportMatchedRow, type CreateImportRawRow } from "./checklistCreateImport.service.js"
 import { ANSWER_MODES, ANSWER_MODE_TEXT, answerItemFields, parseAnswerMode, parseOptions, readAnswerMode, type AnswerMode } from "./checklistCreateAnswer.js"
 
 const row = (over: Partial<CreateImportMatchedRow["raw"]> & { rowIndex: number; answer?: AnswerMode; options?: string[]; personId?: string | null; storeId?: string | null }): CreateImportMatchedRow => ({
@@ -251,5 +251,19 @@ describe("times used when creating", () => {
 
     it("never sets times on weekly or monthly checklists", () => {
         expect(scheduleTimesFor({ recurrence: "WEEKLY", cutoffTime: "17:00" }, {})).toEqual({ opensTime: undefined, cutoffTime: undefined, lateUntilTime: undefined })
+    })
+})
+
+describe("cells left empty under a checklist's first row", () => {
+    const raw = (checklistName: string, recurrenceText: string) => ({ checklistName, recurrenceText }) as CreateImportRawRow
+    const filled = (...rows: CreateImportRawRow[]) => fillBlankCells(rows).map((r) => [r.checklistName, r.recurrenceText])
+
+    it("take the name above and the type that checklist already has", () => {
+        expect(filled(raw("Opening", "Daily"), raw("", ""), raw("GST", "Monthly"), raw("opening", ""), raw("", "")))
+            .toEqual([["Opening", "Daily"], ["Opening", "Daily"], ["GST", "Monthly"], ["opening", "Daily"], ["opening", "Daily"]])
+    })
+
+    it("never borrow another checklist's type, or a name from below", () => {
+        expect(filled(raw("", "Daily"), raw("Opening", "Daily"), raw("GST", ""))).toEqual([["", "Daily"], ["Opening", "Daily"], ["GST", ""]])
     })
 })

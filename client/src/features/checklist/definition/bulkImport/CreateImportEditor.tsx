@@ -1,0 +1,248 @@
+import { memo, useState, type ReactNode } from 'react';
+import { Trash2 } from 'lucide-react';
+import { Button, DatePicker } from '../../../../components';
+import { ImportCheck, ImportIssue } from '../../../../components/importDialog';
+import { UserMultiSelect } from '../../../../components/userMultiSelect';
+import { SelectDropdown } from '../../../../components/dropdown/SelectDropdown';
+import { cn } from '@/lib/utils';
+import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
+import { RECURRENCE_LABEL } from '../../recurrenceRegistry';
+import { DayWindowFields } from '../builder/DayWindowFields';
+import { AnswerTypeSelect, ItemOptionsField, ProofSelect } from './AnswerTypeControls';
+import { TimeFields } from './TimeFields';
+import { NEEDS_OPTIONS } from './answerTypes';
+import {
+  SUPPORTED_RECURRENCES, dayWindowOf, groupChecks, groupProblems, hasOwnTimes, isDated, isTimed, toDayKey, toggleIds,
+  type EditableGroup, type EditableItem,
+} from './createImportModel';
+import type { ReviewActions } from './reviewActions';
+
+type Named = { id: string; name: string };
+
+const RECURRENCE_OPTIONS = SUPPORTED_RECURRENCES.map((r) => ({ value: r, label: RECURRENCE_LABEL[r] }));
+const UNPICKED_RECURRENCE = { value: '' as const, label: 'Pick one' };
+
+export const ISSUES_ID = 'import-issues';
+
+const Field = ({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) => (
+  <div role="group" aria-label={label} className={cn('flex min-w-0 flex-col gap-1.5', className)}>
+    <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+      <span className="t-label">{label}</span>
+      {hint && <span className="t-meta text-text-muted">{hint}</span>}
+    </span>
+    {children}
+  </div>
+);
+
+/** What must be fixed, then what is worth a look, with the one button that settles each. */
+const Issues = ({ group, actions }: { group: EditableGroup; actions: ReviewActions }) => {
+  const problems = groupProblems(group);
+  const checks = groupChecks(group);
+  if (!problems.length && !checks.length) return null;
+  return (
+    <div
+      id={ISSUES_ID}
+      tabIndex={-1}
+      className={cn('flex flex-col gap-2 rounded-lg border p-3 outline-none sm:flex-row sm:items-center sm:justify-between', problems.length ? 'border-danger/40' : 'border-late/40')}
+    >
+      <ul className="flex min-w-0 flex-col gap-1">
+        {problems.map((p) => <li key={p}><ImportIssue tone="fix">{p}</ImportIssue></li>)}
+        {checks.map((c) => <li key={c}><ImportIssue tone="check">{c}</ImportIssue></li>)}
+      </ul>
+      <div className="flex shrink-0 flex-wrap gap-2">
+        {group.unread.length > 0 && <Button variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => actions.updateGroup(group.key, { unread: [] })}>Leave it empty</Button>}
+        {/* A failed try has nothing to agree with; any edit clears it. */}
+        {checks.length > (group.failure ? 1 : 0) && <Button variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => actions.acceptChecks(group.key)}>Looks right</Button>}
+      </div>
+    </div>
+  );
+};
+
+const StoreChips = ({ picked, stores, onChange }: { picked: readonly string[]; stores: readonly Named[]; onChange: (ids: string[]) => void }) => (
+  <div className="flex flex-wrap gap-2">
+    {stores.map((s) => {
+      const active = picked.includes(s.id);
+      return (
+        <button
+          key={s.id}
+          type="button"
+          aria-pressed={active}
+          onClick={() => onChange(active ? picked.filter((id) => id !== s.id) : [...picked, s.id])}
+          className={cn(
+            'inline-flex h-9 cursor-pointer items-center rounded-lg border px-3 text-sm font-display font-semibold outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed pointer-coarse:h-11',
+            active ? 'border-primary-600 bg-primary-600 text-white' : 'border-border bg-surface text-text-secondary hover:border-border-hover',
+          )}
+        >
+          {s.name}
+        </button>
+      );
+    })}
+  </div>
+);
+
+const Schedule = ({ group, update }: { group: EditableGroup; update: (patch: Partial<EditableGroup>) => void }) => {
+  // Setting any of these settles what the sheet's own cells got wrong.
+  const set = (patch: Partial<EditableGroup>) => update({ ...patch, unread: [], timeConflict: false });
+  const emptyTime = hasOwnTimes(group) ? undefined : 'Set later';
+  return (
+    <>
+      {isDated(group) && (
+        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+          <Field label={isTimed(group) ? 'Due date' : 'First due'} className="col-span-2 sm:col-span-1">
+            <DatePicker
+              value={group.dueDate ? new Date(`${group.dueDate}T00:00`) : null}
+              onChange={(d) => set({ dueDate: toDayKey(d) || null })}
+              placeholder="Set later"
+            />
+          </Field>
+          {!isTimed(group) && (
+            <DayWindowFields
+              idPrefix={group.key}
+              {...dayWindowOf(group)}
+              onEarlyDaysChange={(earlyDays) => set({ earlyDays })}
+              onLateDaysChange={(lateDays) => set({ lateDays })}
+            />
+          )}
+        </div>
+      )}
+      {isTimed(group) && <TimeFields times={group} onChange={set} emptyOpens={emptyTime} emptyCloses={emptyTime} />}
+    </>
+  );
+};
+
+/** One question: tick, text, answer type and delete on a fixed grid. Phones put the type under the text. */
+const QuestionRow = memo(({ item, groupKey, picked, actions, onPick }: {
+  item: EditableItem; groupKey: string; picked: boolean; actions: ReviewActions; onPick: (id: string, on: boolean) => void;
+}) => (
+  <li className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-start gap-y-2 py-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_10rem_2.5rem] sm:gap-x-1">
+    <label className="flex h-11 cursor-pointer items-center justify-center sm:h-10">
+      <ImportCheck checked={picked} onChange={(on) => onPick(item.id, on)} label={`Select: ${item.label}`} />
+    </label>
+    <div className="flex min-w-0 flex-col gap-1">
+      <textarea
+        value={item.label}
+        onChange={(e) => actions.setLabel(groupKey, item.id, e.target.value.replace(/\n/g, ' '))}
+        rows={item.label.length > 34 ? 2 : 1}
+        aria-label="Question"
+        aria-invalid={!item.label.trim() || undefined}
+        className="field-box field-sizing-content resize-none"
+      />
+      {item.conflict && <ImportIssue tone="check">Rows differ, first one used</ImportIssue>}
+    </div>
+    <AnswerTypeSelect
+      value={item.answer}
+      onChange={(next) => actions.setAnswer(next, { itemIds: new Set([item.id]) })}
+      label={`Answer type for ${item.label}`}
+      className="max-sm:col-start-2 max-sm:row-start-2"
+    />
+    <button
+      type="button"
+      onClick={() => actions.removeItem(groupKey, item.id)}
+      aria-label={`Remove: ${item.label}`}
+      className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-text-muted outline-none transition-colors duration-150 hover:bg-danger/10 hover:text-danger focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed max-sm:col-start-3 max-sm:row-start-1 sm:size-10"
+    >
+      <Trash2 size={16} aria-hidden />
+    </button>
+    {NEEDS_OPTIONS.has(item.answer) && (
+      <ItemOptionsField
+        value={item.optionsText}
+        onChange={(text) => actions.setOptions(groupKey, item.id, text)}
+        label={`Options for ${item.label}`}
+        className="col-start-2 sm:col-span-2"
+      />
+    )}
+  </li>
+));
+QuestionRow.displayName = 'QuestionRow';
+
+const Questions = ({ group, actions }: { group: EditableGroup; actions: ReviewActions }) => {
+  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
+  const [pick] = useState(() => (id: string, on: boolean) => setPicked((prev) => toggleIds(prev, [id], on)));
+  const ids = group.items.map((i) => i.id);
+  const chosen = ids.filter((id) => picked.has(id));
+  const allPicked = ids.length > 0 && chosen.length === ids.length;
+  // With nothing ticked the two pickers change every question here.
+  const scope = chosen.length ? { itemIds: new Set(chosen) } : { groupKey: group.key };
+  const target = chosen.length ? `${chosen.length} ticked` : `all ${ids.length}`;
+
+  return (
+    <section aria-label="Questions" className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="t-label">Questions · {ids.length}</span>
+        <Button variant="ghost" size="sm" disabled={!ids.length} onClick={() => setPicked(new Set(allPicked ? [] : ids))} className="pointer-coarse:h-11">
+          {allPicked ? 'Untick all' : 'Tick all'}
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <AnswerTypeSelect onChange={(next) => actions.setAnswer(next, scope)} label={`Answer type for ${target}`} placeholder={`Type · ${target}`} disabled={!ids.length} />
+        <ProofSelect onChange={(on) => actions.setProof(on, scope)} label={`Photo and remark for ${target}`} placeholder={`Photo · ${target}`} disabled={!ids.length} />
+      </div>
+      <ul className="flex flex-col divide-y divide-border/60 rounded-lg border border-border">
+        {group.items.map((item) => (
+          <QuestionRow key={item.id} item={item} groupKey={group.key} picked={picked.has(item.id)} actions={actions} onPick={pick} />
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+const pickedNames = (ids: readonly string[], people: readonly Named[]) =>
+  ids.map((id) => people.find((p) => p.id === id)?.name).filter(Boolean).join(', ');
+
+interface CreateImportEditorProps {
+  group: EditableGroup;
+  stores: readonly Named[];
+  people: readonly Named[];
+  actions: ReviewActions;
+}
+
+/** One checklist from the sheet, with everything about it that can be changed before it is created. */
+export const CreateImportEditor = ({ group, stores, people, actions }: CreateImportEditorProps) => {
+  const update = (patch: Partial<EditableGroup>) => actions.updateGroup(group.key, patch);
+  const names = pickedNames(group.personIds, people);
+
+  return (
+    <fieldset disabled={group.excluded} aria-label={group.name || 'Untitled checklist'} className={cn('flex min-w-0 flex-col gap-4 transition-opacity duration-150', group.excluded && 'opacity-50')}>
+      {!group.excluded && <Issues group={group} actions={actions} />}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+        <Field label="Checklist name">
+          <input
+            value={group.name}
+            onChange={(e) => update({ name: e.target.value })}
+            aria-label="Checklist name"
+            aria-invalid={!group.name.trim() || undefined}
+            className="field-box min-w-0"
+          />
+        </Field>
+        <Field label="How often">
+          <SelectDropdown<ChecklistRecurrence | ''>
+            value={group.recurrence}
+            onChange={(recurrence) => update({ recurrence })}
+            aria-label="How often it runs"
+            options={group.recurrence ? RECURRENCE_OPTIONS : [UNPICKED_RECURRENCE, ...RECURRENCE_OPTIONS]}
+            contentClassName="min-w-40"
+          />
+        </Field>
+      </div>
+
+      <Schedule group={group} update={update} />
+
+      <Field label="Stores">
+        <StoreChips picked={group.storeIds} stores={stores} onChange={(storeIds) => update({ storeIds })} />
+      </Field>
+
+      <Field label="People" hint={group.personIds.length ? `${group.personIds.length} picked` : undefined}>
+        {names && <p className="text-sm text-text-secondary">{names}</p>}
+        <UserMultiSelect
+          storeIds={group.storeIds}
+          selected={group.personIds}
+          onChange={(personIds) => update({ personIds })}
+          all={group.storeIds.length === 0}
+        />
+      </Field>
+
+      <Questions group={group} actions={actions} />
+    </fieldset>
+  );
+};

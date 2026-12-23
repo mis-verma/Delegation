@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { UploadCloud } from 'lucide-react';
 import { toast } from 'sonner';
-import { Modal, Button, useConfirm } from '../../../../components';
-import { notifyError } from '../../../../lib/queryHelpers';
+import { useMediaQuery } from '../../../../lib/useMediaQuery';
 import { useStoresQuery } from '../../../tickets/hook';
 import { useChecklistCreateImportPreviewMutation, useChecklistCreateImportPublishMutation } from '../../hook';
-import { checklistCreateImportApi } from '../../../../api/checklistCreateImport';
-import type { AnswerMode, CreateImportSummary } from '../../../../api/checklistCreateImport';
-import { CreateImportUploadStep } from './CreateImportUploadStep';
-import { CreateImportReviewStep, type ReviewActions } from './CreateImportReviewStep';
+import { checklistCreateImportApi, type CreateImportPreviewResponse, type CreateImportSummary } from '../../../../api/checklistCreateImport';
+import { ImportUploadStep } from './ImportUploadStep';
+import { QuestionTypesGuide } from './QuestionTypesGuide';
+import { SheetFooter, SheetImportModal } from './SheetImportModal';
+import { showInStep, type SheetStep } from './sheetSteps';
+import { CreateImportReviewStep } from './CreateImportReviewStep';
 import { CreateImportDoneStep, CreateImportScheduleStep } from './CreateImportFinishSteps';
+import { ISSUES_ID } from './CreateImportEditor';
+import { TEMPLATE_COLUMNS } from './answerTypes';
+import type { ReviewActions } from './reviewActions';
 import {
-  DEFAULT_SCHEDULE, countProofChanges, groupProblem, plural, removeItem, setAnswer, setOptions, setProof, timesProblem, toEditable, toPublishPayload, toggleIds, usesBatchTimes,
-  type AnswerScope, type EditableGroup, type ImportStep, type ScheduleState,
+  DEFAULT_SCHEDULE, MAX_BATCH, clearChecks, countProofChanges, failedGroups, groupChecks, groupProblems, nextToFix, patchGroup, plural, removeItem, setAnswer,
+  setLabel, setOptions, setProof, timesProblem, toEditableGroups, toPublishPayload, usesBatchTimes, type EditableGroup, type ScheduleState,
 } from './createImportModel';
 
 interface ChecklistCreateImportModalProps {
@@ -22,77 +25,61 @@ interface ChecklistCreateImportModalProps {
   initialFile?: File | null;
 }
 
+type Sheet = Pick<CreateImportPreviewResponse, 'stores' | 'users' | 'warnings'>;
+
+const EMPTY_SHEET: Sheet = { stores: [], users: [], warnings: [] };
+
 const errorText = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
 
+const batchBlocker = (included: number): string | null => {
+  if (included === 0) return 'Tick at least one checklist to continue.';
+  return included > MAX_BATCH ? `Up to ${MAX_BATCH} checklists at a time. Untick ${included - MAX_BATCH}.` : null;
+};
+
 export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: ChecklistCreateImportModalProps) => {
-  const [step, setStep] = useState<ImportStep>('upload');
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const [step, setStep] = useState<SheetStep>('upload');
+  const [sheet, setSheet] = useState<Sheet>(EMPTY_SHEET);
   const [groups, setGroups] = useState<EditableGroup[]>([]);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
-  const [rowCount, setRowCount] = useState(0);
-  const [warnings, setWarnings] = useState<string[]>([]);
-  const [storeOptions, setStoreOptions] = useState<{ id: string; name: string }[]>([]);
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const [schedule, setSchedule] = useState<ScheduleState>(DEFAULT_SCHEDULE);
   const [summary, setSummary] = useState<CreateImportSummary | null>(null);
-  const [downloading, setDownloading] = useState(false);
-  const confirm = useConfirm();
 
   const { data: liveStores } = useStoresQuery();
   const previewMutation = useChecklistCreateImportPreviewMutation();
   const publishMutation = useChecklistCreateImportPublishMutation();
+  const stores = liveStores ?? sheet.stores;
 
-  const includedGroups = useMemo(() => groups.filter((g) => !g.excluded), [groups]);
-  const problemCount = useMemo(() => includedGroups.filter((g) => groupProblem(g)).length, [includedGroups]);
-  const blocker = includedGroups.length === 0
-    ? 'Include at least one checklist.'
-    : problemCount > 0 ? `Fix ${plural(problemCount, 'checklist')} to continue.` : null;
+  const included = useMemo(() => groups.filter((g) => !g.excluded), [groups]);
+  const toFix = useMemo(() => included.filter((g) => groupProblems(g).length > 0).length, [included]);
+  const toCheck = useMemo(() => included.filter((g) => groupChecks(g).length > 0).length, [included]);
+  // A wide screen always has one open beside the list; a phone starts with the list, unless there is only one to show.
+  const single = groups.length === 1;
+  const activeKey = openKey ?? (wide || single ? groups[0]?.key ?? null : null);
 
-  const handleTemplate = async () => {
-    setDownloading(true);
-    try {
-      await checklistCreateImportApi.downloadTemplate();
-    } catch (err) {
-      notifyError(err, "Couldn't download the template. Try again.");
-    } finally {
-      setDownloading(false);
-    }
+  const showGroups = (next: EditableGroup[]) => {
+    setGroups(next);
+    setOpenKey(wide ? nextToFix(next, null) : null);
+    setStep('review');
   };
 
-  const reset = () => {
+  const close = () => {
     setStep('upload');
+    setSheet(EMPTY_SHEET);
     setGroups([]);
-    setSelected(new Set());
-    setRowCount(0);
-    setWarnings([]);
+    setOpenKey(null);
     setSchedule(DEFAULT_SCHEDULE);
     setSummary(null);
     previewMutation.reset();
     publishMutation.reset();
-  };
-
-  const handleClose = async () => {
-    if (publishMutation.isPending) return;
-    const hasWork = step === 'review' || step === 'schedule';
-    const leave = !hasWork || await confirm({
-      title: 'Close this import?',
-      description: 'The checklists you matched will be lost and you will need to upload the file again.',
-      confirmLabel: 'Close',
-      cancelLabel: 'Keep working',
-      variant: 'danger',
-    });
-    if (!leave) return;
-    reset();
     onClose();
   };
 
   const handleFile = (file: File) =>
     previewMutation.mutate(file, {
       onSuccess: (data) => {
-        setStoreOptions(data.stores);
-        setRowCount(data.rows.length);
-        setGroups(data.groups.map(toEditable));
-        setSelected(new Set());
-        setWarnings(data.warnings);
-        setStep('review');
+        setSheet({ stores: data.stores, users: data.users, warnings: data.warnings });
+        showGroups(toEditableGroups(data));
       },
     });
 
@@ -106,17 +93,23 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
   }, [open, initialFile]);
 
   const handlePublish = () =>
-    publishMutation.mutate(toPublishPayload(includedGroups, schedule), {
-      onSuccess: (data) => { setSummary(data); setStep('done'); },
+    publishMutation.mutate(toPublishPayload(included, schedule), {
+      onSuccess: (data) => {
+        setSummary(data);
+        setGroups(failedGroups(included, data));
+        setStep('done');
+      },
     });
 
-  // Read by setProof, so the actions never change and only the card being edited redraws.
+  // Read by setProof, so the actions never change and only what was edited redraws.
   const latestGroups = useRef(groups);
   useEffect(() => { latestGroups.current = groups; }, [groups]);
 
   const actions = useMemo<ReviewActions>(() => ({
-    updateGroup: (key, patch) => setGroups((prev) => prev.map((g) => (g.key === key ? { ...g, ...patch } : g))),
-    setAnswer: (answer: AnswerMode, scope: AnswerScope) => setGroups((prev) => setAnswer(prev, answer, scope)),
+    updateGroup: (key, patch) => setGroups((prev) => prev.map((g) => (g.key === key ? patchGroup(g, patch) : g))),
+    includeAll: (on) => setGroups((prev) => prev.map((g) => ({ ...g, excluded: !on }))),
+    acceptChecks: (key) => setGroups((prev) => prev.map((g) => (g.key === key ? clearChecks(g) : g))),
+    setAnswer: (answer, scope) => setGroups((prev) => setAnswer(prev, answer, scope)),
     setProof: (on, scope) => {
       const changed = countProofChanges(latestGroups.current, on, scope);
       if (changed === 0) {
@@ -126,88 +119,106 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
       setGroups((prev) => setProof(prev, on, scope));
       toast.success(`${on ? 'Added photo + remark to' : 'Removed photo + remark from'} ${plural(changed, 'question')}`);
     },
+    setLabel: (key, id, text) => setGroups((prev) => setLabel(prev, key, id, text)),
     setOptions: (key, id, text) => setGroups((prev) => setOptions(prev, key, id, text)),
-    removeItem: (key, id) => {
-      setGroups((prev) => removeItem(prev, key, id));
-      setSelected((prev) => toggleIds(prev, [id], false));
-    },
-    toggle: (ids, on) => setSelected((prev) => toggleIds(prev, ids, on)),
+    removeItem: (key, id) => setGroups((prev) => removeItem(prev, key, id)),
   }), []);
 
-  const count = includedGroups.length;
-  const batchTimesInvalid = includedGroups.some(usesBatchTimes) && timesProblem(schedule) !== null;
+  const showNextToFix = () => {
+    const next = nextToFix(groups, activeKey);
+    setOpenKey(next);
+    if (next === activeKey) showInStep(ISSUES_ID);
+  };
 
-  const views: Record<ImportStep, { body: ReactNode; footer?: ReactNode }> = {
-    upload: {
+  const reviewFooter = () => {
+    const blocker = batchBlocker(included.length);
+    const editing = !wide && !single && activeKey !== null;
+    const checkNote = toCheck > 0 ? { tone: 'check' as const, text: `${plural(toCheck, 'checklist')} worth a look, marked in amber` } : null;
+    return (
+      <SheetFooter
+        back={editing ? { label: 'All checklists', onClick: () => setOpenKey(null) } : { label: 'Change file', onClick: () => setStep('upload') }}
+        next={toFix > 0
+          ? { label: `Show what to fix (${toFix})`, onClick: showNextToFix }
+          : { label: wide ? `Continue with ${plural(included.length, 'checklist')}` : `Continue (${included.length})`, onClick: () => setStep('schedule'), disabled: blocker !== null }}
+        note={toFix === 0 && blocker ? { tone: 'fix', text: blocker } : checkNote}
+      />
+    );
+  };
+
+  const views: Record<SheetStep, () => { body: ReactNode; footer?: ReactNode }> = {
+    upload: () => ({
       body: (
-        <CreateImportUploadStep
+        <ImportUploadStep
+          pasteId="create-import-paste"
+          columns={TEMPLATE_COLUMNS}
+          guide={<QuestionTypesGuide />}
           onFile={handleFile}
-          onTemplate={() => void handleTemplate()}
-          downloading={downloading}
+          downloadTemplate={checklistCreateImportApi.downloadTemplate}
           reading={previewMutation.isPending}
           error={previewMutation.isError ? errorText(previewMutation.error, "We couldn't read that file. Check the columns and try again.") : null}
         />
       ),
-    },
-    review: {
+      // Coming back to change the file keeps the current one until a new one is read.
+      footer: groups.length > 0 && <SheetFooter next={{ label: `Keep the current ${plural(groups.length, 'checklist')}`, onClick: () => setStep('review'), disabled: previewMutation.isPending }} />,
+    }),
+    review: () => ({
       body: (
         <CreateImportReviewStep
           groups={groups}
-          rowCount={rowCount}
-          warnings={warnings}
-          selected={selected}
-          stores={liveStores ?? storeOptions}
+          warnings={sheet.warnings}
+          stores={stores}
+          people={sheet.users}
+          activeKey={activeKey}
+          onOpen={setOpenKey}
+          wide={wide}
           actions={actions}
         />
       ),
-      footer: (
-        <div className="flex w-full flex-col gap-2">
-          {blocker && <p className="t-meta font-semibold text-warning sm:text-right">{blocker}</p>}
-          <div className="flex items-center justify-between gap-2">
-            <Button variant="outline" className="h-10 pointer-coarse:h-11" onClick={() => setStep('upload')}>Start over</Button>
-            <Button className="h-10 pointer-coarse:h-11" onClick={() => setStep('schedule')} disabled={blocker !== null}>
-              <span className="sm:hidden">Continue ({count})</span>
-              <span className="hidden sm:inline">Continue with {plural(count, 'checklist')}</span>
-            </Button>
-          </div>
-        </div>
-      ),
-    },
-    schedule: {
+      footer: reviewFooter(),
+    }),
+    schedule: () => ({
       body: (
         <CreateImportScheduleStep
-          groups={includedGroups}
+          groups={included}
+          stores={stores}
           schedule={schedule}
           onChange={(patch) => setSchedule((prev) => ({ ...prev, ...patch }))}
           error={publishMutation.isError ? errorText(publishMutation.error, "Couldn't create these checklists. Try again.") : null}
         />
       ),
       footer: (
-        <div className="flex w-full items-center justify-between gap-2">
-          <Button variant="outline" className="h-10 pointer-coarse:h-11" onClick={() => setStep('review')}>Back</Button>
-          <Button className="h-10 pointer-coarse:h-11" onClick={handlePublish} isLoading={publishMutation.isPending} disabled={batchTimesInvalid}>
-            Create {plural(count, 'checklist')}
-          </Button>
-        </div>
+        <SheetFooter
+          back={{ label: 'Back', onClick: () => setStep('review'), disabled: publishMutation.isPending }}
+          next={{
+            label: `Create ${plural(included.length, 'checklist')}`,
+            onClick: handlePublish,
+            isLoading: publishMutation.isPending,
+            disabled: included.some(usesBatchTimes) && timesProblem(schedule) !== null,
+          }}
+        />
       ),
-    },
-    done: {
+    }),
+    done: () => ({
       body: summary && <CreateImportDoneStep summary={summary} />,
-      footer: <Button onClick={() => void handleClose()}>Close</Button>,
-    },
+      footer: groups.length > 0
+        ? <SheetFooter back={{ label: 'Close', onClick: close }} next={{ label: `Fix the ${groups.length} that failed`, onClick: () => showGroups(groups) }} />
+        : <SheetFooter next={{ label: 'Done', onClick: close }} />,
+    }),
   };
+  const { body, footer } = views[step]();
 
   return (
-    <Modal hideDescriptionOnPhone
+    <SheetImportModal
       open={open}
-      onClose={handleClose}
+      onClose={close}
       title="Bulk create checklists"
       description="Make many checklists at once from one sheet."
-      icon={<UploadCloud size={18} className="text-primary-600" />}
-      size="3xl"
-      footer={views[step].footer}
+      step={step}
+      hasWork={groups.length > 0 && step !== 'done'}
+      saving={publishMutation.isPending}
+      footer={footer}
     >
-      {views[step].body}
-    </Modal>
+      {body}
+    </SheetImportModal>
   );
 };

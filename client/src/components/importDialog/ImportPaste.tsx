@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { Button } from '../button';
 
 interface ImportPasteProps {
@@ -26,12 +27,12 @@ export const ImportPaste = ({ id, label, placeholder, value, onChange, status, c
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        rows={4}
+        rows={value ? 5 : 2}
         spellCheck={false}
         placeholder={placeholder}
         className="field-box resize-y font-mono placeholder:font-sans"
       />
-      <div className="flex items-center justify-between gap-2">
+      <div className={cn('flex items-center justify-between gap-2', !value && 'hidden')}>
         <p className="t-meta text-text-muted" aria-live="polite">{status}</p>
         <Button size="sm" onClick={onRead} disabled={!canRead} isLoading={reading} className="shrink-0">
           Read rows

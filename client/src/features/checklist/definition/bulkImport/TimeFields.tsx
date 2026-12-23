@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import { TimePicker } from '../../../../components';
-import { cn } from '@/lib/utils';
 import { canOfferLateWindow, isOvernightWindow } from '../builder/scheduleWindow';
 import { ScheduleNote } from '../builder/ScheduleNote';
 import { clockLabel } from '../builder/scheduleSummary';
@@ -28,9 +27,9 @@ export const TimeFields = ({ times, onChange, emptyOpens = 'Start of day', empty
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="flex flex-wrap gap-3">
         {fields.filter((f) => f.show).map((f) => (
-          <div key={f.key} role="group" aria-labelledby={`${id}-${f.key}`} className={cn('flex flex-col gap-1.5', f.key === 'lateUntilTime' && 'col-span-2 sm:col-span-1')}>
+          <div key={f.key} role="group" aria-labelledby={`${id}-${f.key}`} className="flex min-w-0 flex-[1_1_8.5rem] flex-col gap-1.5">
             <span id={`${id}-${f.key}`} className="t-label">{f.label}</span>
             <TimePicker label={f.label} value={times[f.key]} onChange={(value) => onChange(patchTimes(times, { [f.key]: value }))} placeholder={f.empty} disabled={disabled} />
           </div>

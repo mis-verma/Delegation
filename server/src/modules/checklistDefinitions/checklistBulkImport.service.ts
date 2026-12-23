@@ -6,7 +6,7 @@ import { AppError } from "../../utils/AppError.js"
 import { parseSheetRecords, type SheetRecord } from "../../utils/sheetRows.js"
 import { checklistDefinitionService, listAllChecklistDefinitions, toItemInput } from "./checklistDefinition.service.js"
 import type { UpdateChecklistDefinitionInput } from "./checklistDefinition.validation.js"
-import { matchExactOrFuzzy, looksLikeEmail, type MatchConfidence } from "../../utils/fuzzyMatch.js"
+import { matchExactOrFuzzy, matchPerson, personLabel, type MatchConfidence } from "../../utils/fuzzyMatch.js"
 
 export type BulkImportRawRow = {
     rowIndex: number
@@ -95,16 +95,13 @@ export const checklistBulkImportService = {
         const [definitions, allStores, allUsers] = await Promise.all([
             listAllChecklistDefinitions(),
             db.select({ id: stores.id, name: stores.name }).from(stores),
-            db.select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName }).from(users),
+            db.select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.isActive, true)),
         ])
-        const userLabel = (u: { firstName: string; lastName: string | null }) => `${u.firstName} ${u.lastName ?? ""}`.trim()
 
         const rows: BulkImportMatchedRow[] = rawRows.map((raw) => {
             const checklistMatch = matchExactOrFuzzy(raw.checklistName, definitions, (d) => d.name)
             const storeMatch = matchExactOrFuzzy(raw.storeName, allStores, (s) => s.name)
-            const userMatch = looksLikeEmail(raw.personName)
-                ? matchExactOrFuzzy(raw.personName, allUsers, (u) => u.email)
-                : matchExactOrFuzzy(raw.personName, allUsers, userLabel)
+            const userMatch = matchPerson(raw.personName, allUsers)
 
             return {
                 rowIndex: raw.rowIndex,
@@ -122,7 +119,7 @@ export const checklistBulkImportService = {
             rows,
             checklists: definitions.map((d) => ({ id: d.id, name: d.name })),
             stores: allStores,
-            users: allUsers.map((u) => ({ id: u.id, name: userLabel(u), email: u.email })),
+            users: allUsers.map((u) => ({ id: u.id, name: personLabel(u), email: u.email })),
         }
     },
 

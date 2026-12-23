@@ -1,74 +1,75 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { Download } from 'lucide-react';
 import { Button, InlineError } from '../../../../components';
-import { ImportCard, ImportDropzone, ImportPaste } from '../../../../components/importDialog';
+import { ImportPaste, ImportUpload, type SheetColumn } from '../../../../components/importDialog';
+import { notifyError } from '../../../../lib/queryHelpers';
 import { pastedRowsToCsv } from './pastedTable';
+import { STEP_SCROLL } from './sheetSteps';
 
 const ACCEPTED = ['.csv', '.xlsx', '.xls', '.pdf'];
 
-export interface ImportStepLabel { short: string; full: string }
-
 interface ImportUploadStepProps {
-  /** Three numbered steps; phones show `short`, `sm` and up show `full`. */
-  steps: readonly ImportStepLabel[];
   pasteId: string;
-  pasteLabel: string;
-  /** What goes in the sheet, under the upload card. */
-  guide: ReactNode;
+  columns: readonly SheetColumn[];
+  /** What else the sheet can hold, under its columns. */
+  guide?: ReactNode;
   onFile: (file: File) => void;
-  onTemplate: () => void;
-  downloading: boolean;
+  downloadTemplate: () => Promise<unknown>;
   reading: boolean;
   error: string | null;
 }
 
-/** Shared first step of both sheet imports: step strip, drop or browse, paste from a spreadsheet, then the guide. */
-export const ImportUploadStep = ({ steps, pasteId, pasteLabel, guide, onFile, onTemplate, downloading, reading, error }: ImportUploadStepProps) => {
+const pasteStatus = (rows: number | undefined) =>
+  rows === undefined ? 'Needs a header row and at least 1 row' : `${rows} ${rows === 1 ? 'row' : 'rows'} found`;
+
+/** First step of both sheet imports: drop or choose a file, or paste the rows, with what the sheet needs underneath. */
+export const ImportUploadStep = ({ pasteId, columns, guide, onFile, downloadTemplate, reading, error }: ImportUploadStepProps) => {
   const [pasted, setPasted] = useState('');
+  const [downloading, setDownloading] = useState(false);
   const table = useMemo(() => (pasted.trim() ? pastedRowsToCsv(pasted) : null), [pasted]);
 
   const readPasted = () => table && onFile(new File([table.csv], 'pasted-rows.csv', { type: 'text/csv' }));
-
-  const pasteStatus = !pasted.trim()
-    ? ''
-    : table ? `${table.dataRows} row${table.dataRows === 1 ? '' : 's'} found` : 'Needs a header and 1 row';
+  const getTemplate = async () => {
+    setDownloading(true);
+    try {
+      await downloadTemplate();
+    } catch (err) {
+      notifyError(err, "Couldn't download the template. Try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
-      {error && <InlineError message={error} />}
-
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-        <ol className="flex items-center gap-2 sm:gap-4">
-          {steps.map((s, i) => (
-            <li key={s.full} className="flex min-w-0 items-center gap-1.5">
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-600 t-meta font-bold tabular-nums text-white">{i + 1}</span>
-              <span className="t-meta font-display font-semibold text-text">
-                <span className="sm:hidden">{s.short}</span>
-                <span className="hidden sm:inline">{s.full}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        <Button type="button" variant="outline" size="sm" onClick={onTemplate} isLoading={downloading} className="shrink-0 max-sm:w-full pointer-coarse:h-11">
-          Download template
-        </Button>
-      </div>
-
-      <ImportCard id={`${pasteId}-title`} title="Add your rows">
-        <ImportDropzone onFile={onFile} reading={reading} accept={ACCEPTED} />
-        <ImportPaste
-          id={pasteId}
-          label={pasteLabel}
-          placeholder="Copy the rows in Excel or Sheets, header row too, and paste them here."
-          value={pasted}
-          onChange={setPasted}
-          status={pasteStatus}
-          canRead={!!table}
+    <div className={STEP_SCROLL}>
+      <div className="flex flex-col gap-3">
+        {error && <InlineError message={error} />}
+        <ImportUpload
+          onFile={onFile}
           reading={reading}
-          onRead={readPasted}
-        />
-      </ImportCard>
-
-      {guide}
+          accept={ACCEPTED}
+          columns={columns}
+          guide={guide}
+          actions={(
+            <Button variant="outline" size="sm" onClick={() => void getTemplate()} isLoading={downloading} className="pointer-coarse:h-11">
+              <Download size={16} aria-hidden="true" />
+              Download template
+            </Button>
+          )}
+        >
+          <ImportPaste
+            id={pasteId}
+            label="Paste rows from Excel or Google Sheets, with the header row"
+            placeholder="Copy the rows with the header row, and paste them here."
+            value={pasted}
+            onChange={setPasted}
+            status={pasteStatus(table?.dataRows)}
+            canRead={!!table}
+            reading={reading}
+            onRead={readPasted}
+          />
+        </ImportUpload>
+      </div>
     </div>
   );
 };

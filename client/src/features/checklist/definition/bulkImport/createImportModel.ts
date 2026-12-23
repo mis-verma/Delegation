@@ -1,14 +1,14 @@
-import type { AnswerMode, CreateImportGroupPreview, CreateImportGroupPayload, CreateImportPublishPayload } from '../../../../api/checklistCreateImport';
+import type { AnswerMode, CreateImportGroupPreview, CreateImportGroupPayload, CreateImportPreviewResponse, CreateImportPublishPayload, CreateImportSummary } from '../../../../api/checklistCreateImport';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { NEEDS_OPTIONS, parseOptions } from './answerTypes';
 import { DEFAULT_CUTOFF_TIME, DEFAULT_LATE_UNTIL_TIME, DEFAULT_OPENS_TIME } from '../builder/builderModel';
-import { defaultDayWindow, type DayWindow } from '../../recurrenceRegistry';
+import { RECURRENCE_LABEL, defaultDayWindow, type DayWindow } from '../../recurrenceRegistry';
 import { clockLabel } from '../builder/scheduleSummary';
 import { hasScheduleTimeMismatch, isTimedRecurrence, lateWindowProblem } from '../builder/scheduleWindow';
 
 // Pure state for the bulk create import, kept out of the components so it can be tested on its own.
 
-export type ImportStep = 'upload' | 'review' | 'schedule' | 'done';
+
 export type ResponseMode = 'SHARED' | 'PER_DEPARTMENT' | 'PER_USER';
 
 export const SUPPORTED_RECURRENCES: readonly ChecklistRecurrence[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY', 'ONE_TIME'];
@@ -17,6 +17,9 @@ export type EditableItem = { id: string; label: string; answer: AnswerMode; opti
 
 // '' is "not set". A checklist with no opening and no closing time takes the batch times.
 export type ScheduleTimes = { opensTime: string; cutoffTime: string; lateUntilTime: string };
+
+// A name in the sheet that only looked like someone, or some store, we have.
+export type NameGuess = { kind: 'person' | 'store'; text: string; id: string; name: string };
 
 export type EditableGroup = ScheduleTimes & {
   key: string;
@@ -28,6 +31,11 @@ export type EditableGroup = ScheduleTimes & {
   storeIds: string[];
   // Names in the sheet that matched nobody or no store.
   notFound: string[];
+  guesses: NameGuess[];
+  // Another checklist already has this name.
+  exists: boolean;
+  // Why the last try to create it failed.
+  failure: string | null;
   dueDate: string | null;
   earlyDays: number | null;
   lateDays: number | null;
@@ -44,7 +52,7 @@ export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' :
 const isRecurrence = (value: ChecklistRecurrence | null): value is ChecklistRecurrence =>
   value !== null && SUPPORTED_RECURRENCES.includes(value);
 
-export const toEditable = (g: CreateImportGroupPreview): EditableGroup => ({
+export const toEditable = (g: CreateImportGroupPreview, found: { guesses?: NameGuess[]; exists?: boolean } = {}): EditableGroup => ({
   key: g.key,
   name: g.checklistName,
   recurrence: isRecurrence(g.recurrence) ? g.recurrence : '',
@@ -53,6 +61,9 @@ export const toEditable = (g: CreateImportGroupPreview): EditableGroup => ({
   personIds: g.personIds,
   storeIds: g.storeIds,
   notFound: [...g.unmatchedPeople, ...g.unmatchedStores],
+  guesses: found.guesses ?? [],
+  exists: found.exists ?? false,
+  failure: null,
   opensTime: g.opensTime ?? '',
   cutoffTime: g.cutoffTime ?? '',
   lateUntilTime: g.lateUntilTime ?? '',
@@ -62,6 +73,39 @@ export const toEditable = (g: CreateImportGroupPreview): EditableGroup => ({
   timeConflict: g.timeConflict,
   unread: g.timeProblems,
 });
+
+const guessesIn = (g: CreateImportGroupPreview, { rows, users, stores }: Pick<CreateImportPreviewResponse, 'rows' | 'users' | 'stores'>): NameGuess[] => {
+  const own = new Set(g.rowIndexes);
+  const guesses = new Map<string, NameGuess>();
+  const add = (kind: NameGuess['kind'], text: string, id: string | null, confidence: string, list: readonly { id: string; name: string }[]) => {
+    if (!id || confidence !== 'fuzzy') return;
+    guesses.set(`${kind}|${text}`, { kind, text, id, name: list.find((x) => x.id === id)?.name ?? text });
+  };
+  for (const row of rows) {
+    if (!own.has(row.rowIndex)) continue;
+    add('person', row.raw.personName, row.personId, row.personMatchConfidence, users);
+    add('store', row.raw.storeName, row.storeId, row.storeMatchConfidence, stores);
+  }
+  return [...guesses.values()];
+};
+
+export const toEditableGroups = (preview: CreateImportPreviewResponse): EditableGroup[] => {
+  const existing = new Set(preview.existingNames);
+  return preview.groups.map((g) => toEditable(g, { guesses: guessesIn(g, preview), exists: existing.has(g.checklistName.trim().toLowerCase()) }));
+};
+
+// An edit settles what it touches: a new name is no longer the taken one, and a guess goes with the person or store it named.
+export const patchGroup = (g: EditableGroup, patch: Partial<EditableGroup>): EditableGroup => {
+  const next = { ...g, ...patch, failure: null };
+  const kept = { person: new Set(next.personIds), store: new Set(next.storeIds) };
+  return {
+    ...next,
+    exists: patch.name === undefined ? next.exists : false,
+    guesses: next.guesses.filter((guess) => kept[guess.kind].has(guess.id)),
+  };
+};
+
+const NAME_MAX = 191;
 
 export const needsMoreOptions = (item: Pick<EditableItem, 'answer' | 'optionsText'>) =>
   NEEDS_OPTIONS.has(item.answer) && parseOptions(item.optionsText).length < 2;
@@ -100,22 +144,46 @@ export const resolveTimes = (g: ScheduleTimes, batch: ScheduleTimes): ScheduleTi
 
 const usesOwnBadTimes = (g: EditableGroup) => isTimed(g) && hasOwnTimes(g) && timesProblem(g) !== null;
 
-// Checked in order; the first that fails is the one shown.
 const GROUP_RULES: readonly { fails: (g: EditableGroup) => boolean; message: (g: EditableGroup) => string }[] = [
   { fails: (g) => !g.name.trim(), message: () => 'Needs a checklist name' },
+  { fails: (g) => g.name.trim().length > NAME_MAX, message: () => `Keep the name under ${NAME_MAX + 1} letters` },
   { fails: (g) => !g.recurrence, message: () => 'Pick how often it runs' },
   { fails: (g) => g.unread.length > 0, message: (g) => `Couldn't read ${g.unread.join(', ')}` },
   { fails: (g) => usesOwnBadTimes(g), message: () => 'Check the times' },
   { fails: (g) => g.items.length === 0, message: () => 'Needs at least one question' },
+  { fails: (g) => g.items.some((i) => !i.label.trim()), message: () => 'A question is empty' },
+  { fails: (g) => g.items.some((i) => i.label.trim().length > NAME_MAX), message: () => `Keep each question under ${NAME_MAX + 1} letters` },
   { fails: (g) => g.items.some(needsMoreOptions), message: (g) => `"${g.items.find(needsMoreOptions)?.label}" needs at least two options` },
   { fails: (g) => g.storeIds.length === 0, message: () => 'Pick at least one store' },
   { fails: (g) => g.personIds.length === 0, message: () => 'Pick at least one person' },
 ];
 
-export const groupProblem = (g: EditableGroup): string | null => {
-  const rule = GROUP_RULES.find((r) => r.fails(g));
-  return rule ? rule.message(g) : null;
+/** What must be fixed before it can be created. */
+export const groupProblems = (g: EditableGroup): string[] => GROUP_RULES.filter((r) => r.fails(g)).map((r) => r.message(g));
+
+/** What is worth a look but doesn't stop it. */
+export const groupChecks = (g: EditableGroup): string[] => [
+  ...(g.failure ? [`Couldn't create it: ${g.failure}`] : []),
+  ...(g.exists ? ['You already have a checklist with this name'] : []),
+  ...g.guesses.map((guess) => `Sheet says "${guess.text}", matched to ${guess.name}`),
+  ...(g.notFound.length ? [`Not found, so left out: ${g.notFound.join(', ')}`] : []),
+  ...(g.timeConflict ? ['Its rows give different times or dates. The first one is used'] : []),
+  ...(g.items.some((i) => i.conflict) ? ['Rows give a question different answer types. The first one is used'] : []),
+];
+
+export const clearChecks = (g: EditableGroup): EditableGroup =>
+  ({ ...g, exists: false, guesses: [], notFound: [], timeConflict: false, failure: null, items: g.items.map((i) => (i.conflict ? { ...i, conflict: false } : i)) });
+
+/** The next checklist to fix after `from`, going round to the start. */
+export const nextToFix = (groups: readonly EditableGroup[], from: string | null): string | null => {
+  const at = groups.findIndex((g) => g.key === from);
+  const turned = [...groups.slice(at + 1), ...groups.slice(0, at + 1)];
+  return turned.find((g) => !g.excluded && groupProblems(g).length > 0)?.key ?? null;
 };
+
+/** The ones that were not created, with the reason, so they can be corrected and sent again. */
+export const failedGroups = (sent: readonly EditableGroup[], summary: CreateImportSummary): EditableGroup[] =>
+  summary.failed.flatMap((f) => (sent[f.index] ? [{ ...sent[f.index]!, failure: f.message }] : []));
 
 export const timeWindowLabel = (g: ScheduleTimes): string => {
   if (!hasOwnTimes(g)) return 'Time not set';
@@ -162,6 +230,9 @@ const mapItem = (groups: EditableGroup[], key: string, id: string, fn: (item: Ed
     items: g.items.flatMap((i) => (i.id !== id ? [i] : [fn(i)].filter((x): x is EditableItem => x !== null))),
   }));
 
+export const setLabel = (groups: EditableGroup[], key: string, id: string, label: string) =>
+  mapItem(groups, key, id, (i) => ({ ...i, label }));
+
 export const setOptions = (groups: EditableGroup[], key: string, id: string, optionsText: string) =>
   mapItem(groups, key, id, (i) => ({ ...i, optionsText }));
 
@@ -184,27 +255,15 @@ export const toGroupPayload = (g: EditableGroup, batch: ScheduleTimes): CreateIm
   recurrence: g.recurrence as ChecklistRecurrence,
   storeIds: g.storeIds,
   assigneeIds: g.personIds,
-  items: g.items.map((i) => ({ label: i.label, answer: i.answer, options: NEEDS_OPTIONS.has(i.answer) ? parseOptions(i.optionsText) : undefined })),
+  items: g.items.map((i) => ({ label: i.label.trim(), answer: i.answer, options: NEEDS_OPTIONS.has(i.answer) ? parseOptions(i.optionsText) : undefined })),
   ...timesPayload(g, batch),
   ...(isDated(g) ? { dueDate: g.dueDate ?? undefined } : {}),
   ...(isTimed(g) ? {} : { earlyDays: g.earlyDays ?? undefined, lateDays: g.lateDays ?? undefined }),
 });
 
-const DUE_DAY_FMT = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const DUE_DAY_FMT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 export const dueDayLabel = (dayKey: string) => DUE_DAY_FMT.format(new Date(`${dayKey}T00:00:00Z`));
-
-const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
-
-export const dueWindowLabel = (g: Pick<EditableGroup, 'recurrence' | 'dueDate' | 'earlyDays' | 'lateDays'>): string | null => {
-  if (isTimed(g) || !g.recurrence) return null;
-  const parts = [
-    g.dueDate ? `First due ${dueDayLabel(g.dueDate)}` : 'Due from the start date',
-    g.earlyDays !== null ? `shows ${days(g.earlyDays)} early` : null,
-    g.lateDays !== null ? `can finish ${days(g.lateDays)} late` : null,
-  ];
-  return parts.filter(Boolean).join(', ');
-};
 
 // A due date the sheet gave wins; daily checklists, and dated ones with no date, start on the batch start date.
 export const usesStartDate = (g: Pick<EditableGroup, 'recurrence' | 'dueDate'>) => !isDated(g) || !g.dueDate;
@@ -230,4 +289,41 @@ export const toPublishPayload = (groups: EditableGroup[], schedule: ScheduleStat
   groups: groups.map((g) => toGroupPayload(g, schedule)),
   startDate: schedule.startDate ? new Date(schedule.startDate).toISOString() : undefined,
   responseMode: schedule.responseMode,
+});
+
+/** At most this many go in one batch; the server refuses more. */
+export const MAX_BATCH = 100;
+
+const namesOf = (ids: readonly string[], list: readonly { id: string; name: string }[]) =>
+  ids.map((id) => list.find((x) => x.id === id)?.name).filter((name): name is string => !!name);
+
+/** "Rohru, Solan +2": the first two, then how many more. */
+export const shortList = (names: readonly string[]) => (names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', '));
+
+const peopleText = (n: number) => (n === 0 ? 'No one yet' : `${n} ${n === 1 ? 'person' : 'people'}`);
+
+const dayText = (g: EditableGroup, batch?: ScheduleState): string => {
+  if (g.dueDate) return `Due ${dueDayLabel(g.dueDate)}`;
+  if (!batch) return 'Start date set later';
+  return batch.startDate ? `Starts ${dueDayLabel(batch.startDate)}` : 'Starts today';
+};
+
+const timeText = (g: EditableGroup, batch?: ScheduleState): string => {
+  const times = batch ? resolveTimes(g, batch) : g;
+  if (hasOwnTimes(times)) return timeWindowLabel(times);
+  return batch ? 'Open all day' : 'Time set later';
+};
+
+const windowText = (g: EditableGroup): string => {
+  const { earlyDays, lateDays } = dayWindowOf(g);
+  return `${earlyDays}d early, ${lateDays}d late`;
+};
+
+const whenText = (g: EditableGroup, batch?: ScheduleState): string =>
+  [isDated(g) && dayText(g, batch), isTimed(g) ? timeText(g, batch) : windowText(g)].filter(Boolean).join(' · ');
+
+/** A checklist in two short lines: how often and when, then where, how much and who. With `batch`, as it will be created. */
+export const describeGroup = (g: EditableGroup, stores: readonly { id: string; name: string }[], batch?: ScheduleState) => ({
+  when: g.recurrence ? `${RECURRENCE_LABEL[g.recurrence]} · ${whenText(g, batch)}` : 'How often?',
+  where: [shortList(namesOf(g.storeIds, stores)) || 'No store yet', plural(g.items.length, 'question'), peopleText(g.personIds.length)].join(' · '),
 });

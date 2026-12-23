@@ -1,5 +1,6 @@
 import type { AnswerMode } from '../../../../api/checklistCreateImport';
 import type { SheetColumn } from '../../../../components/importDialog';
+import { defaultDayWindow } from '../../recurrenceRegistry';
 
 export interface AnswerTypeEntry {
   value: AnswerMode;
@@ -36,9 +37,12 @@ export const NOT_IN_SHEET = {
   short: 'Location, QR, Cash, Audit, 2 signs: add in the builder.',
 };
 
+const WEEKLY_DAYS = defaultDayWindow('WEEKLY');
+const LONGER_DAYS = defaultDayWindow('MONTHLY');
+
 export const TEMPLATE_COLUMNS: readonly SheetColumn[] = [
-  { name: 'Checklist Name', required: true, help: 'Same name and Type = one checklist' },
-  { name: 'Type', required: true, help: 'Daily, Weekly, Monthly, Quarterly, Yearly, One time' },
+  { name: 'Checklist Name', required: true, help: 'Same name = one checklist. Empty = the name above' },
+  { name: 'Type', required: true, help: 'Daily, Weekly, Monthly, Quarterly, Yearly, One time. First row is enough' },
   { name: 'Question', required: true, help: 'One question per row' },
   { name: 'Answer', required: false, help: 'Question type, see below. Empty = Y/N + proof' },
   { name: 'Options', required: false, help: 'Choice and Dropdown only, e.g. Clean | Dirty' },
@@ -47,8 +51,8 @@ export const TEMPLATE_COLUMNS: readonly SheetColumn[] = [
   { name: 'Time Slot', required: false, help: 'Daily and one time, e.g. 9:30 AM - 11:30 PM' },
   { name: 'Late until', required: false, help: 'With a Time Slot, e.g. 11:45 PM. Empty = none' },
   { name: 'Due date', required: false, help: 'Not for daily. First due date, day/month/year' },
-  { name: 'Shows early (days)', required: false, help: 'Weekly and longer. Empty = 3' },
-  { name: 'Can finish late (days)', required: false, help: 'Weekly and longer. Empty = 0' },
+  { name: 'Shows early (days)', required: false, help: `Weekly and longer. Empty = ${WEEKLY_DAYS.earlyDays} for weekly, ${LONGER_DAYS.earlyDays} for the rest` },
+  { name: 'Can finish late (days)', required: false, help: `Weekly and longer. Empty = ${WEEKLY_DAYS.lateDays} for weekly, ${LONGER_DAYS.lateDays} for the rest` },
 ];
 
 // Same split as the server: | ; or new lines, else commas.
