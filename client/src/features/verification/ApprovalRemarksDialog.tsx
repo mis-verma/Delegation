@@ -3,7 +3,7 @@ import { AlertTriangle, Camera, Check, CheckCircle2, Flag, Minus, X, type Lucide
 import { cn } from '@/lib/utils';
 import { Button, Modal } from '../../components';
 import { itemFlags } from '../checklist/instance/reviewFlags';
-import { answerText } from '../checklist/instance/answerText';
+import { shortAnswer } from './shortAnswer';
 import type { ItemRemark } from './decisionRequests';
 import type { ChecklistInstanceItem } from '../../api/checklistInstances';
 
@@ -31,12 +31,6 @@ const lookFor = (item: ChecklistInstanceItem): Look => {
   if (f.missingPhotos) return LOOK.noPhoto;
   if (!item.isDone && !item.isNotApplicable) return LOOK.skipped;
   return LOOK.ok;
-};
-
-const shortAnswer = (item: ChecklistInstanceItem): string => {
-  if (item.isNotApplicable) return 'N/A';
-  if (!item.isDone) return 'Not done';
-  return answerText(item)?.replace(/^(Answered:?|Entered|Picked|Rated)\s+/, '') || 'Done';
 };
 
 interface ApprovalRemarksDialogProps {

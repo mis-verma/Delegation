@@ -115,25 +115,38 @@ export interface ChecklistFilters {
   group: GroupBy;
 }
 
+export interface ApprovalCounts {
+  waiting: number;
+  attention: number;
+  old: number;
+}
+
+/** The rows to list, and what each count pill would show under the same store, person and search filters. */
 export const useVisibleChecklistRows = (
   rows: ChecklistRow[],
   filters: ChecklistFilters,
   hiddenIds: ReadonlySet<string>,
   now: number,
-): ChecklistRow[] => {
+): { rows: ChecklistRow[]; counts: ApprovalCounts } => {
   const { q, store, dept, person, age, attention, sort, group } = filters;
   return useMemo(() => {
     const needle = q.trim().toLowerCase();
     const cutoff = age === 'any' ? null : now - Number(age) * DAY_MS;
-    const kept = rows.filter((r) =>
+    const found = rows.filter((r) =>
       !hiddenIds.has(r.id) &&
       (!store || store === ALL || r.instance.storeId === store) &&
       (!dept || r.deptIds.includes(dept)) &&
       (!person || r.instance.assigneeIds.includes(person) || r.instance.submittedBy === person) &&
-      (cutoff == null || r.waitingSince <= cutoff) &&
-      (!attention || r.risk.needsAttention) &&
       (!needle || r.haystack.includes(needle)),
     );
-    return sortChecklistRows(kept, sort, group);
+    const kept = found.filter((r) => (cutoff == null || r.waitingSince <= cutoff) && (!attention || r.risk.needsAttention));
+    return {
+      rows: sortChecklistRows(kept, sort, group),
+      counts: {
+        waiting: found.length,
+        attention: found.reduce((n, r) => n + (r.risk.needsAttention ? 1 : 0), 0),
+        old: found.reduce((n, r) => n + (now - r.waitingSince >= DAY_MS ? 1 : 0), 0),
+      },
+    };
   }, [rows, hiddenIds, q, store, dept, person, age, attention, sort, group, now]);
 };

@@ -3,12 +3,13 @@ import type { Role } from '../../api/auth';
 
 type StageFields = Pick<ChecklistInstance, 'verificationStatus' | 'approvalStage' | 'hodApprovedAt'>;
 
-const isHeadRole = (role: Role | undefined) => role === 'MANAGER' || role === 'SENIOR';
+export const isHeadRole = (role: Role | undefined) => role === 'MANAGER' || role === 'SENIOR';
 
-export const stageLabel = (run: StageFields): string | null => {
+/** Where a waiting run stands with the department head. Nothing to say when it only ever needed the PC. */
+export const stageNote = (run: StageFields): string | null => {
   if (run.verificationStatus !== 'PENDING_APPROVAL') return null;
-  if (run.approvalStage === 'HOD') return 'With department head';
-  return run.hodApprovedAt ? 'Head approved, with PC' : 'With PC';
+  if (run.approvalStage === 'HOD') return 'With head';
+  return run.hodApprovedAt ? 'Head approved' : null;
 };
 
 export const approveLabelFor = (role: Role | undefined, run: StageFields): string =>

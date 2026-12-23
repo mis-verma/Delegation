@@ -101,7 +101,7 @@ export const STEPS = [
   { key: 'basics', label: 'Basics', icon: Type, tone: 'bg-vivid-sky' },
   { key: 'schedule', label: 'Schedule', icon: CalendarClock, tone: 'bg-status-approve' },
   { key: 'items', label: 'Questions', icon: ListChecks, tone: 'bg-status-verify' },
-  { key: 'reviewers', label: 'Reviewers', icon: ShieldCheck, tone: 'bg-late' },
+  { key: 'reviewers', label: 'Approval', icon: ShieldCheck, tone: 'bg-late' },
   { key: 'assign', label: 'People', icon: Users, tone: 'bg-priority-critical' },
   { key: 'review', label: 'Review', icon: ClipboardCheck, tone: 'bg-success-strong' },
 ] as const;

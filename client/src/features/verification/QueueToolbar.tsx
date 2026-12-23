@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { AlarmClock, Building2, CalendarClock, CalendarPlus, Clock, ShieldAlert, ShieldCheck, Store, Search, User, X, ArrowUpDown } from 'lucide-react';
 import { Combobox } from '../../components';
 import { OptionsSheet, OptionSection, OptionSelect, OptionSegmented, ChoiceChip, ChoiceIcon, ChoiceWrap, ChoiceClear } from '../../components/optionsSheet';
 import { cn } from '@/lib/utils';
+import { useUrlText } from '../../lib/useUrlText';
 import type { QueueLookups } from './useChecklistQueue';
 import type { QueueParams, QueueParamsPatch } from './useQueueParams';
 import { AGE_OPTIONS, SORT_OPTIONS, UNASSIGNED, type AgeFilter, type SortKey } from './verificationModel';
@@ -46,6 +47,7 @@ const AppliedChip = ({ label, onRemove }: { label: string; onRemove: () => void 
 
 export const QueueToolbar = ({ params, patch, lookups, attentionAvailable, filtersActive, onClear, shownCount, leading, trailing }: QueueToolbarProps) => {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useUrlText(params.q, useCallback((q: string) => patch({ q }), [patch]));
 
   const attention = params.attention && attentionAvailable;
   const storeName = params.store ? lookups.stores.find((s) => s.id === params.store)?.name ?? 'Store' : null;
@@ -72,16 +74,16 @@ export const QueueToolbar = ({ params, patch, lookups, attentionAvailable, filte
           <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-text-light pointer-events-none" />
           <input
             type="search"
-            value={params.q}
-            onChange={(e) => patch({ q: e.target.value })}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
             placeholder="Search"
             className="h-full w-full min-w-0 bg-transparent pl-9 pr-9 text-base sm:text-sm font-display text-text placeholder:text-text-light outline-none [&::-webkit-search-cancel-button]:appearance-none"
           />
-          {params.q && (
+          {search && (
             <button
               type="button"
               aria-label="Clear search"
-              onClick={() => patch({ q: '' })}
+              onClick={() => { setSearch(''); patch({ q: '' }); }}
               className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center size-11 sm:size-9 rounded-lg text-text-muted hover:text-text transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
             >
               <X size={14} aria-hidden />

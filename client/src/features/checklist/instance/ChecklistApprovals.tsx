@@ -1,9 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { ShieldCheck } from 'lucide-react';
-import { PageHeader, SearchField } from '../../../components';
-import { ChecklistApprovalStats, type ApprovalStatKey } from './ChecklistApprovalStats';
-import { ChecklistList } from '../../verification/ChecklistList';
+import { CheckCircle2, SearchX, ShieldCheck } from 'lucide-react';
+import { Button, EmptyState, PageHeader, SearchField } from '../../../components';
+import { useAuth } from '../../../context/AuthContext';
+import { useUrlText } from '../../../lib/useUrlText';
+import { isHeadRole } from '../approvalStage';
+import { ApprovalList } from '../../verification/ApprovalList';
+import { ApprovalPills, type ApprovalPill } from '../../verification/ApprovalPills';
 import { ReviewSheet, type SendBackPayload } from '../../verification/ReviewPane';
 import { approveRun, rejectRun, sendBackRun, type ItemRemark } from '../../verification/decisionRequests';
 import {
@@ -15,18 +18,17 @@ import { useChecklistSections } from '../../verification/useChecklistSections';
 import { useDeferredDecisions } from '../../verification/useDeferredDecisions';
 import { useRefreshAfterDecision } from '../../verification/useRefreshAfterDecision';
 import { useReviewDraft } from '../../verification/useReviewDraft';
-import { formatWaiting, type ChecklistRow } from '../../verification/verificationModel';
+import type { ChecklistRow } from '../../verification/verificationModel';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
 
 const NO_INSTANCES: ChecklistInstance[] = [];
 
 const OLDEST_FIRST: ChecklistFilters = { q: '', store: null, dept: null, person: null, age: 'any', attention: false, sort: 'oldest', group: 'date' };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const isStatKey = (value: string | null): value is ApprovalStatKey => value === 'old' || value === 'attention';
+const isPill = (value: string | null): value is ApprovalPill => value === 'old' || value === 'attention';
 
 export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean }) => {
+  const { user } = useAuth();
   const now = useNow();
   const query = useChecklistQueueQuery();
   useAutoLoadPages(query);
@@ -36,32 +38,31 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
   const allRows = useChecklistRows(instances, lookups);
 
   const refresh = useRefreshAfterDecision();
-  const { heldIds, schedule, hold, release } = useDeferredDecisions({ afterSaved: refresh });
+  const { heldIds, hiddenIds, leavingIds, schedule, hold, release } = useDeferredDecisions({ afterSaved: refresh });
 
   const [params, setParams] = useSearchParams();
   const search = params.get('q') ?? '';
-  const stat = isStatKey(params.get('show')) ? (params.get('show') as ApprovalStatKey) : null;
-  const patch = useCallback((key: string, value: string) => setParams((prev) => {
+  const show = params.get('show');
+  const pill: ApprovalPill = isPill(show) ? show : 'waiting';
+  const patch = useCallback((change: Record<string, string>) => setParams((prev) => {
     const next = new URLSearchParams(prev);
-    if (value) next.set(key, value); else next.delete(key);
+    for (const [key, value] of Object.entries(change)) if (value) next.set(key, value); else next.delete(key);
     return next;
   }, { replace: true }), [setParams]);
+  const [text, setText] = useUrlText(search, useCallback((q: string) => patch({ q }), [patch]));
+  const pickPill = useCallback((next: ApprovalPill) => patch({ show: next === 'waiting' ? '' : next }), [patch]);
+  const clearFilters = useCallback(() => patch({ q: '', show: '' }), [patch]);
 
   const filters = useMemo<ChecklistFilters>(
-    () => ({ ...OLDEST_FIRST, q: search, age: stat === 'old' ? '1' : 'any', attention: stat === 'attention' }),
-    [search, stat],
+    () => ({ ...OLDEST_FIRST, q: search, age: pill === 'old' ? '1' : 'any', attention: pill === 'attention' }),
+    [search, pill],
   );
-  const rows = useVisibleChecklistRows(allRows, filters, heldIds, now);
+  const { rows, counts } = useVisibleChecklistRows(allRows, filters, hiddenIds, now);
   const { sections, collapsed, toggleSection } = useChecklistSections(rows, 'date');
-  const filtersActive = !!search || !!stat;
+  const filtersActive = !!search || pill !== 'waiting';
   const { bulk, approveClean } = useBulkApprove({ hold, release, refresh });
   const approveSectionClean = useCallback((section: ChecklistSection) => approveClean(section.cleanIds, filtersActive, section), [approveClean, filtersActive]);
-  const queueRows = useMemo(() => allRows.filter((row) => !heldIds.has(row.id)), [allRows, heldIds]);
-  const counts = useMemo(() => ({
-    waiting: queueRows.length,
-    old: queueRows.filter((row) => now - row.waitingSince >= DAY_MS).length,
-    attention: queueRows.filter((row) => row.risk.needsAttention).length,
-  }), [queueRows, now]);
+  const cleanIds = useMemo(() => rows.filter((row) => row.risk.clean).map((row) => row.id), [rows]);
 
   const [openId, setOpenId] = useState<string | null>(null);
   const openRow = useMemo(() => rows.find((r) => r.id === openId) ?? null, [rows, openId]);
@@ -70,14 +71,15 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
 
   const heldInLoaded = allRows.reduce((n, r) => n + (heldIds.has(r.id) ? 1 : 0), 0);
   const waiting = Math.max(0, total - heldInLoaded);
-  const oldest = rows.length ? Math.min(...rows.map((r) => r.waitingSince)) : null;
 
+  const latestRows = useRef(rows);
+  useEffect(() => { latestRows.current = rows; });
   const approve = useCallback((id: string, itemRemarks?: ItemRemark[]) => {
-    const row = rows.find((r) => r.id === id);
+    const row = latestRows.current.find((r) => r.id === id);
     if (!row) return;
     setOpenId(null);
     schedule({ id, kind: 'checklist', verb: 'Approved', label: row.instance.title, run: approveRun(id, itemRemarks) });
-  }, [rows, schedule]);
+  }, [schedule]);
 
   const sendBack = useCallback((row: ChecklistRow, payload: SendBackPayload) => {
     setOpenId(null);
@@ -94,61 +96,64 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
   const startSendBack = useCallback((id: string) => { startSendBackFor(id); setOpenId(id); }, [startSendBackFor]);
   const closeSheet = useCallback(() => setOpenId(null), []);
 
-  const subtitle = query.isPending
-    ? <span className="block h-4 w-56 animate-pulse rounded-md bg-surface-active" aria-hidden />
-    : query.isError && !query.data
-      ? 'The queue could not be loaded.'
-      : waiting === 0
-        ? 'Nothing waiting on your review'
-        : `${waiting} checklist${waiting !== 1 ? 's' : ''} waiting on your review${oldest ? `. Oldest waiting: ${formatWaiting(oldest, now)}` : ''}`;
+  const { refetch, fetchNextPage } = query;
+  const retry = useCallback(() => { void refetch(); }, [refetch]);
+  const loadMore = useCallback(() => { void fetchNextPage(); }, [fetchNextPage]);
+  const loadFailed = query.isError && !query.data;
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      {embedded ? (
-        <p className="t-meta font-medium text-text-muted">{subtitle}</p>
-      ) : (
-        <PageHeader icon={ShieldCheck} title="Checklist approvals" subtitle={subtitle} />
+    <div className="flex w-full flex-col gap-4">
+      {!embedded && (
+        <PageHeader icon={ShieldCheck} title="Checklist approvals" subtitle={waiting > 0 ? `${waiting} waiting for you` : 'Checklists sent in for your approval'} />
       )}
 
-      <div className="flex flex-col gap-3">
-        <ChecklistApprovalStats
-          counts={counts}
-          active={stat}
-          onToggle={(key) => patch('show', key === 'waiting' || key === stat ? '' : key)}
-          isLoading={query.isPending && !query.data}
-          error={query.isError && !query.data}
-          onRetry={() => { void query.refetch(); }}
-        />
-        <div className="sm:max-w-sm">
-          <SearchField value={search} onChange={(value) => patch('q', value)} label="Search checklists" placeholder="Search checklist, store or person..." />
+      {(query.isPending || allRows.length > 0) && (
+        <div className="flex flex-col gap-3 lg:flex-row-reverse lg:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-2 lg:justify-end">
+            <SearchField value={text} onChange={setText} label="Search checklists" placeholder="Search" />
+            {cleanIds.length > 0 && (
+              <Button
+                className="h-11 shrink-0 bg-success-strong text-white hover:bg-success-strong/90 hover:text-white pointer-fine:sm:h-9"
+                isLoading={!!bulk}
+                disabled={!!bulk}
+                onClick={() => { void approveClean(cleanIds, filtersActive); }}
+              >
+                {bulk ? `Approving ${Math.min(bulk.done + 1, bulk.total)} of ${bulk.total}` : `Approve ${cleanIds.length} ready`}
+              </Button>
+            )}
+          </div>
+          <div className="flex min-w-0"><ApprovalPills counts={query.isPending ? null : counts} active={pill} onPick={pickPill} /></div>
         </div>
-      </div>
+      )}
 
-      <ChecklistList
-        rows={rows}
+      {!query.isPending && !loadFailed && rows.length === 0 && (filtersActive ? (
+        <EmptyState
+          icon={SearchX}
+          title="No checklists match"
+          description="Try another name, or show everything that is waiting."
+          action={{ label: 'Show all', onClick: clearFilters }}
+        />
+      ) : (
+        <EmptyState icon={CheckCircle2} tone="success" title="All caught up" description="No checklists are waiting for your approval." />
+      ))}
+
+      <ApprovalList
         sections={sections}
         collapsed={collapsed}
-        onToggleSection={toggleSection}
-        onApproveClean={approveSectionClean}
-        bulk={bulk}
-        activeId={openId}
+        leavingIds={leavingIds}
+        activeId={null}
+        groupedByDay
+        acrossDepartments={!isHeadRole(user?.role)}
+        busy={!!bulk}
         isPending={query.isPending}
-        loadFailed={query.isError && !query.data}
-        onRetry={() => { void query.refetch(); }}
-        filtersActive={filtersActive}
-        onClearFilters={() => setParams((prev) => {
-          const next = new URLSearchParams(prev);
-          next.delete('q');
-          next.delete('show');
-          return next;
-        }, { replace: true })}
+        loadFailed={loadFailed}
+        onRetry={retry}
         hasMore={!!query.hasNextPage}
         remaining={Math.max(0, total - instances.length)}
         isFetchingMore={query.isFetchingNextPage}
-        onLoadMore={() => { void query.fetchNextPage(); }}
-        showDepartment={false}
-        inlineActions="always"
-        heading="Waiting for review"
+        onLoadMore={loadMore}
+        onToggleSection={toggleSection}
+        onApproveClean={approveSectionClean}
         onOpen={setOpenId}
         onApprove={approve}
         onSendBack={startSendBack}

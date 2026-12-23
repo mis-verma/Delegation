@@ -449,7 +449,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     basics: name.trim(),
     schedule: [countOf(storeIds.length, 'store', 'stores'), exhibitions.length > 0 ? countOf(exhibitions.length, 'exhibition', 'exhibitions') : RECURRENCE_LABEL[recurrence] ?? recurrence].filter(Boolean).join(' · '),
     items: countOf(namedItemCount, 'question', 'questions'),
-    reviewers: countOf(reviewerIds.length, 'reviewer', 'reviewers'),
+    reviewers: countOf(reviewerIds.length, 'approver', 'approvers'),
     assign: countOf(visibleAssigneeCount, 'person', 'people'),
     review: '',
   };
@@ -704,10 +704,11 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     reviewers: () => (
       <BuilderReviewersPanel
         storeIds={storeIds}
+        assigneeIds={assigneeIds}
+        responseMode={responseMode}
         reviewerIds={reviewerIds}
         onReviewerIdsChange={setReviewerIds}
         people={people}
-        isNew={!isEditing && !isCopying}
       />
     ),
     assign: () => (

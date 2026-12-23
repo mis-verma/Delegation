@@ -18,10 +18,10 @@ export const ChecklistReviewersField = ({ storeIds, selected, onChange }: Checkl
   const hasAllPc = pcIds.length > 0 && pcIds.every((id) => selected.includes(id));
 
   return (
-    <div role="group" aria-label="Reviewers" className="flex w-full flex-col gap-4">
+    <div role="group" aria-label="People who can approve" className="flex w-full flex-col gap-4">
       <PeoplePicker
-        title="Who reviews it"
-        placeholder="Pick reviewers"
+        title="Who can approve"
+        placeholder="Add people"
         storeIds={anywhere ? undefined : storeIds}
         selected={selected}
         onChange={onChange}
@@ -41,7 +41,7 @@ export const ChecklistReviewersField = ({ storeIds, selected, onChange }: Checkl
           </div>
         )}
       />
-      <SelectedPeopleChips ids={selected} label="Selected reviewers" onRemove={(id) => onChange(selected.filter((x) => x !== id))} />
+      <SelectedPeopleChips ids={selected} label="Added people" onRemove={(id) => onChange(selected.filter((x) => x !== id))} />
     </div>
   );
 };

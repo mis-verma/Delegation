@@ -16,13 +16,13 @@ import type { Task } from '../../api/task';
 import type { ChecklistInstance } from '../../api/checklistInstances';
 import { ChecklistGroupSwitch } from './ChecklistGroupSwitch';
 import type { ChecklistSection } from './checklistSections';
-import { DepartmentCards } from './DepartmentCards';
-import type { DepartmentGroup } from './departmentGroups';
+import { ApprovalList } from './ApprovalList';
+import { ApprovalPills, type ApprovalPill } from './ApprovalPills';
 import { ApprovalHistory } from './ApprovalHistory';
 import { QueueToolbar } from './QueueToolbar';
 import { QueueTabBar } from './QueueTabBar';
 import { taskWaitingSince, ticketWaitingSince } from './sectionStats';
-import { ReviewPane, type SendBackPayload } from './ReviewPane';
+import { ReviewPane, ReviewSheet, type SendBackPayload } from './ReviewPane';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { ReviewRail } from './ReviewRail';
 import { TicketTaskQueue } from './TicketTaskQueue';
@@ -70,6 +70,7 @@ interface Latest {
   activeId: string | null;
   openId: string | null;
   isDesktop: boolean;
+  linkedId: string | null;
   draft: ReviewDraft | null;
   patch: (change: QueueParamsPatch, options?: { replace?: boolean }) => void;
 }
@@ -97,8 +98,8 @@ export const VerificationQueue = () => {
   const allRows = useChecklistRows(instances, lookups);
 
   const refresh = useRefreshAfterDecision();
-  const { heldIds, schedule, hold, release } = useDeferredDecisions({ afterSaved: refresh });
-  const visibleRows = useVisibleChecklistRows(allRows, params, heldIds, now);
+  const { heldIds, hiddenIds, leavingIds, schedule, hold, release } = useDeferredDecisions({ afterSaved: refresh });
+  const { rows: visibleRows, counts: pillCounts } = useVisibleChecklistRows(allRows, params, hiddenIds, now);
   const { sections, openRows, collapsed, toggleSection } = useChecklistSections(visibleRows, params.group);
 
   const canSeeDecided = viewer?.role !== 'APPROVAL_MANAGER';
@@ -149,7 +150,11 @@ export const VerificationQueue = () => {
 
   const [cursor, setCursor] = useState<string | null>(null);
   const rowById = useMemo(() => new Map(visibleRows.map((r) => [r.id, r])), [visibleRows]);
-  const openRow = params.open ? (rowById.get(params.open) ?? null) : null;
+  // The side-by-side review is a page of its own, so it lives in the URL. The phone sheet closes on Back by
+  // itself, so it stays out of the URL: otherwise the next Back would land on the closed review again.
+  const [sheetId, setSheetId] = useState<string | null>(null);
+  const wantedId = isDesktop ? params.open : (sheetId ?? params.open);
+  const openRow = wantedId ? (rowById.get(wantedId) ?? null) : null;
   const activeId = openRow?.id ?? (cursor && openRows.some((r) => r.id === cursor) ? cursor : null);
   const draft = useReviewDraft(openRow?.id ?? null);
   const [pendingSend, setPendingSend] = useState<{ id: string; itemId: string | null } | null>(null);
@@ -160,9 +165,9 @@ export const VerificationQueue = () => {
   }
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const latest = useRef<Latest>({ rows: visibleRows, openRows, activeId, openId: openRow?.id ?? null, isDesktop, draft, patch });
+  const latest = useRef<Latest>({ rows: visibleRows, openRows, activeId, openId: openRow?.id ?? null, isDesktop, linkedId: params.open, draft, patch });
   useEffect(() => {
-    latest.current = { rows: visibleRows, openRows, activeId, openId: openRow?.id ?? null, isDesktop, draft, patch };
+    latest.current = { rows: visibleRows, openRows, activeId, openId: openRow?.id ?? null, isDesktop, linkedId: params.open, draft, patch };
   });
   const openedAt = useRef(0);
   const openRowId = openRow?.id ?? null;
@@ -170,8 +175,14 @@ export const VerificationQueue = () => {
     if (openRowId) openedAt.current = Date.now();
   }, [openRowId]);
 
+  const showRun = useCallback((id: string | null) => {
+    const { isDesktop: wide, linkedId, patch: update } = latest.current;
+    setSheetId(wide ? null : id);
+    if (wide || linkedId) update({ open: wide ? id : null });
+  }, []);
+
   const advanceFrom = useCallback((id: string) => {
-    const { rows: allVisible, openRows: shown, activeId: current, openId, isDesktop: wide, patch: update } = latest.current;
+    const { rows: allVisible, openRows: shown, activeId: current, openId, isDesktop: wide } = latest.current;
     const rows = shown.some((r) => r.id === id) ? shown : allVisible;
     const idx = rows.findIndex((r) => r.id === id);
     const next = idx < 0 ? null : (rows[idx + 1] ?? rows[idx - 1] ?? null);
@@ -181,14 +192,14 @@ export const VerificationQueue = () => {
     const nextOfPerson = samePerson.find((r) => rows.indexOf(r) > idx) ?? samePerson[0] ?? null;
     const rowEl = document.querySelector(`[data-queue-row="${CSS.escape(id)}"]`)?.closest('li');
     const hadFocus = !!rowEl && rowEl.contains(document.activeElement);
-    if (current !== id && !hadFocus && openId !== id) return;
+    if (openId !== id && (!wide || (current !== id && !hadFocus))) return;
     setCursor(next?.id ?? null);
     // Deciding a checklist from its full detail view goes back to the list rather than
     // straight into the next one's detail — jumping into the next run felt like it opened
     // mid-way through, with no chance to see it land in the list first.
-    if (openId === id) update({ open: wide && nextOfPerson ? nextOfPerson.id : null });
+    if (openId === id) showRun(wide && nextOfPerson ? nextOfPerson.id : null);
     focusRow(next?.id ?? null);
-  }, []);
+  }, [showRun]);
 
   const approve = useCallback((id: string, itemRemarks?: ItemRemark[]) => {
     const { rows, openId, draft: current } = latest.current;
@@ -221,25 +232,25 @@ export const VerificationQueue = () => {
   const openRun = useCallback((id: string) => {
     setCursor(id);
     setPendingSend(null);
-    latest.current.patch({ open: id });
-  }, []);
+    showRun(id);
+  }, [showRun]);
 
   const closeRun = useCallback(() => {
     setPendingSend(null);
-    latest.current.patch({ open: null });
-  }, []);
+    showRun(null);
+  }, [showRun]);
 
   const startSendBack = useCallback((id: string) => {
-    const { openId, draft: current, patch: update } = latest.current;
+    const { openId, draft: current } = latest.current;
     setCursor(id);
     if (openId === id && current) {
       current.setSending(true);
     } else {
       current?.startSendBackFor(id);
       setPendingSend({ id, itemId: null });
-      update({ open: id });
+      showRun(id);
     }
-  }, []);
+  }, [showRun]);
 
   const move = useCallback((delta: number) => {
     const { openRows: rows, activeId: current } = latest.current;
@@ -266,9 +277,9 @@ export const VerificationQueue = () => {
 
   const cleanRows = useMemo(() => visibleRows.filter((r) => r.risk.clean), [visibleRows]);
   const closeIfApproved = useCallback((ids: string[]) => {
-    const { openId, patch: update } = latest.current;
-    if (openId && ids.includes(openId)) update({ open: null });
-  }, []);
+    const { openId } = latest.current;
+    if (openId && ids.includes(openId)) showRun(null);
+  }, [showRun]);
   const { bulk, approveMany, approveClean } = useBulkApprove({ hold, release, refresh, onStart: closeIfApproved });
   const approveAllClean = useCallback(() => approveClean(cleanRows.map((r) => r.id), filtersActive), [approveClean, cleanRows, filtersActive]);
   const approveSectionClean = useCallback((section: ChecklistSection) => approveClean(section.cleanIds, filtersActive, section), [approveClean, filtersActive]);
@@ -278,10 +289,11 @@ export const VerificationQueue = () => {
     description: `${filtersActive ? 'Every checklist in your current view' : 'Every checklist waiting here'} is approved right away, including ones with failed answers or missing photos. Use this only when you have already checked them.`,
   }), [approveMany, visibleRows, filtersActive]);
 
-  const approveGroup = useCallback((group: DepartmentGroup, section?: ChecklistSection) => approveMany(group.rows.map((r) => r.id), {
-    title: `Approve ${group.rows.length} ${group.rows.length === 1 ? 'checklist' : 'checklists'} from ${[group.department, section?.label, section?.detail].filter(Boolean).join(', ')}?`,
-    description: 'Each one is fully compliant, has its photos and was never sent back. They are approved right away.',
-  }), [approveMany]);
+  const pill: ApprovalPill | null = params.attention && params.age === 'any' ? 'attention' : params.age === '1' && !params.attention ? 'old' : params.attention || params.age !== 'any' ? null : 'waiting';
+  const pickPill = useCallback((next: ApprovalPill) => patch({ attention: next === 'attention', age: next === 'old' ? '1' : 'any' }), [patch]);
+  const { refetch: refetchChecklists, fetchNextPage } = checklistQuery;
+  const retryChecklists = useCallback(() => { void refetchChecklists(); }, [refetchChecklists]);
+  const loadMore = useCallback(() => { void fetchNextPage(); }, [fetchNextPage]);
 
   const checklistsWaiting = Math.max(0, checklistTotal - heldInLoaded);
   const reviewedCount = decidedToday === null ? null : decidedToday + heldInLoaded;
@@ -305,7 +317,7 @@ export const VerificationQueue = () => {
   const bulkCount = approvesEverything ? visibleRows.length : cleanRows.length;
   const approveAction = showChecklists && bulkCount > 0 ? (
     <Button
-      className="shrink-0 bg-success text-white hover:bg-success/90 hover:text-white h-10 pointer-coarse:h-12"
+      className="shrink-0 bg-success-strong text-white hover:bg-success-strong/90 hover:text-white h-10 pointer-coarse:h-12"
       disabled={!!bulk}
       isLoading={!!bulk}
       onClick={() => void (approvesEverything ? approveEverything() : approveAllClean())}
@@ -342,13 +354,15 @@ export const VerificationQueue = () => {
   const goBack = useGoBack('/');
   const closeHelp = useCallback(() => setHelpOpen(false), []);
 
-  const detailOpen = Boolean(openRow && params.view === 'waiting');
+  // Wide screens review beside the list. Phones and tablets review in a sheet over it, so the list keeps its place.
+  const reviewing = params.view === 'waiting' ? openRow : null;
+  const detailOpen = isDesktop && !!reviewing;
   useEffect(() => {
     setHeaderBack({ label: detailOpen ? 'Back to list' : 'Back', onBack: detailOpen ? closeRun : goBack });
     return () => setHeaderBack(null);
   }, [detailOpen, closeRun, goBack]);
 
-  if (openRow && params.view === 'waiting') {
+  if (openRow && detailOpen) {
     const position = visibleRows.findIndex((r) => r.id === openRow.id) + 1;
     return (
       <div className="view-enter flex flex-col gap-3 sm:gap-4 pt-2.5 w-full max-w-4xl lg:max-w-none mx-auto">
@@ -366,7 +380,7 @@ export const VerificationQueue = () => {
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[19rem_minmax(0,1fr)]">
           <ReviewRail rows={visibleRows} openRow={openRow} onOpen={openRun} />
           <div key={openRow.id} className="view-enter min-w-0">
-            <ReviewPane row={openRow} draft={draft} onApprove={approveFromPane} onSendBack={sendBack} pageScroll />
+            <ReviewPane row={openRow} draft={draft} onApprove={approveFromPane} onSendBack={sendBack} />
           </div>
         </div>
       </div>
@@ -422,32 +436,36 @@ export const VerificationQueue = () => {
         <Breadcrumbs items={[{ label: 'Verification', to: rootHref }, { label: departmentNameOf(params.dept) }]} />
       )}
 
-      {showChecklists && visibleRows.length > 0 && (
-        <div className="flex">
+      {showChecklists && (pillCounts.waiting > 0 || checklistQuery.isPending) && (
+        <div className="flex items-center justify-between gap-2">
+          {params.tab === 'checklists'
+            ? <ApprovalPills counts={checklistQuery.isPending ? null : pillCounts} active={pill} onPick={pickPill} />
+            : <h2 className="t-section font-display font-bold text-text">Checklists</h2>}
           <ChecklistGroupSwitch value={params.group} onChange={(group) => patch({ group })} />
         </div>
       )}
 
       {showChecklists && (
-        <DepartmentCards
-          rows={visibleRows}
-          byDate={params.group === 'date'}
+        <ApprovalList
           sections={sections}
           collapsed={collapsed}
-          onToggleSection={toggleSection}
-          onApproveClean={approveSectionClean}
-          now={now}
+          leavingIds={leavingIds}
+          activeId={isDesktop ? activeId : null}
+          groupedByDay={params.group === 'date'}
+          acrossDepartments
+          busy={!!bulk}
           isPending={checklistQuery.isPending}
           loadFailed={checklistsFailed}
-          onRetry={() => { void checklistQuery.refetch(); }}
+          onRetry={retryChecklists}
           hasMore={hasMore}
           remaining={Math.max(0, checklistTotal - instances.length)}
           isFetchingMore={checklistQuery.isFetchingNextPage}
-          onLoadMore={() => { void checklistQuery.fetchNextPage(); }}
-          busy={!!bulk}
+          onLoadMore={loadMore}
+          onToggleSection={toggleSection}
+          onApproveClean={approveSectionClean}
           onOpen={openRun}
           onApprove={approve}
-          onApproveGroup={approveGroup}
+          onSendBack={startSendBack}
         />
       )}
 
@@ -479,6 +497,7 @@ export const VerificationQueue = () => {
         <ApprovalHistory waitingIds={waitingChecklistIds} />
       )}
 
+      <ReviewSheet row={reviewing} draft={draft} onApprove={approveFromPane} onSendBack={sendBack} onClose={closeRun} />
       <ShortcutsHelp open={helpOpen} onClose={closeHelp} />
     </div>
   );

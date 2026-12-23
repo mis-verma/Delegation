@@ -1,12 +1,13 @@
 import { Suspense, lazy, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { CalendarClock, ClipboardList, ShieldCheck, TicketPlus } from 'lucide-react';
-import { Fab, PageHeader, Skeleton, PageBackButton, type FabAction } from '../../components';
+import { Fab, PageHeader, PageBackButton, type FabAction } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
+import { ApprovalListSkeleton } from '../verification/ApprovalList';
 import { TeamWorkApprovals } from './approvals/TeamWorkApprovals';
 
-const ChecklistApprovals = lazy(() => import('../checklist').then((m) => ({ default: m.ChecklistApprovals })));
+const ChecklistApprovals = lazy(() => import('../checklist/instance/ChecklistApprovals').then((m) => ({ default: m.ChecklistApprovals })));
 const ApprovalCoverCard = lazy(() => import('../checklist/ApprovalCoverCard').then((m) => ({ default: m.ApprovalCoverCard })));
 
 type ApprovalsTab = 'work' | 'checklists';
@@ -42,11 +43,11 @@ export const TeamApprovalsPage = () => {
       <Suspense fallback={null}>
         <ApprovalCoverCard openRequest={coverRequest} />
       </Suspense>
-      <PeriodTabControl value={tab} options={TABS} labels={LABELS} shortLabels={SHORT_LABELS} onChange={change} className="w-full sm:w-fit" fill />
+      <PeriodTabControl value={tab} options={TABS} labels={LABELS} shortLabels={SHORT_LABELS} onChange={change} className="w-full sm:w-md" fill />
       {tab === 'work' ? (
         <TeamWorkApprovals />
       ) : (
-        <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
+        <Suspense fallback={<ApprovalListSkeleton />}>
           <ChecklistApprovals embedded />
         </Suspense>
       )}
