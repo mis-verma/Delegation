@@ -83,7 +83,7 @@ const TableRow = memo(({ definition, storeNames, selectionMode, selected, onTogg
       <td className={cn(TD_CLASS, TD_STICKY_CLASS, FIRST_COL_WIDTH_CLASS)}>
         <NameCell definition={definition} selectionMode={selectionMode} selected={selected} onToggle={() => onToggle(definition.id)} onOpen={() => onOpen(definition.id)} />
       </td>
-      <td className={cn(TD_CLASS, 'whitespace-nowrap')}>{longScheduleLabel(definition)}</td>
+      <td title={longScheduleLabel(definition)} className={cn(TD_CLASS, 'whitespace-nowrap')}>{compactScheduleLabel(definition)}</td>
       <td className={cn(TD_CLASS, 'whitespace-nowrap')}>{storesLabel(definition.storeIds, storeNames)}</td>
       <td className={cn(TD_CLASS, NUM_CLASS)}>{definition.items.length}</td>
       <td className={TD_CLASS}>
@@ -197,10 +197,10 @@ const ListRow = memo(({ definition, people, storeNames, selectionMode, selected,
       isDeleting && 'pointer-events-none opacity-50',
     )}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-none sm:gap-1">
-        <div className="flex items-center gap-2 sm:min-h-6 sm:pr-8">
+        <div className="flex items-center gap-2 sm:min-h-7 sm:pr-8">
           <span title={longScheduleLabel(definition)} className="min-w-0 t-meta font-display font-semibold text-primary-700 sm:flex-1 dark:text-primary-300">{compactScheduleLabel(definition)}</span>
-          {/* Active is the normal case, so only a draft or a paused checklist says what it is. On phones "Add people" says draft. */}
-          {state !== 'live' && <DefinitionStatePill state={state} className={state === 'draft' ? 'max-sm:hidden' : 'max-sm:h-5'} />}
+          {/* On phones a draft's "Add people" button already says what it is. */}
+          <DefinitionStatePill state={state} className={state === 'draft' ? 'max-sm:hidden' : 'max-sm:h-6'} />
         </div>
         <button
           type="button"
@@ -231,7 +231,7 @@ const ListRow = memo(({ definition, people, storeNames, selectionMode, selected,
       {selectionMode ? (
         <span className="flex px-2 sm:absolute sm:right-4 sm:top-4 sm:px-0"><SelectBox selected={selected} label={`Select ${definition.name}`} /></span>
       ) : (
-        <span className="z-10 flex sm:absolute sm:right-1.5 sm:top-2.5 sm:pointer-coarse:top-1.5"><DefinitionMenu definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} withPause /></span>
+        <span className="z-10 flex sm:absolute sm:right-1.5 sm:top-3 sm:pointer-coarse:top-2"><DefinitionMenu definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} withPause /></span>
       )}
     </li>
   );
