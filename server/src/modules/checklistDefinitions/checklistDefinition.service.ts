@@ -92,7 +92,7 @@ export const checklistDefinitionService = {
     },
 
     async summary(filter: DefinitionScopeFilter) {
-        return cached(cacheKey("checklist-definitions-summary", filter.storeId, filter.departmentId, filter.assigneeId, filter.recurrence, filter.search), 15, async () => {
+        return cached(cacheKey("checklist-definitions-summary", filter.storeId, filter.departmentId, filter.assigneeId, filter.recurrence, filter.search, filter.createdFrom, filter.createdTo), 15, async () => {
             const scope = await scopeConditionsFor(filter)
             if (!scope) return { total: 0, active: 0, draft: 0, paused: 0 }
             const [row] = await db.select({
