@@ -11,7 +11,7 @@ import { CreateImportUploadStep } from './CreateImportUploadStep';
 import { CreateImportReviewStep, type ReviewActions } from './CreateImportReviewStep';
 import { CreateImportDoneStep, CreateImportScheduleStep } from './CreateImportFinishSteps';
 import {
-  DEFAULT_SCHEDULE, countProofChanges, groupProblem, plural, removeItem, setAnswer, setOptions, setProof, toEditable, toPublishPayload, toggleIds, usesStartDate,
+  DEFAULT_SCHEDULE, countProofChanges, groupProblem, plural, removeItem, setAnswer, setOptions, setProof, timesProblem, toEditable, toPublishPayload, toggleIds, usesBatchTimes,
   type AnswerScope, type EditableGroup, type ImportStep, type ScheduleState,
 } from './createImportModel';
 
@@ -110,11 +110,15 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
       onSuccess: (data) => { setSummary(data); setStep('done'); },
     });
 
-  const actions: ReviewActions = {
+  // Read by setProof, so the actions never change and only the card being edited redraws.
+  const latestGroups = useRef(groups);
+  useEffect(() => { latestGroups.current = groups; }, [groups]);
+
+  const actions = useMemo<ReviewActions>(() => ({
     updateGroup: (key, patch) => setGroups((prev) => prev.map((g) => (g.key === key ? { ...g, ...patch } : g))),
     setAnswer: (answer: AnswerMode, scope: AnswerScope) => setGroups((prev) => setAnswer(prev, answer, scope)),
     setProof: (on, scope) => {
-      const changed = countProofChanges(groups, on, scope);
+      const changed = countProofChanges(latestGroups.current, on, scope);
       if (changed === 0) {
         toast.info(on ? 'Nothing to change: only Y/N and Pass/Fail take a photo and remark.' : 'No photo and remark to remove here.');
         return;
@@ -128,9 +132,10 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
       setSelected((prev) => toggleIds(prev, [id], false));
     },
     toggle: (ids, on) => setSelected((prev) => toggleIds(prev, ids, on)),
-  };
+  }), []);
 
   const count = includedGroups.length;
+  const batchTimesInvalid = includedGroups.some(usesBatchTimes) && timesProblem(schedule) !== null;
 
   const views: Record<ImportStep, { body: ReactNode; footer?: ReactNode }> = {
     upload: {
@@ -171,8 +176,7 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
     schedule: {
       body: (
         <CreateImportScheduleStep
-          count={count}
-          startDateCount={includedGroups.filter(usesStartDate).length}
+          groups={includedGroups}
           schedule={schedule}
           onChange={(patch) => setSchedule((prev) => ({ ...prev, ...patch }))}
           error={publishMutation.isError ? errorText(publishMutation.error, "Couldn't create these checklists. Try again.") : null}
@@ -181,7 +185,7 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
       footer: (
         <div className="flex w-full items-center justify-between gap-2">
           <Button variant="outline" className="h-10 pointer-coarse:h-11" onClick={() => setStep('review')}>Back</Button>
-          <Button className="h-10 pointer-coarse:h-11" onClick={handlePublish} isLoading={publishMutation.isPending}>
+          <Button className="h-10 pointer-coarse:h-11" onClick={handlePublish} isLoading={publishMutation.isPending} disabled={batchTimesInvalid}>
             Create {plural(count, 'checklist')}
           </Button>
         </div>

@@ -6,6 +6,7 @@ import { users, departments, stores, categories, categorySubcategories } from ".
 import { and, gte, lte, eq, ne, or, inArray, isNull, isNotNull, desc, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 import type { CsvColumn } from "../../utils/csv.js";
+import { formatClock } from "../checklistDefinitions/lateWindow.js";
 
 export type ReportModule = "tickets" | "tasks" | "checklists";
 
@@ -24,6 +25,19 @@ const fullName = (person: { firstName?: string | null; lastName?: string | null 
     person ? `${person.firstName ?? ""} ${person.lastName ?? ""}`.trim() : "";
 
 const isoOrEmpty = (value: unknown) => (value ? new Date(value as string | Date).toISOString() : "");
+
+type RunSchedule = { periodStart: Date; periodEnd: Date; opensTime: string | null; cutoffTime: string | null; lateUntilTime: string | null };
+
+const clockOrEmpty = (time: string | null) => (time ? formatClock(time) : "");
+
+/** A run is stored as whole days ending at the next midnight, so it is written as plain dates with the store's own clock times. */
+export const runScheduleCells = (run: RunSchedule) => ({
+    periodStart: run.periodStart.toISOString().slice(0, 10),
+    periodEnd: new Date(run.periodEnd.getTime() - 1).toISOString().slice(0, 10),
+    opensTime: clockOrEmpty(run.opensTime),
+    cutoffTime: clockOrEmpty(run.cutoffTime),
+    lateUntilTime: clockOrEmpty(run.lateUntilTime),
+});
 
 export const TICKET_COLUMNS: CsvColumn[] = [
     { key: "id", label: "Ticket ID" },
@@ -59,8 +73,11 @@ export const CHECKLIST_COLUMNS: CsvColumn[] = [
     { key: "recurrence", label: "Recurrence", width: 14 },
     { key: "store", label: "Store", width: 20 },
     { key: "assignees", label: "Assignees", width: 30 },
-    { key: "periodStart", label: "Period Start", width: 25 },
-    { key: "periodEnd", label: "Period End", width: 25 },
+    { key: "periodStart", label: "Period Start", width: 14 },
+    { key: "periodEnd", label: "Period End", width: 14 },
+    { key: "opensTime", label: "Opens", width: 12 },
+    { key: "cutoffTime", label: "Closes", width: 12 },
+    { key: "lateUntilTime", label: "Late Until", width: 12 },
     { key: "itemsDone", label: "Items Done", width: 12, align: "right" },
     { key: "itemsTotal", label: "Items Total", width: 12, align: "right" },
     { key: "isCompleted", label: "Completed", width: 12 },
@@ -89,10 +106,7 @@ type TaskReportRow = {
     assigneeFirstName: string | null; assigneeLastName: string | null;
     raisedByFirstName: string | null; raisedByLastName: string | null;
 };
-type ChecklistReportRow = {
-    id: string; title: string; recurrence: string;
-    periodStart: Date; periodEnd: Date; storeName: string | null;
-};
+type ChecklistReportRow = RunSchedule & { id: string; title: string; recurrence: string; storeName: string | null };
 
 export const ticketWhere = (from?: string, to?: string, extra?: TaskExportFilters) =>
     and(
@@ -310,6 +324,9 @@ export const reportService = {
                     recurrence: checklistInstances.recurrence,
                     periodStart: checklistInstances.periodStart,
                     periodEnd: checklistInstances.periodEnd,
+                    opensTime: checklistInstances.opensTime,
+                    cutoffTime: checklistInstances.cutoffTime,
+                    lateUntilTime: checklistInstances.lateUntilTime,
                     storeName: stores.name,
                 })
                 .from(checklistInstances)
@@ -363,8 +380,7 @@ export const reportService = {
                     recurrence: inst.recurrence,
                     store: inst.storeName ?? "",
                     assignees: (assigneesByInstance.get(inst.id) ?? []).join(", "),
-                    periodStart: isoOrEmpty(inst.periodStart),
-                    periodEnd: isoOrEmpty(inst.periodEnd),
+                    ...runScheduleCells(inst),
                     itemsDone: stats.done,
                     itemsTotal: stats.total,
                     isCompleted: stats.total > 0 && stats.done === stats.total ? "Yes" : "No",

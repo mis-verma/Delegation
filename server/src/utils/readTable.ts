@@ -1,19 +1,9 @@
 import ExcelJS from "exceljs"
 import { parse as parseCsv } from "csv-parse/sync"
 import { AppError } from "./AppError.js"
+import { cellText } from "./cellText.js"
 
-const cellText = (value: ExcelJS.CellValue): string => {
-    if (value === null || value === undefined) return ""
-    if (value instanceof Date) return value.toISOString().slice(0, 10)
-    if (typeof value === "object") {
-        const v = value as { text?: unknown; richText?: { text: string }[]; result?: unknown }
-        if (Array.isArray(v.richText)) return v.richText.map((part) => part.text).join("")
-        if (v.result !== undefined) return cellText(v.result as ExcelJS.CellValue)
-        if (typeof v.text === "string") return v.text
-        return ""
-    }
-    return String(value)
-}
+const toText = (value: ExcelJS.CellValue): string => cellText(value, (date) => date.toISOString().slice(0, 10)).trim()
 
 const readXlsx = async (buffer: Buffer): Promise<Record<string, string>[]> => {
     const workbook = new ExcelJS.Workbook()
@@ -21,13 +11,13 @@ const readXlsx = async (buffer: Buffer): Promise<Record<string, string>[]> => {
     const sheet = workbook.worksheets[0]
     if (!sheet) return []
     const headers: string[] = []
-    sheet.getRow(1).eachCell({ includeEmpty: true }, (cell, col) => { headers[col] = cellText(cell.value).trim() })
+    sheet.getRow(1).eachCell({ includeEmpty: true }, (cell, col) => { headers[col] = toText(cell.value) })
     const rows: Record<string, string>[] = []
     for (let r = 2; r <= sheet.rowCount; r++) {
         const record: Record<string, string> = {}
         sheet.getRow(r).eachCell({ includeEmpty: true }, (cell, col) => {
             const header = headers[col]
-            if (header) record[header] = cellText(cell.value).trim()
+            if (header) record[header] = toText(cell.value)
         })
         if (Object.values(record).some((v) => v)) rows.push(record)
     }

@@ -70,9 +70,6 @@ export type CreateImportGroupPayload = {
 export type CreateImportPublishPayload = {
   groups: CreateImportGroupPayload[];
   startDate?: string;
-  opensTime?: string;
-  cutoffTime?: string;
-  lateUntilTime?: string;
   responseMode?: 'SHARED' | 'PER_DEPARTMENT' | 'PER_USER';
 };
 

@@ -2,6 +2,8 @@ import type { AnswerMode, CreateImportGroupPreview, CreateImportGroupPayload, Cr
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { NEEDS_OPTIONS, parseOptions } from './answerTypes';
 import { DEFAULT_CUTOFF_TIME, DEFAULT_LATE_UNTIL_TIME, DEFAULT_OPENS_TIME } from '../builder/builderModel';
+import { clockLabel } from '../builder/scheduleSummary';
+import { hasScheduleTimeMismatch, isTimedRecurrence, lateWindowProblem } from '../builder/scheduleWindow';
 
 // Pure state for the bulk create import, kept out of the components so it can be tested on its own.
 
@@ -9,11 +11,13 @@ export type ImportStep = 'upload' | 'review' | 'schedule' | 'done';
 export type ResponseMode = 'SHARED' | 'PER_DEPARTMENT' | 'PER_USER';
 
 export const SUPPORTED_RECURRENCES: readonly ChecklistRecurrence[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY', 'ONE_TIME'];
-const TIMED: ReadonlySet<ChecklistRecurrence | ''> = new Set(['DAILY', 'ONE_TIME']);
 
 export type EditableItem = { id: string; label: string; answer: AnswerMode; optionsText: string; conflict: boolean };
 
-export type EditableGroup = {
+// '' is "not set". A checklist with no opening and no closing time takes the batch times.
+export type ScheduleTimes = { opensTime: string; cutoffTime: string; lateUntilTime: string };
+
+export type EditableGroup = ScheduleTimes & {
   key: string;
   name: string;
   recurrence: ChecklistRecurrence | '';
@@ -21,14 +25,14 @@ export type EditableGroup = {
   items: EditableItem[];
   personIds: string[];
   storeIds: string[];
-  opensTime: string;
-  cutoffTime: string;
-  lateUntilTime: string;
+  // Names in the sheet that matched nobody or no store.
+  notFound: string[];
   dueDate: string | null;
   earlyDays: number | null;
   lateDays: number | null;
   timeConflict: boolean;
-  timeProblems: string[];
+  // Schedule cells that couldn't be read. Setting the field, or leaving it out on purpose, clears them.
+  unread: string[];
 };
 
 // Which questions a "set type" applies to: all, one checklist's, or a picked set.
@@ -47,6 +51,7 @@ export const toEditable = (g: CreateImportGroupPreview): EditableGroup => ({
   items: g.items.map((i, index) => ({ id: `${g.key}#${index}`, label: i.label, answer: i.answer, optionsText: i.options.join(' | '), conflict: i.conflict })),
   personIds: g.personIds,
   storeIds: g.storeIds,
+  notFound: [...g.unmatchedPeople, ...g.unmatchedStores],
   opensTime: g.opensTime ?? '',
   cutoffTime: g.cutoffTime ?? '',
   lateUntilTime: g.lateUntilTime ?? '',
@@ -54,16 +59,46 @@ export const toEditable = (g: CreateImportGroupPreview): EditableGroup => ({
   earlyDays: g.earlyDays,
   lateDays: g.lateDays,
   timeConflict: g.timeConflict,
-  timeProblems: g.timeProblems,
+  unread: g.timeProblems,
 });
 
 export const needsMoreOptions = (item: Pick<EditableItem, 'answer' | 'optionsText'>) =>
   NEEDS_OPTIONS.has(item.answer) && parseOptions(item.optionsText).length < 2;
 
+export const isTimed = (g: Pick<EditableGroup, 'recurrence'>) => g.recurrence !== '' && isTimedRecurrence(g.recurrence);
+
+// Runs on a date: everything except daily.
+export const isDated = (g: Pick<EditableGroup, 'recurrence'>) => g.recurrence !== '' && g.recurrence !== 'DAILY';
+
+export const hasOwnTimes = (g: Pick<ScheduleTimes, 'opensTime' | 'cutoffTime'>) => !!(g.opensTime || g.cutoffTime);
+
+export const usesBatchTimes = (g: EditableGroup) => isTimed(g) && !hasOwnTimes(g);
+
+const lateProblem = (t: ScheduleTimes) => lateWindowProblem('DAILY', t.opensTime, t.cutoffTime, t.lateUntilTime);
+
+export const timesProblem = (t: ScheduleTimes): string | null =>
+  hasScheduleTimeMismatch(t.opensTime, t.cutoffTime) ? "Opening and closing can't be the same time." : lateProblem(t);
+
+// Moving the opening or closing time drops a late window it no longer fits; picking a late time that doesn't fit is reported instead.
+export const patchTimes = (times: ScheduleTimes, patch: Partial<ScheduleTimes>): ScheduleTimes => {
+  const next = { opensTime: times.opensTime, cutoffTime: times.cutoffTime, lateUntilTime: times.lateUntilTime, ...patch };
+  return patch.lateUntilTime === undefined && lateProblem(next) ? { ...next, lateUntilTime: '' } : next;
+};
+
+// The times a checklist is created with: its own if it has any, else the batch's.
+export const resolveTimes = (g: ScheduleTimes, batch: ScheduleTimes): ScheduleTimes => {
+  if (hasOwnTimes(g)) return patchTimes(g, {});
+  return patchTimes(batch, g.lateUntilTime && !lateProblem({ ...batch, lateUntilTime: g.lateUntilTime }) ? { lateUntilTime: g.lateUntilTime } : {});
+};
+
+const usesOwnBadTimes = (g: EditableGroup) => isTimed(g) && hasOwnTimes(g) && timesProblem(g) !== null;
+
 // Checked in order; the first that fails is the one shown.
 const GROUP_RULES: readonly { fails: (g: EditableGroup) => boolean; message: (g: EditableGroup) => string }[] = [
   { fails: (g) => !g.name.trim(), message: () => 'Needs a checklist name' },
   { fails: (g) => !g.recurrence, message: () => 'Pick how often it runs' },
+  { fails: (g) => g.unread.length > 0, message: (g) => `Couldn't read ${g.unread.join(', ')}` },
+  { fails: (g) => usesOwnBadTimes(g), message: () => 'Check the times' },
   { fails: (g) => g.items.length === 0, message: () => 'Needs at least one question' },
   { fails: (g) => g.items.some(needsMoreOptions), message: (g) => `"${g.items.find(needsMoreOptions)?.label}" needs at least two options` },
   { fails: (g) => g.storeIds.length === 0, message: () => 'Pick at least one store' },
@@ -75,17 +110,10 @@ export const groupProblem = (g: EditableGroup): string | null => {
   return rule ? rule.message(g) : null;
 };
 
-export const isTimed = (g: Pick<EditableGroup, 'recurrence'>) => TIMED.has(g.recurrence);
-
-const clock12 = (hhmm: string) => {
-  const [h = 0, m = 0] = hhmm.split(':').map(Number);
-  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-};
-
-export const timeWindowLabel = (g: Pick<EditableGroup, 'opensTime' | 'cutoffTime' | 'lateUntilTime'>): string => {
-  if (!g.opensTime && !g.cutoffTime) return 'Default times';
-  const window = `${g.opensTime ? clock12(g.opensTime) : 'Start of day'} – ${g.cutoffTime ? clock12(g.cutoffTime) : 'end of day'}`;
-  return g.lateUntilTime ? `${window}, late till ${clock12(g.lateUntilTime)}` : window;
+export const timeWindowLabel = (g: ScheduleTimes): string => {
+  if (!hasOwnTimes(g)) return 'Time not set';
+  const window = `${g.opensTime ? clockLabel(g.opensTime) : 'Start of day'} – ${g.cutoffTime ? clockLabel(g.cutoffTime) : 'end of day'}`;
+  return g.lateUntilTime ? `${window}, late till ${clockLabel(g.lateUntilTime)}` : window;
 };
 
 const inScope = (g: EditableGroup, item: EditableItem, scope: AnswerScope) =>
@@ -138,16 +166,21 @@ export const toggleIds = (selected: ReadonlySet<string>, ids: readonly string[],
   return next;
 };
 
-export const toGroupPayload = (g: EditableGroup): CreateImportGroupPayload => ({
+const timesPayload = (g: EditableGroup, batch: ScheduleTimes) => {
+  if (!isTimed(g)) return {};
+  const times = resolveTimes(g, batch);
+  return { opensTime: times.opensTime || undefined, cutoffTime: times.cutoffTime || undefined, lateUntilTime: times.lateUntilTime || undefined };
+};
+
+export const toGroupPayload = (g: EditableGroup, batch: ScheduleTimes): CreateImportGroupPayload => ({
   name: g.name.trim(),
   recurrence: g.recurrence as ChecklistRecurrence,
   storeIds: g.storeIds,
   assigneeIds: g.personIds,
   items: g.items.map((i) => ({ label: i.label, answer: i.answer, options: NEEDS_OPTIONS.has(i.answer) ? parseOptions(i.optionsText) : undefined })),
-  opensTime: g.opensTime || undefined,
-  cutoffTime: g.cutoffTime || undefined,
-  lateUntilTime: g.lateUntilTime || undefined,
-  ...(isTimed(g) ? {} : { dueDate: g.dueDate ?? undefined, earlyDays: g.earlyDays ?? undefined, lateDays: g.lateDays ?? undefined }),
+  ...timesPayload(g, batch),
+  ...(isDated(g) ? { dueDate: g.dueDate ?? undefined } : {}),
+  ...(isTimed(g) ? {} : { earlyDays: g.earlyDays ?? undefined, lateDays: g.lateDays ?? undefined }),
 });
 
 const DUE_DAY_FMT = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -166,18 +199,15 @@ export const dueWindowLabel = (g: Pick<EditableGroup, 'recurrence' | 'dueDate' |
   return parts.filter(Boolean).join(', ');
 };
 
-// A due date the sheet gave wins; daily and one-time checklists, and dated ones with no date, start on the batch start date.
-export const usesStartDate = (g: Pick<EditableGroup, 'recurrence' | 'dueDate'>) => isTimed(g) || !g.dueDate;
+// A due date the sheet gave wins; daily checklists, and dated ones with no date, start on the batch start date.
+export const usesStartDate = (g: Pick<EditableGroup, 'recurrence' | 'dueDate'>) => !isDated(g) || !g.dueDate;
 
 export const toDayKey = (d: Date | null) =>
   d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
 
-// Batch-wide schedule picked after the review. Times from the sheet win over these.
-export type ScheduleState = {
+// Batch-wide schedule picked after the review, for whatever the sheet left empty.
+export type ScheduleState = ScheduleTimes & {
   startDate: string;
-  opensTime: string;
-  cutoffTime: string;
-  lateUntilTime: string;
   responseMode: ResponseMode;
 };
 
@@ -190,10 +220,7 @@ export const DEFAULT_SCHEDULE: ScheduleState = {
 };
 
 export const toPublishPayload = (groups: EditableGroup[], schedule: ScheduleState): CreateImportPublishPayload => ({
-  groups: groups.map(toGroupPayload),
+  groups: groups.map((g) => toGroupPayload(g, schedule)),
   startDate: schedule.startDate ? new Date(schedule.startDate).toISOString() : undefined,
-  opensTime: schedule.opensTime || undefined,
-  cutoffTime: schedule.cutoffTime || undefined,
-  lateUntilTime: schedule.lateUntilTime || undefined,
   responseMode: schedule.responseMode,
 });

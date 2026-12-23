@@ -1,47 +1,65 @@
-const CLOCK = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?$/
+const CLOCK = /^(\d{1,2})(?:[:. ]?(\d{2}))?(?::\d{2}(?:\.\d+)?)? ?(am|pm)?$/
 const ISO_TIME = /T(\d{2}):(\d{2})/
 const DAY_FRACTION = /^0?\.\d+$/
-const SLOT_SPLIT = /\s*(?:-|–|—|\bto\b)\s*/i
+const MERIDIEM = /(am|pm)$/
+const SLOT_SPLIT = /\s*(?:[-–—~/]|\b(?:to|till|until)\b)\s*/i
+const NOON = "12:00"
 
 const pad = (n: number) => String(n).padStart(2, "0")
 
-export const parseClockText = (raw: string): string | null => {
-    const text = raw.trim().toLowerCase().replace(/\s+/g, " ")
-    if (!text) return null
+const tidyClock = (raw: string): string =>
+    raw.trim().toLowerCase()
+        .replace(/\s+/g, " ")
+        .replace(/^(?:12 ?)?noon$/, "12:00 pm")
+        .replace(/^(?:12 ?)?midnight$/, "12:00 am")
+        .replace(/ ?([ap])\.? ?m\.?$/, " $1m")
 
+export const parseClockText = (raw: string): string | null => {
     const iso = ISO_TIME.exec(raw)
     if (iso) return `${iso[1]}:${iso[2]}`
 
+    const text = tidyClock(raw)
     if (DAY_FRACTION.test(text)) {
         const minutes = Math.round(Number(text) * 1440) % 1440
         return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
     }
 
-    const match = CLOCK.exec(text.replace(".", ":").replace(/(\d)\s+(?=\d)/, "$1:"))
+    const match = CLOCK.exec(text)
     if (!match) return null
     let hours = Number(match[1])
     const minutes = Number(match[2] ?? "0")
-    const meridiem = match[3]?.replace(/\./g, "")
+    const meridiem = match[3]
     if (minutes > 59) return null
     if (meridiem) {
         if (hours < 1 || hours > 12) return null
         hours = (hours % 12) + (meridiem === "pm" ? 12 : 0)
     }
+    if (hours === 24 && minutes === 0) hours = 0
     if (hours > 23) return null
     return `${pad(hours)}:${pad(minutes)}`
 }
 
-export const parseTimeSlot = (raw: string): { opensTime: string | null; cutoffTime: string | null } | null => {
-    const parts = raw.trim().split(SLOT_SPLIT).filter(Boolean)
+export const parseTimeSlot = (raw: string): { opensTime: string; cutoffTime: string } | null => {
+    const parts = raw.split(SLOT_SPLIT).map(tidyClock).filter(Boolean)
     if (parts.length !== 2) return null
     const [first, second] = parts as [string, string]
+    const opens = parseClockText(first)
     const closes = parseClockText(second)
-    const plain = parseClockText(first)
-    if (!closes || !plain) return null
-    const firstHasMeridiem = /(am|pm|a\.m\.|p\.m\.)$/i.test(first.trim())
-    const secondMeridiem = /(am|pm)$/i.exec(second.trim())?.[1]
-    const borrowed = !firstHasMeridiem && secondMeridiem ? parseClockText(`${first} ${secondMeridiem}`) : null
-    return { opensTime: borrowed && borrowed < closes ? borrowed : plain, cutoffTime: closes }
+    if (!opens || !closes) return null
+    const firstHalf = MERIDIEM.exec(first)?.[1]
+    const secondHalf = MERIDIEM.exec(second)?.[1]
+
+    // "4 - 6 PM" opens at 4 PM; "9:30 - 6:30 PM" still opens in the morning.
+    if (!firstHalf && secondHalf) {
+        const borrowed = parseClockText(`${first} ${secondHalf}`)
+        return { opensTime: borrowed && borrowed < closes ? borrowed : opens, cutoffTime: closes }
+    }
+    // "9:30 - 6:30" closes in the evening, not at dawn. A 24-hour "22:00 - 06:00" stays overnight.
+    if (!secondHalf && closes < opens && (firstHalf || opens < NOON)) {
+        const evening = parseClockText(`${second} pm`)
+        if (evening && evening > opens) return { opensTime: opens, cutoffTime: evening }
+    }
+    return { opensTime: opens, cutoffTime: closes }
 }
 
 const ISO_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})/

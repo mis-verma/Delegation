@@ -1,7 +1,8 @@
-import { DatePicker, InlineError, TimePicker } from '../../../../components';
+import { DatePicker, InlineError } from '../../../../components';
 import { cn } from '@/lib/utils';
 import type { CreateImportSummary } from '../../../../api/checklistCreateImport';
-import { plural, toDayKey, type ResponseMode, type ScheduleState } from './createImportModel';
+import { TimeFields } from './TimeFields';
+import { isTimed, plural, timeWindowLabel, toDayKey, usesBatchTimes, usesStartDate, type EditableGroup, type ResponseMode, type ScheduleState } from './createImportModel';
 
 const RESPONSE_MODE_OPTIONS: { value: ResponseMode; label: string; hint: string }[] = [
   { value: 'SHARED', label: 'One run, shared', hint: 'Everyone fills the same list together.' },
@@ -9,84 +10,88 @@ const RESPONSE_MODE_OPTIONS: { value: ResponseMode; label: string; hint: string 
   { value: 'PER_DEPARTMENT', label: 'One run per department', hint: 'Each department gets its own copy.' },
 ];
 
-const TIME_FIELDS: { key: 'opensTime' | 'cutoffTime' | 'lateUntilTime'; label: string; placeholder: string }[] = [
-  { key: 'opensTime', label: 'Opens', placeholder: 'Open all day' },
-  { key: 'cutoffTime', label: 'Closes', placeholder: 'Open all day' },
-  { key: 'lateUntilTime', label: 'Late until', placeholder: 'No late window' },
-];
-
 const FIELD_LABEL = 't-label';
 
 interface ScheduleStepProps {
-  count: number;
-  // Checklists with no due date of their own; the rest keep the date picked in the review.
-  startDateCount: number;
+  groups: readonly EditableGroup[];
   schedule: ScheduleState;
   onChange: (patch: Partial<ScheduleState>) => void;
   error: string | null;
 }
 
-export const CreateImportScheduleStep = ({ count, startDateCount, schedule, onChange, error }: ScheduleStepProps) => (
-  <div className="flex flex-col gap-4">
-    {error && <InlineError message={error} />}
+const othersText = (n: number) => (n === 1 ? 'The other one keeps its own.' : `The other ${n} keep theirs.`);
 
-    <p className="t-meta text-text-muted">
-      For all {plural(count, 'checklist')}. Sheet times win, and only daily and one-time checklists use times.
-    </p>
+const sheetTimesText = (own: readonly EditableGroup[]) => {
+  const labels = new Set(own.map(timeWindowLabel));
+  return labels.size === 1 ? `Open ${[...labels][0]}, from the sheet.` : 'Each checklist opens and closes at its own time from the sheet.';
+};
 
-    {startDateCount > 0 ? (
-      <div className="flex flex-col gap-1.5">
-        <span className={FIELD_LABEL}>Start date</span>
-        <DatePicker
-          value={schedule.startDate ? new Date(`${schedule.startDate}T00:00`) : null}
-          onChange={(d) => onChange({ startDate: toDayKey(d) })}
-          placeholder="Today"
-        />
-        {startDateCount < count && (
-          <span className="t-meta text-text-muted">
-            Only for {plural(startDateCount, 'checklist')} with no due date. The other {count - startDateCount} keep the due date from the sheet.
-          </span>
-        )}
-      </div>
-    ) : (
-      <p className="t-meta text-text-secondary">Every checklist starts on its own due date from the sheet.</p>
-    )}
+/** Asks only for what the sheet left empty, and says what it already filled in. */
+export const CreateImportScheduleStep = ({ groups, schedule, onChange, error }: ScheduleStepProps) => {
+  const startCount = groups.filter(usesStartDate).length;
+  const datedCount = groups.length - startCount;
+  const timed = groups.filter(isTimed);
+  const batchCount = timed.filter(usesBatchTimes).length;
+  const own = timed.filter((g) => !usesBatchTimes(g));
 
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      {TIME_FIELDS.map((f) => (
-        <div key={f.key} className="flex flex-col gap-1.5">
-          <span className={FIELD_LABEL}>{f.label}</span>
-          <TimePicker label={f.label} value={schedule[f.key]} onChange={(v: string) => onChange({ [f.key]: v })} placeholder={f.placeholder} />
+  return (
+    <div className="flex flex-col gap-4">
+      {error && <InlineError message={error} />}
+
+      {startCount > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          <span className={FIELD_LABEL}>Start date</span>
+          <DatePicker
+            value={schedule.startDate ? new Date(`${schedule.startDate}T00:00`) : null}
+            onChange={(d) => onChange({ startDate: toDayKey(d) })}
+            placeholder="Today"
+          />
+          {datedCount > 0 && <p className="t-meta text-text-muted">For {plural(startCount, 'checklist')} with no due date in the sheet. {othersText(datedCount)}</p>}
         </div>
-      ))}
-    </div>
+      ) : (
+        <p className="t-meta text-text-secondary">{groups.length === 1 ? 'It starts on its due date from the sheet.' : 'Each checklist starts on its own due date from the sheet.'}</p>
+      )}
 
-    <div role="radiogroup" aria-label="How it's filled" className="flex flex-col gap-1.5">
-      <span className={FIELD_LABEL}>How it's filled</span>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {RESPONSE_MODE_OPTIONS.map((opt) => {
-          const active = schedule.responseMode === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => onChange({ responseMode: opt.value })}
-              className={cn(
-                'flex cursor-pointer flex-col gap-0.5 rounded-lg border p-3 text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary-500/40',
-                active ? 'border-primary-500/60 bg-primary-500/8' : 'border-border bg-surface hover:border-primary-300',
-              )}
-            >
-              <span className={cn('t-meta font-display font-bold', active ? 'text-primary-700 dark:text-primary-300' : 'text-text')}>{opt.label}</span>
-              <span className="t-meta text-text-muted">{opt.hint}</span>
-            </button>
-          );
-        })}
+      {batchCount > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <TimeFields times={schedule} onChange={onChange} />
+          {batchCount < groups.length && <p className="t-meta text-text-muted">For {plural(batchCount, 'checklist')} with no time in the sheet.{own.length > 0 && ` ${othersText(own.length)}`}</p>}
+        </div>
+      )}
+      {batchCount === 0 && own.length > 0 && (
+        <div className="flex flex-col gap-0.5">
+          <span className={FIELD_LABEL}>Times</span>
+          <p className="text-sm text-text-secondary">{sheetTimesText(own)}</p>
+        </div>
+      )}
+
+      <div role="radiogroup" aria-label="How it's filled" className="flex flex-col gap-1.5">
+        <span className={FIELD_LABEL}>How it's filled</span>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {RESPONSE_MODE_OPTIONS.map((opt) => {
+            const active = schedule.responseMode === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => onChange({ responseMode: opt.value })}
+                className={cn(
+                  'flex cursor-pointer flex-col gap-0.5 rounded-lg border p-3 text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary-500/40',
+                  active ? 'border-primary-500/60 bg-primary-500/8' : 'border-border bg-surface hover:border-primary-300',
+                )}
+              >
+                <span className={cn('t-meta font-display font-bold', active ? 'text-primary-700 dark:text-primary-300' : 'text-text')}>{opt.label}</span>
+                <span className="t-meta text-text-muted">{opt.hint}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const outcomeOf = (s: CreateImportSummary) => {
   if (s.created === 0 && s.failed.length > 0) return { title: 'Nothing was created', tone: 'text-danger' };
