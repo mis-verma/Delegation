@@ -1,11 +1,9 @@
 import { useNavigate } from 'react-router';
-import { Copy, MoreVertical, Pencil, Trash2, UserPlus } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Copy, MoreVertical, PauseCircle, Pencil, PlayCircle, Trash2, UserPlus } from 'lucide-react';
 import { Dropdown, Switch } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
 import { useSetChecklistDefinitionActiveMutation } from '../hook';
-import { addPeoplePath, definitionState, STATE_LABEL } from './definitionState';
-import { DefinitionStatePill } from './DefinitionStatePill';
+import { addPeoplePath, definitionState } from './definitionState';
 import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
 
 interface DefinitionProps {
@@ -15,6 +13,8 @@ interface DefinitionProps {
 interface DefinitionMenuProps extends DefinitionProps {
   onDelete: () => void;
   deleting: boolean;
+  /** Adds Pause or Resume, for places with no switch beside the menu. */
+  withPause?: boolean;
 }
 
 const useCanManage = () => {
@@ -36,37 +36,30 @@ const AddPeopleButton = ({ id }: { id: string }) => {
   );
 };
 
-/** The on/off switch. A draft has nobody to run it, so it gets "Add people" instead. */
-export const DefinitionToggle = ({ definition, showState = false }: DefinitionProps & { showState?: boolean }) => {
+/** The on/off switch a table row has. */
+const DefinitionToggle = ({ definition }: DefinitionProps) => {
   const canManage = useCanManage();
   const setActive = useSetChecklistDefinitionActiveMutation();
-  const state = definitionState(definition);
   const { id, name, isActive } = definition;
-
-  if (!canManage) return <DefinitionStatePill state={state} />;
-  if (state === 'draft') {
-    return (
-      <span className="relative z-10 flex min-h-11 flex-1 items-center justify-between gap-2 sm:min-h-9">
-        {showState && <DefinitionStatePill state={state} />}
-        <AddPeopleButton id={id} />
-      </span>
-    );
-  }
+  if (!canManage) return null;
   return (
-    <label className="relative z-10 flex min-h-8 shrink-0 cursor-pointer items-center gap-2 pointer-coarse:min-h-11" title={isActive ? 'Active. Switch off to pause.' : 'Paused. Switch on to resume.'}>
-      {/* The list flips optimistically, so the switch stays put while saving (no spinner swap) and ignores repeat taps. */}
-      <Switch checked={isActive} onChange={(next) => { if (!setActive.isPending) setActive.mutate({ id, isActive: next }); }} aria-label={`${isActive ? 'Pause' : 'Resume'} ${name}`} />
-      {showState && <span className={cn('t-meta font-display font-semibold', isActive ? 'text-success' : 'text-text-muted')} aria-hidden="true">{STATE_LABEL[state]}</span>}
-    </label>
+    // The list flips optimistically, so the switch stays put while saving (no spinner swap) and ignores repeat taps.
+    <Switch
+      checked={isActive}
+      onChange={(next) => { if (!setActive.isPending) setActive.mutate({ id, isActive: next }); }}
+      aria-label={`${isActive ? 'Pause' : 'Resume'} ${name}`}
+    />
   );
 };
 
-export const DefinitionMenu = ({ definition, onDelete, deleting }: DefinitionMenuProps) => {
+export const DefinitionMenu = ({ definition, onDelete, deleting, withPause = false }: DefinitionMenuProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const canManage = useCanManage();
-  const { id, name } = definition;
+  const setActive = useSetChecklistDefinitionActiveMutation();
+  const { id, name, isActive } = definition;
   if (!canManage) return null;
+  const canPause = withPause && definitionState(definition) !== 'draft';
   return (
     <span className="relative z-10 shrink-0">
       <Dropdown
@@ -74,6 +67,7 @@ export const DefinitionMenu = ({ definition, onDelete, deleting }: DefinitionMen
         title={name}
         items={[
           { label: 'Edit in builder', icon: Pencil, onClick: () => navigate(`/admin/scheduled-checklists/builder/${id}`) },
+          ...(canPause ? [{ label: isActive ? 'Pause' : 'Resume', icon: isActive ? PauseCircle : PlayCircle, onClick: () => setActive.mutate({ id, isActive: !isActive }) }] : []),
           { label: 'Duplicate', icon: Copy, onClick: () => navigate(`/admin/scheduled-checklists/builder?copyFrom=${id}`) },
           ...(user?.role === 'ADMIN' ? [{ label: 'Delete', icon: Trash2, variant: 'destructive' as const, separatorBefore: true, onClick: onDelete }] : []),
         ]}

@@ -46,14 +46,9 @@ const FILTER_PARAMS = ['recurrence', 'store', 'department', 'user', 'period', 'g
 const BUILDER_PATH = '/admin/scheduled-checklists/builder';
 
 const ChecklistCardSkeleton = () => (
-  <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4">
-    <div className="flex items-start gap-3">
-      <Skeleton className="size-10 shrink-0 rounded-xl" />
-      <div className="flex flex-1 flex-col gap-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/2" /></div>
-    </div>
-    <Skeleton className="h-5 w-2/3" />
-    <Skeleton className="h-2 w-full" />
-    <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-3"><Skeleton className="h-6 w-20 rounded-full" /><Skeleton className="size-8 rounded-full" /></div>
+  <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-surface p-3 sm:flex-col sm:items-stretch sm:p-4">
+    <div className="flex flex-1 flex-col gap-2"><Skeleton className="h-3 w-20" /><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/2" /></div>
+    <div className="flex items-center justify-between gap-3"><Skeleton className="hidden size-8 rounded-full sm:block" /><Skeleton className="size-11 rounded-full sm:size-12" /></div>
   </div>
 );
 
@@ -320,7 +315,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
       )}
 
       {isPending && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
             <ChecklistCardSkeleton key={i} />
           ))}

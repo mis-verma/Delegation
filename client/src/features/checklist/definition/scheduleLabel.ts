@@ -1,4 +1,5 @@
-import { formatWeekdays, ordinalDay, weekdayShortName } from '../../../components';
+import { ordinalDay } from '../../../components/monthDayPicker/ordinalDay';
+import { formatWeekdays, weekdayShortName } from '../../../components/weekdayPicker';
 import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
 import { RECURRENCE_REGISTRY, type PickerKind } from '../recurrenceRegistry';
 
@@ -42,4 +43,24 @@ export const longScheduleLabel = (d: Schedule): string => {
   const { label, picker } = RECURRENCE_REGISTRY[d.recurrence];
   const detail = picker ? detailOf(d) : d.recurrence === 'DAILY' ? longWeekdays(d.activeWeekdays) : null;
   return [label, detail, endNote(d)].filter(Boolean).join(' · ');
+};
+
+const SHORT_WEEKDAY: Record<number, string> = { 0: 'Su', 1: 'M', 2: 'Tu', 3: 'W', 4: 'Th', 5: 'F', 6: 'S' };
+
+const shortWeekdays = (days: readonly number[] | null | undefined): string | null => {
+  if (!days?.length || days.length === 7) return null;
+  const slots = WEEK_ORDER.flatMap((d, slot) => (days.includes(d) ? [slot] : []));
+  const names = slots.map((slot) => SHORT_WEEKDAY[WEEK_ORDER[slot]]);
+  const contiguous = slots.every((slot, i) => i === 0 || slot === slots[i - 1] + 1);
+  return contiguous && names.length > 2 ? `${names[0]}-${names[names.length - 1]}` : names.join(', ');
+};
+
+/** The shortest way to say when it runs, for cards: "Daily M-S", "Twice a week M, Th". */
+export const compactScheduleLabel = (d: Schedule): string => {
+  const { label, picker } = RECURRENCE_REGISTRY[d.recurrence];
+  const picked = [...(d.occurrenceDays ?? [])].sort((a, b) => a - b);
+  const detail = picker === 'monthDays' ? picked.map(ordinalDay).join(', ')
+    : picker === 'weekdays' ? shortWeekdays(picked)
+      : d.recurrence === 'DAILY' ? shortWeekdays(d.activeWeekdays) : null;
+  return [label, detail, endNote(d)].filter(Boolean).join(' ');
 };
