@@ -19,7 +19,6 @@ export const ChecklistReviewersField = ({ storeIds, selected, onChange }: Checkl
 
   return (
     <div role="group" aria-label="Reviewers" className="flex w-full flex-col gap-3">
-      <SelectedPeopleChips ids={selected} label="Selected reviewers" onRemove={(id) => onChange(selected.filter((x) => x !== id))} />
       <div className="flex flex-wrap items-center gap-2">
         <ToggleChip on={anywhere} onClick={() => setAnywhere((v) => !v)}>
           <Globe2 size={14} aria-hidden />
@@ -39,6 +38,8 @@ export const ChecklistReviewersField = ({ storeIds, selected, onChange }: Checkl
         onChange={onChange}
         departments={allDepartments}
       />
+      {/* Under the list, so a new name never pushes the rows away from the finger. */}
+      <SelectedPeopleChips ids={selected} label="Selected reviewers" onRemove={(id) => onChange(selected.filter((x) => x !== id))} />
     </div>
   );
 };

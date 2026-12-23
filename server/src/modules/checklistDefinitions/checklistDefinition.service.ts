@@ -437,16 +437,33 @@ export const checklistDefinitionService = {
         const seen = new Set<string>()
         const definitions = rows.filter((r) => !seen.has(r.id) && seen.add(r.id))
         const roster = definitions.find((d) => d.exhibitionRanges?.length)?.exhibitionRanges ?? null
+        const storeRows = definitions.length
+            ? await db.select({ definitionId: checklistDefinitionStores.definitionId, storeId: checklistDefinitionStores.storeId })
+                .from(checklistDefinitionStores)
+                .where(inArray(checklistDefinitionStores.definitionId, definitions.map((d) => d.id)))
+            : []
+        const storesByDefinition = new Map<string, string[]>()
+        for (const row of storeRows) storesByDefinition.set(row.definitionId, [...(storesByDefinition.get(row.definitionId) ?? []), row.storeId])
         return {
             roster,
-            definitions: definitions.map((d) => ({ id: d.id, name: d.name, isActive: d.isActive, hasRoster: !!d.exhibitionRanges?.length })),
+            definitions: definitions.map((d) => ({
+                id: d.id,
+                name: d.name,
+                isActive: d.isActive,
+                hasRoster: !!d.exhibitionRanges?.length,
+                exhibitionRanges: d.exhibitionRanges ?? null,
+                storeIds: storesByDefinition.get(d.id) ?? [],
+            })),
         }
     },
 
-    /** One monthly roster for every daily checklist on these stores. Each keeps its own questions, people and settings. */
+    /** One monthly roster for the picked daily checklists on these stores, or all of them. Each keeps its own questions, people and settings. */
     async applyExhibitionRoster(input: ApplyExhibitionRosterInput, actorId: string) {
         const { definitions } = await this.exhibitionRosterFor(input.storeIds, input.excludeId)
-        return this.saveRoster(definitions, input.storeIds, input.exhibitionRanges, actorId)
+        const picked = input.definitionIds ? new Set(input.definitionIds) : null
+        const targets = picked ? definitions.filter((d) => picked.has(d.id)) : definitions
+        if (picked && targets.length === 0) throw AppError.badRequest("Those checklists are no longer on these stores")
+        return this.saveRoster(targets, input.storeIds, input.exhibitionRanges, actorId)
     },
 
     /**

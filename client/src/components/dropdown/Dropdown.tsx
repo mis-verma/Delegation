@@ -84,14 +84,14 @@ export const Dropdown = ({ trigger, items, align = 'end', title = 'Actions' }: D
     
     <DropdownMenuContent 
       align={align} 
-      className="w-56 p-1.5 rounded-xl border border-border bg-surface animate-in fade-in-80 zoom-in-95 duration-200"
+      className="w-56 p-1.5 rounded-xl border border-border bg-surface"
     >
       {items.map((item, index) => {
         const Icon = item.icon;
         const isDestructive = item.variant === 'destructive';
         
         const itemClasses = cn(
-          "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer outline-none active:scale-[0.98]",
+          "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer outline-none active:scale-[0.98]",
           isDestructive
             ? "text-danger focus:bg-danger/10 focus:text-danger"
             : "text-text-secondary focus:bg-surface-hover focus:text-text"

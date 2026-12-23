@@ -11,6 +11,11 @@ describe("applyExhibitionRosterSchema", () => {
         expect(applyExhibitionRosterSchema.safeParse({ storeIds: [], exhibitionRanges: [range] }).success).toBe(false)
         expect(applyExhibitionRosterSchema.safeParse({ storeIds: ["s1"], exhibitionRanges: [] }).success).toBe(false)
     })
+    it("can be limited to picked checklists, but not to none", () => {
+        const input = { storeIds: ["s1"], exhibitionRanges: [range] }
+        expect(applyExhibitionRosterSchema.parse({ ...input, definitionIds: ["c1", "c2"] }).definitionIds).toEqual(["c1", "c2"])
+        expect(applyExhibitionRosterSchema.safeParse({ ...input, definitionIds: [] }).success).toBe(false)
+    })
     it("rejects a roster whose exhibitions overlap", () => {
         const overlapping = [range, { ...range, start: "2026-12-04", end: "2026-12-08" }]
         expect(applyExhibitionRosterSchema.safeParse({ storeIds: ["s1"], exhibitionRanges: overlapping }).success).toBe(false)

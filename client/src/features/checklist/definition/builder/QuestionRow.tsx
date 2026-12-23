@@ -46,9 +46,9 @@ const QuestionFacts = ({ draft, index }: { draft: ItemDraft; index: number }) =>
           Critical
         </span>
       )}
-      {/* Each fact stays whole, so a long list breaks between facts and not inside one. */}
+      {/* Left off on a phone: opening the question shows them. Each fact stays whole, so a long list breaks between facts and not inside one. */}
       {facts.length > 0 && (
-        <span className="flex flex-wrap gap-x-1">
+        <span className="hidden flex-wrap gap-x-1 @lg/step:flex">
           {facts.map((fact, i) => <span key={fact}>{fact}{i < facts.length - 1 && ','}</span>)}
         </span>
       )}

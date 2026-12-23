@@ -87,6 +87,8 @@ const exhibitionRangeShape = z.object({
 export const applyExhibitionRosterSchema = z.object({
     storeIds: z.array(z.string().min(1).max(191)).min(1).max(50),
     excludeId: z.string().min(1).max(191).optional(),
+    /** Only these checklists change. Without it, every daily checklist on the stores does. */
+    definitionIds: z.array(z.string().min(1).max(191)).min(1, "Pick at least one checklist").max(500).optional(),
     exhibitionRanges: z.array(exhibitionRangeShape).min(1, "Add at least one exhibition").max(MAX_EXHIBITIONS, `A roster can hold at most ${MAX_EXHIBITIONS} exhibitions`),
 }).superRefine((value, ctx) => {
     const problem = exhibitionRosterProblem(value.exhibitionRanges)

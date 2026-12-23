@@ -23,7 +23,7 @@ export const SettingSpreadPrompt = ({ spread }: { spread: SettingSpread }) => {
       >
         <div className="flex items-start gap-2">
           <div role="status" className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <p className="t-card font-display font-bold text-text">Change other questions too?</p>
+            <p className="t-card font-display font-bold text-text">Same change for other questions in this checklist?</p>
             <p className="line-clamp-2 t-meta text-text-secondary">{texts.join(' · ')}</p>
           </div>
           <Button variant="ghost" size="sm" onClick={dismiss} aria-label="Only this question" title="Only this question" className="size-8 shrink-0 rounded-full px-0 pointer-coarse:size-11">

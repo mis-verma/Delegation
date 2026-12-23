@@ -120,10 +120,15 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const [direction, setDirection] = useState<1 | -1>(1);
   const [triedStep, setTriedStep] = useState<number | null>(null);
   const stepTopRef = useRef<HTMLDivElement>(null);
+  const pageTopRef = useRef<HTMLDivElement>(null);
   const stepMountedRef = useRef(false);
   useEffect(() => {
     if (!stepMountedRef.current) { stepMountedRef.current = true; return; }
-    if (!embedded) return;
+    if (!embedded) {
+      // The new step slides in, so the page goes to its top at once instead of scrolling past it.
+      pageTopRef.current?.scrollIntoView({ block: 'start' });
+      return;
+    }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     stepTopRef.current?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   }, [step, embedded]);
@@ -744,7 +749,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
 
   return (
     <EmbeddedBuilderContext.Provider value={embedded}>
-      <div className={cn('flex min-w-0 flex-col', !embedded && 'gap-4 pt-1 sm:pt-2.5')}>
+      <div ref={pageTopRef} className={cn('flex min-w-0 flex-col', !embedded && 'scroll-mt-24 gap-4 pt-1 sm:pt-2.5')}>
         {!embedded && <Breadcrumbs items={[...TRAIL, { label: isCopying ? 'Duplicate Checklist' : existing?.name ?? 'New Checklist' }]} className="max-sm:hidden" />}
         <div className={cn('relative flex min-w-0 flex-col', !embedded && PANEL_CLASS)}>
           <div

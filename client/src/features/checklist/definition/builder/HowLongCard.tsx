@@ -98,13 +98,13 @@ export const HowLongCard = ({
   const firstDay = only?.start || startDate;
 
   return (
-    <BuilderSection title="How long" icon={CalendarRange} tone={tone}>
+    <BuilderSection title="How long" icon={CalendarRange} tone={tone} className="view-enter">
       <ChoiceTiles label="How long it runs" options={ENDINGS} value={ending} tone={tone} onChange={choose} className="grid-cols-1 @lg/step:grid-cols-3" />
 
-      {!hasRoster && <RosterShare storeIds={storeIds} definitionId={definitionId} rows={[]} activeWeekdays={activeWeekdays} onUse={openRoster} />}
+      {!hasRoster && <RosterShare storeIds={storeIds} definitionId={definitionId} rows={[]} onUse={openRoster} />}
 
       {ending === 'date' && (
-        <div className="flex flex-col gap-2">
+        <div className="view-enter flex flex-col gap-2">
           <div className="@lg/step:max-w-xs">
             <BuilderField label="Last day">
               <DatePicker
@@ -128,7 +128,7 @@ export const HowLongCard = ({
       )}
 
       {hasRoster && (
-        <div className="flex flex-col gap-4">
+        <div className="view-enter flex flex-col gap-4">
           <BuilderField label="New checklist">
             <Segmented label="New checklist" value={exhibitionReset} onChange={onExhibitionResetChange} options={EXHIBITION_RESET_OPTIONS} className="self-start" />
             <ScheduleNote>{EXHIBITION_RESET_COPY[exhibitionReset].note}</ScheduleNote>
@@ -144,7 +144,7 @@ export const HowLongCard = ({
               ))}
             </div>
           )}
-          <RosterShare storeIds={storeIds} definitionId={definitionId} rows={exhibitions} activeWeekdays={activeWeekdays} onUse={onExhibitionsChange} />
+          <RosterShare storeIds={storeIds} definitionId={definitionId} rows={exhibitions} onUse={onExhibitionsChange} />
         </div>
       )}
 

@@ -43,7 +43,7 @@ const ReviewCard = ({ step, hint, valid, onEdit, children }: { step: number; hin
       tone={valid ? tone : 'bg-alert'}
       className={cn(!valid && 'border-alert/50')}
       aside={
-        <Button variant="outline" size="sm" onClick={() => onEdit(step)} aria-label={`${valid ? 'Edit' : 'Fix'} ${label}`} className="pointer-coarse:min-h-11">
+        <Button variant={valid ? 'ghost' : 'outline'} size="sm" onClick={() => onEdit(step)} aria-label={`${valid ? 'Edit' : 'Fix'} ${label}`} className="pointer-coarse:min-h-11">
           {valid ? 'Edit' : 'Fix'}
         </Button>
       }
@@ -66,12 +66,12 @@ const QuestionList = ({ items }: { items: ItemDraft[] }) => {
           return (
             <Fragment key={item.key}>
               {startsSection && <li className={cn('pb-1 t-meta font-semibold text-text-muted', index > 0 && 'pt-3')}>{item.section}</li>}
-              <li className="flex items-start gap-2 border-b border-border/40 py-2 last:border-0">
+              <li className="flex items-start gap-2 border-b border-border/40 py-1.5 last:border-0 @lg/step:py-2">
                 <span className="flex h-6 w-5 shrink-0 items-center t-meta font-semibold tabular-nums text-text-muted">{index + 1}</span>
                 <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', GROUP_TILE[type.group])} aria-hidden="true"><Icon size={14} /></span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="line-clamp-2 text-sm font-medium leading-6 text-text" title={item.label}>{item.label}</span>
-                  <span className="t-meta text-text-muted">{type.label}</span>
+                  <span className="t-meta text-text-muted @max-lg/step:sr-only">{type.label}</span>
                 </span>
                 {item.isCritical && (
                   <span className="flex h-6 shrink-0 items-center gap-1 t-meta font-semibold text-danger"><Flag size={14} aria-hidden="true" />Critical</span>

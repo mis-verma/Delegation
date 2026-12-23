@@ -48,19 +48,23 @@ interface BuilderColumnsProps {
   label: string;
   aside: ReactNode;
   children: ReactNode;
-  /** Where the summary goes when there is no room beside the work: above it, below it, or nowhere. */
+  /** Where the summary goes when there is no room beside the work: above it, below it (left out on a phone), or nowhere. */
   narrow?: 'first' | 'last' | 'hidden';
 }
 
-const NARROW = { first: 'order-first @4xl/step:order-none', last: '', hidden: 'hidden @4xl/step:flex' } as const;
+const NARROW = { first: 'order-first @4xl/step:order-none', last: 'hidden @lg/step:flex', hidden: 'hidden @4xl/step:flex' } as const;
+
+/** On a phone the step is already inside a card, so its sections drop their own box and are split by a line. */
+export const FLAT_ON_PHONE =
+  '@max-lg/step:gap-5 @max-lg/step:[&>section]:rounded-none @max-lg/step:[&>section]:border-0 @max-lg/step:[&>section]:p-0 @max-lg/step:[&>section]:pb-5 @max-lg/step:[&>section]:border-b @max-lg/step:[&>section:last-child]:border-b-0 @max-lg/step:[&>section:last-child]:pb-0';
 
 /** Every step: the work on the left, a live summary on the right that stays in view. */
 export const BuilderColumns = ({ label, aside, children, narrow = 'last' }: BuilderColumnsProps) => {
   const embedded = useEmbeddedBuilder();
   return (
     <div className="grid grid-cols-1 items-start gap-4 @4xl/step:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className="flex min-w-0 flex-col gap-4">{children}</div>
-      <aside aria-label={label} className={cn('flex min-w-0 flex-col gap-4 @4xl/step:sticky', embedded ? '@4xl/step:top-24' : '@4xl/step:top-4', NARROW[narrow])}>
+      <div className={cn('flex min-w-0 flex-col gap-4', FLAT_ON_PHONE)}>{children}</div>
+      <aside aria-label={label} className={cn('flex min-w-0 flex-col gap-4 @4xl/step:sticky', FLAT_ON_PHONE, embedded ? '@4xl/step:top-24' : '@4xl/step:top-4', NARROW[narrow])}>
         {aside}
       </aside>
     </div>

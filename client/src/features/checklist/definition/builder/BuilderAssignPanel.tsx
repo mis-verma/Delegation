@@ -102,7 +102,6 @@ export const BuilderAssignPanel = ({ storeIds, assigneeIds, onAssigneeIdsChange,
         tone={TONE}
         aside={peopleTotal > 0 && <Button variant="ghost" size="sm" onClick={() => onAssigneeIdsChange(hidden)} className="pointer-coarse:min-h-11">Clear all</Button>}
       >
-        <SelectedPeopleChips ids={shown} label="Assigned people" onRemove={(id) => onAssigneeIdsChange(assigneeIds.filter((a) => a !== id))} />
         <UserBulkPicker
           storeIds={storeIds}
           selected={shown}
@@ -116,6 +115,8 @@ export const BuilderAssignPanel = ({ storeIds, assigneeIds, onAssigneeIdsChange,
             </p>
           }
         />
+        {/* Under the list, so a new name never pushes the rows away from the finger. */}
+        <SelectedPeopleChips ids={shown} label="Assigned people" onRemove={(id) => onAssigneeIdsChange(assigneeIds.filter((a) => a !== id))} />
         <BuilderQuickAdd
           kinds={['person', 'department']}
           storeIds={storeIds}

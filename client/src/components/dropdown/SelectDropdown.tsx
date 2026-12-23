@@ -93,7 +93,7 @@ export function SelectDropdown<Value extends string>({
       <DropdownMenuContent
         align={align}
         className={cn(
-          'min-w-[10rem] p-1.5 rounded-xl border border-border bg-surface animate-in fade-in-80 zoom-in-95 duration-200',
+          'min-w-[10rem] p-1.5 rounded-xl border border-border bg-surface',
           contentClassName
         )}
         collisionBoundary={triggerEl?.closest('[data-slot="dialog-content"]') ?? undefined}
@@ -106,7 +106,7 @@ export function SelectDropdown<Value extends string>({
               key={opt.value}
               onSelect={() => onChange(opt.value)}
               className={cn(
-                "flex items-center justify-between gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer outline-none active:scale-[0.98]",
+                "flex items-center justify-between gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer outline-none active:scale-[0.98]",
                 isSelected
                   ? "text-primary-700 bg-gradient-to-r from-primary-500/15 to-primary-500/5 dark:text-primary-300"
                   : "text-text focus:bg-surface-hover"
