@@ -154,10 +154,10 @@ export const BuilderReviewStep = ({
           <SummaryFigures
             label="At a glance"
             figures={[
-              { label: 'Stores', value: storeIds.length },
-              { label: 'Questions', value: named.length },
-              { label: 'People', value: keptAssignees.length },
-              { label: 'Reviewers', value: activeReviewers.length },
+              { label: storeIds.length === 1 ? 'Store' : 'Stores', value: storeIds.length },
+              { label: named.length === 1 ? 'Question' : 'Questions', value: named.length },
+              { label: keptAssignees.length === 1 ? 'Person' : 'People', value: keptAssignees.length },
+              { label: activeReviewers.length === 1 ? 'Reviewer' : 'Reviewers', value: activeReviewers.length },
             ]}
           />
           {isActive !== undefined && (

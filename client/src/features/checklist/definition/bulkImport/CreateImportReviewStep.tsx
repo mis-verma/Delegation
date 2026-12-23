@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { ChevronDown, Trash2 } from 'lucide-react';
+import { memo, useCallback, useId, useState } from 'react';
+import { AlertCircle, ChevronDown, Trash2 } from 'lucide-react';
 import { Button, DatePicker, Input } from '../../../../components';
 import { UserMultiSelect } from '../../../../components/userMultiSelect';
 import { SelectDropdown } from '../../../../components/dropdown/SelectDropdown';
@@ -9,10 +9,11 @@ import { RECURRENCE_LABEL } from '../../recurrenceRegistry';
 import type { AnswerMode } from '../../../../api/checklistCreateImport';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { AnswerTypeSelect, ItemOptionsField, ProofSelect } from './AnswerTypeControls';
+import { TimeFields } from './TimeFields';
 import { NEEDS_OPTIONS } from './answerTypes';
 import { DEFAULT_EARLY_DAYS, DEFAULT_LATE_DAYS, MAX_EARLY_LATE_DAYS, clampDays } from '../builder/dueWindow';
 import {
-  SUPPORTED_RECURRENCES, dueDayLabel, groupProblem, isTimed, plural, timeWindowLabel, toDayKey,
+  SUPPORTED_RECURRENCES, dueDayLabel, groupProblem, hasOwnTimes, isDated, isTimed, plural, timeWindowLabel, toDayKey,
   type AnswerScope, type EditableGroup, type EditableItem,
 } from './createImportModel';
 
@@ -116,11 +117,11 @@ const StoreChips = ({ group, stores, onChange }: {
 
 const DAY_INPUT = 'tabular-nums';
 
-// The due date, early and late days the sheet gave, already filled in and editable per checklist.
+// The due date, and for weekly and longer the early and late days, as the sheet gave them. One-time checklists have only the date.
 const DueFields = ({ group, update }: { group: EditableGroup; update: (patch: Partial<EditableGroup>) => void }) => (
   <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,13rem)_10rem_10rem]">
     <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
-      <span className={FIELD_LABEL}>First due</span>
+      <span className={FIELD_LABEL}>{isTimed(group) ? 'Due date' : 'First due'}</span>
       <DatePicker
         value={group.dueDate ? new Date(`${group.dueDate}T00:00`) : null}
         onChange={(d) => update({ dueDate: toDayKey(d) || null })}
@@ -128,55 +129,61 @@ const DueFields = ({ group, update }: { group: EditableGroup; update: (patch: Pa
         disabled={group.excluded}
       />
     </div>
-    <Input
-      id={`${group.key}-early`}
-      type="number"
-      inputMode="numeric"
-      min={0}
-      max={MAX_EARLY_LATE_DAYS}
-      label="Shows early (days)"
-      className={DAY_INPUT}
-      value={group.earlyDays ?? DEFAULT_EARLY_DAYS}
-      disabled={group.excluded}
-      onChange={(e) => update({ earlyDays: clampDays(e.target.value) })}
-    />
-    <Input
-      id={`${group.key}-late`}
-      type="number"
-      inputMode="numeric"
-      min={0}
-      max={MAX_EARLY_LATE_DAYS}
-      label="Can finish late (days)"
-      className={DAY_INPUT}
-      value={group.lateDays ?? DEFAULT_LATE_DAYS}
-      disabled={group.excluded}
-      onChange={(e) => update({ lateDays: clampDays(e.target.value) })}
-    />
+    {!isTimed(group) && (
+      <>
+        <Input
+          id={`${group.key}-early`}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={MAX_EARLY_LATE_DAYS}
+          label="Shows early (days)"
+          className={DAY_INPUT}
+          value={group.earlyDays ?? DEFAULT_EARLY_DAYS}
+          disabled={group.excluded}
+          onChange={(e) => update({ earlyDays: clampDays(e.target.value) })}
+        />
+        <Input
+          id={`${group.key}-late`}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={MAX_EARLY_LATE_DAYS}
+          label="Can finish late (days)"
+          className={DAY_INPUT}
+          value={group.lateDays ?? DEFAULT_LATE_DAYS}
+          disabled={group.excluded}
+          onChange={(e) => update({ lateDays: clampDays(e.target.value) })}
+        />
+      </>
+    )}
   </div>
 );
 
 const CHIP = 'inline-flex items-center rounded-full px-2 py-0.5 t-meta font-display font-semibold';
 
+const peopleText = (n: number) => (n === 0 ? 'No one yet' : n === 1 ? '1 person' : `${n} people`);
+
 // What a collapsed checklist shows: how often, how much, when, where and who, one chip each.
 const summaryChips = (group: EditableGroup, stores: readonly { id: string; name: string }[], problem: string | null) => {
   const storeNames = group.storeIds.map((id) => stores.find((s) => s.id === id)?.name).filter(Boolean) as string[];
-  const dated = !!group.recurrence && !isTimed(group);
+  const windowed = isDated(group) && !isTimed(group);
   return [
     { key: 'skip', show: group.excluded, text: 'Skipped', tone: 'bg-surface-hover text-text-muted' },
     { key: 'problem', show: !!problem, text: problem ?? '', tone: 'bg-alert text-white' },
     { key: 'rec', show: true, text: group.recurrence ? RECURRENCE_LABEL[group.recurrence] : 'How often?', tone: 'bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300' },
     { key: 'items', show: true, text: plural(group.items.length, 'question'), tone: 'bg-surface-hover text-text-secondary' },
     { key: 'time', show: isTimed(group), text: timeWindowLabel(group), tone: 'bg-surface-hover text-text-secondary' },
-    { key: 'due', show: dated, text: group.dueDate ? `Due ${dueDayLabel(group.dueDate)}` : 'Due from start date', tone: 'bg-surface-hover text-text-secondary' },
-    { key: 'tat', show: dated, text: `${group.earlyDays ?? DEFAULT_EARLY_DAYS}d early · ${group.lateDays ?? DEFAULT_LATE_DAYS}d late`, tone: 'bg-surface-hover text-text-secondary' },
+    { key: 'due', show: isDated(group), text: group.dueDate ? `Due ${dueDayLabel(group.dueDate)}` : 'Due from start date', tone: 'bg-surface-hover text-text-secondary' },
+    { key: 'tat', show: windowed, text: `${group.earlyDays ?? DEFAULT_EARLY_DAYS}d early · ${group.lateDays ?? DEFAULT_LATE_DAYS}d late`, tone: 'bg-surface-hover text-text-secondary' },
     { key: 'store', show: storeNames.length > 0, text: storeNames.length > 2 ? `${storeNames.slice(0, 2).join(', ')} +${storeNames.length - 2}` : storeNames.join(', '), tone: 'bg-surface-hover text-text-secondary' },
-    { key: 'people', show: true, text: group.personIds.length ? plural(group.personIds.length, 'person') : 'No one yet', tone: group.personIds.length ? 'bg-surface-hover text-text-secondary' : 'bg-warning/10 text-warning' },
+    { key: 'people', show: true, text: peopleText(group.personIds.length), tone: group.personIds.length ? 'bg-surface-hover text-text-secondary' : 'bg-warning/10 text-warning' },
   ].filter((c) => c.show);
 };
 
-const GroupCard = ({ group, selected, stores, actions, open, onToggle }: {
+const GroupCard = memo(({ group, selected, stores, actions, open, onToggle }: {
   group: EditableGroup; selected: ReadonlySet<string>; stores: readonly { id: string; name: string }[]; actions: ReviewActions;
-  open: boolean; onToggle: () => void;
+  open: boolean; onToggle: (key: string) => void;
 }) => {
   const problem = group.excluded ? null : groupProblem(group);
   const ids = group.items.map((i) => i.id);
@@ -184,16 +191,17 @@ const GroupCard = ({ group, selected, stores, actions, open, onToggle }: {
   const update = (patch: Partial<EditableGroup>) => actions.updateGroup(group.key, patch);
   const bodyId = useId();
   const notes = [
-    { show: group.timeConflict, text: 'Rows gave different times, first used' },
-    { show: group.timeProblems.length > 0, text: `Couldn't read: ${group.timeProblems.join(', ')}` },
+    { show: group.timeConflict, text: 'Its rows give different times or dates. The first one is used.' },
+    { show: group.notFound.length > 0, text: `Not found, so left out: ${group.notFound.join(', ')}` },
   ].filter((n) => n.show).map((n) => n.text);
+  const setSchedule = (patch: Partial<EditableGroup>) => update({ ...patch, unread: [], timeConflict: false });
 
   return (
     <article className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-2 sm:p-3', problem && 'border-warning/40')}>
       <div className="flex items-start gap-2">
         <button
           type="button"
-          onClick={onToggle}
+          onClick={() => onToggle(group.key)}
           aria-expanded={open}
           aria-controls={bodyId}
           className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-lg p-1 text-left outline-none transition-colors duration-150 hover:bg-surface-hover/60 focus-visible:ring-2 focus-visible:ring-primary-500/40"
@@ -235,10 +243,23 @@ const GroupCard = ({ group, selected, stores, actions, open, onToggle }: {
           </div>
 
           {notes.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 t-meta text-text-secondary">
-              {notes.map((n) => <span key={n}>{n}</span>)}
+            <ul className="flex flex-col gap-1 t-meta font-semibold text-warning">
+              {notes.map((n) => <li key={n}>{n}</li>)}
+            </ul>
+          )}
+
+          {group.unread.length > 0 && (
+            <div className="flex flex-col gap-2 rounded-lg border border-warning/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-start gap-1.5 text-sm font-medium text-warning">
+                <span className="flex h-lh shrink-0 items-center"><AlertCircle size={16} aria-hidden /></span>
+                <span className="min-w-0">Couldn't read {group.unread.join(', ')}. Set it below, or leave it out.</span>
+              </p>
+              <Button variant="outline" size="sm" className="shrink-0 pointer-coarse:h-11" disabled={group.excluded} onClick={() => update({ unread: [] })}>Leave it out</Button>
             </div>
           )}
+
+          {isTimed(group) && <TimeFields times={group} onChange={setSchedule} emptyOpens={hasOwnTimes(group) ? undefined : 'Set next'} emptyCloses={hasOwnTimes(group) ? undefined : 'Set next'} disabled={group.excluded} />}
+          {isDated(group) && <DueFields group={group} update={setSchedule} />}
 
           <section className="flex flex-col gap-1.5" aria-label={`Questions in ${group.name || 'this checklist'}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -269,8 +290,6 @@ const GroupCard = ({ group, selected, stores, actions, open, onToggle }: {
             </ul>
           </section>
 
-          {group.recurrence && !isTimed(group) && <DueFields group={group} update={update} />}
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <span className={FIELD_LABEL}>Stores</span>
@@ -291,7 +310,8 @@ const GroupCard = ({ group, selected, stores, actions, open, onToggle }: {
       )}
     </article>
   );
-};
+});
+GroupCard.displayName = 'GroupCard';
 
 // Type and Proof, each for every question or only the ticked ones, on one aligned grid.
 const BulkGrid = ({ selected, actions }: { selected: ReadonlySet<string>; actions: ReviewActions }) => {
@@ -325,11 +345,11 @@ export const CreateImportReviewStep = ({ groups, rowCount, warnings, selected, s
   );
   const allOpen = groups.length > 0 && groups.every((g) => openKeys.has(g.key));
   const needsLook = groups.filter((g) => !g.excluded && groupProblem(g)).length;
-  const toggle = (key: string) => setOpenKeys((prev) => {
+  const toggle = useCallback((key: string) => setOpenKeys((prev) => {
     const next = new Set(prev);
     if (next.has(key)) next.delete(key); else next.add(key);
     return next;
-  });
+  }), []);
   const setAll = (open: boolean) => setOpenKeys(open ? new Set(groups.map((g) => g.key)) : new Set());
 
   return (
@@ -356,7 +376,7 @@ export const CreateImportReviewStep = ({ groups, rowCount, warnings, selected, s
 
       <div className="flex flex-col gap-2">
         {groups.map((g) => (
-          <GroupCard key={g.key} group={g} selected={selected} stores={stores} actions={actions} open={openKeys.has(g.key)} onToggle={() => toggle(g.key)} />
+          <GroupCard key={g.key} group={g} selected={selected} stores={stores} actions={actions} open={openKeys.has(g.key)} onToggle={toggle} />
         ))}
       </div>
     </div>

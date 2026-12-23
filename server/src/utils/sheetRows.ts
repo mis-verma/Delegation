@@ -2,13 +2,23 @@ import { parse as parseCsv } from "csv-parse/sync"
 import ExcelJS from "exceljs"
 import { PDFParse } from "pdf-parse"
 import { AppError } from "./AppError.js"
+import { cellText } from "./cellText.js"
 
-const cellText = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value ?? "").trim())
+const toText = (value: unknown): string => cellText(value, (date) => date.toISOString()).trim()
 
 export type SheetRecord = Record<string, string>
 
+// Excel's plain "CSV" is saved in the Windows code page, not UTF-8, which would turn a long dash into an unreadable mark.
+const decodeCsv = (buffer: Buffer): string => {
+    try {
+        return new TextDecoder("utf-8", { fatal: true }).decode(buffer)
+    } catch {
+        return new TextDecoder("windows-1252").decode(buffer)
+    }
+}
+
 const parseCsvRecords = (buffer: Buffer): SheetRecord[] =>
-    parseCsv(buffer, { columns: true, skip_empty_lines: true, trim: true }) as SheetRecord[]
+    parseCsv(decodeCsv(buffer), { columns: true, skip_empty_lines: true, trim: true, relax_column_count: true }) as SheetRecord[]
 
 const parseXlsxRecords = async (buffer: Buffer): Promise<SheetRecord[]> => {
     const workbook = new ExcelJS.Workbook()
@@ -18,7 +28,7 @@ const parseXlsxRecords = async (buffer: Buffer): Promise<SheetRecord[]> => {
 
     const headers: string[] = []
     sheet.getRow(1).eachCell({ includeEmpty: true }, (cell, colNumber) => {
-        headers[colNumber] = cellText(cell.value)
+        headers[colNumber] = toText(cell.value)
     })
 
     const records: SheetRecord[] = []
@@ -26,7 +36,7 @@ const parseXlsxRecords = async (buffer: Buffer): Promise<SheetRecord[]> => {
         const record: SheetRecord = {}
         sheet.getRow(r).eachCell({ includeEmpty: true }, (cell, colNumber) => {
             const header = headers[colNumber]
-            if (header) record[header] = cellText(cell.value)
+            if (header) record[header] = toText(cell.value)
         })
         records.push(record)
     }

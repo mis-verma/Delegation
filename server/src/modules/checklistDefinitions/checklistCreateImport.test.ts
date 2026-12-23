@@ -187,6 +187,14 @@ describe("times from the sheet", () => {
         expect(readRowTimes({ ...NO_SCHEDULE_TEXT, closesText: "evening" }).problems).toEqual(['Closes "evening"'])
     })
 
+    it("only reports a column the checklist uses", () => {
+        const unreadable = { ...NO_SCHEDULE_TEXT, slotText: "evening", dueText: "soon", earlyText: "few" }
+        expect(readRowTimes(unreadable, "DAILY").problems).toEqual(['Time slot "evening"'])
+        expect(readRowTimes(unreadable, "WEEKLY").problems).toEqual(['Due date "soon"', 'Shows early "few"'])
+        expect(readRowTimes(unreadable, "ONE_TIME").problems).toEqual(['Time slot "evening"', 'Due date "soon"'])
+        expect(readRowTimes(unreadable, null).problems).toHaveLength(3)
+    })
+
     it("reads the due date and the early and late days", () => {
         expect(readRowTimes({ ...NO_SCHEDULE_TEXT, dueText: "07/01/2027", earlyText: "5", lateDaysText: "5 days" }))
             .toMatchObject({ dueDate: "2027-01-07", earlyDays: 5, lateDays: 5, problems: [] })
@@ -215,17 +223,23 @@ describe("times from the sheet", () => {
 })
 
 describe("times used when creating", () => {
-    it("falls back to 9:30, 6:30 PM and late till 9 PM for daily checklists", () => {
-        expect(scheduleTimesFor({ recurrence: "DAILY" }, {})).toEqual({ opensTime: "09:30", cutoffTime: "18:30", lateUntilTime: "21:00" })
+    const batch = { opensTime: "10:00", cutoffTime: "19:00", lateUntilTime: "21:00" }
+
+    it("never makes up a time: none given means open all day", () => {
+        expect(scheduleTimesFor({ recurrence: "DAILY" }, {})).toEqual({ opensTime: undefined, cutoffTime: undefined, lateUntilTime: undefined })
+        expect(scheduleTimesFor({ recurrence: "DAILY" }, { opensTime: "09:30" }).cutoffTime).toBeUndefined()
     })
 
-    it("lets the sheet beat the batch and the batch beat the default", () => {
-        expect(scheduleTimesFor({ recurrence: "DAILY", cutoffTime: "17:00" }, { opensTime: "10:00", cutoffTime: "19:00" }))
-            .toEqual({ opensTime: "10:00", cutoffTime: "17:00", lateUntilTime: "21:00" })
+    it("uses the batch times only for a checklist with no time of its own", () => {
+        expect(scheduleTimesFor({ recurrence: "DAILY" }, batch)).toEqual(batch)
+        expect(scheduleTimesFor({ recurrence: "DAILY", opensTime: "09:30", cutoffTime: "23:30" }, batch))
+            .toEqual({ opensTime: "09:30", cutoffTime: "23:30", lateUntilTime: undefined })
+        expect(scheduleTimesFor({ recurrence: "ONE_TIME", cutoffTime: "17:00", lateUntilTime: "18:00" }, batch))
+            .toEqual({ opensTime: undefined, cutoffTime: "17:00", lateUntilTime: "18:00" })
     })
 
     it("drops a late window that would not be valid instead of failing", () => {
-        expect(scheduleTimesFor({ recurrence: "DAILY", opensTime: "18:00", cutoffTime: "23:00" }, {}).lateUntilTime).toBeUndefined()
+        expect(scheduleTimesFor({ recurrence: "DAILY" }, { ...batch, cutoffTime: "23:00" }).lateUntilTime).toBeUndefined()
     })
 
     it("uses the sheet's due date as the start, and its day of the month for monthly checklists", () => {

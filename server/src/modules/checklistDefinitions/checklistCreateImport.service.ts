@@ -8,7 +8,7 @@ import { matchExactOrFuzzy, looksLikeEmail, type MatchConfidence } from "../../u
 import { checklistDefinitionService } from "./checklistDefinition.service.js"
 import type { CreateChecklistDefinitionInput } from "./checklistDefinition.validation.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
-import { DEFAULT_SCHEDULE_TIMES, isTimedRecurrence, lateWindowProblem, sameOpenAndCloseProblem } from "./lateWindow.js"
+import { isTimedRecurrence, lateWindowProblem, sameOpenAndCloseProblem } from "./lateWindow.js"
 import { parseClockText, parseDateText, parseDayCount, parseTimeSlot } from "./checklistImportTimes.js"
 import { answerItemFields, CHOICE_ANSWER_MODES, DEFAULT_ANSWER_MODE, parseOptions, readAnswerMode, type AnswerMode } from "./checklistCreateAnswer.js"
 
@@ -238,24 +238,27 @@ const buildRowFromRecord = (record: SheetRecord, rowIndex: number): CreateImport
     }
 }
 
-export const readRowTimes = (row: Pick<CreateImportRawRow, "opensText" | "closesText" | "lateText" | "slotText" | "dueText" | "earlyText" | "lateDaysText">): RowTimes => {
+export const readRowTimes = (row: Pick<CreateImportRawRow, "opensText" | "closesText" | "lateText" | "slotText" | "dueText" | "earlyText" | "lateDaysText">, recurrence: ChecklistRecurrence | null = null): RowTimes => {
     const problems: string[] = []
-    const slot = row.slotText ? parseTimeSlot(row.slotText) : null
-    if (row.slotText && !slot) problems.push(`Time slot "${row.slotText}"`)
-    const read = <T,>(text: string, label: string, parse: (text: string) => T | null): T | null => {
+    const timed = recurrence === null || isTimedRecurrence(recurrence)
+    const dated = recurrence !== "DAILY"
+    const windowed = recurrence === null || !isTimedRecurrence(recurrence)
+    // A column this kind of checklist never uses is not a problem when it can't be read.
+    const read = <T,>(text: string, label: string, used: boolean, parse: (text: string) => T | null): T | null => {
         if (!text) return null
         const parsed = parse(text)
-        if (parsed === null) problems.push(`${label} "${text}"`)
+        if (parsed === null && used) problems.push(`${label} "${text}"`)
         return parsed
     }
+    const slot = read(row.slotText, "Time slot", timed, parseTimeSlot)
     const days = (text: string) => parseDayCount(text, MAX_EARLY_LATE_DAYS)
     return {
-        opensTime: read(row.opensText, "Opens", parseClockText) ?? slot?.opensTime ?? null,
-        cutoffTime: read(row.closesText, "Closes", parseClockText) ?? slot?.cutoffTime ?? null,
-        lateUntilTime: read(row.lateText, "Late until", parseClockText),
-        dueDate: read(row.dueText, "Due date", parseDateText),
-        earlyDays: read(row.earlyText, "Shows early", days),
-        lateDays: read(row.lateDaysText, "Can finish late", days),
+        opensTime: read(row.opensText, "Opens", timed, parseClockText) ?? slot?.opensTime ?? null,
+        cutoffTime: read(row.closesText, "Closes", timed, parseClockText) ?? slot?.cutoffTime ?? null,
+        lateUntilTime: read(row.lateText, "Late until", timed, parseClockText),
+        dueDate: read(row.dueText, "Due date", dated, parseDateText),
+        earlyDays: read(row.earlyText, "Shows early", windowed, days),
+        lateDays: read(row.lateDaysText, "Can finish late", windowed, days),
         problems,
     }
 }
@@ -306,12 +309,13 @@ export const buildGroupPreviews = (rows: CreateImportMatchedRow[]): CreateImport
     return [...groups.values()]
 }
 
+/** A checklist with its own opening or closing time keeps exactly that; the rest take the batch times. No time means open all day. */
 export const scheduleTimesFor = (group: Pick<CreateImportGroupInput, "recurrence" | "opensTime" | "cutoffTime" | "lateUntilTime">, schedule: Pick<CreateImportSchedule, "opensTime" | "cutoffTime" | "lateUntilTime">) => {
     if (!isTimedRecurrence(group.recurrence)) return { opensTime: undefined, cutoffTime: undefined, lateUntilTime: undefined }
-    const opensTime = group.opensTime ?? schedule.opensTime ?? DEFAULT_SCHEDULE_TIMES.opensTime
-    const cutoffTime = group.cutoffTime ?? schedule.cutoffTime ?? DEFAULT_SCHEDULE_TIMES.cutoffTime
+    const own = group.opensTime || group.cutoffTime
+    const { opensTime, cutoffTime } = own ? group : schedule
     if (sameOpenAndCloseProblem({ opensTime, cutoffTime })) throw AppError.badRequest("Opening and closing can't be the same time.")
-    const wantedLate = group.lateUntilTime ?? schedule.lateUntilTime ?? DEFAULT_SCHEDULE_TIMES.lateUntilTime
+    const wantedLate = group.lateUntilTime ?? (own ? undefined : schedule.lateUntilTime)
     const lateUntilTime = lateWindowProblem({ recurrence: group.recurrence, opensTime, cutoffTime, lateUntilTime: wantedLate }) ? undefined : wantedLate
     return { opensTime, cutoffTime, lateUntilTime }
 }
@@ -349,6 +353,7 @@ export const checklistCreateImportService = {
                 ? matchExactOrFuzzy(raw.personName, allUsers, (u) => u.email)
                 : matchExactOrFuzzy(raw.personName, allUsers, userLabel)
 
+            const recurrence = parseRecurrenceText(raw.recurrenceText)
             const answer = readAnswerMode(raw.answerText)
             if (!answer) unknownAnswers.push(`row ${raw.rowIndex + 1} "${raw.answerText}"`)
             return {
@@ -357,8 +362,8 @@ export const checklistCreateImportService = {
                 answer: answer ?? DEFAULT_ANSWER_MODE,
                 answerUnknown: !answer,
                 options: parseOptions(raw.optionsText),
-                times: readRowTimes(raw),
-                recurrence: parseRecurrenceText(raw.recurrenceText),
+                times: readRowTimes(raw, recurrence),
+                recurrence,
                 personId: personMatch.match?.id ?? null,
                 personMatchConfidence: personMatch.confidence,
                 storeId: storeMatch.match?.id ?? null,

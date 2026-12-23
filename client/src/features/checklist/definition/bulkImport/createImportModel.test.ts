@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CreateImportGroupPreview } from '../../../../api/checklistCreateImport';
 import {
-  DEFAULT_SCHEDULE, countProofChanges, groupProblem, proofSwap, setProof, removeItem, setAnswer, setOptions, timeWindowLabel, dueWindowLabel, toEditable, toPublishPayload, toggleIds, usesStartDate,
+  DEFAULT_SCHEDULE, countProofChanges, groupProblem, proofSwap, setProof, removeItem, setAnswer, setOptions, patchTimes, resolveTimes, timesProblem, timeWindowLabel, dueWindowLabel, toEditable, toPublishPayload, toggleIds, usesStartDate,
 } from './createImportModel';
 
 const preview = (over: Partial<CreateImportGroupPreview> = {}): CreateImportGroupPreview => ({
@@ -80,7 +80,8 @@ describe('bulk create import model', () => {
 
   it('labels the time window', () => {
     expect(timeWindowLabel({ opensTime: '09:00', cutoffTime: '13:30', lateUntilTime: '' })).toBe('9:00 AM – 1:30 PM');
-    expect(timeWindowLabel({ opensTime: '', cutoffTime: '', lateUntilTime: '' })).toBe('Default times');
+    expect(timeWindowLabel({ opensTime: '', cutoffTime: '', lateUntilTime: '' })).toBe('Time not set');
+    expect(timeWindowLabel({ opensTime: '09:30', cutoffTime: '', lateUntilTime: '' })).toBe('9:30 AM – end of day');
   });
 
   it('builds the publish payload with options only on choice questions', () => {
@@ -101,6 +102,56 @@ describe('bulk create import model', () => {
     expect(payload.groups[1]!.dueDate).toBeUndefined();
     expect(dueWindowLabel(monthly)).toMatch(/^First due .*2027, shows 5 days early, can finish 0 days late$/);
     expect(dueWindowLabel(daily)).toBeNull();
+  });
+
+  it('stops on a time it could not read until it is set or left out', () => {
+    const g = toEditable(preview({ opensTime: null, cutoffTime: null, timeProblems: ['Time slot "evening"'] }));
+    expect(groupProblem(g)).toBe('Couldn\'t read Time slot "evening"');
+    expect(groupProblem({ ...g, unread: [] })).toBeNull();
+  });
+
+  it('checks a checklist\'s own times, but not ones it does not use', () => {
+    const g = toEditable(preview({ cutoffTime: '09:00' }));
+    expect(groupProblem(g)).toBe('Check the times');
+    expect(groupProblem({ ...g, recurrence: 'WEEKLY' })).toBeNull();
+  });
+
+  it('names people and stores the sheet asked for but nobody matched', () => {
+    expect(toEditable(preview({ unmatchedPeople: ['Someone New'], unmatchedStores: ['Nowhere'] })).notFound).toEqual(['Someone New', 'Nowhere']);
+  });
+
+  it('drops the late window when closing moves past it, and reports one picked wrong', () => {
+    const day = { opensTime: '09:30', cutoffTime: '18:30', lateUntilTime: '21:00' };
+    expect(patchTimes(day, { cutoffTime: '23:30' })).toEqual({ opensTime: '09:30', cutoffTime: '23:30', lateUntilTime: '' });
+    expect(patchTimes(day, { cutoffTime: '19:00' }).lateUntilTime).toBe('21:00');
+    const wrong = patchTimes(day, { lateUntilTime: '17:00' });
+    expect(wrong.lateUntilTime).toBe('17:00');
+    expect(timesProblem(wrong)).toMatch(/after the closing time/);
+    expect(timesProblem({ ...day, cutoffTime: '09:30', lateUntilTime: '' })).toMatch(/same time/);
+  });
+
+  it('creates a checklist with its own times untouched, and gives the batch times only to the rest', () => {
+    const batch = { opensTime: '10:00', cutoffTime: '18:30', lateUntilTime: '21:00' };
+    const none = { opensTime: '', cutoffTime: '', lateUntilTime: '' };
+    expect(resolveTimes({ ...none, opensTime: '09:30', cutoffTime: '23:30' }, batch)).toEqual({ opensTime: '09:30', cutoffTime: '23:30', lateUntilTime: '' });
+    expect(resolveTimes({ ...none, opensTime: '09:30' }, batch).cutoffTime).toBe('');
+    expect(resolveTimes(none, batch)).toEqual(batch);
+    expect(resolveTimes({ ...none, lateUntilTime: '20:00' }, batch).lateUntilTime).toBe('20:00');
+    expect(resolveTimes(none, none)).toEqual(none);
+
+    const payload = toPublishPayload(
+      [toEditable(preview({ opensTime: '09:30', cutoffTime: '23:30' })), toEditable(preview({ opensTime: null, cutoffTime: null })), toEditable(preview({ recurrence: 'WEEKLY' }))],
+      { ...DEFAULT_SCHEDULE, ...none },
+    );
+    expect(payload.groups.map((g) => [g.opensTime, g.cutoffTime, g.lateUntilTime])).toEqual([['09:30', '23:30', undefined], [undefined, undefined, undefined], [undefined, undefined, undefined]]);
+  });
+
+  it('keeps the due date of a one-time checklist', () => {
+    const once = toEditable(preview({ recurrence: 'ONE_TIME', dueDate: '2027-01-07', earlyDays: 5 }));
+    const [group] = toPublishPayload([once], DEFAULT_SCHEDULE).groups;
+    expect(group).toMatchObject({ dueDate: '2027-01-07', opensTime: '09:00' });
+    expect(group!.earlyDays).toBeUndefined();
+    expect(usesStartDate(once)).toBe(false);
   });
 
   it('uses the batch start date only where the sheet gave no due date', () => {
