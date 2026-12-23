@@ -83,11 +83,13 @@ export const checklistDefinitionService = {
         }
 
         const where = and(...conditions)
-        const [{ value: total } = { value: 0 }] = await db.select({ value: sql<number>`COUNT(*)` }).from(checklistDefinitions).where(where)
-        const definitionRows = await db.select().from(checklistDefinitions)
-            .where(where)
-            .orderBy(...definitionOrder(filter.sort))
-            .limit(p.limit).offset(p.offset)
+        const [[{ value: total } = { value: 0 }], definitionRows] = await Promise.all([
+            db.select({ value: sql<number>`COUNT(*)` }).from(checklistDefinitions).where(where),
+            db.select().from(checklistDefinitions)
+                .where(where)
+                .orderBy(...definitionOrder(filter.sort))
+                .limit(p.limit).offset(p.offset),
+        ])
         return { data: await hydrateDefinitions(definitionRows), meta: buildDefinitionsMeta(p, Number(total ?? 0)) }
     },
 

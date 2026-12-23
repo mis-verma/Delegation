@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidateScoreCaches } from '../../../lib/queryHelpers';
@@ -20,6 +20,7 @@ import { plural } from '../checklistDisplay';
 import { RECURRENCE_LABEL, RECURRENCE_ORDER } from '../recurrenceRegistry';
 import { readOneOf, useUrlSync } from '../../../lib/useUrlSync';
 import { ChecklistFilterSheet } from './list/ChecklistFilterSheet';
+import { useInstantSearch } from './list/useInstantSearch';
 import { ChecklistStatusFigures } from './list/ChecklistStatusFigures';
 import { ChecklistToolsMenu } from './list/ChecklistToolsMenu';
 import { NewChecklistMenu } from './list/NewChecklistMenu';
@@ -101,36 +102,44 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
 
   const createdFrom = useMemo(() => periodStartIso(period), [period]);
 
-  const scope = {
+  const filterScope = {
     ...(recurrence === 'all' ? {} : { recurrence }),
     ...(storeId ? { storeId } : {}),
     ...(departmentId ? { departmentId } : {}),
     ...(assigneeId ? { assigneeId } : {}),
-    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
     ...(createdFrom ? { createdFrom } : {}),
   };
+  const scope = { ...filterScope, ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}) };
   const { data, isPending, isError, isPlaceholderData, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useChecklistDefinitionsQuery({
     ...scope,
     ...STATUS_QUERY[status],
     ...(sort === 'name' ? {} : { sort }),
   });
-  const definitions = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data]);
-  const total = data?.pages[0]?.meta?.total ?? definitions.length;
-  const isRefreshing = isPlaceholderData;
+  // The box updates at once; the cards follow as soon as there is room to draw them.
+  const typed = useDeferredValue(search);
+  const instant = useInstantSearch({ search: typed, status, sort, scope: filterScope, storeNames, peopleNames });
+  const isAnswered = !isPending && !isPlaceholderData && typed.trim() === debouncedSearch.trim();
+  const preview = isAnswered ? null : instant.result;
+  const loaded = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data]);
+  const definitions = preview?.rows ?? loaded;
+  const total = preview?.total ?? data?.pages[0]?.meta?.total ?? definitions.length;
+  const isRefreshing = !isAnswered && !preview;
+  const isLoadingList = isPending && !preview;
   const [quick, setQuick] = useState<{ id: string; tab: 'scores' | 'edit' } | null>(null);
   const openEditor = useCallback((id: string) => setQuick({ id, tab: 'edit' }), []);
   const quickDefinition = useMemo(() => (quick ? definitions.find((d) => d.id === quick.id) ?? null : null), [definitions, quick]);
   const filters: ListFilters = { recurrence, store: storeId, department: departmentId, user: assigneeId, period, sort, group: groupByStore };
   const activeFilterCount = [period !== 'all', recurrence !== 'all', groupByStore, storeId, departmentId, assigneeId].filter(Boolean).length;
 
-  const { data: statusSummary, isPending: countsPending, isError: countsFailed, refetch: refetchCounts } = useChecklistDefinitionsSummaryQuery(scope);
+  const { data: statusSummary, isPending: countsPending, isError: countsFailed, isPlaceholderData: countsAreOld, refetch: refetchCounts } = useChecklistDefinitionsSummaryQuery(scope);
 
-  const statusCounts = useMemo<Record<StatusFilter, number>>(() => ({
+  const instantCounts = isAnswered && !countsAreOld ? null : instant.result?.counts;
+  const statusCounts = useMemo<Record<StatusFilter, number>>(() => instantCounts ?? ({
     all: statusSummary?.total ?? 0,
     active: statusSummary?.active ?? 0,
     draft: statusSummary?.draft ?? 0,
     paused: statusSummary?.paused ?? 0,
-  }), [statusSummary]);
+  }), [instantCounts, statusSummary]);
 
   const storeSections = useMemo(() => {
     if (!groupByStore) return null;
@@ -254,7 +263,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
 
       <ChecklistStatusFigures
         counts={statusCounts}
-        isLoading={countsPending}
+        isLoading={countsPending && !instantCounts}
         isError={countsFailed}
         onRetry={() => void refetchCounts()}
         active={status}
@@ -265,6 +274,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         <SearchField
           value={search}
           onChange={setSearch}
+          onFocus={instant.warmUp}
           label="Search checklists by name, store or person"
           placeholder="Name, store or person"
           className="min-w-0 sm:max-w-none sm:flex-1 sm:basis-[calc(100%-9rem)] lg:max-w-md lg:basis-56 [&_input]:bg-surface [&_input]:text-ellipsis"
@@ -303,9 +313,11 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         )}
       </div>
 
-      {(appliedFilters.length > 0 || !!debouncedSearch.trim()) && (
+      {/* With only a search, the figures on top already show the count, so this row stays away and the cards never move. */}
+      <p className="sr-only" aria-live="polite">{isAnswered && !isError && !!typed.trim() ? `${plural(total, 'checklist')} found` : ''}</p>
+      {appliedFilters.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="t-meta font-display font-semibold tabular-nums text-text-secondary" aria-live="polite">{isPending || isRefreshing ? 'Searching' : plural(total, 'checklist')}</p>
+          <p className="t-meta font-display font-semibold tabular-nums text-text-secondary">{isRefreshing ? 'Searching' : plural(total, 'checklist')}</p>
           <AppliedFilters items={appliedFilters} onClearAll={clearFilters} />
         </div>
       )}
@@ -314,7 +326,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         <InlineError message="We couldn't load your checklists. Check your connection and try again." onRetry={() => refetch()} />
       )}
 
-      {isPending && (
+      {isLoadingList && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
             <ChecklistCardSkeleton key={i} />
@@ -322,7 +334,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         </div>
       )}
 
-      {!isPending && !isError && definitions.length === 0 && (
+      {!isLoadingList && !isError && definitions.length === 0 && (
         isFiltered ? (
           <EmptyState
             icon={ClipboardList}
@@ -368,7 +380,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
         </div>
       )}
 
-      {!isPending && !isError && hasNextPage && (
+      {!preview && !isPending && !isError && hasNextPage && (
         <Button
           variant="outline"
           size="sm"
