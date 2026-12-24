@@ -242,7 +242,7 @@ export const LiveCameraDialog = ({ open, onClose, onCapture, multi = false, limi
                 disabled={state !== 'ready'}
                 aria-label={front ? 'Switch to back camera' : 'Switch to front camera'}
                 title={front ? 'Switch to back camera' : 'Switch to front camera'}
-                style={{ bottom: 'max(7rem, calc(env(safe-area-inset-bottom) + 6.5rem))' }}
+                style={{ bottom: 'max(7rem, calc(var(--safe-bottom) + 6.5rem))' }}
                 className={cn('absolute right-3 z-10', CONTROL_BUTTON)}
               >
                 <SwitchCamera size={18} aria-hidden />
@@ -257,7 +257,7 @@ export const LiveCameraDialog = ({ open, onClose, onCapture, multi = false, limi
           </div>
 
           <div
-            style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+            style={{ paddingBottom: 'max(1.25rem, var(--safe-bottom))' }}
             className="relative z-10 flex shrink-0 flex-col gap-3 bg-black px-4 pt-3"
           >
             {multi && shots.length > 0 && (

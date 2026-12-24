@@ -102,7 +102,7 @@ export const Dashboard = () => {
     <main id="main-content" tabIndex={-1} inert={mobileDrawerOpen} className="flex-1 min-w-0 relative outline-none">
       <PullToRefresh onRefresh={handleRefresh} scrollKey={pathname} className="relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain pointer-coarse:[scrollbar-width:none] pointer-coarse:[&::-webkit-scrollbar]:hidden">
         <div className="min-h-full flex flex-col">
-          <div className={`px-3 pt-3.5 sm:px-4 md:px-3 ${isHome ? 'pb-[calc(10rem+env(safe-area-inset-bottom))]' : 'pb-[calc(13rem+env(safe-area-inset-bottom))]'} md:pb-8 max-w-(--container-width) mx-auto w-full flex-1 flex flex-col`}>
+          <div className={`px-3 pt-3.5 sm:px-4 md:px-3 ${isHome ? 'pb-[calc(10rem+var(--safe-bottom))]' : 'pb-[calc(13rem+var(--safe-bottom))]'} md:pb-8 max-w-(--container-width) mx-auto w-full flex-1 flex flex-col`}>
             <MaintenanceNotice settingsPath="/admin/settings" />
             <div className="flex-1 flex flex-col gap-4">
               {maintenanceMatch && isAdmin && (
@@ -139,7 +139,7 @@ export const Dashboard = () => {
 
   return (
     <div
-      className="flex flex-col h-svh w-full overflow-hidden text-text pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
+      className="flex flex-col h-(--app-height) w-full overflow-hidden text-text pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
       style={{ background: 'var(--color-background)' }}
     >
       <a

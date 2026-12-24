@@ -74,7 +74,7 @@ export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, o
   <div
     className={cn(
       PANEL_CLASS,
-      'app-bottom-chrome sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 bg-surface px-3 py-2.5 lg:hidden',
+      'app-bottom-chrome sticky bottom-[max(0.75rem,var(--safe-bottom))] z-20 flex flex-col gap-2 bg-surface px-3 py-2.5 lg:hidden',
       submit.failed && 'border-danger/40',
     )}
   >

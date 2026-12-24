@@ -73,7 +73,7 @@ export const ChecklistReviewBar = ({ instance, draft, onDecided }: Props) => {
   const approve = () => schedule({ id: instance.id, kind: 'checklist', verb: 'Approved', label: instance.title, run: approveRun(instance.id) });
 
   return (
-    <div className={cn(PANEL_CLASS, 'app-bottom-chrome sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-col gap-3 bg-surface p-3.5 sm:p-4')}>
+    <div className={cn(PANEL_CLASS, 'app-bottom-chrome sticky bottom-[max(0.75rem,var(--safe-bottom))] z-20 flex flex-col gap-3 bg-surface p-3.5 sm:p-4')}>
       <ReviewScoreStrip instance={instance} className="lg:hidden" />
       {held ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="status">

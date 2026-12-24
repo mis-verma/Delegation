@@ -225,7 +225,7 @@ export const NotificationBell = ({ tone = 'light', badgeRing = true, accent = fa
           <NotificationList notifications={notifications} isError={isError} filter={filter} onOpen={handleClick} onSwipeRead={(n) => { haptic('tap'); markRead.mutate(n.id); }} onMarkAllRead={(items) => { haptic('tap'); items.forEach((n) => markRead.mutate(n.id)); }} roomy />
         </div>
 
-        <div className="shrink-0 border-t border-border/60 px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <div className="shrink-0 border-t border-border/60 px-4 py-2 pb-[max(0.5rem,var(--safe-bottom))]">
           <button
             type="button"
             onClick={() => { setOpen(false); navigate('/notifications'); }}

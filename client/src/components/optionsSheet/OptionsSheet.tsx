@@ -217,7 +217,7 @@ export const OptionsSheet = ({
           {children}
         </div>
 
-        <div className="shrink-0 flex items-center gap-2 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-border/60">
+        <div className="shrink-0 flex items-center gap-2 px-5 pt-3 pb-[max(0.75rem,var(--safe-bottom))] sm:pb-4 border-t border-border/60">
           <button
             type="button"
             onClick={onReset}

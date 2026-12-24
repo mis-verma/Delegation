@@ -239,7 +239,7 @@ export const LabelsPage = () => {
             <div
               role="region"
               aria-label="Selected labels"
-              className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-primary-500/40 bg-surface px-3 py-2 animate-in fade-in slide-in-from-bottom-2 duration-200 motion-reduce:animate-none sm:px-4 md:bottom-3"
+              className="sticky bottom-[calc(4.5rem+var(--nav-gap))] z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-primary-500/40 bg-surface px-3 py-2 animate-in fade-in slide-in-from-bottom-2 duration-200 motion-reduce:animate-none sm:px-4 md:bottom-3"
             >
               <button
                 type="button"

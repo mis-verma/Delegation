@@ -252,6 +252,24 @@ input:-webkit-autofill:active {
   color-scheme: light;
 }
 
+/* Room for the home indicator. `lib/screenGap.ts` sets --screen-gap to any strip an iPhone leaves under the page: that strip
+   already clears the indicator, so it comes off the inset instead of adding to it. */
+:root {
+  --app-height: 100svh;
+  --bottom-strip: min(var(--screen-gap, 0px), env(safe-area-inset-top, 0px));
+  --safe-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--bottom-strip)));
+  /* What the bottom bar leaves under itself. Anything resting on the bar sits at 4.5rem plus this. */
+  --nav-gap: max(0px, calc(0.75rem - var(--bottom-strip)), var(--safe-bottom));
+}
+
+/* iOS 26 opens a Home Screen app short of the screen's bottom edge by the status bar's height, until the page is as tall as the
+   screen. The min() keeps it at exactly one screen, so nothing scrolls. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (orientation: portrait) {
+    html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+  }
+}
+
 html, body {
   overscroll-behavior-y: none;
 }
@@ -713,8 +731,8 @@ button, a, summary, [role="button"], [role="tab"] {
   }
 
   :root::view-transition { pointer-events: none; }
-  /* The bottom bar is 4rem tall with 0.5rem above and 0.75rem below. */
-  :root:has(.app-bottom-nav)::view-transition { clip-path: inset(0 0 calc(5.25rem + env(safe-area-inset-bottom)) 0); }
+  /* The bottom bar is 4rem tall with 0.5rem above and --nav-gap below. */
+  :root:has(.app-bottom-nav)::view-transition { clip-path: inset(0 0 calc(4.5rem + var(--nav-gap)) 0); }
 
   ::view-transition-group(page) { overflow: clip; animation: none; }
   ::view-transition-old(page),

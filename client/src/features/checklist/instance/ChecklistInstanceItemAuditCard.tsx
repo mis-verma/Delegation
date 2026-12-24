@@ -371,7 +371,7 @@ const SubmissionPanel = ({ item, submission, instanceId, storeName, isMe, intera
         ? `${unticked} not ticked. Those will be recorded as missing.`
         : '';
 
-  const actionBar = 'sticky z-10 bottom-[calc(4rem+env(safe-area-inset-bottom))] [:root[data-keyboard=open]_&]:bottom-0 md:bottom-0 lg:static flex flex-col gap-2 bg-surface -mx-3.5 px-3.5 sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 py-3 border-t border-border/60 lg:border-t-0 lg:py-0';
+  const actionBar = 'sticky z-10 bottom-[calc(4rem+var(--safe-bottom))] [:root[data-keyboard=open]_&]:bottom-0 md:bottom-0 lg:static flex flex-col gap-2 bg-surface -mx-3.5 px-3.5 sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 py-3 border-t border-border/60 lg:border-t-0 lg:py-0';
 
   return (
     <section

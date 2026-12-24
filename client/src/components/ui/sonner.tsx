@@ -7,7 +7,7 @@ import { useTheme } from "@/context/ThemeContext"
 import { useIsMobile } from "@/lib/useMediaQuery"
 
 const PHONE_OFFSET = {
-  bottom: "calc(10.5rem + env(safe-area-inset-bottom))",
+  bottom: "calc(9.75rem + var(--nav-gap))",
   left: "0.75rem",
   right: "0.75rem",
 }

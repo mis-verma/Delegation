@@ -130,7 +130,7 @@ export const BottomNav = () => {
     {role !== 'OWNER' && onWorkPage && <ReminderPill badges={badges} />}
     <nav
       className="app-bottom-chrome app-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-40 px-3 pt-2 bg-background"
-      style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+      style={{ paddingBottom: 'var(--nav-gap)' }}
       aria-label="Mobile navigation bar"
     >
       <div className={`relative h-16 max-w-lg mx-auto grid ${GRID_COLS[items.length] ?? 'grid-cols-5'} gap-1 rounded-3xl border border-border bg-surface px-1.5 max-[359px]:gap-0 max-[359px]:px-0.5`}>
@@ -211,7 +211,7 @@ export const BottomNav = () => {
       </Suspense>
     )}
     <Sheet open={quickOpen} onOpenChange={setQuickOpen}>
-      <SheetContent ref={createSheetRef} side="bottom" showCloseButton={false} className="gap-0 rounded-t-2xl p-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-none">
+      <SheetContent ref={createSheetRef} side="bottom" showCloseButton={false} className="gap-0 rounded-t-2xl p-0 pb-[calc(0.75rem+var(--safe-bottom))] shadow-none">
         <SheetGrabHandle targetRef={createSheetRef} onClose={() => setQuickOpen(false)} />
         <SheetTitle className="px-4 pt-3 pb-1 t-section font-display font-bold text-text">Create</SheetTitle>
         <SheetDescription className="sr-only">Start something new</SheetDescription>

@@ -593,7 +593,7 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
           onKeyDown={trapDrawerFocus}
           {...swipe.handlers}
           style={swipe.dragStyle}
-          className={`fixed top-0 left-0 z-50 w-[280px] max-w-[85vw] h-dvh flex flex-col rounded-r-3xl px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] bg-surface border-r border-border transition-[translate] duration-200 ease-out will-change-transform motion-reduce:transition-none ${
+          className={`fixed top-0 left-0 z-50 w-[280px] max-w-[85vw] h-dvh flex flex-col rounded-r-3xl px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[calc(1.25rem+var(--safe-bottom))] bg-surface border-r border-border transition-[translate] duration-200 ease-out will-change-transform motion-reduce:transition-none ${
             isOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
           }`}
         >

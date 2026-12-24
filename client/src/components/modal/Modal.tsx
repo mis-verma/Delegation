@@ -253,7 +253,7 @@ export const Modal = ({
         <div
           className={cn(
             'flex flex-col gap-5 px-5 py-4 overflow-y-auto overflow-x-hidden flex-1 min-h-0 custom-scrollbar',
-            !footer && 'pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4',
+            !footer && 'pb-[max(1rem,var(--safe-bottom))] sm:pb-4',
             bodyClassName,
           )}
         >
@@ -263,7 +263,7 @@ export const Modal = ({
         {footer && (
           <div
             className={cn(
-              'shrink-0 flex flex-row flex-wrap items-center justify-end gap-2 max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-border/40',
+              'shrink-0 flex flex-row flex-wrap items-center justify-end gap-2 max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 px-5 pt-3.5 pb-[max(0.875rem,var(--safe-bottom))] sm:pb-3.5 border-t border-border/40',
               footerClassName,
             )}
           >

@@ -135,7 +135,7 @@ export const ChecklistAlarmScreen = ({ alarms, now }: ChecklistAlarmScreenProps)
               </div>
             </div>
 
-            <div className="relative mx-auto flex w-full max-w-2xl shrink-0 flex-col gap-3 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
+            <div className="relative mx-auto flex w-full max-w-2xl shrink-0 flex-col gap-3 px-4 pt-3 pb-[max(1rem,var(--safe-bottom))] sm:px-6 sm:pb-6">
               <Button data-alarm-open size="lg" onClick={openRun} className="h-12 w-full text-base">
                 Open checklist
               </Button>

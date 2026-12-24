@@ -65,9 +65,9 @@ export const BuilderFooter = ({
       className={cn(
         'app-action-bar flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/60 bg-surface px-4 py-3',
         embedded
-          ? 'shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5'
+          ? 'shrink-0 pb-[max(0.75rem,var(--safe-bottom))] sm:px-5'
           // Clears the bottom nav; while the keyboard is up the nav is hidden, so the bar sits on the screen edge instead of floating over the form.
-          : 'sticky z-20 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] rounded-b-2xl [:root[data-keyboard=open]_&]:bottom-0 md:bottom-0',
+          : 'sticky z-20 bottom-[calc(4.5rem+var(--nav-gap))] rounded-b-2xl [:root[data-keyboard=open]_&]:bottom-0 md:bottom-0',
       )}
     >
       {above}

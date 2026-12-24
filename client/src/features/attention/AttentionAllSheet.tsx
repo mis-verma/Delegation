@@ -121,7 +121,7 @@ export const AttentionAllSheet = ({ open, onClose, people, onOpenPerson }: Atten
         </div>
 
         {people.length > 0 && !readOnly && (
-          <footer className="flex items-center gap-2 border-t border-border/60 bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
+          <footer className="flex items-center gap-2 border-t border-border/60 bg-surface px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] sm:px-6">
             {selecting ? (
               <>
                 <Button type="button" variant="ghost" size="md" className="h-11 pointer-fine:h-10" onClick={() => setSelected(allShownSelected ? new Set() : new Set(shown.map((p) => p.userId)))}>

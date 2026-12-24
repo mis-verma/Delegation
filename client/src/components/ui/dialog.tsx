@@ -75,7 +75,7 @@ function DialogContent({
           // A sheet travels its whole height on a phone, so it stays solid and takes longer than the small zoom and fade on a wide screen.
           "data-[state=open]:duration-350 data-[state=closed]:duration-250 sm:data-[state=open]:duration-250 sm:data-[state=closed]:duration-180",
           
-          "bottom-0 left-0 right-0 top-auto max-w-full translate-x-0 translate-y-0 rounded-t-2xl rounded-b-none pb-[max(1.5rem,env(safe-area-inset-bottom))]",
+          "bottom-0 left-0 right-0 top-auto max-w-full translate-x-0 translate-y-0 rounded-t-2xl rounded-b-none pb-[max(1.5rem,var(--safe-bottom))]",
           "data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100 data-[state=closed]:slide-out-to-bottom-full data-[state=open]:slide-in-from-bottom-full",
           
           "sm:inset-0 sm:m-auto sm:h-fit sm:max-w-lg sm:rounded-2xl sm:pb-7",
