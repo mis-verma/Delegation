@@ -2,7 +2,7 @@ import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, Minus, type LucideIco
 import { trendFrom, type Trend } from '../../dashboard';
 import { ORG_TZ_OFFSET_MS } from '../../checklist/checklistDisplay';
 import type { TatReportRow } from '../../../api/ticket';
-import { formatPct, roundPct } from '../../../lib/percent';
+import { formatPct, roundPct, type Delta } from '../../../lib/percent';
 import { GOOD_FROM, FAIR_FROM } from '../../../lib/scoreBands';
 
 export const ANALYTICS_LOCALE = 'en-IN';
@@ -232,6 +232,12 @@ export const VERDICT_FILL: Record<Verdict, string> = { good: 'bg-success', bad: 
 const SIGN_PREFIX: Record<Sign, string> = { up: '+', down: '-', flat: '' };
 
 export const NO_TREND: Trend = { direction: 'up', label: '—' };
+
+/** A trend as the change badge takes it: its number and unit, with points written as % like every other score change. */
+export const trendDelta = ({ label }: Trend): Delta | null => {
+  const value = Number.parseFloat(label);
+  return Number.isNaN(value) ? null : { value, unit: label.replace(/^[+-]?[\d.]+/, '').replace(' pts', '%') };
+};
 
 export const spanDays = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 

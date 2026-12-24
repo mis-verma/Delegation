@@ -2,13 +2,11 @@ import { NO_DEPARTMENT_ROW_ID, type ExplorerRow } from '../../api/scores';
 import type { AssignableUser } from '../../api/users';
 
 const HEAD_ROLES = new Set<AssignableUser['role']>(['MANAGER', 'SENIOR']);
-const ROLE_WORD: Partial<Record<AssignableUser['role'], string>> = { MANAGER: 'Manager', SENIOR: 'Senior' };
 export const HEAD_LIST_SIZE = 3;
 
 export interface HeadRow {
   key: string;
   name: string;
-  role: string;
   departmentId: string;
   departmentName: string;
   score: number;
@@ -29,19 +27,13 @@ export const headRowsFor = (departments: readonly ExplorerRow[], people: readonl
     else byDepartment.set(p.departmentId!, [p]);
   }
   const rows: HeadRow[] = [];
-  let unscored = 0;
   for (const [departmentId, members] of byDepartment) {
     const dept = scored.get(departmentId);
-    if (!dept || dept.overall === null) {
-      unscored += 1;
-      continue;
-    }
+    if (!dept || dept.overall === null) continue;
     const names = members.map((p) => [p.firstName, p.lastName].filter(Boolean).join(' ') || p.email);
-    const roles = [...new Set(members.map((p) => ROLE_WORD[p.role]).filter(Boolean))];
     rows.push({
       key: dept.id,
       name: names.length <= 2 ? names.join(' and ') : `${names[0]} and ${names.length - 1} more`,
-      role: roles.join(', '),
       departmentId: dept.id,
       departmentName: dept.name,
       score: dept.overall,
@@ -49,7 +41,7 @@ export const headRowsFor = (departments: readonly ExplorerRow[], people: readonl
     });
   }
   rows.sort((a, b) => b.score - a.score || b.due - a.due || a.name.localeCompare(b.name));
-  return { rows, unscored, anyHeads: heads.length > 0 };
+  return { rows, anyHeads: heads.length > 0 };
 };
 
 export const splitBestLowest = <T>(rows: readonly T[]): { best: T[]; lowest: T[] } => {

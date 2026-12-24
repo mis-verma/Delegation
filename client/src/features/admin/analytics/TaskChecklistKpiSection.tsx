@@ -1,4 +1,3 @@
-import { ClipboardCheck, Camera } from 'lucide-react';
 import { KpiSectionShell } from './KpiSectionShell';
 import { DelegationScoreStrip } from './DelegationScoreStrip';
 import { useTaskComplianceReportQuery } from './useAnalyticsQueries';
@@ -29,12 +28,10 @@ export const TaskChecklistKpiSection = ({ groupBy, from, to, windowFrom, windowT
   const href = isOrgWideRole ? '/tasks/team' : '/tasks';
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <DelegationScoreStrip from={windowFrom} to={windowTo} isOrgWideRole={isOrgWideRole} />
       <KpiSectionShell
-        icon={ClipboardCheck}
         title="Checklist items inside delegations"
-        description="How many checklist items inside delegations are done, and how many of the ones that need a photo have one."
         isPending={isPending}
         isError={isError}
         errorMessage="Could not load the delegation figures."
@@ -45,8 +42,6 @@ export const TaskChecklistKpiSection = ({ groupBy, from, to, windowFrom, windowT
         summaryRows={rows}
         cards={[
           {
-            icon: ClipboardCheck,
-            iconTint: 'text-primary-600 dark:text-primary-400',
             label: 'Checklist items done',
             value: formatPercent(completion.value),
             raw: completion.value,
@@ -57,8 +52,6 @@ export const TaskChecklistKpiSection = ({ groupBy, from, to, windowFrom, windowT
             href,
           },
           {
-            icon: Camera,
-            iconTint: 'text-success',
             label: 'Photo quality',
             value: formatPercent(quality.value),
             raw: quality.value,

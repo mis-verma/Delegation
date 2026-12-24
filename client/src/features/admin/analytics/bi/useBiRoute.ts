@@ -29,7 +29,7 @@ export const useBiRoute = (orgWide: boolean) => {
     ...(next.store !== undefined ? { store: next.store || null } : {}),
     ...(next.dept !== undefined ? { dept: next.dept || null } : {}),
   }), [patch]);
-  const clearFilters = useCallback(() => patch({ store: null, dept: null }), [patch]);
+  const clearFilters = useCallback(() => patch({ store: null, dept: null, module: null }), [patch]);
 
   const setTrail = useCallback((next: readonly TrailItem[], nextView?: ExplorerView) => {
     patch({ trail: serializeTrail(next), view: nextView ?? null });

@@ -1,17 +1,16 @@
 import { lazy, Suspense } from 'react';
 import { cn } from '@/lib/utils';
-import type { MatrixBucket, MatrixParams } from '../../../../api/scores';
+import type { MatrixBucket, MatrixParams, MatrixPeriod } from '../../../../api/scores';
 import { InlineError, Skeleton } from '../../../../components';
 import { BiTrend } from './BiTrend';
 import { HeatGrid } from './HeatGrid';
-import { PERIOD_NOUN } from './biTimeUtils';
 import type { BiMeasure, BiModule, DetailRow } from './biMetrics';
 import { useBiMatrix } from './useBiMatrix';
 import type { BiChart } from './useBiPrefs';
 
 const ColumnsChart = lazy(() => import('./ColumnsChart'));
 
-const TITLE: Record<BiChart, string> = { bars: 'Trend', rings: 'Trend', columns: 'Score over time', heat: 'Heatmap over time' };
+const STEP_TITLE: Record<MatrixPeriod, string> = { day: 'Day by day', week: 'Week by week', month: 'Month by month' };
 
 interface BiTimeProps {
   chart: BiChart;
@@ -27,7 +26,7 @@ interface BiTimeProps {
 export const BiTime = ({ chart, params, module, measure, lowestFirst, totalLabel, onZoom, onOpen }: BiTimeProps) => {
   const query = useBiMatrix(params);
   const matrix = query.data;
-  const heading = matrix ? `${TITLE[chart]}, ${PERIOD_NOUN[matrix.period]} by ${PERIOD_NOUN[matrix.period]}` : TITLE[chart];
+  const heading = matrix ? STEP_TITLE[matrix.period] : 'Over time';
 
   return (
     <section aria-label={heading} className={cn('flex flex-col gap-3', chart === 'bars' || chart === 'rings' ? 'border-t border-border/60 pt-3' : '')}>

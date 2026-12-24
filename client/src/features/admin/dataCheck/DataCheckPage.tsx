@@ -99,18 +99,13 @@ export const DataCheckPage = () => {
   const gaps = (n: number) => `${n} explained ${n === 1 ? 'gap' : 'gaps'}`;
 
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div className="flex w-full flex-col gap-3 pt-2.5">
       <h1 className="sr-only">Data check</h1>
 
       <AnalyticsControlBar
         groupBy="week"
-        onGroupByChange={() => undefined}
-        hideGroupBy
         range={win.range}
         onRangeChange={win.handleRange}
-        updatedAt={null}
-        isRefreshing={isRunning}
-        onRefresh={start}
       />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

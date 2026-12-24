@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { TicketCheck, Timer, AlertTriangle, Clock } from 'lucide-react';
 import { KpiSectionShell } from './KpiSectionShell';
 import { useTicketTatReportQuery } from './useAnalyticsQueries';
 import { bucketRange, latestWithTrend, formatPercent, formatDuration, slaMetRate, withoutEmptyTail, NO_TREND } from './analyticsDisplay';
@@ -32,7 +31,6 @@ export const TicketKpiSection = ({ groupBy, from, to, windowFrom, windowTo, isOr
   const isError = cardQuery.isError || chartQuery.isError || (scores.isError && !scores.data);
   const refetch = () => Promise.all([cardQuery.refetch(), chartQuery.refetch(), ...(scores.isError ? [scores.refetch()] : [])]);
   const onTimeValue = ticket && ticket.done > 0 ? ticket.onTimeOfFinishedPct : null;
-  const windowText = scores.win?.label;
   const chartData = useMemo(() => (chartQuery.data ?? []).map((r) => ({ ...r, onTimeRate: slaMetRate(r) })), [chartQuery.data]);
   const avgTime = latestWithTrend(rows, 'avgTatHours', 'count');
   const overdue = latestWithTrend(rows, 'overdueCount', 'count');
@@ -65,9 +63,8 @@ export const TicketKpiSection = ({ groupBy, from, to, windowFrom, windowTo, isOr
 
   return (
     <KpiSectionShell
-      icon={TicketCheck}
+      titleHidden
       title="Tickets"
-      description="How many tickets were closed by their due time, how long they take to close, and what is overdue."
       isPending={isPending}
       isError={isError}
       errorMessage="Could not load the ticket figures."
@@ -79,8 +76,6 @@ export const TicketKpiSection = ({ groupBy, from, to, windowFrom, windowTo, isOr
       summaryRows={rows}
       cards={[
         {
-          icon: TicketCheck,
-          iconTint: 'text-primary-600 dark:text-primary-400',
           label: SCORE_LABEL.onTime,
           how: { figure: 'onTime', module: 'ticket' },
           value: formatPercent(onTimeValue),
@@ -89,13 +84,12 @@ export const TicketKpiSection = ({ groupBy, from, to, windowFrom, windowTo, isOr
           hasData: onTimeValue != null,
           noDataText: 'No closed tickets with a due time',
           trend: NO_TREND,
-          caption: windowText ? `Of tickets closed, closed by the due time, ${windowText}` : 'Of tickets closed, closed by the due time',
+          caption: 'Closed by the due time',
           href: onTimeHref,
         },
         {
-          icon: Timer,
-          iconTint: 'text-coral-600 dark:text-coral-400',
-          label: 'Avg time to close',
+          label: 'Time to close',
+          short: 'To close',
           value: formatDuration(avgTime.value),
           raw: avgTime.value,
           unit: 'hours',
@@ -106,9 +100,8 @@ export const TicketKpiSection = ({ groupBy, from, to, windowFrom, windowTo, isOr
           href: listHref,
         },
         {
-          icon: AlertTriangle,
-          iconTint: 'text-warning',
-          label: 'Raised this period, now overdue',
+          label: 'Raised and overdue',
+          short: 'Overdue',
           value: overdue.value ?? 0,
           hasData: overdue.value != null,
           noDataText: NOTHING_COUNTED,
@@ -118,9 +111,8 @@ export const TicketKpiSection = ({ groupBy, from, to, windowFrom, windowTo, isOr
           href: delayedHref,
         },
         {
-          icon: Clock,
-          iconTint: 'text-danger',
           label: `Closed ${SCORE_LABEL.late.toLowerCase()}`,
+          short: SCORE_LABEL.late,
           value: ticket?.late ?? 0,
           hasData: ticket != null,
           noDataText: NOTHING_COUNTED,

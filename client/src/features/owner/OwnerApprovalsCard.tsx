@@ -1,13 +1,11 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { InlineError, PANEL_CLASS } from '../../components';
-import { useAuth } from '../../context/AuthContext';
-import { reportApi, type ApprovalKind, type ApprovalTat } from '../../api/reports';
-import { handleQueryRetry } from '../../lib/queryHelpers';
+import type { ApprovalKind, ApprovalTat } from '../../api/reports';
+import { HintPopover } from '../scores/HowCalculated';
 import { DashCardHeader, DashCardLink } from '../dashboard/DashCardHeader';
-import { FigureCard } from '../dashboard/FigureCard';
+import { FigureStrip } from '../dashboard/FigureStrip';
 import { orgDayWindow } from '../dashboard/scoreDrill';
-import { ANALYTICS_QUERY_KEY } from '../admin/analytics/useAnalyticsQueries';
+import { useApprovalTatQuery } from '../admin/analytics/useAnalyticsQueries';
 import { formatDuration, overTone } from '../admin/analytics/analyticsDisplay';
 import { useCanOpen } from './useReadOnlyViewer';
 
@@ -22,68 +20,61 @@ const breakdown = (data: ApprovalTat, pick: (w: ApprovalTat['waiting'][ApprovalK
   return parts.length ? parts.join(', ') : none;
 };
 
+const Hint = ({ label, text }: { label: string; text: string }) => <HintPopover label={`About ${label}`}><p>{text}</p></HintPopover>;
+
 interface OwnerApprovalsCardProps {
   from: string;
   to: string;
 }
 
-export const OwnerApprovalsCard = ({ from: dayFrom, to: dayTo }: OwnerApprovalsCardProps) => {
-  const { token } = useAuth();
+export const OwnerApprovalsCard = ({ from, to }: OwnerApprovalsCardProps) => {
   const canOpen = useCanOpen();
-  const { start: from, end: to } = orgDayWindow(dayFrom, dayTo);
-  const query = useQuery({
-    queryKey: [...ANALYTICS_QUERY_KEY, 'approval-tat', from, to],
-    queryFn: () => reportApi.approvalTat(from, to),
-    enabled: !!token,
-    placeholderData: keepPreviousData,
-    retry: handleQueryRetry,
-    staleTime: 60_000,
-    refetchInterval: 60_000,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
-  });
+  const { start, end } = orgDayWindow(from, to);
+  const query = useApprovalTatQuery(start, end);
   const data = query.data;
   const loading = query.isPending;
-  const failed = query.isError && !data;
   const over = data?.waiting.total.over24h ?? null;
 
   return (
-    <section aria-labelledby="owner-approvals-heading" className={cn(PANEL_CLASS, 'flex flex-col')}>
+    <section aria-labelledby="owner-approvals-heading" className={cn(PANEL_CLASS, 'flex flex-col overflow-hidden')}>
       <DashCardHeader
         id="owner-approvals-heading"
         title="Waiting for approval"
         action={canOpen('/verify') ? <DashCardLink to="/verify">Open queue</DashCardLink> : undefined}
       />
-      <div className="p-4 sm:p-5">
-        {failed ? (
-          <InlineError message="Couldn't load the approval figures." onRetry={() => void query.refetch()} />
-        ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
-            <FigureCard
-              label="Waiting"
-              value={data?.waiting.total.now ?? null}
-              tone="plain"
-              loading={loading}
-              help={data ? breakdown(data, (w) => w.now, 'Nothing is waiting') : undefined}
-            />
-            <FigureCard
-              label="Over 24h"
-              value={over}
-              tone={overTone(over)}
-              loading={loading}
-              help={data ? breakdown(data, (w) => w.over24h, 'None past the 24 hour promise') : undefined}
-            />
-            <FigureCard
-              label="Avg decision"
-              value={data?.avgDecisionHours ?? null}
-              text={data?.avgDecisionHours != null ? formatDuration(data.avgDecisionHours) : undefined}
-              tone="plain"
-              loading={loading}
-              help={data ? (data.decided > 0 ? `${data.decided} decided in this period` : 'Nothing was decided in this period') : undefined}
-            />
-          </div>
-        )}
-      </div>
+      {query.isError && !data ? (
+        <div className="px-4 pb-4"><InlineError message="Couldn't load the approval figures." onRetry={() => void query.refetch()} /></div>
+      ) : (
+        <FigureStrip
+          bare
+          label="Waiting for approval"
+          figures={[
+            {
+              key: 'now',
+              label: 'Waiting now',
+              value: data?.waiting.total.now ?? null,
+              loading,
+              hint: data && <Hint label="Waiting now" text={breakdown(data, (w) => w.now, 'Nothing is waiting')} />,
+            },
+            {
+              key: 'over',
+              label: 'Over 24 hours',
+              value: over,
+              tone: overTone(over),
+              loading,
+              hint: data && <Hint label="Over 24 hours" text={breakdown(data, (w) => w.over24h, 'None past the 24 hour promise')} />,
+            },
+            {
+              key: 'avg',
+              label: 'Time to decide',
+              value: data?.avgDecisionHours ?? null,
+              text: data?.avgDecisionHours != null ? formatDuration(data.avgDecisionHours) : undefined,
+              loading,
+              hint: data && <Hint label="Time to decide" text={data.decided > 0 ? `On average, over ${data.decided} decided in this period` : 'Nothing was decided in this period'} />,
+            },
+          ]}
+        />
+      )}
     </section>
   );
 };

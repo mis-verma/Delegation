@@ -1,41 +1,35 @@
-import { memo, useCallback, useId } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { AlertTriangle, ArrowRight, ClipboardCheck, FileDown, Info, LayoutList, Repeat, TicketCheck } from 'lucide-react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { memo, useCallback } from 'react';
+import { useSearchParams } from 'react-router';
+import { AlertTriangle, ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button, NoticeBanner } from '../../../components';
+import { Button, NoticeBanner, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
 import { useDepartmentsQuery, useStoresQuery } from '../../tickets/hook';
-import { AnalyticsControlBar, type GroupBy } from './GroupByControl';
+import { AnalyticsControlBar, GroupBySelect, type GroupBy } from './GroupByControl';
 import { useAnalyticsWindow, useSearchPatch } from './useAnalyticsWindow';
 import { TaskChecklistKpiSection } from './TaskChecklistKpiSection';
 import { TicketKpiSection } from './TicketKpiSection';
 import { ChecklistInstanceKpiSection } from './ChecklistInstanceKpiSection';
 import { AnalyticsSummaryStrip } from './AnalyticsSummaryStrip';
 import { BiOverview } from './bi/BiOverview';
-import { OrgSnapshotStrip } from './OrgSnapshotStrip';
-import { OverviewHeadline } from './OverviewHeadline';
 import { OverviewRanking } from './OverviewRanking';
-import { ApprovalWaitingStrip } from './ApprovalWaitingStrip';
+import { LiveFigures } from './LiveFigures';
+import { OrgCountsStrip } from './OrgCountsStrip';
 import { ExportRegistryProvider, OverviewExportMenu } from './ExportRegistry';
-import { PerformanceLeadersCard } from './PerformanceLeadersCard';
-import { PhoneOverview, type BreakdownView } from './PhoneOverview';
-import { TeamLeaderboardRail } from './TeamLeaderboardRail';
+import { TopPeopleCard } from './TopPeopleCard';
 import { useAnalyticsRefresh } from './useAnalyticsQueries';
 import { useOverviewScoreWindow } from './useOverviewScores';
-import { MyScoresCard } from '../../dashboard/MyScoresCard';
-import { useOrgCounts } from '../../dashboard/scoreQueries';
 import type { Department } from '../../../api/departments';
 import type { Store } from '../../../api/stores';
 
-const SECTION_TABS = [
-  { value: 'delegations', label: 'Delegations', icon: ClipboardCheck },
-  { value: 'store-checklists', label: 'Store checklists', icon: Repeat },
-  { value: 'tickets', label: 'Tickets', icon: TicketCheck },
-] as const;
+type SectionValue = 'delegations' | 'store-checklists' | 'tickets';
 
-type SectionValue = (typeof SECTION_TABS)[number]['value'];
+const SECTION_TABS: readonly SlidingTabOption<SectionValue>[] = [
+  { value: 'delegations', label: 'Delegations' },
+  { value: 'store-checklists', label: 'Store checklists', shortLabel: 'Checklists' },
+  { value: 'tickets', label: 'Tickets' },
+];
 
 const DEFAULT_SECTION: SectionValue = 'delegations';
 const SECTIONS_ANCHOR_ID = 'overview-sections';
@@ -88,6 +82,8 @@ const ScopeNotice = memo(({ role, departmentId, storeId, departments, stores, is
 });
 ScopeNotice.displayName = 'ScopeNotice';
 
+const SECTION_VIEW = { delegations: TaskChecklistKpiSection, 'store-checklists': ChecklistInstanceKpiSection, tickets: TicketKpiSection } as const;
+
 interface OverviewTabsProps {
   groupBy: GroupBy;
   from?: string;
@@ -98,40 +94,17 @@ interface OverviewTabsProps {
 }
 
 const OverviewTabs = memo(({ groupBy, from, to, windowFrom, windowTo, isOrgWideRole }: OverviewTabsProps) => {
-  const headingId = useId();
   const [params] = useSearchParams();
   const patch = useSearchPatch();
 
   const requested = params.get('tab');
   const section: SectionValue = SECTION_TABS.find((t) => t.value === requested)?.value ?? DEFAULT_SECTION;
+  const Section = SECTION_VIEW[section];
 
   return (
-    <section id={SECTIONS_ANCHOR_ID} tabIndex={-1} aria-labelledby={headingId} className="flex flex-col gap-4 scroll-mt-4 focus:outline-none">
-      <h2 id={headingId} className="sr-only">Performance by area</h2>
-      <Tabs value={section} onValueChange={(v) => patch({ tab: v === DEFAULT_SECTION ? null : v })}>
-        <TabsList aria-label="Performance area" className="grid w-full grid-flow-col auto-cols-fr sm:inline-flex sm:w-fit h-auto">
-          {SECTION_TABS.map(({ value, label, icon: Icon }) => (
-            <TabsTrigger
-              key={value}
-              value={value}
-              className="min-h-11 sm:min-h-9 px-1.5 sm:px-3 t-meta sm:text-sm text-center leading-tight whitespace-normal sm:whitespace-nowrap"
-            >
-              <Icon size={16} aria-hidden="true" className="hidden sm:block" />
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value="delegations" className="pt-4">
-          <TaskChecklistKpiSection groupBy={groupBy} from={from} to={to} windowFrom={windowFrom} windowTo={windowTo} isOrgWideRole={isOrgWideRole} />
-        </TabsContent>
-        <TabsContent value="store-checklists" className="pt-4">
-          <ChecklistInstanceKpiSection groupBy={groupBy} from={from} to={to} windowFrom={windowFrom} windowTo={windowTo} isOrgWideRole={isOrgWideRole} />
-        </TabsContent>
-        <TabsContent value="tickets" className="pt-4">
-          <TicketKpiSection groupBy={groupBy} from={from} to={to} windowFrom={windowFrom} windowTo={windowTo} isOrgWideRole={isOrgWideRole} />
-        </TabsContent>
-      </Tabs>
+    <section id={SECTIONS_ANCHOR_ID} tabIndex={-1} aria-label="Performance by area" className="flex flex-col gap-3 scroll-mt-4 focus:outline-none">
+      <SlidingTabs label="Performance area" options={SECTION_TABS} value={section} onChange={(v) => patch({ tab: v === DEFAULT_SECTION ? null : v })} size="sm" fill="phone" className="w-full sm:w-fit max-sm:[&_button]:px-1" />
+      <Section groupBy={groupBy} from={from} to={to} windowFrom={windowFrom} windowTo={windowTo} isOrgWideRole={isOrgWideRole} />
     </section>
   );
 });
@@ -139,12 +112,10 @@ OverviewTabs.displayName = 'OverviewTabs';
 
 export const OrgOverview = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const orgWide = isOrgWide(user?.role);
   const { params, patch, groupBy, range, from, to, windowFrom, windowTo, handleGroupBy, handleRange } = useAnalyticsWindow();
-  const classic = params.get('classic') === '1';
+  const detailed = params.get('classic') === '1';
   const isPhone = useMediaQuery('(max-width: 639px)');
-  const phoneOverview = isPhone && !classic && orgWide;
 
   const jumpToSection = useCallback(
     (target: SectionValue) => {
@@ -158,157 +129,67 @@ export const OrgOverview = () => {
     },
     [patch],
   );
+  // Year by year only says something over several years, so it opens on all of them.
+  const changeGroupBy = (next: GroupBy) => (next === 'year' ? patch({ by: 'year', from: null, to: null, range: 'all' }) : handleGroupBy(next));
   const scoreWindow = useOverviewScoreWindow(windowFrom, windowTo);
-  const scoresHref = useCallback(
-    (view: BreakdownView | 'person') => `/admin/scores?${new URLSearchParams({ view, ...(scoreWindow ? { from: scoreWindow.from, to: scoreWindow.to } : {}) }).toString()}`,
-    [scoreWindow],
-  );
-  const openRankings = useCallback(() => navigate(scoresHref('department')), [navigate, scoresHref]);
-  const isOwner = user?.role === 'OWNER';
-  const isPc = user?.role === 'PC';
-  const reportsButton = orgWide && !isOwner ? (
-    <Button variant="ghost" size="sm" onClick={() => navigate('/admin/reports')} className="pointer-coarse:min-h-11">
-      <FileDown size={14} aria-hidden="true" />
-      Reports
-    </Button>
-  ) : null;
-  const linkButtons = orgWide ? (
-    <>
-      <Button variant="ghost" size="sm" onClick={openRankings} className="pointer-coarse:min-h-11">
-        Scores
-        <ArrowRight size={16} aria-hidden="true" />
-      </Button>
-      {reportsButton}
-    </>
-  ) : null;
-
   const { updatedAt, isRefreshing, refresh } = useAnalyticsRefresh();
 
   const departmentsQuery = useDepartmentsQuery(!orgWide);
   const storesQuery = useStoresQuery(!orgWide);
-  const countsQuery = useOrgCounts(orgWide);
-  const { refetch: refetchCounts } = countsQuery;
-  const retrySnapshot = useCallback(() => void refetchCounts(), [refetchCounts]);
-
-  const orgStrip = <OrgSnapshotStrip counts={countsQuery.data} isPending={countsQuery.isPending} isError={countsQuery.isError} onRetry={retrySnapshot} />;
-  const leadersBlock = (
-    <div className="@container">
-      <div className="grid grid-cols-1 items-stretch gap-3 @3xl:grid-cols-2">
-        <PerformanceLeadersCard from={windowFrom} to={windowTo} onViewFull={openRankings} />
-        {!isPhone && !isPc && <TeamLeaderboardRail from={windowFrom} to={windowTo} />}
-      </div>
-    </div>
-  );
 
   return (
     <ExportRegistryProvider>
-    <div className="flex w-full flex-col gap-3 pt-2.5">
-      <h1 className="sr-only">Overview and analytics</h1>
-      <ScopeNotice
-        role={user?.role}
-        departmentId={user?.departmentId}
-        storeId={user?.storeId}
-        departments={departmentsQuery.data}
-        stores={storesQuery.data}
-        isUnavailable={departmentsQuery.isPending || storesQuery.isPending || departmentsQuery.isError || storesQuery.isError}
-      />
-
-      {!phoneOverview && (
-      <AnalyticsControlBar
-        groupBy={groupBy}
-        onGroupByChange={handleGroupBy}
-        range={range}
-        onRangeChange={handleRange}
-        updatedAt={updatedAt}
-        isRefreshing={isRefreshing}
-        hideGroupBy={!classic}
-        hideLongView={!classic}
-        sticky={false}
-        actions={<OverviewExportMenu />}
-        onRefresh={() => void refresh()}
-      />
-      )}
-
-      {!phoneOverview && (
-      <div className={cn('flex flex-wrap items-center justify-end gap-2', !classic && 'max-sm:order-6')}>
-        {!classic && reportsButton}
-        <button
-          type="button"
-          onClick={() => patch({ classic: classic ? null : '1' })}
-          title={classic ? 'Switch to the chart-based layout' : 'Switch to a simpler, list-based layout instead of charts'}
-          className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 t-meta font-display font-semibold text-primary-700 outline-none transition-colors duration-150 ease-out cursor-pointer hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] pointer-fine:min-h-8 dark:text-primary-300"
-        >
-          {classic ? 'Switch to charts view' : 'Switch to classic view'}
-        </button>
-      </div>
-      )}
-
-      {orgWide && !classic && !phoneOverview && (
-        <div className="max-sm:order-1">
-          <OverviewHeadline />
-        </div>
-      )}
-
-      {orgWide && !classic && !phoneOverview && scoreWindow && (
-        <div className="max-sm:order-1">
-          <section aria-label="Where to look first" className="@container flex flex-col gap-3">
-            <div className="flex flex-col gap-0.5">
-              <h2 className="t-section font-display font-bold text-text">Where to look first</h2>
-              <p className="hidden sm:block t-meta text-text-muted">The departments and stores with the lowest scores in this period.</p>
-            </div>
-            <div className="grid gap-4 @5xl:grid-cols-2">
-              <OverviewRanking scoreWindow={scoreWindow} fixedGroup="department" limit={8} />
-              <OverviewRanking scoreWindow={scoreWindow} fixedGroup="store" limit={8} />
-            </div>
-          </section>
-        </div>
-      )}
-
-      {orgWide && !phoneOverview && (
-        <div className={classic ? undefined : 'max-sm:order-2'}>
-          <ApprovalWaitingStrip from={windowFrom} to={windowTo} />
-        </div>
-      )}
-
-      {!classic && orgWide && !phoneOverview && <div className="max-sm:order-3">{orgStrip}</div>}
-
-      {classic ? (
-        <AnalyticsSummaryStrip groupBy={groupBy} from={from} to={to} windowFrom={windowFrom} windowTo={windowTo} onViewSection={jumpToSection}
-          isOrgWideRole={orgWide}
-          links={orgWide ? linkButtons : undefined}
+      <div className="flex w-full flex-col gap-3 pt-2.5">
+        <h1 className="sr-only">Overview and analytics</h1>
+        <ScopeNotice
+          role={user?.role}
+          departmentId={user?.departmentId}
+          storeId={user?.storeId}
+          departments={departmentsQuery.data}
+          stores={storesQuery.data}
+          isUnavailable={departmentsQuery.isPending || storesQuery.isPending || departmentsQuery.isError || storesQuery.isError}
         />
-      ) : phoneOverview ? (
-        <PhoneOverview
-          scoreWindow={scoreWindow}
+
+        <AnalyticsControlBar
+          groupBy={groupBy}
           range={range}
           onRangeChange={handleRange}
+          updatedAt={updatedAt}
           isRefreshing={isRefreshing}
           onRefresh={() => void refresh()}
-          actions={<OverviewExportMenu />}
-          onOpenScores={(view) => navigate(scoresHref(view))}
-          footer={(
-            <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border/60 pt-4">
-              {!isOwner && reportsButton}
-              <Button variant="ghost" size="sm" onClick={() => patch({ classic: '1' })} title="A simpler, list-based layout instead of charts" className="pointer-coarse:min-h-11">
-                <LayoutList size={14} aria-hidden="true" />
-                List view
-              </Button>
-            </div>
-          )}
+          actions={orgWide || detailed ? <OverviewExportMenu /> : undefined}
         />
-      ) : (
-        <BiOverview windowFrom={windowFrom} windowTo={windowTo} orgWide={orgWide} highlights={orgWide ? leadersBlock : undefined} />
-      )}
 
-      {classic && orgWide && scoreWindow && <MyScoresCard initialScope="org" window={scoreWindow} moreHref={scoresHref('department')} hideRanking />}
-
-      {classic && orgWide && leadersBlock}
-
-      {classic && <OverviewTabs groupBy={groupBy} from={from} to={to} windowFrom={windowFrom} windowTo={windowTo} isOrgWideRole={orgWide} />}
-
-      {classic && orgWide && orgStrip}
-
-    </div>
+        {detailed ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button variant="ghost" size="sm" onClick={() => patch({ classic: null, tab: null, by: null, ...(params.get('range') === 'all' ? { range: null } : {}) })} className="min-h-11">
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                Overview
+              </Button>
+              <GroupBySelect groupBy={groupBy} onChange={changeGroupBy} />
+            </div>
+            <AnalyticsSummaryStrip groupBy={groupBy} from={from} to={to} windowFrom={windowFrom} windowTo={windowTo} onViewSection={jumpToSection} isOrgWideRole={orgWide} />
+            <OverviewTabs groupBy={groupBy} from={from} to={to} windowFrom={windowFrom} windowTo={windowTo} isOrgWideRole={orgWide} />
+          </>
+        ) : (
+          <>
+            {orgWide && <LiveFigures from={windowFrom} to={windowTo} />}
+            <BiOverview windowFrom={windowFrom} windowTo={windowTo} orgWide={orgWide} simple={isPhone && orgWide} />
+            {orgWide && scoreWindow && (
+              <div className={cn('grid grid-cols-1 gap-3', !isPhone && user?.role !== 'PC' && 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]')}>
+                <OverviewRanking scoreWindow={scoreWindow} />
+                {!isPhone && user?.role !== 'PC' && <TopPeopleCard scoreWindow={scoreWindow} />}
+              </div>
+            )}
+            {orgWide && <OrgCountsStrip />}
+            <Button variant="ghost" size="sm" onClick={() => patch({ classic: '1' })} className="min-h-11 self-center">
+              Detailed numbers
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Button>
+          </>
+        )}
+      </div>
     </ExportRegistryProvider>
   );
 };

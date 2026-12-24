@@ -5,6 +5,7 @@ import { HEAT_KEY, heatExact, heatFill, heatLabel, heatLook } from '../../../../
 import { formatPctFixed } from '../../../../lib/percent';
 import { MODULE_LABEL } from '../../../../lib/scoreLabels';
 import { useOrgToday } from '../../../checklist/useOrgToday';
+import { useScrollToToday } from '../../../../lib/useScrollToToday';
 import { bucketShortLabel, bucketTitle, PERIOD_NOUN } from './biTimeUtils';
 import { BI_MODULES, cellDue, cellValue, measureLabel, moduleTitle, type BiMeasure, type BiModule, type DetailRow } from './biMetrics';
 import { HeatTooltip, type HeatTipContent, type HeatTipLine, type HeatTooltipHandle } from './HeatTooltip';
@@ -139,6 +140,7 @@ export const HeatGrid = ({ matrix, module, measure, lowestFirst, totalLabel, max
   const today = useOrgToday();
   const tipRef = useRef<HeatTooltipHandle>(null);
   const headRefs = useRef<(HTMLTableCellElement | null)[]>([]);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const activeCol = useRef<number | null>(null);
 
   const rows = useMemo<HeatRow[]>(() => {
@@ -158,6 +160,7 @@ export const HeatGrid = ({ matrix, module, measure, lowestFirst, totalLabel, max
   const measureText = measureLabel(measure, module);
   const noun = PERIOD_NOUN[period];
 
+  useScrollToToday(scrollerRef, `${buckets[0]?.from}|${buckets.length}|${today}`);
   const latest = useRef({ rows, module, measure, period, buckets, measureText, onOpen });
   useLayoutEffect(() => {
     latest.current = { rows, module, measure, period, buckets, measureText, onOpen };
@@ -246,7 +249,7 @@ export const HeatGrid = ({ matrix, module, measure, lowestFirst, totalLabel, max
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="no-scrollbar overflow-x-auto overscroll-x-contain rounded-2xl ring-1 ring-inset ring-border/50">
+      <div ref={scrollerRef} className="no-scrollbar relative overflow-x-auto overscroll-x-contain rounded-2xl ring-1 ring-inset ring-border/50">
         <table
           onClick={onClick}
           onPointerOver={onPointerOver}
@@ -267,6 +270,7 @@ export const HeatGrid = ({ matrix, module, measure, lowestFirst, totalLabel, max
                     key={b.from}
                     ref={(el) => { headRefs.current[i] = el; }}
                     scope="col"
+                    data-today={isToday}
                     title={bucketTitle(period, b)}
                     className={cn(
                       'border-b border-border/40 px-px py-1.5 text-center transition-colors duration-100 data-[active=true]:bg-primary-500/[0.08]',
