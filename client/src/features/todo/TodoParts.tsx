@@ -3,6 +3,7 @@ import type { TatState } from '../../lib/tat';
 import { TatText, WORK_CARD_TITLE_CLASS, WORK_META_CLASS, WORK_TITLE_CLASS } from '../../components/workCard';
 import { PriorityChip } from '../../components/priorityChip';
 import { StatusChip } from '../../components/statusChip';
+import { TagChips } from '../../components/tagChip';
 import { PRIORITY_MAP } from '../tasks/taskDisplay';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
@@ -131,6 +132,7 @@ export const TodoMeta = ({ todo, status, className }: { todo: Todo; status: Todo
     {todo.completed
       ? <StatusChip status="completed" label="Done" />
       : <PriorityChip meta={PRIORITY_MAP[todo.priority]} />}
+    <TagChips tags={todo.tags} max={2} />
     {todo.dueDate && <TatText state={TAT_OF[status]} />}
   </div>
 );

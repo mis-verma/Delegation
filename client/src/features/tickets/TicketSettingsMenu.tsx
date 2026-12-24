@@ -11,7 +11,7 @@ import { STATUS_CONFIG, PRIORITY_CONFIG } from './ticketDisplay';
 import { SORT_LABEL, SORT_ICON } from './list/ticketSort';
 import { SCOPE_FILTERS, type ScopeFilter } from './list/ticketFilters';
 import { toggleValue } from '../../lib/toggleValue';
-import { labelDotClass } from '../../lib/labelColors';
+import { LabelDisc } from '../../components/tagChip';
 import { avatarColorClass } from '../../lib/avatarColors';
 import { getInitials } from '../../lib/getInitials';
 import type { useTicketOrganizer } from './useTicketOrganizer';
@@ -164,7 +164,7 @@ export const TicketSettingsMenu = ({
                 key={tag.id}
                 active={filters.labelIds.includes(tag.id)}
                 onClick={() => patch({ labelIds: toggleValue(filters.labelIds, tag.id) })}
-                lead={<span className="flex items-center justify-center size-5 sm:size-6 shrink-0"><span className={`size-2.5 rounded-full ${labelDotClass(tag)}`} /></span>}
+                lead={<LabelDisc tag={tag} className="size-5 sm:size-6" />}
               >
                 {tag.name}
               </ChoiceChip>

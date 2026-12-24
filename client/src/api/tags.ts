@@ -4,14 +4,15 @@ export type Tag = {
   id: string;
   name: string;
   color: string | null;
+  icon: string | null;
 };
 
 export type ApiResponse<T> = { success: boolean; data: T };
 
-export type CreateTagPayload = { name: string; color?: string | null };
+export type CreateTagPayload = { name: string; color?: string | null; icon?: string | null };
 export type UpdateTagPayload = Partial<CreateTagPayload>;
 
-export type TagUsage = Tag & { tickets : number; tasks : number };
+export type TagUsage = Tag & { tickets : number; tasks : number; todos : number };
 
 export type TagDuplicateGroup = { key : string; keep : TagUsage; merge : TagUsage[] };
 

@@ -6,6 +6,7 @@ import { AppError } from "../../utils/AppError.js"
 import { cached, cacheKey, invalidateKeys } from "../../config/queryCache.js"
 import { orgDayStartUtc } from "../../utils/orgDay.js"
 import { utcSql } from "../checklistInstances/checklistReportRange.js"
+import { addTodoTags, replaceTodoTags, withTags } from "./todoTags.js"
 import type { CreateTodoInput, ImportTodosInput, RestoreTodosInput, UpdateTodoInput } from "./todo.validation.js"
 
 export type TodoSummaryRow = {
@@ -23,10 +24,15 @@ const dropTodoSummary = (userId: string) => invalidateKeys(cacheKey(TODO_SUMMARY
 
 const MAX_TODOS_PER_LIST = 1000
 
+const readTodo = async (id: string) => {
+    const [todo] = await withTags(await db.select().from(todos).where(eq(todos.id, id)).limit(1))
+    return todo
+}
+
 export const todoService = {
     async listForUser(userId: string, limit?: number) {
         const query = db.select().from(todos).where(eq(todos.userId, userId)).orderBy(desc(todos.createdAt))
-        return query.limit(limit ?? MAX_TODOS_PER_LIST)
+        return withTags(await query.limit(limit ?? MAX_TODOS_PER_LIST))
     },
 
     async summary(userId: string): Promise<TodoSummaryRow> {
@@ -54,35 +60,38 @@ export const todoService = {
 
     async create(userId: string, input: CreateTodoInput) {
         const id = createId();
-        await db.insert(todos).values({
-            id,
-            userId,
-            text: input.text,
-            dueDate: input.dueDate ? new Date(input.dueDate) : null,
-            ...(input.priority !== undefined ? { priority: input.priority } : {}),
-        });
-        const [todo] = await db.select().from(todos).where(eq(todos.id, id)).limit(1);
+        await db.transaction(async (tx) => {
+            await tx.insert(todos).values({
+                id,
+                userId,
+                text: input.text,
+                dueDate: input.dueDate ? new Date(input.dueDate) : null,
+                ...(input.priority !== undefined ? { priority: input.priority } : {}),
+            });
+            await addTodoTags(tx, [{ todoId: id, tagIds: input.tagIds ?? [] }])
+        })
         await dropTodoSummary(userId)
-        return todo
+        return readTodo(id)
     },
 
     async update(id: string, userId: string, input: UpdateTodoInput) {
         const [existing] = await db.select().from(todos).where(and(eq(todos.id, id), eq(todos.userId, userId))).limit(1);
         if (!existing) throw AppError.notFound('Todo not found')
 
-        await db.update(todos).set({
-            ...(input.text !== undefined ? { text: input.text } : {}),
-            ...(input.completed !== undefined ? { completed: input.completed } : {}),
-            ...(input.dueDate !== undefined ? { dueDate: input.dueDate ? new Date(input.dueDate) : null } : {}),
-            ...(input.priority !== undefined ? { priority: input.priority } : {}),
-            // A changed due date, or reopening a done to-do, means the due-soon/overdue reminders should run again.
-            ...(input.dueDate !== undefined || input.completed === false ? { dueSoonNotifiedAt: null, overdueNotifiedAt: null } : {}),
-            updatedAt: new Date(),
-        }).where(eq(todos.id, id));
-
-        const [todo] = await db.select().from(todos).where(eq(todos.id, id)).limit(1);
+        await db.transaction(async (tx) => {
+            await tx.update(todos).set({
+                ...(input.text !== undefined ? { text: input.text } : {}),
+                ...(input.completed !== undefined ? { completed: input.completed } : {}),
+                ...(input.dueDate !== undefined ? { dueDate: input.dueDate ? new Date(input.dueDate) : null } : {}),
+                ...(input.priority !== undefined ? { priority: input.priority } : {}),
+                // A changed due date, or reopening a done to-do, means the due-soon/overdue reminders should run again.
+                ...(input.dueDate !== undefined || input.completed === false ? { dueSoonNotifiedAt: null, overdueNotifiedAt: null } : {}),
+                updatedAt: new Date(),
+            }).where(eq(todos.id, id));
+            if (input.tagIds !== undefined) await replaceTodoTags(tx, id, input.tagIds)
+        })
         await dropTodoSummary(userId)
-        return todo
+        return readTodo(id)
     },
 
     async remove(id: string, userId: string) {
@@ -115,6 +124,7 @@ type NewTodoItem = {
     dueDate?: string | null
     priority?: (typeof TODO_PRIORITIES)[number]
     createdAt?: string
+    tagIds?: string[]
 }
 
 const insertMany = async (userId: string, items: NewTodoItem[]): Promise<number> => {
@@ -129,7 +139,10 @@ const insertMany = async (userId: string, items: NewTodoItem[]): Promise<number>
         createdAt: item.createdAt ? new Date(item.createdAt) : now,
         updatedAt: now,
     }))
-    await db.insert(todos).values(rows)
+    await db.transaction(async (tx) => {
+        await tx.insert(todos).values(rows)
+        await addTodoTags(tx, items.map((item, index) => ({ todoId: rows[index]!.id, tagIds: item.tagIds ?? [] })))
+    })
     await dropTodoSummary(userId)
     return rows.length
 }

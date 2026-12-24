@@ -19,6 +19,9 @@ export const useTagsQuery = (enabled: boolean = true) => {
     });
 };
 
+/** Everything that shows a label. */
+const TAGGED_KEYS = [['tags'], ['tasks'], ['tickets'], ['todos']];
+
 export const useCreateTagMutation = () =>
     useEntityMutation({
         mutationFn: (payload: CreateTagPayload) => tagApi.create(payload).then(r => r.data),
@@ -30,7 +33,7 @@ export const useCreateTagMutation = () =>
 export const useUpdateTagMutation = () =>
     useEntityMutation({
         mutationFn: ({ id, payload }: { id: string; payload: UpdateTagPayload }) => tagApi.update(id, payload).then(r => r.data),
-        invalidateKeys: [['tags'], ['tasks'], ['tickets']],
+        invalidateKeys: TAGGED_KEYS,
         successMessage: null,
         errorFallback: "Couldn't change that label. Try again.",
     });
@@ -38,7 +41,7 @@ export const useUpdateTagMutation = () =>
 export const useDeleteTagMutation = () =>
     useEntityMutation({
         mutationFn: (id: string) => tagApi.delete(id),
-        invalidateKeys: [['tags'], ['tasks'], ['tickets']],
+        invalidateKeys: TAGGED_KEYS,
         successMessage: null,
         errorFallback: "Couldn't delete that label. Try again.",
     });
@@ -56,7 +59,7 @@ export const useTagCleanupQuery = (enabled: boolean = true) => {
 export const useBulkDeleteTagsMutation = () =>
     useEntityMutation({
         mutationFn: (ids: string[]) => tagApi.bulkDelete(ids),
-        invalidateKeys: [['tags'], ['tasks'], ['tickets']],
+        invalidateKeys: TAGGED_KEYS,
         successMessage: null,
         errorFallback: "Couldn't delete those labels. Try again.",
     });
@@ -64,7 +67,7 @@ export const useBulkDeleteTagsMutation = () =>
 export const useMergeTagsMutation = () =>
     useEntityMutation({
         mutationFn: ({ fromIds, intoId }: { fromIds: string[]; intoId: string }) => tagApi.merge(fromIds, intoId),
-        invalidateKeys: [['tags'], ['tasks'], ['tickets']],
+        invalidateKeys: TAGGED_KEYS,
         successMessage: null,
         errorFallback: "Couldn't merge those labels. Try again.",
     });

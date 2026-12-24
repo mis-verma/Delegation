@@ -1,4 +1,5 @@
 import { apiFetch } from "./http";
+import type { Tag } from "./tags";
 
 export type TodoPriority = 'low' | 'medium' | 'high';
 
@@ -9,14 +10,15 @@ export type Todo = {
     dueDate: string | null;
     priority: TodoPriority;
     createdAt: string;
+    tags: Tag[];
 };
 
 export type ApiResponse<T> = { success: boolean; data: T };
 
-export type CreateTodoPayload = { text: string; dueDate?: string; priority?: TodoPriority };
-export type UpdateTodoPayload = { text?: string; completed?: boolean; dueDate?: string | null; priority?: TodoPriority };
+export type CreateTodoPayload = { text: string; dueDate?: string; priority?: TodoPriority; tagIds?: string[] };
+export type UpdateTodoPayload = { text?: string; completed?: boolean; dueDate?: string | null; priority?: TodoPriority; tagIds?: string[] };
 
-export type RestoreTodoPayload = { text: string; completed: boolean; dueDate: string | null; priority: TodoPriority; createdAt: string };
+export type RestoreTodoPayload = { text: string; completed: boolean; dueDate: string | null; priority: TodoPriority; createdAt: string; tagIds?: string[] };
 
 export type TodoImportRow = {
     rowIndex: number;

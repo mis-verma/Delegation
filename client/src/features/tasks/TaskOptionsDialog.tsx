@@ -14,7 +14,7 @@ import { BOARD_GROUP_LABEL, BOARD_GROUP_ICON, type BoardGroupBy } from './taskBo
 import { type TaskViewKey } from './taskViews';
 import { CARD_FIELD_CONFIG, type CardFieldKey, type CardFieldVisibility } from './cardFields';
 import { toggleValue } from '../../lib/toggleValue';
-import { labelDotClass } from '../../lib/labelColors';
+import { LabelDisc } from '../../components/tagChip';
 import { avatarColorClass } from '../../lib/avatarColors';
 import { getInitials } from '../../lib/getInitials';
 import type { Task } from '../../api/task';
@@ -241,7 +241,7 @@ export const TaskOptionsDialog = ({
                   key={tag.id}
                   active={filters.tagIds.includes(tag.id)}
                   onClick={() => onChange({ tagIds: toggleValue(filters.tagIds, tag.id) })}
-                  lead={<span className="flex items-center justify-center size-6 shrink-0"><span className={`size-2.5 rounded-full ${labelDotClass(tag)}`} /></span>}
+                  lead={<LabelDisc tag={tag} className="size-6" />}
                 >
                   {tag.name}
                 </ChoiceChip>

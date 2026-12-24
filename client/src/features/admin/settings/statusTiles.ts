@@ -1,17 +1,6 @@
 import { Bell, Clock, Construction, KeyRound, Radio, type LucideIcon } from 'lucide-react';
+import type { StatTileItem } from '../../../components';
 import type { SectionKey } from './schema';
-
-export interface StatusTile {
-  key: string;
-  label: string;
-  /** Short state word, e.g. "On" or "Live". */
-  state: string;
-  on: boolean;
-  /** Red when off is the risky state, e.g. the app is down for maintenance. */
-  alert?: boolean;
-  icon: LucideIcon;
-  section: SectionKey;
-}
 
 interface SavedFlags {
   maintenanceMode: boolean;
@@ -20,16 +9,19 @@ interface SavedFlags {
   notifyTaskDeadlineReminders: boolean;
 }
 
-export const statusTiles = (settings: SavedFlags, isAdmin: boolean): StatusTile[] => {
-  const onOff = (on: boolean) => (on ? 'On' : 'Off');
-  const tiles: (StatusTile | false)[] = [
-    isAdmin && {
-      key: 'app', label: 'App', icon: settings.maintenanceMode ? Construction : Radio, section: 'system',
-      on: !settings.maintenanceMode, alert: settings.maintenanceMode, state: settings.maintenanceMode ? 'Maintenance' : 'Live',
-    },
-    isAdmin && { key: 'code', label: 'Admin email code', icon: KeyRound, section: 'security', on: settings.requireAdminLoginCode, state: onOff(settings.requireAdminLoginCode) },
-    { key: 'checklist', label: 'Checklist reminders', icon: Bell, section: 'notifications', on: settings.notifyChecklistOverdueReminders, state: onOff(settings.notifyChecklistOverdueReminders) },
-    { key: 'delegation', label: 'Delegation reminders', icon: Clock, section: 'notifications', on: settings.notifyTaskDeadlineReminders, state: onOff(settings.notifyTaskDeadlineReminders) },
+const switchTile = (key: string, label: string, short: string, icon: LucideIcon, on: boolean, onSelect: () => void): StatTileItem => ({
+  key, label, short, icon, onSelect, tone: on ? 'success' : 'quiet', value: on ? 'On' : 'Off',
+});
+
+/** Saved settings at a glance. Each tile opens the section that changes it. */
+export const statusTiles = (settings: SavedFlags | undefined, isAdmin: boolean, open: (section: SectionKey) => void): StatTileItem[] => {
+  const paused = !!settings?.maintenanceMode;
+  const app: StatTileItem = {
+    key: 'app', label: 'App', icon: paused ? Construction : Radio, tone: paused ? 'danger' : 'success', value: paused ? 'Paused' : 'Live', alert: paused, onSelect: () => open('system'),
+  };
+  return [
+    ...(isAdmin ? [app, switchTile('code', 'Admin email code', 'Code', KeyRound, !!settings?.requireAdminLoginCode, () => open('security'))] : []),
+    switchTile('checklist', 'Checklist reminders', 'Checklists', Bell, !!settings?.notifyChecklistOverdueReminders, () => open('notifications')),
+    switchTile('delegation', 'Delegation reminders', 'Delegations', Clock, !!settings?.notifyTaskDeadlineReminders, () => open('notifications')),
   ];
-  return tiles.filter((tile): tile is StatusTile => !!tile);
 };

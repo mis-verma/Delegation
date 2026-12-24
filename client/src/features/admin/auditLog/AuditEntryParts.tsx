@@ -10,9 +10,9 @@ const LINK_CLASS = 'font-semibold text-primary-700 dark:text-primary-300 hover:u
 /** "Harsh Verma updated Department 'Visual Merchandising'", with the name linking to the record when it still exists. */
 export const AuditSentence = ({ log, entry, className }: { log: AuditLog; entry: AuditEntry; className?: string }) => (
   <div className={cn('min-w-0 break-words text-sm font-display leading-snug text-text-secondary', className)}>
-    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary-500/20 bg-primary-500/10 py-0.5 pr-2.5 pl-0.5 align-middle dark:bg-primary-500/15">
+    <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
       <Avatar name={entry.actorName} size="xs" className="shadow-none" />
-      <span className="truncate font-semibold text-primary-900 dark:text-primary-100">{entry.actorName}</span>
+      <span className="truncate font-semibold text-text">{entry.actorName}</span>
     </span>{' '}
     {actionVerb(log.action)}{' '}
     <span className="font-medium text-text-muted">{entry.entity.label}</span>{' '}

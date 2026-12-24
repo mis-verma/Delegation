@@ -1,3 +1,4 @@
+import type { TagSummary } from "../tags/tagSummary.js"
 import { db } from "../../config/db.js"
 import { taskAdditionalAssignees, taskStatusUpdates, tags, taskTags, taskReviewers } from "../../db/schema/index.js"
 import { users } from "../../db/schema/core.js"
@@ -21,7 +22,7 @@ export const approverNames = async (task: { hodApprovedBy: string | null; verifi
 };
 
 export const tagsByTask = async (taskIds: string[]) => {
-    const byTask = new Map<string, { id: string; name: string; color: string | null }[]>();
+    const byTask = new Map<string, TagSummary[]>();
     if (!taskIds.length) return byTask;
 
     const rows = await db.select({
@@ -29,6 +30,7 @@ export const tagsByTask = async (taskIds: string[]) => {
         id: tags.id,
         name: tags.name,
         color: tags.color,
+        icon: tags.icon,
     })
         .from(taskTags)
         .innerJoin(tags, eq(taskTags.tagId, tags.id))
@@ -37,7 +39,7 @@ export const tagsByTask = async (taskIds: string[]) => {
 
     for (const row of rows) {
         const list = byTask.get(row.taskId) ?? [];
-        list.push({ id: row.id, name: row.name, color: row.color });
+        list.push({ id: row.id, name: row.name, color: row.color, icon: row.icon });
         byTask.set(row.taskId, list);
     }
     return byTask;

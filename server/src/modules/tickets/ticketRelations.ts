@@ -1,3 +1,4 @@
+import type { TagSummary } from "../tags/tagSummary.js"
 import { db } from "../../config/db.js"
 import {
   tickets,
@@ -20,7 +21,7 @@ import { type TicketRow, NOT_DELETED, userCols, type Executor } from "./ticketSh
 import { groupBy } from "../../utils/groupBy.js"
 
 export const tagsByTicket = async (ticketIds: string[]) => {
-  const byTicket = new Map<string, { id: string; name: string; color: string | null }[]>()
+  const byTicket = new Map<string, TagSummary[]>()
   if (!ticketIds.length) return byTicket
 
   const rows = await db.select({
@@ -28,6 +29,7 @@ export const tagsByTicket = async (ticketIds: string[]) => {
     id: tags.id,
     name: tags.name,
     color: tags.color,
+    icon: tags.icon,
   })
     .from(ticketTags)
     .innerJoin(tags, eq(ticketTags.tagId, tags.id))
@@ -36,7 +38,7 @@ export const tagsByTicket = async (ticketIds: string[]) => {
 
   for (const row of rows) {
     const list = byTicket.get(row.ticketId) ?? []
-    list.push({ id: row.id, name: row.name, color: row.color })
+    list.push({ id: row.id, name: row.name, color: row.color, icon: row.icon })
     byTicket.set(row.ticketId, list)
   }
   return byTicket

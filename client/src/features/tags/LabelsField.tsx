@@ -4,14 +4,16 @@ import { toast } from 'sonner';
 import { Tag as TagIcon, Plus, Loader2, Trash2, Settings2, Check, ChevronLeft, X, Lock, Search } from 'lucide-react';
 import { useBulkDeleteTagsMutation, useCreateTagMutation, useDeleteTagMutation, useUpdateTagMutation } from './hook';
 import { findLabelClash } from '../../lib/labelKey';
-import { LABEL_COLORS, labelChipClass, labelColorKey, labelDotClass, labelSolidClass, suggestedLabelColor } from '../../lib/labelColors';
+import { labelColorKey, labelSolidClass, suggestedLabelColor } from '../../lib/labelColors';
+import { suggestedLabelIcon } from '../../lib/labelIcons';
 import { FIELD_LABEL_CLASS } from '../tasks/taskFormFieldStyles';
 import { PickerShell } from '../../components/dateTime/PickerShell';
 import { OptionList, type ListOption } from '../../components/dropdown/OptionList';
 import { Button } from '../../components/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../../context/AuthContext';
-import { IconChip } from '../../components/iconChip';
+import { LabelDisc, TagChip } from '../../components/tagChip';
+import { LabelStylePicker } from './LabelStylePicker';
 import type { Tag } from '../../api/tags';
 
 const MAX_LABELS = 12;
@@ -30,40 +32,6 @@ interface LabelsFieldProps {
 
 type View = 'pick' | 'create' | 'manage';
 
-const ColorSwatches = ({ value, onPick, label }: { value: string; onPick: (key: string) => void; label: string }) => (
-  <div role="radiogroup" aria-label={label} className="grid w-fit grid-cols-6 gap-x-2 gap-y-1">
-    {LABEL_COLORS.map((c) => {
-      const active = c.key === value;
-      return (
-        <button
-          key={c.key}
-          type="button"
-          role="radio"
-          aria-checked={active}
-          aria-label={c.name}
-          title={c.name}
-          onClick={() => onPick(c.key)}
-          className="group relative flex items-center justify-center size-8 pointer-coarse:size-11 rounded-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 [-webkit-tap-highlight-color:transparent]"
-        >
-          <span
-            className={cn(
-              'flex items-center justify-center size-6 rounded-full text-white transition-transform duration-150 group-hover:scale-110 group-active:scale-95',
-              c.dot,
-              active && 'ring-2 ring-offset-2 ring-offset-surface ring-primary-600 dark:ring-primary-300',
-            )}
-          >
-            {active && <Check size={14} strokeWidth={3.5} />}
-          </span>
-        </button>
-      );
-    })}
-  </div>
-);
-
-const LabelChip = ({ tag, className }: { tag: Pick<Tag, 'name' | 'color'>; className?: string }) => (
-  <IconChip disc icon={TagIcon} tone={labelDotClass(tag)} label={tag.name} className={className} title={`Label: ${tag.name}`} />
-);
-
 const PILL_LIMIT = 10;
 
 /** Same size and shape as a priority button, so the two pickers read as one family. */
@@ -71,7 +39,7 @@ const PILL_BASE =
   'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border pl-1.5 pr-2.5 text-sm font-medium outline-none pointer-coarse:h-11 focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]';
 
 const LabelPill = ({ tag, on, lockedOn, disabled, onToggle }: { tag: Tag; on: boolean; lockedOn: boolean; disabled: boolean; onToggle: () => void }) => {
-  const PillIcon = lockedOn ? Lock : on ? Check : TagIcon;
+  const PickedIcon = lockedOn ? Lock : Check;
   return (
     <button
       type="button"
@@ -88,10 +56,14 @@ const LabelPill = ({ tag, on, lockedOn, disabled, onToggle }: { tag: Tag; on: bo
         disabled && !on && 'opacity-50 cursor-not-allowed',
       )}
     >
-      {/* The tick takes the tag's place, so a pill keeps its width and nothing jumps when it is tapped. */}
-      <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-white', on ? 'bg-white/20' : labelDotClass(tag))} aria-hidden="true">
-        <PillIcon className="size-3 text-white!" strokeWidth={2.75} />
-      </span>
+      {/* The tick takes the icon's place, so a pill keeps its width and nothing jumps when it is tapped. */}
+      {on ? (
+        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/20 text-white" aria-hidden="true">
+          <PickedIcon className="size-3" />
+        </span>
+      ) : (
+        <LabelDisc tag={tag} />
+      )}
       <span className="min-w-0 truncate">{tag.name}</span>
     </button>
   );
@@ -127,8 +99,9 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [newColor, setNewColor] = useState<string | null>(null);
+  const [newIcon, setNewIcon] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [recolorId, setRecolorId] = useState<string | null>(null);
+  const [stylingId, setStylingId] = useState<string | null>(null);
   const [confirmingAll, setConfirmingAll] = useState(false);
 
   const selectedRef = useRef(selectedIds);
@@ -142,6 +115,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
   const trimmed = name.trim();
   const clash = findLabelClash(tags, trimmed);
   const chosenColor = newColor ?? suggestedLabelColor(trimmed || 'label').key;
+  const chosenIcon = newIcon ?? suggestedLabelIcon(trimmed);
 
   const orderedTags = useMemo(() => {
     const pinned = new Set(pinnedIds);
@@ -157,22 +131,27 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
     else if (selectedRef.current.length < MAX_LABELS) onChange([...selectedRef.current, id]);
   };
 
+  const resetNew = () => {
+    setName('');
+    setNewColor(null);
+    setNewIcon(null);
+  };
+
   const onOpenChange = (next: boolean) => {
     if (next) {
       setPinnedIds(selectedIds);
       setView(canCreate ? 'create' : 'pick');
-      setName('');
-      setNewColor(null);
+      resetNew();
       setConfirmingId(null);
-      setRecolorId(null);
+      setStylingId(null);
       setConfirmingAll(false);
     }
     setOpen(next);
   };
 
-  const create = (labelName: string, color: string, done?: () => void) => {
+  const create = (labelName: string, color: string, icon: string, done?: () => void) => {
     createTag.mutate(
-      { name: labelName, color },
+      { name: labelName, color, icon },
       {
         onSuccess: (tag) => {
           queryClient.setQueryData<Tag[]>(['tags'], (old) => (old?.some((t) => t.id === tag.id) ? old : [...(old ?? []), tag]));
@@ -207,20 +186,16 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
     });
   };
 
-  const recolor = (tag: Tag, color: string) => {
-    queryClient.setQueryData<Tag[]>(['tags'], (old) => old?.map((t) => (t.id === tag.id ? { ...t, color } : t)));
-    updateTag.mutate({ id: tag.id, payload: { color } });
+  const restyle = (tag: Tag, look: { color: string } | { icon: string }) => {
+    queryClient.setQueryData<Tag[]>(['tags'], (old) => old?.map((t) => (t.id === tag.id ? { ...t, ...look } : t)));
+    updateTag.mutate({ id: tag.id, payload: look });
   };
 
   const options: ListOption[] = useMemo(() => orderedTags.map((t) => ({
     value: t.id,
     label: t.name,
     hint: locked.has(t.id) ? 'Added, stays on this ticket' : undefined,
-    lead: (
-      <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-white', labelDotClass(t))} aria-hidden="true">
-        <TagIcon className="size-3" strokeWidth={2.75} />
-      </span>
-    ),
+    lead: <LabelDisc tag={t} />,
   })), [orderedTags, locked]);
 
   const heading = !hideHeading && (
@@ -238,7 +213,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
       <div className="flex flex-col gap-2">
         {heading}
         <div className="flex flex-wrap items-center gap-1.5">
-          {selected.length ? selected.map((t) => <LabelChip key={t.id} tag={t} />) : <span className="t-meta text-text-light">No labels</span>}
+          {selected.length ? selected.map((t) => <TagChip key={t.id} tag={t} />) : <span className="t-meta text-text-light">No labels</span>}
         </div>
       </div>
     );
@@ -255,7 +230,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
         onToggle={toggle}
         topActions={canCreate
           ? [
-              { key: 'new', label: 'New label', icon: Plus, tone: 'primary', onSelect: () => { setView('create'); setName(''); setNewColor(null); } },
+              { key: 'new', label: 'New label', icon: Plus, tone: 'primary', onSelect: () => { setView('create'); resetNew(); } },
               ...(tags.length ? [{ key: 'manage', label: 'Manage labels', icon: Settings2, onSelect: () => setView('manage') }] : []),
             ]
           : undefined}
@@ -271,7 +246,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
                   key={starter}
                   type="button"
                   disabled={createTag.isPending}
-                  onClick={() => create(starter, color.key)}
+                  onClick={() => create(starter, color.key, suggestedLabelIcon(starter))}
                   className={cn(PILL_BASE, 'border-border/60 bg-surface text-text-secondary transition-colors duration-150 hover:border-border-hover active:scale-[0.97] disabled:opacity-60')}
                 >
                   <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-white', color.dot)} aria-hidden="true">
@@ -307,15 +282,15 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            if (trimmed && !clash && !createTag.isPending) create(trimmed, chosenColor, () => setView('pick'));
+            if (trimmed && !clash && !createTag.isPending) create(trimmed, chosenColor, chosenIcon, () => setView('pick'));
           }
         }}
         placeholder="Label name"
         aria-label="Label name"
         className="field-box"
       />
-      {trimmed && <LabelChip tag={{ name: trimmed, color: chosenColor }} className="self-start" />}
-      <ColorSwatches value={chosenColor} onPick={setNewColor} label="Label colour" />
+      <TagChip tag={{ name: trimmed || 'Label name', color: chosenColor, icon: chosenIcon }} className={cn('max-w-full self-start', !trimmed && 'text-text-muted')} />
+      <LabelStylePicker color={chosenColor} icon={chosenIcon} onColor={setNewColor} onIcon={setNewIcon} />
       {clash ? (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-surface-hover/40 px-3 py-2">
           <span className="t-meta font-medium text-text-secondary">“{clash.name}” already exists. Use it instead of making another spelling.</span>
@@ -328,7 +303,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
           type="button"
           variant="primary"
           disabled={!trimmed || createTag.isPending || atCap}
-          onClick={() => create(trimmed, chosenColor, () => setView('pick'))}
+          onClick={() => create(trimmed, chosenColor, chosenIcon, () => setView('pick'))}
           className="h-11 w-full font-display"
         >
           {createTag.isPending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Plus size={16} strokeWidth={2.75} aria-hidden="true" />}
@@ -340,8 +315,8 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
 
   const manageView = (
     <div className="flex flex-col gap-3">
-      <BackBar title="Manage labels" onBack={() => { setView('pick'); setConfirmingId(null); setRecolorId(null); }} />
-      <p className="px-1 t-meta font-medium text-text-muted">Tap a dot to change its colour. Deleting a label removes it from every delegation. A label used on a ticket can't be deleted.</p>
+      <BackBar title="Manage labels" onBack={() => { setView('pick'); setConfirmingId(null); setStylingId(null); }} />
+      <p className="px-1 t-meta font-medium text-text-muted">Tap a label's icon to change its icon or colour. Deleting a label removes it from every delegation and to-do. A label used on a ticket can't be deleted.</p>
       {canDeleteLabels && tags.length > 0 && (
         confirmingAll ? (
           <div className="flex flex-col gap-2 rounded-xl border border-danger/40 bg-danger/5 p-2.5">
@@ -372,12 +347,12 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setRecolorId((id) => (id === tag.id ? null : tag.id))}
-                  aria-label={`Change the colour of ${tag.name}`}
-                  aria-expanded={recolorId === tag.id}
-                  className={cn('flex size-8 pointer-coarse:size-10 shrink-0 items-center justify-center rounded-lg border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40', labelChipClass(tag))}
+                  onClick={() => setStylingId((id) => (id === tag.id ? null : tag.id))}
+                  aria-label={`Change the icon and colour of ${tag.name}`}
+                  aria-expanded={stylingId === tag.id}
+                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg outline-none transition-colors duration-150 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:size-11"
                 >
-                  <span aria-hidden className={cn('size-3 rounded-full', labelDotClass(tag))} />
+                  <LabelDisc tag={tag} className="size-7" />
                 </button>
                 <span className="min-w-0 flex-1 truncate text-sm font-display font-semibold text-text">{tag.name}</span>
                 {confirming ? (
@@ -407,7 +382,14 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
                   </button>
                 ) : null}
               </div>
-              {recolorId === tag.id && <ColorSwatches value={labelColorKey(byId.get(tag.id)!)} onPick={(key) => recolor(tag, key)} label="Label colour" />}
+              {stylingId === tag.id && (
+                <LabelStylePicker
+                  color={labelColorKey(tag)}
+                  icon={tag.icon ?? 'tag'}
+                  onColor={(color) => restyle(tag, { color })}
+                  onIcon={(icon) => restyle(tag, { icon })}
+                />
+              )}
             </li>
           );
         })}

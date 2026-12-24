@@ -5,6 +5,7 @@ export interface TagLike {
     name: string
     tickets: number
     tasks: number
+    todos: number
 }
 
 export interface DuplicateGroup {
@@ -15,10 +16,10 @@ export interface DuplicateGroup {
 
 export const labelKey = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "")
 
-const uses = (tag: TagLike) => tag.tickets + tag.tasks
+export const tagUses = (tag: TagLike) => tag.tickets + tag.tasks + tag.todos
 
 const betterKeeper = (a: TagLike, b: TagLike): TagLike => {
-    if (uses(a) !== uses(b)) return uses(a) > uses(b) ? a : b
+    if (tagUses(a) !== tagUses(b)) return tagUses(a) > tagUses(b) ? a : b
     if (a.name.length !== b.name.length) return a.name.length > b.name.length ? a : b
     return a.name.localeCompare(b.name) <= 0 ? a : b
 }
@@ -35,4 +36,4 @@ export const duplicateGroups = (tags: readonly TagLike[]): DuplicateGroup[] => {
     return groups.sort((a, b) => b.merge.length - a.merge.length || a.keep.name.localeCompare(b.keep.name))
 }
 
-export const unusedTags = (tags: readonly TagLike[]): TagLike[] => tags.filter((tag) => uses(tag) === 0)
+export const unusedTags = (tags: readonly TagLike[]): TagLike[] => tags.filter((tag) => tagUses(tag) === 0)

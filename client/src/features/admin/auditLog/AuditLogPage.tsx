@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { CalendarDays, ClipboardCheck, ClipboardList, History, Layers, ListTree, Settings2, TicketCheck, Users } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { PageNav, EmptyState, IconChip, InlineError, PageHeader, Skeleton, SlidingTabs, ViewToggle, type SlidingTabOption, type ViewTab } from '../../../components';
+import { ClipboardCheck, ClipboardList, History, Layers, Settings2, TicketCheck, Users } from 'lucide-react';
+import { PageNav, EmptyState, InlineError, PageHeader, PageTabPanel, PageTabs, Skeleton, ViewToggle, type PageTab, type ViewTab } from '../../../components';
 import { useAuditLogsQuery } from './hook';
 import { useUsersQuery } from '../hook';
 import { AuditLogFilters } from './AuditLogFilters';
@@ -15,15 +14,14 @@ const ALL = 'all';
 
 type GroupTab = AuditGroup | typeof ALL;
 
-const TABS: SlidingTabOption<GroupTab>[] = [
-  { value: ALL, label: 'Everything', shortLabel: 'All', icon: Layers },
-  { value: 'checklists', label: 'Checklists', shortLabel: 'Lists', icon: ClipboardCheck },
+const TABS: readonly PageTab<GroupTab>[] = [
+  { value: ALL, label: 'Everything', short: 'All', icon: Layers },
+  { value: 'checklists', label: 'Checklists', short: 'Lists', icon: ClipboardCheck },
   { value: 'tickets', label: 'Tickets', icon: TicketCheck },
-  { value: 'tasks', label: 'Delegations', shortLabel: 'Tasks', icon: ClipboardList },
+  { value: 'tasks', label: 'Delegations', short: 'Tasks', icon: ClipboardList },
   { value: 'people', label: 'People', icon: Users },
-  { value: 'settings', label: 'Settings', shortLabel: 'Setup', icon: Settings2 },
+  { value: 'settings', label: 'Settings', short: 'Setup', icon: Settings2 },
 ];
-
 
 type AuditView = 'cards' | 'list';
 
@@ -81,15 +79,9 @@ const CardSkeleton = () => (
 );
 
 const DayHeading = ({ heading, count }: { heading: string; count: number }) => (
-  <h2 className="flex items-center gap-3">
-    <span className="flex items-center gap-1.5 t-card font-display font-bold text-text">
-      <CalendarDays size={16} strokeWidth={2.25} aria-hidden className="text-primary-600 dark:text-primary-300" />
-      {heading}
-    </span>
-    <span className="rounded-full bg-primary-500/10 px-2 py-0.5 t-meta font-display font-semibold tabular-nums text-primary-700 dark:bg-primary-500/15 dark:text-primary-200">
-      {plural(count, 'change', 'changes')}
-    </span>
-    <span aria-hidden className="h-px flex-1 bg-border/70" />
+  <h2 className="flex items-baseline gap-2 t-section font-display font-bold text-text">
+    {heading}
+    <span className="t-meta font-medium tabular-nums text-text-muted">{plural(count, 'change', 'changes')}</span>
   </h2>
 );
 
@@ -110,87 +102,71 @@ export const AuditLogPage = () => {
   const hasFilters = countActiveFilters(filter) > 0 || !!filter.group;
   const shown = data?.data.length ?? 0;
 
+  const section: GroupTab = filter.group || ALL;
+
   return (
-    <div className="flex w-full flex-col gap-6 pt-2.5">
-      <PageHeader
-        icon={History}
-        title="Audit Log"
-        subtitle="Every change recorded across the app: who did what, and when."
-      />
+    <div className="flex w-full flex-col gap-5">
+      <PageHeader icon={History} title="Audit Log" />
 
-      <div className="flex flex-col gap-3">
-        <SlidingTabs
-          label="Section"
-          value={filter.group || ALL}
-          options={TABS}
-          onChange={(value) => patchFilter({ group: value === ALL ? undefined : value, entityType: undefined })}
-          fill="stack"
-        />
+      <PageTabs label="Section" tabs={TABS} value={section} onChange={(value) => patchFilter({ group: value === ALL ? undefined : value, entityType: undefined })}>
+        <PageTabPanel value={section} className="flex flex-col gap-4">
+          <AuditLogFilters
+            filter={filter}
+            onChange={patchFilter}
+            onClearAll={clearPanelFilters}
+            users={users}
+            summary={data ? `${shown} of ${plural(data.meta.total, 'change', 'changes')}` : ''}
+            trailing={<ViewToggle tabs={VIEW_TABS} value={view} onChange={setView} storageKey="view:audit-log" shortcuts={false} iconOnly />}
+          />
 
-        <AuditLogFilters
-          filter={filter}
-          onChange={patchFilter}
-          onClearAll={clearPanelFilters}
-          users={users}
-          trailing={(
+          {isError && <InlineError message="We couldn't load the audit log. Check your connection and try again." onRetry={() => refetch()} />}
+
+          {isPending && view === 'list' && <ListSkeleton />}
+          {isPending && view === 'cards' && (
+            <div className={CARD_GRID}>
+              {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}
+            </div>
+          )}
+
+          {!isPending && !isError && shown === 0 && (
+            <EmptyState
+              icon={History}
+              title="Nothing recorded here yet"
+              description="No changes match what you picked. Try another section, person or date range."
+              action={hasFilters
+                ? { label: 'Clear filters', onClick: () => setFilter({ page: 1, limit: filter.limit }) }
+                : undefined}
+            />
+          )}
+
+          {!isPending && !isError && shown > 0 && data && (
             <>
-              {data && (
-                <span aria-live="polite" className="max-[379px]:hidden">
-                  <IconChip icon={ListTree} tone="bg-primary-600" label={`${shown} of ${plural(data.meta.total, 'change', 'changes')}`} labelClassName="tabular-nums" />
-                </span>
-              )}
-              <ViewToggle tabs={VIEW_TABS} value={view} onChange={setView} storageKey="view:audit-log" shortcuts={false} />
+              <div className="flex flex-col gap-5" aria-busy={isFetching}>
+                {groups.map((group) => (
+                  <section key={group.key} aria-label={group.heading} className="flex flex-col gap-2">
+                    <DayHeading heading={group.heading} count={group.logs.length} />
+                    {view === 'list' ? (
+                      <ul className={LIST_FRAME}>
+                        {group.logs.map((log) => <AuditLogListRow key={log.id} log={log} resolvers={resolvers} />)}
+                      </ul>
+                    ) : (
+                      <ul className={CARD_GRID}>
+                        {group.logs.map((log) => <AuditLogCard key={log.id} log={log} resolvers={resolvers} />)}
+                      </ul>
+                    )}
+                  </section>
+                ))}
+              </div>
+
+              <PageNav
+                page={data.meta.page}
+                totalPages={data.meta.totalPages}
+                onPageChange={(page) => setFilter((prev) => ({ ...prev, page }))}
+              />
             </>
           )}
-        />
-      </div>
-
-      {isError && <InlineError message="We couldn't load the audit log. Check your connection and try again." onRetry={() => refetch()} />}
-
-      {isPending && view === 'list' && <ListSkeleton />}
-      {isPending && view === 'cards' && (
-        <div className={CARD_GRID}>
-          {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      )}
-
-      {!isPending && !isError && shown === 0 && (
-        <EmptyState
-          icon={History}
-          title="Nothing recorded here yet"
-          description="No changes match what you picked. Try another section, person or date range."
-          action={hasFilters
-            ? { label: 'Clear filters', onClick: () => setFilter({ page: 1, limit: filter.limit }) }
-            : undefined}
-        />
-      )}
-
-      {!isPending && !isError && shown > 0 && data && (
-        <>
-          <div className={cn('flex flex-col gap-6 transition-opacity duration-200', isFetching && 'opacity-60')} aria-busy={isFetching}>
-            {groups.map((group) => (
-              <section key={group.key} aria-label={group.heading} className="flex flex-col gap-3">
-                <DayHeading heading={group.heading} count={group.logs.length} />
-                {view === 'list' ? (
-                  <ul className={LIST_FRAME}>
-                    {group.logs.map((log) => <AuditLogListRow key={log.id} log={log} resolvers={resolvers} />)}
-                  </ul>
-                ) : (
-                  <ul className={CARD_GRID}>
-                    {group.logs.map((log) => <AuditLogCard key={log.id} log={log} resolvers={resolvers} />)}
-                  </ul>
-                )}
-              </section>
-            ))}
-          </div>
-
-          <PageNav
-            page={data.meta.page}
-            totalPages={data.meta.totalPages}
-            onPageChange={(page) => setFilter((prev) => ({ ...prev, page }))}
-          />
-        </>
-      )}
+        </PageTabPanel>
+      </PageTabs>
     </div>
   );
 };

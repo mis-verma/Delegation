@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { duplicateGroups, labelKey, unusedTags, type TagLike } from "./tagDuplicates.js"
 
-const tag = (id: string, name: string, tickets = 0, tasks = 0): TagLike => ({ id, name, tickets, tasks })
+const tag = (id: string, name: string, tickets = 0, tasks = 0, todos = 0): TagLike => ({ id, name, tickets, tasks, todos })
 
 describe("label clean-up", () => {
     it("treats spacing, case and punctuation as the same label", () => {
@@ -34,7 +34,7 @@ describe("label clean-up", () => {
     })
 
     it("lists only the labels nothing points at", () => {
-        expect(unusedTags([tag("a", "Used", 1), tag("b", "Spare"), tag("c", "Old", 0, 2)]).map((t) => t.id)).toEqual(["b"])
+        expect(unusedTags([tag("a", "Used", 1), tag("b", "Spare"), tag("c", "Old", 0, 2), tag("d", "Errand", 0, 0, 1)]).map((t) => t.id)).toEqual(["b"])
     })
 
     it("has nothing to say about a clean list", () => {

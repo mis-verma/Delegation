@@ -4,7 +4,7 @@ import { IconChip } from '../../../components/iconChip';
 import { PriorityChip } from '../../../components/priorityChip';
 import { DeclinedNote } from '../../../components/workCard';
 import { StatusChip, type StatusChipStatus } from '../../../components/statusChip';
-import { TagChip } from '../../../components/tagChip';
+import { TagChips } from '../../../components/tagChip';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { avatarColorClass } from '../../../lib/avatarColors';
@@ -73,18 +73,7 @@ export const TicketCardPriority = ({ ticket }: TicketProps) => (
   <PriorityChip meta={PRIORITY_CONFIG[ticket.priority]} muted={ticket.status === 'CLOSED' || ticket.status === 'PENDING_APPROVAL'} />
 );
 
-export const TicketCardTags = ({ ticket }: TicketProps) => {
-  const [first, ...rest] = ticket.tags;
-  if (!first) return null;
-  return (
-    <>
-      <TagChip tag={first} />
-      {rest.length > 0 && (
-        <span className="t-meta font-semibold tabular-nums text-text-muted" title={rest.map((tag) => tag.name).join(', ')}>+{rest.length}</span>
-      )}
-    </>
-  );
-};
+export const TicketCardTags = ({ ticket }: TicketProps) => <TagChips tags={ticket.tags} />;
 
 export const TicketCardPerson = ({ ticket }: TicketProps) => {
   const name = ticket.assignee?.firstName ?? null;

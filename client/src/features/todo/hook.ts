@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { todoApi, type Todo, type CreateTodoPayload, type UpdateTodoPayload, type ImportTodoPayload } from "@/api/todos";
+import type { Tag } from "@/api/tags";
 import { toast } from "sonner";
 import type { DashboardQueryOptions } from "@/lib/dashboardQuery";
 import { notifyError } from "@/lib/queryHelpers";
@@ -73,14 +74,19 @@ export const useUpdateTodoMutation = () => {
             todoApi.update(id, payload).then(r => r.data),
         onMutate: ({ id, payload }) => {
             if ("completed" in payload) haptic("tap");
+            const { tagIds, ...fields } = payload;
+            const known = tagIds && queryClient.getQueryData<Tag[]>(["tags"]);
+            const tags = known && known.filter((tag) => tagIds.includes(tag.id));
             return beginOptimistic(queryClient, (todos) =>
-                todos.map((t) => (t.id === id ? { ...t, ...payload } : t)),
+                todos.map((t) => (t.id === id ? { ...t, ...fields, ...(tags ? { tags } : {}) } : t)),
             );
         },
         onSuccess: (_data, { id, payload }, context) => {
             const prev = context?.previous?.find((t) => t.id === id);
-            if (!prev || !Object.keys(payload).every((key) => key in prev)) return;
-            const before = Object.fromEntries(Object.keys(payload).map((key) => [key, prev[key as keyof Todo]])) as UpdateTodoPayload;
+            if (!prev) return;
+            const saved = { ...prev, tagIds: tagIdsOf(prev) };
+            if (!Object.keys(payload).every((key) => key in saved)) return;
+            const before = Object.fromEntries(Object.keys(payload).map((key) => [key, saved[key as keyof typeof saved]])) as UpdateTodoPayload;
             const send = (body: UpdateTodoPayload) => todoApi.update(id, body).then(() => refreshTodos(queryClient));
             pushUndo({
                 label: "completed" in payload ? (payload.completed ? "completed to-do" : "reopened to-do") : "to-do edit",
@@ -118,11 +124,14 @@ export const useImportTodosMutation = () => {
     });
 };
 
+const tagIdsOf = (todo: Todo) => todo.tags?.map((tag) => tag.id) ?? [];
+
 const recreateTodo = async (queryClient: QueryClient, todo: Todo): Promise<string> => {
     const created = await todoApi.create({
         text: todo.text,
         priority: todo.priority,
         dueDate: todo.dueDate ?? undefined,
+        tagIds: tagIdsOf(todo),
     }).then(r => r.data);
     if (todo.completed) await todoApi.update(created.id, { completed: true });
     refreshTodos(queryClient);
@@ -131,7 +140,7 @@ const recreateTodo = async (queryClient: QueryClient, todo: Todo): Promise<strin
 
 const restoreTodos = async (queryClient: QueryClient, removed: Todo[]) => {
     try {
-        await todoApi.restore(removed.map((t) => ({ text: t.text, completed: t.completed, dueDate: t.dueDate, priority: t.priority, createdAt: t.createdAt })));
+        await todoApi.restore(removed.map((t) => ({ text: t.text, completed: t.completed, dueDate: t.dueDate, priority: t.priority, createdAt: t.createdAt, tagIds: tagIdsOf(t) })));
         toast.success(removed.length === 1 ? "To-do restored" : `${removed.length} to-dos restored`);
     } catch (err) {
         notifyError(err, "Couldn't restore the to-dos. Try again.");

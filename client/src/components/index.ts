@@ -70,7 +70,7 @@ export { ColorIconTile } from './colorIconTile';
 export { CountUp } from './countUp';
 export { LoadIn } from './loadIn';
 export { PresenceChip } from './presenceChip';
-export { TagChip } from './tagChip';
+export { TagChip, TagChips, LabelDisc } from './tagChip';
 export { VerificationNoteBanner } from './verificationBanner';
 export { toggleValue } from './filterRow';
 export type { FilterOption, FilterPerson } from './filterRow';
@@ -124,3 +124,7 @@ export type {
 } from './verificationChips';
 
 export { ResultHero } from './resultHero';
+export { StatTiles }       from './statTiles';
+export type { StatTileItem, StatTileTone } from './statTiles';
+export { PageTabs, PageTabPanel } from './pageTabs';
+export type { PageTab }    from './pageTabs';

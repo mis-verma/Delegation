@@ -1,4 +1,4 @@
-import { PriorityChip, StatusChip } from '../../components';
+import { PriorityChip, StatusChip, TagChips } from '../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TD_CLASS, TR_CLASS, activateOnKey } from '../../components/dataTable';
 import { cn } from '@/lib/utils';
 import { PRIORITY_MAP } from '../tasks/taskDisplay';
@@ -9,12 +9,13 @@ import type { TodoBodyProps } from './todoActions';
 
 export const TodoTableBody = ({ todos, actions }: TodoBodyProps) => (
   <div className={TABLE_FRAME_CLASS}>
-    <table className="w-full min-w-[46rem] border-collapse">
+    <table className="w-full min-w-[54rem] border-collapse">
       <caption className="sr-only">To-dos</caption>
       <thead>
         <tr>
           <th scope="col" className={cn(TH_CLASS, 'w-14')}><span className="sr-only">Done</span></th>
           <th scope="col" className={TH_CLASS}>To-do</th>
+          <th scope="col" className={TH_CLASS}>Labels</th>
           <th scope="col" className={TH_CLASS}>Priority</th>
           <th scope="col" className={TH_CLASS}>Status</th>
           <th scope="col" className={TH_CLASS}>Due</th>
@@ -32,6 +33,11 @@ export const TodoTableBody = ({ todos, actions }: TodoBodyProps) => (
               </td>
               <td className={cn(TD_CLASS, 'min-w-56 max-w-md')}>
                 <TodoTitle todo={todo} />
+              </td>
+              <td className={TD_CLASS}>
+                <span className="flex items-center gap-1.5">
+                  {todo.tags?.length ? <TagChips tags={todo.tags} max={2} /> : <span className="text-text-muted">None</span>}
+                </span>
               </td>
               <td className={TD_CLASS}><PriorityChip meta={PRIORITY_MAP[todo.priority]} /></td>
               <td className={TD_CLASS}><StatusChip status={meta.chip} label={meta.label} /></td>

@@ -1,5 +1,5 @@
 import { useController, useFormContext } from 'react-hook-form';
-import { AlarmClock, Plus } from 'lucide-react';
+import { AlertCircle, Plus } from 'lucide-react';
 import { Button } from '../../../components';
 import { TimePicker } from '../../../components/timePicker';
 import { MAX_ALARM_TIMES, type SettingsFields } from './schema';
@@ -21,20 +21,8 @@ export const AlarmTimesField = () => {
   const add = () => field.onChange([...times, SUGGESTED_TIMES.find((t) => !times.includes(t))!]);
 
   return (
-    <div role="group" aria-labelledby="alarm-times-label" className="flex flex-col gap-3">
-      <div className="flex items-start gap-3">
-        <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-800 text-white dark:bg-primary-400">
-          <AlarmClock size={16} strokeWidth={2.25} />
-        </span>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span id="alarm-times-label" className="text-sm font-display font-semibold text-text">Checklist alarm times</span>
-          <span className="t-meta text-text-muted">
-            Phones ring at these times for every checklist that is open and not done. It applies to departments with Checklist alarms turned on.
-          </span>
-        </div>
-      </div>
-
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:pl-11">
+    <div role="group" aria-label="Checklist alarm times" className="flex flex-col gap-3">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {times.map((time, index) => (
           <li key={index}>
             <TimePicker prefix={`Alarm ${index + 1}`} value={time} onChange={(next) => change(index, next)} popover />
@@ -42,14 +30,14 @@ export const AlarmTimesField = () => {
         ))}
       </ul>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:pl-11">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Button type="button" variant="outline" size="sm" className="pointer-coarse:h-11" onClick={add} disabled={times.length >= MAX_ALARM_TIMES}>
-          <Plus size={14} aria-hidden />
+          <Plus aria-hidden />
           Add a time
         </Button>
         <span className="t-meta text-text-muted">Up to {MAX_ALARM_TIMES} a day. Clear a time to remove it.</span>
       </div>
-      {message && <p role="alert" className="t-meta font-medium text-danger sm:pl-11">{message}</p>}
+      {message && <p role="alert" className="flex items-center gap-1.5 text-sm font-medium text-danger"><AlertCircle className="size-4 shrink-0" aria-hidden />{message}</p>}
     </div>
   );
 };

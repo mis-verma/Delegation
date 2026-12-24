@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Building2, Layers, Rows3 } from 'lucide-react';
-import { NoticeBanner, Segmented, SelectDropdown } from '../../components';
+import { Building2, Rows3 } from 'lucide-react';
+import { Segmented, SelectDropdown } from '../../components';
 import { useDepartmentReportMutation } from './useReportExport';
 import { useExportRange } from './useExportRange';
 import { ExportField, ExportLayout, ExportSummary, FormatField, PeriodField } from './ExportFields';
@@ -121,9 +121,7 @@ export const DepartmentExportPanel = ({ reportModule, description, filters }: De
       <FormatField value={format} onChange={setFormat} />
 
       {format === 'xlsx' ? (
-        <NoticeBanner tone="info" icon={Layers}>
-          One Excel file with three sheets: Summary by department, By period, and every record.
-        </NoticeBanner>
+        <p className="-mt-2 t-meta text-text-muted">One file with three sheets: by department, by period, and every record.</p>
       ) : (
         <ExportField label="What to download" hint={CONTENT_HINT[format][content]}>
           <Segmented solid label="What to download" options={CONTENT_OPTIONS} value={content} onChange={setContent} className="w-fit" />

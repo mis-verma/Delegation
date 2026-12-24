@@ -56,7 +56,7 @@ export const FIELD_SECTION: Record<keyof SettingsFields, SectionKey> = {
   notifyTaskDeadlineReminders: 'notifications',
   notifyChecklistOverdueReminders: 'notifications',
   checklistAlarmTimes: 'notifications',
-  liveOnlyAttachments: 'notifications',
+  liveOnlyAttachments: 'tickets',
   accessTokenExpiresMinutes: 'security',
   refreshTokenExpiresDays: 'security',
   requireAdminLoginCode: 'security',

@@ -224,6 +224,7 @@ export const tags = mysqlTable(
     id: varchar('id', { length: 191 }).primaryKey().$defaultFn(() => createId()),
     name: varchar('name', { length: 191 }).notNull(),
     color: varchar('color', { length: 191 }),
+    icon: varchar('icon', { length: 32 }),
     createdAt: datetime('createdAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
     updatedAt: datetime('updatedAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
   },
@@ -388,6 +389,20 @@ export const todos = mysqlTable(
     updatedAt: datetime('updatedAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
   },
   (table) => [index('Todo_userId_idx').on(table.userId)],
+);
+
+export const todoTags = mysqlTable(
+  'TodoTag',
+  {
+    id: varchar('id', { length: 191 }).primaryKey().$defaultFn(() => createId()),
+    todoId: varchar('todoId', { length: 191 }).notNull().references(() => todos.id, { onDelete: 'cascade' }),
+    tagId: varchar('tagId', { length: 191 }).notNull().references(() => tags.id, { onDelete: 'cascade' }),
+    createdAt: datetime('createdAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex('TodoTag_todoId_tagId_key').on(table.todoId, table.tagId),
+    index('TodoTag_tagId_idx').on(table.tagId),
+  ],
 );
 
 export const smartTaskConversations = mysqlTable(
