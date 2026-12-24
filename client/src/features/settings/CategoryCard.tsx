@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import { Building2, Clock, ListTree, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CardFact, CardFacts, ColorIconTile, CompactCard, COMPACT_CARD_TITLE, Switch } from '../../components';
+import { CardFact, CardFacts, ColorIconTile, CompactCard, COMPACT_CARD_TITLE, SelectMark, Switch } from '../../components';
 import type { Category, CategoryTatRow } from '../../api/categories';
 import { categoryIconOf } from '../../lib/labelIcons';
 import { PRIORITY_CONFIG } from '../tickets/ticketDisplay';
-import { CategoryActions, SelectMark } from './CategoryViews';
+import { CategoryActions } from './CategoryViews';
 import { hoursText, peopleText } from './categoryChoices';
 import { SLA_BAR, SLA_TEXT, slaTone } from './tatFormat';
 

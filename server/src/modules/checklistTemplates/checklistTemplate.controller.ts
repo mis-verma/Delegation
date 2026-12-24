@@ -29,7 +29,7 @@ export const checklistTemplateController = {
 
     update: asyncHandler(async (req: Request, res: Response) => {
         const input = updateChecklistTemplateSchema.parse(req.body)
-        const template = await checklistTemplateService.update(routeParam(req, "id"), input, req.user!.sub)
+        const template = await checklistTemplateService.update(routeParam(req, "id"), input, req.user!)
         res.json({ success: true, data: template })
     }),
 

@@ -38,10 +38,11 @@ export {
   PANEL_CLASS,
   EntityIconTile,
   StatusPill,
-  EntityCardActions,
+  CardMenu, EntityCardActions,
   type EntityStatusFilterValue,
 } from './entityCard';
-export { CompactCard, CardFacts, CardFact, CompactCardSkeleton, COMPACT_GRID, COMPACT_CARD_TITLE, COMPACT_CARD_ACTION } from './compactCard';
+export { CompactCard, CardFacts, CardFact, CompactCardSkeleton, COMPACT_GRID, COMPACT_CARD_NAME, COMPACT_CARD_TITLE, COMPACT_CARD_ACTION } from './compactCard';
+export { SelectBar, SelectMark, STICKY_BAR } from './selectBar';
 export { ActiveRangeBadge } from './activeRangeBadge';
 export { ChecklistItemDraftRow, emptyChecklistItemDraft, moveDraftItem } from './checklistItemDraftRow/ItemDraftRow';
 export type { ChecklistItemDraft } from './checklistItemDraftRow/ItemDraftRow';

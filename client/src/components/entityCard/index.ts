@@ -3,6 +3,7 @@ export {
   PANEL_CLASS,
   EntityIconTile,
   StatusPill,
+  CardMenu,
   EntityCardActions,
   type EntityStatusFilterValue,
 } from './EntityCard';

@@ -73,24 +73,41 @@ interface EntityCardActionsProps {
   extraItems?: DropdownAction[];
 }
 
-export const EntityCardActions = ({ onEdit, onDelete, isDeleting, editLabel, deleteLabel, onDuplicate, duplicateLabel, extraItems = [] }: EntityCardActionsProps) => (
+interface CardMenuProps {
+  /** Names the thing the menu acts on, for screen readers and the phone sheet. */
+  name: string;
+  items: DropdownAction[];
+  busy?: boolean;
+  disabled?: boolean;
+}
+
+/** The three-dot menu of a card or row. */
+export const CardMenu = ({ name, items, busy = false, disabled = false }: CardMenuProps) => (
   <Dropdown
     align="end"
+    items={items}
+    trigger={
+      <button
+        type="button"
+        disabled={busy || disabled}
+        aria-label={`More actions: ${name}`}
+        className="flex items-center justify-center size-11 sm:size-9 pointer-coarse:size-11 shrink-0 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {busy ? <Loader size="sm" variant="rose" className="size-4" /> : <MoreVertical className="size-4" aria-hidden />}
+      </button>
+    }
+  />
+);
+
+export const EntityCardActions = ({ onEdit, onDelete, isDeleting, editLabel, deleteLabel, onDuplicate, duplicateLabel, extraItems = [] }: EntityCardActionsProps) => (
+  <CardMenu
+    name={editLabel}
+    busy={isDeleting}
     items={[
       { label: editLabel, icon: Pencil, onClick: onEdit },
       ...(onDuplicate ? [{ label: duplicateLabel ?? 'Duplicate', icon: Copy, onClick: onDuplicate }] : []),
       ...extraItems,
       ...(onDelete ? [{ label: deleteLabel ?? 'Delete', icon: Trash2, variant: 'destructive' as const, separatorBefore: true, onClick: onDelete }] : []),
     ]}
-    trigger={
-      <button
-        type="button"
-        disabled={isDeleting}
-        aria-label={`More actions: ${editLabel}`}
-        className="flex items-center justify-center size-11 sm:size-9 pointer-coarse:size-11 shrink-0 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        {isDeleting ? <Loader size="sm" variant="rose" className="size-4" /> : <MoreVertical className="size-4" strokeWidth={2.25} aria-hidden />}
-      </button>
-    }
   />
 );

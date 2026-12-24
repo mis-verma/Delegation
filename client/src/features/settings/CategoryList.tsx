@@ -1,25 +1,24 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { ArrowUpDown, Building2, Download, FileUp, LayoutGrid, Layers, List as ListIcon, ListChecks, ListPlus, MoreHorizontal, SearchX, Table2, Tag, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Building2, Download, FileUp, LayoutGrid, Layers, List as ListIcon, ListChecks, ListPlus, MoreHorizontal, Pencil, SearchX, Table2, Tag, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import type { Category } from '../../api/categories';
 import {
-  Combobox, COMPACT_GRID, CompactCardSkeleton, Dropdown, EmptyState, FormChunkFallback, InlineError, LoadIn, PageNav, Skeleton,
+  Button, Combobox, COMPACT_GRID, CompactCardSkeleton, Dropdown, EmptyState, FormChunkFallback, InlineError, LoadIn, PageNav, SelectBar, Skeleton,
   type DropdownAction, type ViewTab,
 } from '../../components';
 import { ChoiceChip, ChoiceIcon, ChoiceWrap, OptionSection, OptionSelect } from '../../components/optionsSheet';
 import { preloadWhenIdle } from '../../lib/preloadWhenIdle';
 import { useMediaQuery } from '../../lib/useMediaQuery';
+import { usePicked } from '../../lib/usePicked';
 import { OrgStatusSection, OrgTableSkeleton, OrgToolbar } from '../admin/directory/OrgToolbar';
 import { useOrgList } from '../admin/directory/useOrgList';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
 import { CategoryCard } from './CategoryCard';
-import { CategorySelectBar } from './CategorySelectBar';
 import { CategoryRows, CategoryTable } from './CategoryViews';
 import { CATEGORY_NEEDS, NEED_KEYS, SORT_ICON, SORT_LABEL, categorySorters, matchesCategory, type CategoryNeed, type UsageById } from './categoryFilters';
 import { useCategoriesQuery, useCategoryDefaults, useCategoryUsage, useDownloadCategoriesMutation, useUpdateCategoryMutation } from './hook';
 import { STARTER_CATEGORIES, normalizeCategoryName } from './starterCategories';
-import { usePicked } from './usePicked';
 import { useRemoveCategories } from './useRemoveCategories';
 
 const loadCategoryForm = () => import('./CategoryForm');
@@ -266,15 +265,25 @@ const Categories = ({ tabs, canSeeReport, isAdmin, setParam }: CategoriesProps) 
       {list.pageNav.totalPages > 1 && <PageNav {...list.pageNav} className="pt-1" />}
 
       {selection.active && (
-        <CategorySelectBar
+        <SelectBar
+          label="Actions for the picked categories"
           count={picked.length}
           allShown={allShown}
-          isDeleting={isClearing}
+          busy={isClearing}
           onToggleAll={() => selection.replace(allShown ? [] : list.filtered.map((c) => c.id))}
-          onEdit={() => setOpen({ kind: 'bulk' })}
-          onDelete={isAdmin ? () => { void deletePicked(); } : undefined}
           onClose={selection.stop}
-        />
+        >
+          <Button type="button" variant="primary" size="sm" disabled={picked.length === 0} onClick={() => setOpen({ kind: 'bulk' })}>
+            <Pencil aria-hidden />
+            Edit
+          </Button>
+          {isAdmin && (
+            <Button type="button" variant="danger" size="sm" disabled={picked.length === 0} isLoading={isClearing} onClick={() => { void deletePicked(); }}>
+              {!isClearing && <Trash2 aria-hidden />}
+              Delete
+            </Button>
+          )}
+        </SelectBar>
       )}
 
       {open && (

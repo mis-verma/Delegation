@@ -7,7 +7,7 @@ import { Skeleton } from '../skeleton';
 const CARD = 'relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface [content-visibility:auto] [contain-intrinsic-size:auto_15rem] max-sm:[contain-intrinsic-size:auto_4.25rem]';
 
 interface CompactCardProps {
-  lead: ReactNode;
+  lead?: ReactNode;
   title: ReactNode;
   /** Chips or a short line under the title. */
   tags?: ReactNode;
@@ -33,7 +33,7 @@ export const CompactCard = ({ lead, title, tags, phoneLine, phoneAside, menu, fo
     )}
   >
     <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
-      <div className="flex items-center gap-3 sm:items-start">
+      <div className={cn('flex items-center gap-3', tags && 'sm:items-start')}>
         {lead}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:gap-1">
           <h3 className="min-w-0">{title}</h3>

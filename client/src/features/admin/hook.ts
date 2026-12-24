@@ -9,8 +9,6 @@ import {
     type ChecklistTemplateTarget,
     type CreateChecklistTemplatePayload,
     type UpdateChecklistTemplatePayload,
-    type CreateChecklistTemplateItemPayload,
-    type UpdateChecklistTemplateItemPayload,
 } from "../../api/checklistTemplates";
 import { settingApi , type Settings, type UpdateSettingsPayload } from "../../api/settings";
 import { handleQueryRetry } from "../../lib/queryHelpers";
@@ -506,38 +504,4 @@ export const useDeleteChecklistTemplateMutation = () => {
     })
 };
 
-export const useAddChecklistTemplateItemMutation = () => {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: ({ templateId, payload }: { templateId: string; payload: CreateChecklistTemplateItemPayload }) =>
-            checklistTemplateApi.addItem(templateId, payload).then(r => r.data),
-        onSuccess: () => {
-            invalidateAllTemplateLists(queryClient);
-            toast.success('Item added');
-        },
-        onError: (err) => toast.error(errorMessage(err, 'Failed to add item')),
-    })
-};
-
-export const useUpdateChecklistTemplateItemMutation = () => {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: ({ id, payload }: { id: string; payload: UpdateChecklistTemplateItemPayload }) =>
-            checklistTemplateApi.updateItem(id, payload).then(r => r.data),
-        onSuccess: () => invalidateAllTemplateLists(queryClient),
-        onError: (err) => toast.error(errorMessage(err, 'Failed to update item')),
-    })
-};
-
-export const useDeleteChecklistTemplateItemMutation = () => {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: (id: string) => checklistTemplateApi.deleteItem(id),
-        onSuccess: () => {
-            invalidateAllTemplateLists(queryClient);
-            toast.success('Item deleted');
-        },
-        onError: (err) => toast.error(errorMessage(err, 'Failed to delete item')),
-    })
-};
 

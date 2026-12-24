@@ -1,293 +1,77 @@
-import { memo, useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router';
-import { ArrowLeft, CheckCheck, ChevronRight, ClipboardList, ScanSearch, Search, Store, UserMinus, Users, type LucideIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { StatCard } from '../../dashboard';
-import { useMediaQuery } from '@/lib/useMediaQuery';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Avatar, Button, ChecklistProgressBar, DepartmentChip, ENTITY_CARD_CLASS, EmptyState, IconChip, InlineError, Input, PageHeader, PageNav,
-  PANEL_CLASS, RoleChip, Skeleton, ApprovalStatusChip,
-} from '../../../components';
-import { useAuditHistoryQuery, useFormerPeopleQuery, usePersonRunsQuery } from '../hook';
-import { AuditRowCard } from '../instance/ChecklistHistory';
-import { formatDate } from '../checklistDisplay';
-import type { Role } from '../../../api/admin';
-import type { FormerPerson, PersonRun } from '../../../api/checklistInstances';
+import { useCallback, useMemo } from 'react';
+import { useSearchParams } from 'react-router';
+import { ArrowDownAZ, ArrowUpDown, CalendarClock, ClipboardList, SearchX, UserMinus, type LucideIcon } from 'lucide-react';
+import { COMPACT_GRID, CompactCardSkeleton, EmptyState, InlineError, LoadIn, PageHeader, PageNav } from '../../../components';
+import { OptionSection, OptionSelect } from '../../../components/optionsSheet';
+import { useGoBack } from '../../../lib/historyBack';
+import { OrgToolbar } from '../../admin/directory/OrgToolbar';
+import { useOrgList } from '../../admin/directory/useOrgList';
+import { useFormerPeopleQuery } from '../hook';
+import { FormerPersonCard } from './FormerPersonCard';
+import { FormerPersonHistory } from './FormerPersonHistory';
+import { toRow, type FormerPersonRow } from './formerPeople';
 
-const fullName = (p: Pick<FormerPerson, 'firstName' | 'lastName'>) => `${p.firstName} ${p.lastName ?? ''}`.trim();
-const DAY_MS = 86_400_000;
-
-const ago = (iso: string) => {
-  const days = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / DAY_MS));
-  if (days === 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 14) return `${days} days ago`;
-  if (days < 60) return `${Math.round(days / 7)} weeks ago`;
-  if (days < 730) return `${Math.round(days / 30)} months ago`;
-  return `${Math.round(days / 365)} years ago`;
+type SortKey = 'recent' | 'name' | 'runs';
+const SORT_LABEL: Record<SortKey, string> = { recent: 'Left most recently', name: 'Name A-Z', runs: 'Checklists, most first' };
+const SORT_ICON: Record<SortKey, LucideIcon> = { recent: CalendarClock, name: ArrowDownAZ, runs: ClipboardList };
+const SORTERS: Record<SortKey, ((a: FormerPersonRow, b: FormerPersonRow) => number) | null> = {
+  recent: (a, b) => Date.parse(b.leftAt) - Date.parse(a.leftAt),
+  name: null,
+  runs: (a, b) => b.runsAssigned - a.runsAssigned,
 };
 
-const PersonButton = memo(({ person, selected, onSelect }: { person: FormerPerson; selected: boolean; onSelect: (id: string) => void }) => (
-  <li>
-    <button
-      type="button"
-      onClick={() => onSelect(person.id)}
-      aria-current={selected}
-      className={cn(
-        PANEL_CLASS,
-        'flex w-full items-center gap-3 p-3 min-h-16 text-left cursor-pointer transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40',
-        selected ? 'border-primary-500/50 bg-primary-500/10' : 'hover:border-border-hover',
-      )}
-    >
-      <Avatar name={fullName(person)} size="md" />
-      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span className="flex items-center gap-1.5 text-sm font-display font-semibold text-text">
-          <span className="truncate">{fullName(person)}</span>
-          <IconChip icon={UserMinus} tone="bg-text-muted" label="Left" className="shrink-0" />
-        </span>
-        <span className="t-meta font-display text-text-muted truncate">
-          {[person.departmentName, `Left ${ago(person.leftAt)}`].filter(Boolean).join(' · ')}
-        </span>
-      </span>
-      <ChevronRight size={16} className="text-text-light shrink-0 lg:hidden" aria-hidden />
-    </button>
-  </li>
-));
-PersonButton.displayName = 'PersonButton';
-
-const StatTile = ({ icon, value, label, tone }: { icon: LucideIcon; value: number; label: string; tone: string }) => (
-  <StatCard modern compact icon={icon} value={value} label={label} iconTint={tone} />
-);
-
-const RunRow = memo(({ run }: { run: PersonRun }) => {
-  return (
-    <li>
-      <Link
-        to={`/checklists/${run.id}`}
-        className={cn(ENTITY_CARD_CLASS, 'gap-2 p-3.5 sm:p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40')}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <p className="text-sm font-display font-semibold text-text leading-snug line-clamp-2">{run.title}</p>
-            <p className="flex items-center gap-2 t-meta font-display text-text-muted flex-wrap">
-              {run.storeName && <span className="inline-flex items-center gap-1"><Store size={12} aria-hidden />{run.storeName}</span>}
-              <span>{formatDate(run.periodStart)}</span>
-            </p>
-          </div>
-          <ApprovalStatusChip status={run.verificationStatus} className="shrink-0" />
-        </div>
-        <div className="flex items-center gap-2.5">
-          <ChecklistProgressBar done={run.done} total={run.total} bare thin className="flex-1" />
-          <span className="t-meta font-display text-text-muted tabular-nums shrink-0">
-            {run.done}/{run.total} done · {run.theirs} by them
-          </span>
-        </div>
-      </Link>
-    </li>
-  );
-});
-RunRow.displayName = 'RunRow';
-
-const Loading = () => (
-  <div className="flex flex-col gap-2.5">
-    {Array.from({ length: 4 }).map((_, i) => (
-      <div key={i} className={cn(PANEL_CLASS, 'flex flex-col gap-2.5 p-3.5 min-h-20')}>
-        <Skeleton className="h-4 w-2/3 max-w-72" />
-        <Skeleton className="h-3 w-1/3 max-w-40" />
-        <Skeleton className="h-1.5 w-full rounded-full" />
-      </div>
-    ))}
-  </div>
-);
-
-const PageLoading = () => (
-  <div className="grid gap-5 lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start">
-    <div className="flex flex-col gap-2">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className={cn(PANEL_CLASS, 'flex items-center gap-3 p-3 min-h-16')}>
-          <Skeleton className="size-10 rounded-full shrink-0" />
-          <div className="flex flex-col gap-1.5 flex-1">
-            <Skeleton className="h-3.5 w-2/3" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
-        </div>
-      ))}
-    </div>
-    <div className="hidden lg:flex flex-col gap-4">
-      <div className={cn(PANEL_CLASS, 'flex items-center gap-4 p-5')}>
-        <Skeleton className="size-14 rounded-full shrink-0" />
-        <div className="flex flex-col gap-2 flex-1">
-          <Skeleton className="h-5 w-48" />
-          <Skeleton className="h-3 w-64" />
-        </div>
-      </div>
-      <div className="grid grid-cols-3 gap-2.5">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className={cn(PANEL_CLASS, 'flex items-center gap-3 p-3.5')}>
-            <Skeleton className="size-10 rounded-xl shrink-0" />
-            <div className="flex flex-col gap-1.5 flex-1">
-              <Skeleton className="h-5 w-8" />
-              <Skeleton className="h-3 w-20" />
-            </div>
-          </div>
-        ))}
-      </div>
-      <Loading />
-    </div>
-  </div>
-);
-
-const RunsTab = ({ personId }: { personId: string }) => {
-  const [page, setPage] = useState(1);
-  const { data, isPending, isError, isFetching, refetch } = usePersonRunsQuery(personId, page);
-  if (isPending) return <Loading />;
-  if (isError) return <InlineError message="We couldn't load their checklists. Check your connection and try again." onRetry={() => refetch()} />;
-  if (!data.data.length) return <EmptyState icon={ClipboardList} title="No checklists yet" description="This person was never part of a checklist run." />;
-  return (
-    <div className="flex flex-col gap-4">
-      <ul className={cn('flex flex-col gap-2.5 transition-opacity duration-200', isFetching && 'opacity-60')}>
-        {data.data.map(run => <RunRow key={run.id} run={run} />)}
-      </ul>
-      {data.meta.totalPages > 1 && <PageNav page={page} totalPages={data.meta.totalPages} onPageChange={setPage} />}
-    </div>
-  );
-};
-
-const AuditsTab = ({ personId }: { personId: string }) => {
-  const [page, setPage] = useState(1);
-  const { data, isPending, isError, isFetching, refetch } = useAuditHistoryQuery({ personId }, { page, limit: 10 });
-  if (isPending) return <Loading />;
-  if (isError) return <InlineError message="We couldn't load their audits. Check your connection and try again." onRetry={() => refetch()} />;
-  if (!data.data.length) return <EmptyState icon={ClipboardList} title="No audits" description="Nobody has audited this person." />;
-  return (
-    <div className="flex flex-col gap-4">
-      <div className={cn('flex flex-col gap-2.5 transition-opacity duration-200', isFetching && 'opacity-60')}>
-        {data.data.map(row => <AuditRowCard key={row.id} row={row} />)}
-      </div>
-      {data.meta.totalPages > 1 && <PageNav page={page} totalPages={data.meta.totalPages} onPageChange={setPage} />}
-    </div>
-  );
-};
-
-const PersonHistory = ({ person, onBack }: { person: FormerPerson; onBack: () => void }) => {
-  const [tab, setTab] = useState<'runs' | 'audits'>('runs');
-  return (
-    <div className="flex flex-col gap-4 min-w-0">
-      <Button variant="ghost" size="sm" onClick={onBack} className="self-start lg:hidden">
-        <ArrowLeft size={16} aria-hidden />
-        All former people
-      </Button>
-
-      <section className={cn(PANEL_CLASS, 'flex items-center gap-4 p-4 sm:p-5')}>
-        <Avatar name={fullName(person)} size="xl" />
-        <div className="flex flex-col gap-2 min-w-0">
-          <div className="flex flex-col gap-0.5">
-            <h2 className="t-section font-display font-bold text-text leading-snug">
-              {fullName(person)} <span className="text-sm font-medium text-text-muted">(left)</span>
-            </h2>
-            <p className="t-meta font-display text-text-muted">
-              Left {formatDate(person.leftAt)} · {ago(person.leftAt)}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <RoleChip role={person.role as Role} />
-            {person.departmentName && <DepartmentChip name={person.departmentName} />}
-            {person.storeName && <IconChip icon={Store} tone="bg-success" label={person.storeName} />}
-          </div>
-        </div>
-      </section>
-
-      <div className="grid grid-cols-3 gap-2">
-        <StatTile icon={ClipboardList} value={person.runsAssigned} label="Checklists given" tone="text-primary-600" />
-        <StatTile icon={CheckCheck} value={person.runsWorked} label="Filled in by them" tone="text-success" />
-        <StatTile icon={ScanSearch} value={person.auditsOnThem} label="Audits on them" tone="text-warning" />
-      </div>
-
-      <Tabs value={tab} onValueChange={(v) => setTab(v as 'runs' | 'audits')} className="gap-4">
-        <TabsList aria-label="History" className="max-w-full">
-          <TabsTrigger value="runs">Checklists</TabsTrigger>
-          <TabsTrigger value="audits">Audits on them</TabsTrigger>
-        </TabsList>
-        <TabsContent value="runs"><RunsTab key={person.id} personId={person.id} /></TabsContent>
-        <TabsContent value="audits"><AuditsTab key={person.id} personId={person.id} /></TabsContent>
-      </Tabs>
-    </div>
-  );
-};
+const NOUN = ['person', 'people'] as const;
+const PERSON_PARAM = 'person';
+const matches = (p: FormerPersonRow, needle: string) => [p.name, p.departmentName, p.storeName].some((text) => text?.toLowerCase().includes(needle));
 
 export const FormerPeoplePage = () => {
-  const { data: people, isPending, isError, refetch } = useFormerPeopleQuery();
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
-  const clearSelection = useCallback(() => setSelectedId(null), []);
+  const { data, isPending, isError, refetch } = useFormerPeopleQuery();
+  const [params, setParams] = useSearchParams();
+  const people = useMemo(() => (data ?? []).map(toRow), [data]);
+  const list = useOrgList({ items: people, matches, sorters: SORTERS, noun: NOUN });
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? (people ?? []).filter(p => fullName(p).toLowerCase().includes(q) || (p.departmentName ?? '').toLowerCase().includes(q)) : (people ?? []);
-  }, [people, query]);
+  // The open person lives in the address, so the phone's own back button returns to the list.
+  const openId = params.get(PERSON_PARAM);
+  const person = people.find((p) => p.id === openId);
+  const open = useCallback((id: string) => {
+    setParams((prev) => { prev.set(PERSON_PARAM, id); return prev; });
+    window.scrollTo({ top: 0 });
+  }, [setParams]);
+  const goBack = useGoBack('/admin/checklist-former', { replace: true });
 
-  const selected = useMemo(
-    () => (people ?? []).find(p => p.id === selectedId) ?? (isDesktop ? visible[0] ?? null : null),
-    [people, selectedId, isDesktop, visible],
-  );
+  const renderContent = () => {
+    if (isPending) return (
+      <div className={COMPACT_GRID}>
+        {Array.from({ length: 9 }, (_, i) => <CompactCardSkeleton key={i} score={false} />)}
+      </div>
+    );
+    if (isError) return <InlineError message="We couldn't load the list. Check your connection and try again." onRetry={() => refetch()} />;
+    if (people.length === 0) return <EmptyState icon={UserMinus} title="Nobody has left yet" description="People you deactivate show up here with their checklist history." />;
+    if (list.filtered.length === 0) return (
+      <EmptyState icon={SearchX} title="Nobody matches" description="Try a different name, department or store." action={{ label: 'Clear search', onClick: list.toolbar.onClearFilters }} />
+    );
+    return (
+      <LoadIn className={COMPACT_GRID}>
+        {list.pageItems.map((p) => <FormerPersonCard key={p.id} person={p} onOpen={open} />)}
+      </LoadIn>
+    );
+  };
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      <PageHeader
-        icon={UserMinus}
-        title="Former People"
-        subtitle={
-          people?.length
-            ? `${people.length} ${people.length === 1 ? 'person has' : 'people have'} left. Their checklist history stays here, and their name carries a (left) tag everywhere else.`
-            : 'Checklist history of people who have left. Their name carries a (left) tag everywhere else.'
-        }
-      />
-
-      {isError && <InlineError message="We couldn't load the list. Check your connection and try again." onRetry={() => refetch()} />}
-
-      {isPending && <PageLoading />}
-
-      {people && people.length === 0 && (
-        <EmptyState icon={Users} title="Nobody has left yet" description="People you deactivate from the Users page will show up here with their checklist history." />
-      )}
-
-      {people && people.length > 0 && (
-        <div className="grid gap-5 lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start">
-          <div className={cn('flex flex-col gap-3', selected && !isDesktop && 'hidden')}>
-            <div className="flex flex-wrap items-center gap-2 px-1">
-              <IconChip icon={UserMinus} tone="bg-text-muted" label={`${people.length} ${people.length === 1 ? 'person' : 'people'} left`} />
-              <span className="sm:hidden t-meta font-display text-text-muted">Tap a name to see their history.</span>
-            </div>
-            {people.length > 5 && (
-              <Input
-                label="Find a person"
-                labelClassName="sr-only"
-                icon={Search}
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Search by name or department"
-                className="h-11"
-              />
-            )}
-            {visible.length === 0 ? (
-              <p className="t-meta font-display text-text-muted px-1">Nobody matches "{query}".</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {visible.map(p => (
-                  <PersonButton key={p.id} person={p} selected={p.id === selected?.id} onSelect={setSelectedId} />
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {selected && (
-            <div className="min-w-0">
-              <PersonHistory key={selected.id} person={selected} onBack={clearSelection} />
-            </div>
-          )}
-        </div>
+    <div className="flex w-full flex-col gap-3 pt-2.5">
+      <PageHeader icon={UserMinus} title="Former People" />
+      {person ? (
+        <FormerPersonHistory key={person.id} person={person} onBack={goBack} />
+      ) : (
+        <>
+          <OrgToolbar searchLabel="Search former people" searchPlaceholder="Search name or team" {...list.toolbar}>
+            <OptionSection icon={ArrowUpDown} label="Sort by">
+              <OptionSelect labels={SORT_LABEL} icons={SORT_ICON} value={list.sort} onChange={list.changeSort} />
+            </OptionSection>
+          </OrgToolbar>
+          {renderContent()}
+          {list.pageNav.totalPages > 1 && <PageNav {...list.pageNav} className="pt-1" />}
+        </>
       )}
     </div>
   );

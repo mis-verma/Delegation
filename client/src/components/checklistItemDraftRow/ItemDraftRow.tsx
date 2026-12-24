@@ -1,19 +1,15 @@
-import { useState } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, Trash2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { dayKey, keyToDate } from '../../lib/dayKey';
+import { formatDayMonth } from '../../lib/dateFormat';
+import { Collapse } from '../collapse';
 import { Combobox } from '../combobox';
 import { DatePicker } from '../datePicker';
+import { CardMenu } from '../entityCard';
 import { ToggleChip } from '../toggleChip';
 import { CountStepper } from '../../features/checklist/definition/builder/CountStepper';
 import { PhotoSourceChips } from '../../features/checklist/definition/builder/PhotoRulesPanel';
-import {
-  Calendar,
-  User,
-  Image as ImageIcon,
-  Camera,
-  Trash2,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
 
 export type ChecklistItemDraft = {
   id:                 string;
@@ -55,186 +51,148 @@ interface ChecklistItemDraftRowProps {
   onRemove:                () => void;
   showDueDate?:            boolean;
   assigneeDisabledReason?: string;
-  onMoveUp?:               () => void;
-  onMoveDown?:             () => void;
-  canMoveUp?:              boolean;
-  canMoveDown?:            boolean;
+  onMoveUp:                () => void;
+  onMoveDown:              () => void;
+  canMoveUp:               boolean;
+  canMoveDown:             boolean;
+  /** Starts with only the name and one line of its settings in sight. */
+  startClosed?:            boolean;
+  autoFocus?:              boolean;
+  /** Enter in the name, for adding the next step without leaving the keyboard. */
+  onEnter?:                () => void;
+  error?:                  string;
 }
 
+const PHOTO_ROW = 'flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3';
+const PHOTO_LABEL = 't-meta font-display font-semibold text-text-secondary sm:w-24 sm:shrink-0';
 
+const photoText = (min: number, max: number | undefined, live: boolean) => {
+  if (min === 0 && max === undefined) return live ? 'Live photos only' : 'No photo needed';
+  const count = max === undefined ? `${min}+ photos` : min === 0 ? `Up to ${max} ${max === 1 ? 'photo' : 'photos'}` : min === max ? `${min} ${min === 1 ? 'photo' : 'photos'}` : `${min} to ${max} photos`;
+  return live ? `${count}, live only` : count;
+};
+
+/** One step being written: its name, and who does it, by when and with which photos. */
 export const ChecklistItemDraftRow = ({
   index, draft, assignableUsers, canRemove, onChange, onRemove, showDueDate = true, assigneeDisabledReason,
-  onMoveUp, onMoveDown, canMoveUp = false, canMoveDown = false,
+  onMoveUp, onMoveDown, canMoveUp, canMoveDown, startClosed = false, autoFocus = false, onEnter, error,
 }: ChecklistItemDraftRowProps) => {
-  const assigneeDisabled = !!assigneeDisabledReason;
-  const [expanded, setExpanded] = useState(true);
-  const canReorder = !!onMoveUp || !!onMoveDown;
+  const id = useId();
+  const [expanded, setExpanded] = useState(!startClosed);
+  const name = draft.label.trim() || `step ${index + 1}`;
 
-  const assignee = assignableUsers?.find((u) => u.id === draft.assigneeId);
-  const assigneeLabel = assignee ? `${assignee.firstName} ${assignee.lastName ?? ''}`.trim() : 'Unassigned';
+  const people = (assignableUsers ?? []).map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName ?? ''}`.trim() }));
+  // Someone who can no longer be picked still shows as set, so saving does not look like it dropped them.
+  if (draft.assigneeId && !people.some((p) => p.value === draft.assigneeId)) people.push({ value: draft.assigneeId, label: 'Assigned person' });
 
   const minPhotos = Number(draft.requiredImageCount) || 0;
   const maxPhotos = draft.maxImageCount ? Number(draft.maxImageCount) : undefined;
-  const photoSummary =
-    minPhotos === 0 && !maxPhotos ? 'No photo required' : maxPhotos ? `${minPhotos}–${maxPhotos} photos` : `${minPhotos}+ photos`;
+  const summary = [
+    people.find((p) => p.value === draft.assigneeId)?.label ?? 'Unassigned',
+    showDueDate && (draft.dueAt ? `Due ${formatDayMonth(keyToDate(draft.dueAt))}` : 'No due date'),
+    photoText(minPhotos, maxPhotos, draft.requiresLivePhoto),
+  ].filter(Boolean).join(' · ');
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || !onEnter) return;
+    e.preventDefault();
+    onEnter();
+  };
 
   return (
-    <div className="@container group relative flex flex-col bg-surface rounded-xl border border-border shadow-xs transition-colors duration-200 hover:border-border-hover overflow-hidden">
+    <div className="flex flex-col rounded-xl border border-border bg-surface p-3 pb-1.5 transition-colors duration-150 focus-within:border-border-hover">
+      <div className="flex items-center gap-2">
+        <span className="w-5 shrink-0 text-center t-meta font-display font-bold tabular-nums text-text-muted" aria-hidden>{index + 1}</span>
+        <input
+          value={draft.label}
+          onChange={(e) => onChange({ label: e.target.value })}
+          onKeyDown={handleKeyDown}
+          maxLength={191}
+          autoFocus={autoFocus}
+          aria-label={`Step ${index + 1}`}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
+          placeholder="What has to be done"
+          className="field-box min-w-0 flex-1"
+        />
+        <CardMenu
+          name={name}
+          items={[
+            ...(canMoveUp ? [{ label: 'Move up', icon: ArrowUp, onClick: onMoveUp }] : []),
+            ...(canMoveDown ? [{ label: 'Move down', icon: ArrowDown, onClick: onMoveDown }] : []),
+            ...(canRemove ? [{ label: 'Remove step', icon: Trash2, variant: 'destructive' as const, separatorBefore: canMoveUp || canMoveDown, onClick: onRemove }] : []),
+          ]}
+          disabled={!canMoveUp && !canMoveDown && !canRemove}
+        />
+      </div>
+      {error && <p id={`${id}-error`} role="alert" className="pl-7 pt-1.5 text-sm font-medium text-danger">{error}</p>}
 
-      <div className="flex items-start gap-3 p-4 sm:p-5">
-        <div className="flex shrink-0 items-center justify-center w-7 h-7 mt-0.5 rounded-lg bg-primary-50 text-primary-700 t-meta font-bold select-none">
-          {index + 1}
+      <button
+        type="button"
+        onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
+        aria-controls={`${id}-details`}
+        aria-label={`Settings of ${name}: ${summary}`}
+        className="ml-7 flex min-h-9 cursor-pointer items-center gap-1.5 self-start rounded-lg text-left t-meta font-display font-medium text-text-muted outline-none transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
+      >
+        {summary}
+        <ChevronDown className={cn('size-4 shrink-0 transition-transform duration-150', expanded && 'rotate-180')} aria-hidden />
+      </button>
+
+      <Collapse id={`${id}-details`} open={expanded} innerClassName="flex flex-col gap-3">
+        <div className={cn('grid gap-3 pt-1 sm:pl-7', showDueDate && 'sm:grid-cols-2')}>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="t-label">Who does it</span>
+            <Combobox
+              value={draft.assigneeId}
+              onChange={(assigneeId) => onChange({ assigneeId })}
+              options={people}
+              emptyOptionLabel={assigneeDisabledReason ?? 'Unassigned'}
+              label="Who does it"
+              searchPlaceholder="Search people…"
+              disabled={!!assigneeDisabledReason}
+            />
+          </div>
+          {showDueDate && (
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <span className="t-label">Due date</span>
+              <DatePicker value={draft.dueAt ? keyToDate(draft.dueAt) : null} onChange={(day) => onChange({ dueAt: day ? dayKey(day) : '' })} placeholder="Choose a day" />
+            </div>
+          )}
         </div>
 
-        <div className="flex-1 min-w-0 flex flex-col gap-2">
-          <label className="sr-only">Step description</label>
-          <input
-            value={draft.label}
-            onChange={e => onChange({ label: e.target.value })}
-            placeholder="e.g., Audit frontend performance metrics..."
-            className="w-full bg-transparent text-text placeholder:text-text-light text-base sm:text-lg font-medium outline-none border-b border-transparent focus:border-primary-500 focus:ring-0 transition-colors pb-1"
-          />
-
-          {!expanded && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary t-meta font-medium">
-                <User size={12} /> {assigneeLabel}
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-hover text-text-secondary t-meta font-medium">
-                <ImageIcon size={12} /> {photoSummary}
-              </span>
-              {draft.requiresLivePhoto && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary-500/10 text-primary-700 dark:text-primary-400 t-meta font-medium">
-                  <Camera size={12} /> Live capture
-                </span>
+        <div role="group" aria-label="Photos" className="flex flex-col gap-3 border-t border-border pb-1.5 pt-3 sm:ml-7">
+          <div className={PHOTO_ROW}>
+            <span className={PHOTO_LABEL}>Photos needed</span>
+            <CountStepper
+              value={minPhotos}
+              min={0}
+              max={20}
+              label="Minimum photos"
+              className="self-start"
+              onChange={(next) => onChange({
+                requiredImageCount: String(next),
+                ...(maxPhotos !== undefined && maxPhotos < next ? { maxImageCount: String(next) } : {}),
+              })}
+            />
+          </div>
+          <div className={PHOTO_ROW}>
+            <span className={PHOTO_LABEL}>At most</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <ToggleChip on={maxPhotos === undefined} onClick={() => onChange({ maxImageCount: '' })}>No limit</ToggleChip>
+              {maxPhotos === undefined ? (
+                <ToggleChip on={false} onClick={() => onChange({ maxImageCount: String(Math.max(minPhotos, 1)) })}>Set a limit</ToggleChip>
+              ) : (
+                <CountStepper value={maxPhotos} min={Math.max(1, minPhotos)} max={30} label="Maximum photos" onChange={(next) => onChange({ maxImageCount: String(next) })} />
               )}
             </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-0.5 shrink-0">
-          {canReorder && (
-            <div className="flex flex-col -my-1 mr-0.5">
-              <button
-                type="button"
-                onClick={onMoveUp}
-                disabled={!canMoveUp}
-                className="p-0.5 text-text-light hover:text-text disabled:opacity-25 disabled:pointer-events-none rounded transition-colors cursor-pointer"
-                aria-label="Move step up"
-              >
-                <ChevronUp size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={onMoveDown}
-                disabled={!canMoveDown}
-                className="p-0.5 text-text-light hover:text-text disabled:opacity-25 disabled:pointer-events-none rounded transition-colors cursor-pointer"
-                aria-label="Move step down"
-              >
-                <ChevronDown size={16} />
-              </button>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setExpanded(v => !v)}
-            className="p-1.5 text-text-light hover:text-text hover:bg-surface-hover rounded-md transition-colors cursor-pointer"
-            aria-label={expanded ? 'Collapse step details' : 'Expand step details'}
-            aria-expanded={expanded}
-          >
-            <ChevronDown size={16} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-          </button>
-
-          {canRemove && (
-            <button
-              type="button"
-              onClick={onRemove}
-              className="p-1.5 text-text-light hover:text-danger hover:bg-danger/10 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-danger/30 cursor-pointer"
-              aria-label="Remove step"
-            >
-              <Trash2 size={16} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {expanded && (
-        <div className="flex flex-col gap-4 px-4 sm:px-5 pb-4 sm:pb-5 pl-0 @sm:pl-[3.25rem]">
-
-          <div className={`grid grid-cols-1 ${showDueDate ? '@sm:grid-cols-2' : ''} gap-4`}>
-            <div className="flex flex-col gap-1.5">
-              <label className="flex items-center gap-1.5 t-label">
-                <User size={14} /> Assignee
-              </label>
-              <Combobox
-                value={draft.assigneeId}
-                onChange={(assigneeId) => onChange({ assigneeId })}
-                options={(assignableUsers ?? []).map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName ?? ''}`.trim() }))}
-                emptyOptionLabel={assigneeDisabledReason ?? 'Unassigned'}
-                label="Assignee"
-                searchPlaceholder="Search people…"
-                disabled={assigneeDisabled}
-              />
-            </div>
-
-            {showDueDate && (
-              <div className="flex flex-col gap-1.5">
-                <label className="flex items-center gap-1.5 t-label">
-                  <Calendar size={14} /> Due date
-                </label>
-                <DatePicker
-                  value={draft.dueAt ? keyToDate(draft.dueAt) : null}
-                  onChange={(day) => onChange({ dueAt: day ? dayKey(day) : '' })}
-                  placeholder="Choose a day"
-                />
-              </div>
-            )}
           </div>
-
-          <div className="flex flex-col gap-3 p-3.5 rounded-lg bg-surface-hover/50 border border-border/60">
-            <div className="flex items-baseline gap-1.5 flex-wrap">
-              <span className="flex items-center gap-1.5 t-meta font-medium text-text-secondary tracking-wide">
-                <Camera size={14} className="text-text-light" /> Photo proof
-              </span>
-              <span className="t-meta font-medium text-text-muted">
-                — evidence required to mark this step complete
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                <span className="t-meta font-display font-semibold text-text-secondary sm:w-24 sm:shrink-0">At least</span>
-                <CountStepper
-                  value={minPhotos}
-                  min={0}
-                  max={20}
-                  label="Minimum photos"
-                  onChange={(next) => onChange({
-                    requiredImageCount: String(next),
-                    ...(maxPhotos !== undefined && maxPhotos < next ? { maxImageCount: String(next) } : {}),
-                  })}
-                />
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                <span className="t-meta font-display font-semibold text-text-secondary sm:w-24 sm:shrink-0">At most</span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <ToggleChip on={maxPhotos === undefined} onClick={() => onChange({ maxImageCount: '' })}>No limit</ToggleChip>
-                  {maxPhotos === undefined ? (
-                    <ToggleChip on={false} onClick={() => onChange({ maxImageCount: String(Math.max(minPhotos, 1)) })}>Set a limit</ToggleChip>
-                  ) : (
-                    <CountStepper value={maxPhotos} min={Math.max(1, minPhotos)} max={30} label="Maximum photos" onChange={(next) => onChange({ maxImageCount: String(next) })} />
-                  )}
-                </div>
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                <span className="t-meta font-display font-semibold text-text-secondary sm:w-24 sm:shrink-0">Source</span>
-                <PhotoSourceChips live={draft.requiresLivePhoto} onChange={(live) => onChange({ requiresLivePhoto: live })} />
-              </div>
-            </div>
+          <div className={PHOTO_ROW}>
+            <span className={PHOTO_LABEL}>Taken with</span>
+            <PhotoSourceChips live={draft.requiresLivePhoto} onChange={(live) => onChange({ requiresLivePhoto: live })} />
           </div>
         </div>
-      )}
+      </Collapse>
     </div>
   );
 };

@@ -41,11 +41,22 @@ export type CreateChecklistTemplatePayload = {
   items?:       CreateChecklistTemplateItemPayload[];
 };
 
-export type UpdateChecklistTemplatePayload = { name?: string; departmentId?: string | null };
+export type SavedChecklistTemplateItem = {
+  /** Left out for a step that is new. */
+  id?:                string;
+  label:              string;
+  requiredImageCount: number;
+  maxImageCount:      number | null;
+  requiresLivePhoto:  boolean;
+  defaultAssigneeId:  string | null;
+};
 
-export type UpdateChecklistTemplateItemPayload = Omit<Partial<CreateChecklistTemplateItemPayload>, 'maxImageCount' | 'defaultAssigneeId'> & {
-  maxImageCount?:     number | null;
-  defaultAssigneeId?: string | null;
+export type UpdateChecklistTemplatePayload = {
+  name?:           string;
+  departmentId?:   string | null;
+  /** Every step, in order. */
+  items?:          SavedChecklistTemplateItem[];
+  removedItemIds?: string[];
 };
 
 const templateDefaults = withArrayDefaults({ items: arrayField(n.object({}).passthrough()) });
@@ -70,15 +81,6 @@ export const checklistTemplateApi = {
 
   delete: (id: string) =>
     apiFetch<ApiResponse<{ deleted: boolean }>>(`/checklist-templates/${id}`, { method: 'DELETE' }),
-
-  addItem: (templateId: string, payload: CreateChecklistTemplateItemPayload) =>
-    apiFetch<ApiResponse<ChecklistTemplateItem>>(`/checklist-templates/${templateId}/items`, { method: 'POST', body: JSON.stringify(payload) }),
-
-  updateItem: (id: string, payload: UpdateChecklistTemplateItemPayload) =>
-    apiFetch<ApiResponse<ChecklistTemplateItem>>(`/checklist-template-items/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
-
-  deleteItem: (id: string) =>
-    apiFetch<ApiResponse<{ deleted: boolean }>>(`/checklist-template-items/${id}`, { method: 'DELETE' }),
 
   applyToTask: (taskId: string, templateId: string) =>
     apiFetch<ApiResponse<unknown>>(`/tasks/${taskId}/checklists/from-template/${templateId}`, { method: 'POST' }),
