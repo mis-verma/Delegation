@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { DateRangePicker, type DateRangeValue } from '../../../components';
 import { AppliedFilters, type AppliedFilter } from '../../../components/appliedFilters';
 import { Combobox, type ComboboxOption } from '../../../components/combobox';
@@ -31,12 +31,14 @@ interface BiScopeBarProps {
   onFilter: (patch: Partial<Record<BiFilterKey, string | null>>) => void;
   onClear: () => void;
   onRange: (range: DateRangeValue) => void;
+  /** Sits at the end of the bar, after the dates. */
+  actions?: ReactNode;
 }
 
 const labelOf = (options: readonly Option[], id: string) => options.find((o) => o.value === id)?.label ?? 'Picked';
 
 /** Store, department, person, module and dates in one bar, with the active filters as chips you can clear one by one. */
-export const BiScopeBar = ({ pinned, stores, departments, people, peopleLoading, storeId, departmentId, personId, module, range, onFilter, onClear, onRange }: BiScopeBarProps) => {
+export const BiScopeBar = ({ pinned, stores, departments, people, peopleLoading, storeId, departmentId, personId, module, range, onFilter, onClear, onRange, actions }: BiScopeBarProps) => {
   const applied = useMemo<AppliedFilter[]>(
     () => [
       ...(storeId ? [{ key: 'store', label: `Store: ${labelOf(stores, storeId)}`, onRemove: () => onFilter({ store: null, person: null }) }] : []),
@@ -86,7 +88,10 @@ export const BiScopeBar = ({ pinned, stores, departments, people, peopleLoading,
             />
           </div>
         </div>
-        <DateRangePicker value={range} onChange={onRange} placeholder="Pick dates" className="w-full sm:w-64" />
+        <div className="flex items-center gap-2">
+          <DateRangePicker value={range} onChange={onRange} placeholder="Pick dates" className="min-w-0 flex-1 sm:w-64 sm:flex-none" />
+          {actions}
+        </div>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <Segmented label="Module" options={MODULE_OPTIONS} value={module} onChange={(v) => onFilter({ module: v === 'all' ? null : v })} />

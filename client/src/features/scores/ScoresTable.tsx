@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { ArrowDown, ArrowUp, Building2, ChevronRight, UserMinus, Users, PowerOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ExplorerRow, ExplorerView } from '../../api/scores';
-import { MODULE_LABEL, SCORE_LABEL, complianceLabel, type ScoreModule } from '../../lib/scoreLabels';
+import { MODULE_LABEL, SCORE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
 import { NAME_HEAD, drillTargets, isForeignDepartment, isHomeDepartment, measureOf, type Measure, type ScoreScope, type SortKey } from './scoresDisplay';
 import { TABLE_FRAME_CLASS } from './controlStyles';
 import { ScorePct } from './ScorePct';
@@ -10,7 +10,6 @@ import { ScoreChip } from './ScoreChip';
 import { DepartmentLine, NumCell, NumHead, SortHead } from './scoreTableParts';
 
 const MEASURES: readonly Measure[] = ['completion', 'compliance'];
-const measureName = (m: ScoreModule, measure: Measure) => (measure === 'completion' ? SCORE_LABEL.completion : complianceLabel(m));
 
 const StatusTag = ({ row }: { row: ExplorerRow }) => {
   if (row.left) return <ScoreChip label="Left" icon={UserMinus} />;
@@ -116,7 +115,7 @@ const FullTable = ({ view, rows, ranks, modules, sortKey, ascending, onSort, onO
         </tr>
         <tr>
           {modules.flatMap((m) => MEASURES.map((ms, i) => (
-            <SortHead key={`${m}.${ms}`} label={measureName(m, ms)} sortKey={`${m}.${ms}`} active={sortKey} ascending={ascending} onSort={onSort} className={i === 0 ? 'border-l border-border/60' : ''} />
+            <SortHead key={`${m}.${ms}`} label={SCORE_LABEL[ms]} sortKey={`${m}.${ms}`} active={sortKey} ascending={ascending} onSort={onSort} className={i === 0 ? 'border-l border-border/60' : ''} />
           )))}
         </tr>
       </thead>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CalendarDays, Download } from 'lucide-react';
 import { Button, IconChip, PriorityChip, StatusChip } from '../../components';
 import { ImportFooter, ImportModal, ImportIssue, ImportNote, ImportPickBar, ImportPickRow, ImportUpload, type SheetColumn } from '../../components/importDialog';
-import { downloadBlob, xlsxBlob } from '../../lib/exportTable';
+import { downloadBlob, workbookBlob } from '../../lib/exportTable';
 import { PRIORITY_MAP } from '../tasks/taskDisplay';
 import { dueLabel } from './todoDate';
 import { useImportTodosMutation, useTodoImportPreviewMutation } from './hook';
@@ -30,11 +30,14 @@ const isoDay = (offset: number) => {
 
 const downloadTemplate = () =>
   downloadBlob(
-    xlsxBlob([
-      ['Task', 'Due date', 'Priority', 'Done'],
-      ['Call the supplier about the late order', isoDay(1), 'High', 'No'],
-      ['Update the stock sheet', isoDay(3), 'Medium', 'No'],
-    ], 'To-dos'),
+    workbookBlob([{
+      name: 'To-dos',
+      rows: [
+        ['Task', 'Due date', 'Priority', 'Done'],
+        ['Call the supplier about the late order', isoDay(1), 'High', 'No'],
+        ['Update the stock sheet', isoDay(3), 'Medium', 'No'],
+      ],
+    }]),
     'todo-import-template.xlsx',
   );
 

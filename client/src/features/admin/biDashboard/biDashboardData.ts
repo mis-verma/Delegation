@@ -51,11 +51,14 @@ export const trendPeriodFor = (from: string, to: string): MatrixPeriod => {
   return 'month';
 };
 
+/** Finished on time, counting work handed in on time that still waits for approval, so the outcomes add up to what was due. */
+const onTimeOf = (block: ExplorerBlock) => block.done - block.late;
+
 export interface Outcome { onTime: number; late: number; notDone: number; open: number; due: number }
 
 /** Where every due item ended up, the same four buckets for each module. */
 export const outcomeOf = (block: ExplorerBlock): Outcome => ({
-  onTime: block.onTime,
+  onTime: onTimeOf(block),
   late: block.late,
   notDone: block.notDone,
   open: block.open,

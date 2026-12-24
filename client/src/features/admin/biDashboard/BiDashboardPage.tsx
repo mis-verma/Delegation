@@ -4,6 +4,9 @@ import type { Role } from '../../../api/auth';
 import { PageHeader } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
 import { useDepartmentsQuery, useStoresQuery } from '../../tickets/hook';
+import { exportTitle } from '../../../lib/exportTable';
+import { MODULE_LABEL } from '../../../lib/scoreLabels';
+import { ScoreReportMenu } from '../../scores/ScoreReportMenu';
 import { previousWindow } from '../analytics/bi/biTimeUtils';
 import { useAnalyticsWindow } from '../analytics/useAnalyticsWindow';
 import { useOverviewScoreWindow } from '../analytics/useOverviewScores';
@@ -16,6 +19,7 @@ import { BiRankCard } from './BiRankCard';
 import { BiScopeBar, type BiFilterKey } from './BiScopeBar';
 import { BiTrendCard } from './BiTrendCard';
 import { parseModule, personOptions, rankRows, withWork, type BiModule } from './biDashboardData';
+import { useScoreReport } from './useScoreReport';
 import {
   useApprovalTat,
   useFocusExplorer,
@@ -93,6 +97,10 @@ export const BiDashboardPage = () => {
   const personName = focus.data?.parent?.name ?? personRow?.name ?? 'This person';
   const personPlace = people.findIndex((r) => r.id === personId);
 
+  const reportLists = [...(showStores ? [byStore] : []), ...(showDepartments ? [byDepartment] : []), ...(personId ? [] : [byPerson])];
+  const getReport = useScoreReport({ win, scope, module, total, lists: reportLists.map((q) => q.data) });
+  const reportReady = !!total && !focus.updating && reportLists.every((q) => !q.updating && !q.isPending);
+
   const onFilter = useCallback((next: Partial<Record<BiFilterKey, string | null>>) => patch(next), [patch]);
   const onClear = useCallback(() => patch({ store: null, dept: null, person: null, module: null }), [patch]);
   const onModule = useCallback((m: BiModule) => patch({ module: m === 'all' ? null : m }), [patch]);
@@ -123,6 +131,25 @@ export const BiDashboardPage = () => {
         onFilter={onFilter}
         onClear={onClear}
         onRange={handleRange}
+        actions={win && (
+          <ScoreReportMenu
+            iconOnly
+            disabled={!reportReady}
+            aria-label="Export or email this report"
+            filename="bi-dashboard"
+            title={exportTitle({
+              what: `Score report, ${personId ? personName : scopeLabel ?? 'whole organisation'}`,
+              from: win.from,
+              to: win.to,
+              period: win.label,
+              filters: { Module: module === 'all' ? null : MODULE_LABEL[module] },
+            })}
+            getReport={getReport}
+            scope={{ ...scope, ownDepartmentId: pinned ? user?.departmentId ?? undefined : undefined }}
+            email={{ from: win.from, to: win.to, periodLabel: win.label, module: module === 'all' ? undefined : module }}
+            className="size-11 rounded-lg"
+          />
+        )}
       />
       {personId && (
         <BiPersonFocus

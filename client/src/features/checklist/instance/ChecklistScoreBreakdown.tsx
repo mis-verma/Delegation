@@ -101,7 +101,7 @@ export const ChecklistScoreBreakdown = ({ definitionId, title }: ChecklistScoreB
             <p className="t-meta text-text-muted">Nothing due in this period</p>
           ) : (
             <div className="flex flex-col gap-3 rounded-lg border border-border/60 p-3">
-              <ModuleFigures module="checklist" completion={figures.completion} compliance={figures.compliance} onTime={figures.onTimeOfFinishedPct} />
+              <ModuleFigures completion={figures.completion} compliance={figures.compliance} onTime={figures.onTimeOfFinishedPct} />
               <CountsLine due={figures.due} done={figures.done} late={figures.late} notDone={figures.notDone} open={figures.open} />
             </div>
           )}

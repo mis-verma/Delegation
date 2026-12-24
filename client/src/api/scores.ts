@@ -1,3 +1,4 @@
+import type { AssignableUser } from './users';
 import { apiFetch } from './http';
 
 export type ScoreScope = 'person' | 'department' | 'store' | 'org';
@@ -114,8 +115,17 @@ export interface ExplorerBlock {
   metDeadlinePct: number | null;
   score: number | null;
 }
-export interface ExplorerChecklistBlock extends ExplorerBlock { wGood: number; wScored: number; submitted: number; approved: number }
-export interface ExplorerTicketBlock extends ExplorerBlock { waitingOnTime: number }
+export interface ExplorerChecklistBlock extends ExplorerBlock {
+  wGood: number;
+  wScored: number;
+  submitted: number;
+  approved: number;
+  questionsDue: number;
+  questionsDone: number;
+  answersChecked: number;
+  answersRight: number;
+}
+export interface ExplorerTicketBlock extends ExplorerBlock { waitingOnTime: number; reopened: number }
 export interface ExplorerDelegationBlock extends ExplorerBlock { waitingOnTime: number; overdue: number }
 
 export interface ExplorerRow {
@@ -235,6 +245,23 @@ export interface ConsistencyCheck {
 }
 export interface DataCheckResult { ok: boolean; from: string; to: string; failed: number; flagged: number; checks: ConsistencyCheck[] }
 
+export type ScoreEmailSubject = 'org' | 'store' | 'department' | 'person';
+
+export interface ScoreEmailRequest {
+  subject: ScoreEmailSubject;
+  /** The store, department or person; left out for the whole organisation. */
+  id?: string;
+  from: string;
+  to: string;
+  module?: ExplorerModule;
+  recurrence?: ExplorerRecurrence;
+  recipientIds: string[];
+  note?: string;
+}
+
+export interface ScoreEmailRecipients { emailConfigured: boolean; people: AssignableUser[] }
+export interface ScoreEmailResult { sent: number; failed: string[] }
+
 export const scoreApi = {
   orgCounts: () => apiFetch<{ success: boolean; data: OrgCounts }>('/scores/org-counts').then((r) => r.data),
   get: (params: { scope: ScoreScope; id?: string; from: string; to: string }) => {
@@ -274,6 +301,9 @@ export const scoreApi = {
     }
     return apiFetch<{ success: boolean; data: MatrixResponse }>(`/scores/matrix?${query.toString()}`).then((r) => r.data);
   },
+  emailRecipients: () => apiFetch<{ success: boolean; data: ScoreEmailRecipients }>('/scores/email/recipients').then((r) => r.data),
+  email: (request: ScoreEmailRequest) =>
+    apiFetch<{ success: boolean; data: ScoreEmailResult }>('/scores/email', { method: 'POST', body: JSON.stringify(request) }).then((r) => r.data),
   dataCheck: (params: { from: string; to: string }) => {
     const query = new URLSearchParams({ from: params.from, to: params.to });
     return apiFetch<{ success: boolean; data: DataCheckResult }>(`/scores/data-check?${query.toString()}`).then((r) => r.data);

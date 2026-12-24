@@ -1,13 +1,13 @@
 import type { Scores } from '../../api/scores';
 import { roundPct } from '../../lib/percent';
-import { SCORE_LABEL, SCORE_LABEL_SHORT } from '../../lib/scoreLabels';
+import { SCORE_LABEL } from '../../lib/scoreLabels';
 
 export type SeriesKey = 'completion' | 'compliance' | 'ontime';
 export type ScoreMetric = 'overview' | SeriesKey;
 export type ModuleKey = 'checklist' | 'ticket' | 'delegation';
 
 export const METRIC_OPTIONS: readonly ScoreMetric[] = ['overview', 'completion', 'compliance', 'ontime'];
-export const METRIC_LABEL: Record<ScoreMetric, string> = { overview: SCORE_LABEL_SHORT.overall, completion: SCORE_LABEL.completion, compliance: SCORE_LABEL.compliance, ontime: SCORE_LABEL_SHORT.onTime };
+export const METRIC_LABEL: Record<ScoreMetric, string> = { overview: 'Overall', completion: SCORE_LABEL.completion, compliance: SCORE_LABEL.compliance, ontime: SCORE_LABEL.onTime };
 export const isMetric = (v: unknown): v is ScoreMetric => typeof v === 'string' && (METRIC_OPTIONS as readonly string[]).includes(v);
 
 export const SERIES_LABEL: Record<SeriesKey, string> = { completion: SCORE_LABEL.completion, compliance: SCORE_LABEL.compliance, ontime: SCORE_LABEL.onTime };

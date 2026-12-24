@@ -20,28 +20,7 @@ export const SCORE_LABEL = {
   due: 'Due',
 } as const;
 
-export const SCORE_LABEL_SHORT = {
-  completion: 'Done',
-  compliance: 'Right',
-  onTime: 'On time',
-  metDeadline: 'Met',
-  overall: 'Overall',
-  score: 'Score',
-  itemsDone: 'By question',
-  notDone: 'Not done',
-  late: 'Late',
-  open: 'Open',
-  done: 'Done',
-  due: 'Due',
-} as const;
-
 export const WINDOW_LABEL = { live: 'Live now', last7: 'Last 7 days' } as const;
-
-export const complianceLabel =(module: ScoreModule): string => (module === 'checklist' ? 'Answers right' : SCORE_LABEL.metDeadline);
-export const complianceLabelShort = (module: ScoreModule): string => (module === 'checklist' ? 'Right' : SCORE_LABEL_SHORT.metDeadline);
-
-export const figureLabel = (figure: ScoreFigure, module?: ScoreModule): string =>
-  figure === 'compliance' && module ? complianceLabel(module) : SCORE_LABEL[figure];
 
 export interface HowLines {
   counted: string;
@@ -74,8 +53,8 @@ const DUE_DEF: Record<ScoreModule, string> = {
 
 const LEFT_OUT: Record<ScoreModule, string> = {
   checklist: 'Runs still open before their cutoff, runs of deleted checklists, runs with no questions, and daily runs left unfinished on a holiday.',
-  ticket: 'Tickets still ahead of their due time and not closed, and tickets with no due time. A ticket waiting for approval is not closed until approved.',
-  delegation: 'Delegations still ahead of their due date and not done, subtasks, issues and drafts. One waiting for approval is not done until approved.',
+  ticket: 'Tickets still ahead of their due time and not handed in, and tickets with no due time. A ticket sent back or reopened never counts as on time.',
+  delegation: 'Delegations still ahead of their due date and not handed in, subtasks, issues and drafts.',
 };
 
 export const howCalculated = (figure: ScoreFigure, module?: ScoreModule): HowLines => {
@@ -84,7 +63,7 @@ export const howCalculated = (figure: ScoreFigure, module?: ScoreModule): HowLin
   switch (figure) {
     case 'completion':
       return {
-        counted: m === 'checklist' ? 'Checklist runs that were completed.' : m === 'ticket' ? 'Tickets that were closed.' : 'Delegations that were done.',
+        counted: m === 'checklist' ? 'Checklist runs that were completed.' : m === 'ticket' ? 'Tickets that were handed in or closed.' : 'Delegations that were handed in or approved.',
         dividedBy: DUE_DEF[m],
         dates: DATES[m],
         leftOut: LEFT_OUT[m],
@@ -127,8 +106,8 @@ export const howCalculated = (figure: ScoreFigure, module?: ScoreModule): HowLin
     case 'overall':
     default:
       return {
-        counted: 'The completion and the second measure (answers right, or met deadline) of every module that has something due, each counted equally.',
-        dividedBy: 'The number of those percentages, averaged before any rounding.',
+        counted: 'Each module’s completion and compliance, averaged. Then the modules with something due are averaged, each counted equally.',
+        dividedBy: 'The number of modules with something due, averaged before any rounding.',
         dates: 'Each module uses its own due date, inside the days you picked (never later than today).',
         leftOut: 'Modules with nothing due. A row is ranked only with at least 5 items due.',
       };

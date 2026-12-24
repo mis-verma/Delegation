@@ -72,14 +72,14 @@ const FillCell = memo(({ cell, name, rowKey, selected, onOpen }: { cell: WeeklyC
   const s = STATE[cell.state];
   const percent = cell.total ? Math.round((cell.done / cell.total) * 100) : 0;
   const stateLabel = cell.state === 'open' && cell.done === 0 ? 'Not started' : s.label;
-  const label = `${name}, ${shortDate(cell.date)}: ${stateLabel}${cell.total ? `, ${cell.done} of ${cell.total} done` : ''}${cell.compliance !== null ? `, answers right ${formatWholePct(cell.compliance)}` : ''}`;
+  const label = `${name}, ${shortDate(cell.date)}: ${stateLabel}${cell.total ? `, ${cell.done} of ${cell.total} done` : ''}${cell.compliance !== null ? `, compliance ${formatWholePct(cell.compliance)}` : ''}`;
 
   if (cell.state === 'summary') {
     const due = cell.due ?? 0;
     const questions = cell.questionsDue ? `, ${formatCount(cell.questionsDone ?? 0)} of ${formatCount(cell.questionsDue)} questions done` : '';
     const detail = due === 0 && !cell.open
       ? 'Nothing was due'
-      : `${due} due: ${cell.onTime ?? 0} on time, ${cell.late ?? 0} late, ${cell.missed ?? 0} not filled${cell.open ? `, ${cell.open} still open (not counted yet)` : ''}${questions}${cell.compliance !== null ? `, answers right ${formatWholePct(cell.compliance)}` : ''}`;
+      : `${due} due: ${cell.onTime ?? 0} on time, ${cell.late ?? 0} late, ${cell.missed ?? 0} not filled${cell.open ? `, ${cell.open} still open (not counted yet)` : ''}${questions}${cell.compliance !== null ? `, compliance ${formatWholePct(cell.compliance)}` : ''}`;
     const monthName = new Date(`${cell.date}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     return (
       <Popover>

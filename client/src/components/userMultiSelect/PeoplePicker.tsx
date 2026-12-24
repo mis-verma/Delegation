@@ -15,6 +15,8 @@ interface PeoplePickerProps {
   /** Names the list, and heads the sheet on a phone. */
   title: string;
   storeIds?: string[];
+  /** The people to list, when the caller already has them. Otherwise everyone the viewer can assign work to. */
+  people?: AssignableUser[];
   departments: { id: string; name: string }[];
   selected: string[];
   onChange: (ids: string[]) => void;
@@ -87,10 +89,11 @@ const PeopleList = ({ groups, sharedNames, picked, onToggle, onSetAll }: PeopleL
 };
 
 /** Pick many people from one field: a list by department that opens under it, or as a sheet on a phone. */
-export const PeoplePicker = ({ title, storeIds, departments, selected, onChange, placeholder = 'Pick people', everyoneLabel = 'Everyone', emptyHint, tools }: PeoplePickerProps) => {
+export const PeoplePicker = ({ title, storeIds, people, departments, selected, onChange, placeholder = 'Pick people', everyoneLabel = 'Everyone', emptyHint, tools }: PeoplePickerProps) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const { data: everyone = NO_USERS, isLoading, isError, refetch } = useAssignableUsersQuery(undefined, undefined, storeIds);
+  const { data: assignable = NO_USERS, isLoading, isError, refetch } = useAssignableUsersQuery(undefined, undefined, storeIds, !people);
+  const everyone = people ?? assignable;
   const { picked, toggle, setPeople } = usePickedPeople(selected, onChange);
 
   const needle = query.trim().toLowerCase();

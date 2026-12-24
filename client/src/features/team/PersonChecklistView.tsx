@@ -115,7 +115,7 @@ export const PersonChecklistView = ({
     ['Still open (not counted yet)', checklist?.open ?? 0],
     ['Sent back', checklist?.sentBack ?? 0],
     ['Answers checked', checklist?.answersChecked ?? 0],
-    ['Answers right % (compliance)', checklist && checklist.answersChecked > 0 ? exportWholePct(checklist.compliancePct) : null],
+    ['Compliance % (checked answers that were right)', checklist && checklist.answersChecked > 0 ? exportWholePct(checklist.compliancePct) : null],
     [],
     ['Tickets and delegations due in this period', 'Value'],
     ['Due', workDue],
@@ -192,7 +192,7 @@ export const PersonChecklistView = ({
                 hint={onTimeOfFinished !== null && m.completed < checklistDue ? `${formatWholePct(onTimeOfFinished)} of the ones filled were on time` : undefined}
               />
               <BigStat
-                label="Answers right"
+                label="Compliance"
                 value={m.answersChecked > 0 ? pctText(m.compliancePct) : null}
                 valueClassName={m.compliancePct === null ? undefined : rateToneClass(m.compliancePct)}
                 detail={m.answersChecked > 0 ? `${m.answersChecked} answers checked` : 'No scored answers'}

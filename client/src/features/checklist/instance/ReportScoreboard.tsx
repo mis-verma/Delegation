@@ -75,7 +75,7 @@ Row.displayName = 'ScoreboardRow';
 
 const RuleNote = ({ noun }: { noun: string }) => (
   <p className="hidden md:block t-meta text-text-muted">
-    Checklist score is completion and answers right counted equally. A {noun} needs at least {MIN_RANK_VOLUME} due runs to be ranked or win. Ties go to the higher score, then answers right, then completion, then more runs. Click a name or a figure to see that {noun}'s checklists.
+    Checklist score is completion and compliance counted equally. A {noun} needs at least {MIN_RANK_VOLUME} due runs to be ranked or win. Ties go to the higher score, then compliance, then completion, then more runs. Click a name or a figure to see that {noun}'s checklists.
   </p>
 );
 

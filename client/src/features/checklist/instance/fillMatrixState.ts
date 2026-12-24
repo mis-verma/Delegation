@@ -39,7 +39,7 @@ export const fillMatrixRows = (data: WeeklyReport): TableRows => {
     'Checklist', 'Store', ...data.columns.map((c) => (data.kind === 'month' ? c.label : c.key)),
     'Questions done', 'Questions due', 'Questions done %',
     'Met deadline (days)', 'Met deadline %',
-    'Answers right (good/checked)', 'Answers right %',
+    'Answers right (good/checked)', 'Compliance %',
     'Checklists filled %', 'Still open',
   ];
   const body = data.rows.map((r) => [

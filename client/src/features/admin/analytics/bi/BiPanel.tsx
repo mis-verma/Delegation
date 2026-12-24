@@ -10,7 +10,8 @@ import { exportTitle } from '../../../../lib/exportTable';
 import { FilterPanel, FilterSection } from '../../../attention/FilterPanel';
 import { LazyWhenVisible } from '../../../dashboard/LazyWhenVisible';
 import { TOOLBAR_ICON_BUTTON } from '../../../scores/controlStyles';
-import { VIEW_LABEL, exportRowsFor, rankById, serializeTrail, sharingLine } from '../../../scores/scoresDisplay';
+import { scoreReport } from '../../../scores/scoreExport';
+import { VIEW_LABEL, serializeTrail, sharingLine } from '../../../scores/scoresDisplay';
 import { scoreExplorerQuery, type useScoreExplorer } from '../../../scores/useScoreExplorer';
 import { windowLabel } from '../../../scores/useScoreWindow';
 import { BarRows } from './BarRows';
@@ -297,12 +298,11 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
             </FilterPanel>
             <ExportMenu
               iconOnly
-              disabled={sorted.length === 0}
+              disabled={sorted.length === 0 || query.updating}
               aria-label={`Export ${title}`}
               filename={`overview-${shownView}`}
-              sheetName="Overview"
               title={exportTitle({ what: `Overview by ${VIEW_LABEL[shownView].toLowerCase()}${parent ? `, ${parent.name}` : ''}`, from: win.from, to: win.to, period: win.label, filters: { Module: module === 'all' ? null : moduleTitle(module) } })}
-              getRows={() => exportRowsFor(shownView, sorted, rankById(sorted), exportModules)}
+              getRows={() => (data ? scoreReport({ total: data.total, modules: exportModules, sections: [{ view: shownView, rows: sorted, total: data.total }] }) : [])}
               className="size-11 rounded-xl"
             />
             <button

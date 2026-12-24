@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ExportMenu, type ExportMenuProps, type ExportSource } from '../../../components';
-import type { TableRows } from '../../../lib/exportTable';
+import { stackSheets, type TableRows } from '../../../lib/exportTable';
 
 interface Entry {
   id: string;
@@ -81,8 +81,8 @@ export const OverviewExportMenu = () => {
           let count = 0;
           for (const entry of ready) {
             const table = await entry.getRows();
-            const counted = 'rows' in table ? table : null;
-            const body: TableRows = 'rows' in table ? table.rows : table;
+            const counted = 'count' in table ? table : null;
+            const body: TableRows = 'sheets' in table ? stackSheets(table.sheets) : 'rows' in table ? table.rows : table;
             count += counted ? counted.count : Math.max(0, body.length - 1);
             if (rows.length) rows.push([]);
             rows.push([entry.label ?? entry.sheetName ?? entry.filename]);

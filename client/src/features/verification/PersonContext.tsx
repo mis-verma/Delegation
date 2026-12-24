@@ -46,7 +46,7 @@ export const PersonContext = ({ items }: { items: ChecklistInstanceItem[] }) => 
           <li key={row.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 t-meta font-display">
             <span className="font-semibold text-text">{row.name}</span>
             <span className="tabular-nums text-text-muted">Completion {row.checklist.completion === null ? 'no data' : formatPct(row.checklist.completion)}</span>
-            <span className="tabular-nums text-text-muted">Answers right {row.checklist.compliance === null ? 'no data' : formatPct(row.checklist.compliance)}</span>
+            <span className="tabular-nums text-text-muted">Compliance {row.checklist.compliance === null ? 'no data' : formatPct(row.checklist.compliance)}</span>
             <span className="tabular-nums text-text-muted">{row.checklist.done} of {row.checklist.due} runs done</span>
           </li>
         ))}
