@@ -2,7 +2,7 @@ import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
 import { formatWeekdays } from '../../../components/weekdayPicker';
 import { formatDate, orgDayKey, orgWeekday, plural } from '../checklistDisplay';
 import { isDatedRecurrence, runEarlyDays } from '../recurrenceRegistry';
-import { earlySentence, monthlyDueLabel } from './builder/dueWindow';
+import { DEFAULT_HEAD_GRACE_DAYS, earlySentence, monthlyDueLabel } from './builder/dueWindow';
 import { EXHIBITION_RESET_COPY } from './builder/exhibitionReset';
 import { clockLabel } from './builder/scheduleSummary';
 import { isTimedRecurrence } from './builder/scheduleWindow';
@@ -29,6 +29,7 @@ const dayFacts = (d: ChecklistDefinition): Fact[] =>
         { label: 'Due', value: d.recurrence === 'MONTHLY' ? `${monthlyDueLabel(d.occurrenceDays ?? [])} of the month` : '' },
         { label: 'Shows early', value: plural(runEarlyDays(d), 'day') },
         { label: 'Can finish late', value: plural(d.lateDays ?? 0, 'day') },
+        { label: 'Critical', value: d.isCritical ? `Head can complete it for ${plural(d.headGraceDays ?? DEFAULT_HEAD_GRACE_DAYS, 'day')} after` : '' },
       ]
     : [];
 

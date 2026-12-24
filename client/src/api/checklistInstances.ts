@@ -160,6 +160,11 @@ export type ChecklistInstance = {
   lateUntilTime?:   string | null;
   earlyDays?:       number;
   lateDays?:        number;
+  /** Its department head may complete it once their team misses it. */
+  isCritical?:      boolean;
+  headClosesAt?:    string | null;
+  /** The viewer is that head and may complete it now. Only the run's own page sends it. */
+  canCompleteAsHead?: boolean;
   assigneeIds:      string[];
   reviewerIds:      string[];
   periodKey:        string;
@@ -463,6 +468,22 @@ export type ChecklistDueDate = {
   lateDays: number;
 };
 
+/** A critical checklist of a head's department that isn't handed in yet. */
+export type HeadCriticalRun = {
+  id: string;
+  title: string;
+  recurrence: ChecklistRecurrence;
+  storeName: string | null;
+  assigneeNames: string[];
+  dueOn: string;
+  sentBack: boolean;
+  /** The team missed it, so the head may complete it. */
+  canComplete: boolean;
+  headClosesAt: string;
+  totalItems: number;
+  doneItems: number;
+};
+
 export type AlarmSnoozeChoice = '10m' | '30m' | '2h' | 'tomorrow';
 
 export type ChecklistAlarm = {
@@ -472,6 +493,8 @@ export type ChecklistAlarm = {
   deadlineAt: string;
   closesAt: string;
   late: boolean;
+  /** The viewer's team missed this critical checklist, and it is theirs to complete now. */
+  asHead: boolean;
   openItems: number;
   /** The open questions in checklist order; at most 30, so `openItems` can be larger. */
   openQuestions: string[];
@@ -668,6 +691,8 @@ export const checklistInstanceApi = {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }).then(r => ({ ...r, data: normalizeInstance(r.data) })),
+
+  headCritical: () => apiFetch<ApiResponse<HeadCriticalRun[]>>('/checklist-instances/team/critical').then(r => r.data),
 
   myAlarms: () => apiFetch<ApiResponse<ChecklistAlarm[]>>('/checklist-instances/mine/alarms').then(r => r.data),
 

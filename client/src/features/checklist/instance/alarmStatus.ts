@@ -20,6 +20,12 @@ const clockOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'n
 export const alarmStatus = (alarm: ChecklistAlarm, now: number): { headline: string; detail: string } => {
   const closesMs = new Date(alarm.closesAt).getTime();
   const lastChance = describeInstanceEnd(closesMs);
+  if (alarm.asHead) {
+    return {
+      headline: 'Missed by your team',
+      detail: `It is critical, so you can complete it for them. ${timeLeft(closesMs - now)} left, until ${lastChance}. It will count as filled late.`,
+    };
+  }
   if (alarm.late) {
     return {
       headline: 'Overdue',
@@ -35,3 +41,7 @@ export const alarmStatus = (alarm: ChecklistAlarm, now: number): { headline: str
   const lateNote = closesMs > new Date(alarm.deadlineAt).getTime() ? ` After today it counts as late; it closes at ${lastChance}.` : '';
   return { headline: 'Due today', detail: `Finish it today to stay on time.${lateNote}` };
 };
+
+/** What the alarm asks for, above the checklist's name. */
+export const alarmAsk = (alarm: Pick<ChecklistAlarm, 'asHead'>): string =>
+  alarm.asHead ? 'A critical checklist needs you. Kindly complete it.' : 'This checklist is awaiting you. Kindly fill it.';

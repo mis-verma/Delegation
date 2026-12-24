@@ -42,6 +42,21 @@ export const runClosingMs = (run: Pick<RunEndInput, "periodStart" | "periodEnd" 
 export const hasRunClosingPassed = (run: Parameters<typeof runClosingMs>[0], now: Date | number, offsetMinutes: number): boolean =>
     runClosingMs(run, offsetMinutes) <= toMs(now)
 
+export type HeadWindowRun = Parameters<typeof runClosingMs>[0] & { verificationStatus: string; isCritical: boolean; headGraceDays: number }
+
+/** When a critical run closes for the department head too: their days start once it has closed for its people. */
+export const headClosingMs = (run: Omit<HeadWindowRun, "verificationStatus" | "isCritical">, offsetMinutes: number): number =>
+    runClosingMs(run, offsetMinutes) + run.headGraceDays * DAY_MS
+
+/**
+ * A department head may complete a critical run its people missed: from its deadline until their own days are over,
+ * and after that only when it was sent back for a fix. Keep in step with headClosingSql.
+ */
+export const isHeadWindowOpen = (run: HeadWindowRun, now: Date | number, offsetMinutes: number): boolean =>
+    run.isCritical
+    && hasRunDeadlinePassed(run, now, offsetMinutes)
+    && (run.verificationStatus === "REJECTED" || toMs(now) < headClosingMs(run, offsetMinutes))
+
 export type RunPhase = "open" | "late" | "closed"
 
 export const runPhase = (

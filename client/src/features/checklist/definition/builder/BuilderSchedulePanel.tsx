@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { Eye } from 'lucide-react';
 import type { ChecklistExhibitionReset, ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { BuilderColumns, BuilderSection } from './BuilderSection';
+import { isTimedRecurrence } from './scheduleWindow';
 import { STEPS } from './builderModel';
 import type { ExhibitionDraft } from './exhibitionRange';
+import { CriticalCard } from './CriticalCard';
 import { HowLongCard } from './HowLongCard';
 import { OpenHoursCard } from './OpenHoursCard';
 import { RepeatsCard } from './RepeatsCard';
@@ -39,6 +41,10 @@ interface BuilderSchedulePanelProps {
   onEarlyDaysChange: (value: number) => void;
   lateDays: number;
   onLateDaysChange: (value: number) => void;
+  isCritical: boolean;
+  onCriticalChange: (value: boolean) => void;
+  headGraceDays: number;
+  onHeadGraceDaysChange: (value: number) => void;
   definitionId?: string;
   includeOnLeave: boolean;
   onIncludeOnLeaveChange: (value: boolean) => void;
@@ -85,6 +91,15 @@ export const BuilderSchedulePanel = (props: BuilderSchedulePanelProps) => {
           onEarlyDaysChange={props.onEarlyDaysChange}
           lateDays={props.lateDays}
           onLateDaysChange={props.onLateDaysChange}
+          tone={TONE}
+        />
+      )}
+      {!isTimedRecurrence(recurrence) && (
+        <CriticalCard
+          isCritical={props.isCritical}
+          onCriticalChange={props.onCriticalChange}
+          headGraceDays={props.headGraceDays}
+          onHeadGraceDaysChange={props.onHeadGraceDaysChange}
           tone={TONE}
         />
       )}

@@ -24,6 +24,7 @@ import { runSelect, runGroupBy, runFlagsOf, loadExtraDayAssignees } from "../che
 import { orgLocalDate, utcSql, asOrgDay } from "./checklistReportRange.js"
 import { loadOffDayRules } from "../scores/offDayRules.js"
 import { runCompletionPct } from "../scores/scoreFormulas.js"
+import { mayCompleteAsHead } from "./checklistHeadAccess.js"
 import { instanceSearchCondition } from "./checklistInstanceSearch.js"
 import type { ChecklistCadence } from "./checklistCadence.js"
 import type { RunSort } from "./checklistInstance.validation.js"
@@ -280,7 +281,8 @@ export const getById = async (id: string, user: AccessTokenPayload) => {
     const instance = await getPopulatedInstanceById(id)
     if (!instance) throw AppError.notFound("Checklist instance not found")
     await assertCanView(instance, user)
-    return { ...instance, ...(await runLabels(instance.storeId, instance.assigneeIds)) }
+    const [labels, canCompleteAsHead] = await Promise.all([runLabels(instance.storeId, instance.assigneeIds), mayCompleteAsHead(instance, user)])
+    return { ...instance, ...labels, canCompleteAsHead }
 }
 
 export const listPendingVerification = async (user: AccessTokenPayload, page?: number, limit?: number) => {

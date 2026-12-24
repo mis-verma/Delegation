@@ -40,6 +40,8 @@ import { useDoneLast } from '../../../lib/useDoneLast';
 import { useRowActivity } from '../../../lib/useRowActivity';
 import { SmoothItem } from '../../../components/smoothItem';
 import type { ChecklistInstanceItem } from '../../../api/checklistInstances';
+import { HeadCompleteBanner } from './HeadCompleteBanner';
+import { filledAsHead, isDepartmentHead } from './headCompletion';
 import { LateCountdownChip, LateWindowBanner } from './LateWindowBanner';
 import { KeyDates } from './KeyDates';
 import { useAuth } from '../../../context/AuthContext';
@@ -120,7 +122,8 @@ export const ChecklistInstanceDetail = () => {
       description: `${answered} ${answered === 1 ? 'question' : 'questions'} answered${na ? `, ${na} not applicable` : ''}. It goes to its reviewers for approval. You have 30 minutes to take it back yourself if you spot a mistake.`,
     };
   }, [instance]);
-  const submit = useSubmitRun(instanceId, submitSummary);
+  const backToTeam = useCallback(() => navigate('/checklists/team', { viewTransition: true }), [navigate]);
+  const submit = useSubmitRun(instanceId, submitSummary, instance?.canCompleteAsHead ? backToTeam : undefined);
   const sentBackId = instance?.verificationStatus === 'REJECTED' && user?.role !== 'ADMIN' && user?.role !== 'PC' ? instance.id : null;
   useEffect(() => { if (sentBackId) haptic('warning'); }, [sentBackId]);
   const status = instance?.verificationStatus;
@@ -196,21 +199,28 @@ export const ChecklistInstanceDetail = () => {
   const isAdminOrPC = isAdmin || user?.role === 'PC';
   const isMissed = instance.isMissed === true || isInstanceEnded(instance, now);
   const closedWhen = describeInstanceEnd(instance.endedAt ? new Date(instance.endedAt).getTime() : instanceClosing(instance));
-  const canWorkRaw = isAdminOrPC || (!!user && instance.assigneeIds.includes(user.id) && !isMissed);
+  // The department head of a critical run their team missed fills it in like the people on it would have.
+  const completesAsHead = instance.canCompleteAsHead === true && !isSubmittedStatus(instance.verificationStatus) && !(isMine && !isMissed);
+  const headCanFinishUntil = instance.isCritical && instance.headClosesAt && new Date(instance.headClosesAt).getTime() > now
+    ? ` It is critical, so the department head can still complete it until ${describeInstanceEnd(new Date(instance.headClosesAt).getTime())}.`
+    : '';
+  const canWorkRaw = isAdminOrPC || completesAsHead || (isMine && !isMissed);
   const isLocked = instance.verificationStatus === 'APPROVED';
   const photosRemovable = !isSubmittedStatus(instance.verificationStatus);
-  const canWaive = canWaiveRun(user, instance);
+  const filledItAsHead = filledAsHead(user, instance);
+  const canWaive = canWaiveRun(user, instance) && !filledItAsHead;
   const correctionById = new Map(runCorrectionItems(instance.items).map((c) => [c.id, c]));
   const togglePick = (id: string) => {
     if (draft.pickedSet.has(id)) draft.togglePicked(id);
     else draft.pickWith(id, pickDefaults(correctionById.get(id) ?? { problems: [], canPhotoOnly: false }));
   };
-  const isHeadViewer = user?.role === 'MANAGER' || user?.role === 'SENIOR';
+  const isHeadViewer = isDepartmentHead(user);
   const reviewsThis = !!user && instance.reviewerIds.includes(user.id);
   const headDone = instance.approvalStage === 'PC' && isHeadViewer && !reviewsThis;
   const canReview =
     instance.verificationStatus === 'PENDING_APPROVAL' &&
     !headDone &&
+    !filledItAsHead &&
     !(user?.role === 'PC' && instance.coordinatorRun) &&
     !!user && (user.role === 'ADMIN' || !instance.assigneeIds.includes(user.id)) && (isAdminOrPC || instance.reviewerIds.includes(user.id));
   const rights = answerRightsOf(user?.role);
@@ -219,7 +229,7 @@ export const ChecklistInstanceDetail = () => {
   const notYetOpen = isInstanceNotYetOpen(instance);
   const photosMissing = photosMissingOf(instance.items);
   const canSubmit =
-    !!user && (user.role === 'ADMIN' || instance.assigneeIds.includes(user.id)) && canWork && isComplete && !notYetOpen &&
+    (isAdmin || isMine || completesAsHead) && canWork && isComplete && !notYetOpen &&
     (instance.verificationStatus === 'NOT_SUBMITTED' || instance.verificationStatus === 'REJECTED') &&
     photosMissing.count === 0;
   const resubmit = instance.verificationStatus === 'REJECTED';
@@ -264,6 +274,7 @@ export const ChecklistInstanceDetail = () => {
   };
   const verificationNote = instance.verificationNote;
   const showBanners =
+    completesAsHead ||
     inLateWindow ||
     isMissed ||
     notYetOpen ||
@@ -289,12 +300,12 @@ export const ChecklistInstanceDetail = () => {
   };
   const lateChip = inLateWindow ? <LateCountdownChip instance={instance} now={now} /> : null;
   // The person filling it may change any answer until they submit; after that, for 30 minutes, they take it back first.
-  const fillerCanChange = isMine && instance.verificationStatus === 'NOT_SUBMITTED' && canWork && !answersLocked && !canReview;
+  const fillerCanChange = (isMine || completesAsHead) && instance.verificationStatus === 'NOT_SUBMITTED' && canWork && !answersLocked && !canReview;
   const changeMsLeft = instance.verificationStatus === 'PENDING_APPROVAL' && instance.submittedBy === user?.id ? revokeMsLeft(instance.submittedAt, now) : 0;
   const changeMinutesLeft = Math.max(1, Math.ceil(changeMsLeft / 60_000));
   const hasResponses = runHasResponses(instance);
   const canReset = isAdminOrPC && hasResponses;
-  const canStartOver = !isAdminOrPC && fillerCanChange && hasResponses;
+  const canStartOver = !isAdminOrPC && isMine && fillerCanChange && hasResponses;
   const autoSubmitAt = autoSubmitAtOf(instance.items);
   const manageActions: DropdownAction[] = [
     { label: 'Edit template', hint: 'Changes apply to future runs, not this one', icon: Pencil, onClick: () => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`, { viewTransition: true }) },
@@ -413,21 +424,25 @@ export const ChecklistInstanceDetail = () => {
 
       {showBanners && (
         <div className="flex flex-col gap-3">
-          {inLateWindow && <LateWindowBanner instance={instance} now={now} onFill={goToNext} />}
+          {completesAsHead ? (
+            <HeadCompleteBanner closesAt={instance.headClosesAt} sentBack={resubmit} onFill={left > 0 ? goToNext : undefined} />
+          ) : inLateWindow && (
+            <LateWindowBanner instance={instance} now={now} onFill={goToNext} />
+          )}
 
-          {isMissed && (
+          {isMissed && !completesAsHead && (
             <NoticeBanner tone="warning" icon={Clock}>
               {isAdminOrPC ? (
                 `This checklist closed at ${closedWhen} and counts as missed. You can still edit it as an admin.`
               ) : user && instance.assigneeIds.includes(user.id) ? (
                 <div className="flex flex-col items-start gap-2">
-                  <p>This checklist closed at {closedWhen}. It can't be filled in any more. Today's checklist is in My Checklists.</p>
+                  <p>This checklist closed at {closedWhen}. You can't fill it in any more.{headCanFinishUntil || " Today's checklist is in My Checklists."}</p>
                   <Button variant="outline" size="sm" onClick={() => navigate('/checklists', { viewTransition: true })}>
                     Go to My Checklists
                   </Button>
                 </div>
               ) : (
-                `This checklist closed at ${closedWhen} and counts as missed. The people it was assigned to can no longer fill it in.`
+                `This checklist closed at ${closedWhen} and counts as missed. The people it was assigned to can no longer fill it in.${headCanFinishUntil}`
               )}
             </NoticeBanner>
           )}
@@ -441,7 +456,8 @@ export const ChecklistInstanceDetail = () => {
           {instance.verificationStatus === 'PENDING_APPROVAL' && !canReview && (
             <NoticeBanner tone="info" icon={ShieldQuestion}>
               Submitted{instance.submittedByName ? ` by ${instance.submittedByName}` : ''}{isAdminOrPC && instance.submittedAt ? ` on ${formatDateTime(instance.submittedAt)}` : ''}. {instance.approvalStage === 'HOD' ? 'With the department head now. After they approve, PC gives the final OK.' : instance.hodApprovedAt ? 'The department head approved it. Waiting for the final OK from PC.' : 'Waiting for approval from PC.'}
-              {isHeadViewer && !reviewsThis && !isMine && ' You can see it because it is your team\'s checklist. Only the reviewer picked on it can approve it.'}
+              {filledItAsHead && !isMine && ' You completed it for your team, so someone else approves it.'}
+              {isHeadViewer && !reviewsThis && !isMine && !filledItAsHead && ' You can see it because it is your team\'s checklist. Only the reviewer picked on it can approve it.'}
               {changeMsLeft > 0 && (
                 <span className="flex flex-wrap items-center justify-between gap-2 pt-2">
                   <span className="t-meta text-text-secondary">

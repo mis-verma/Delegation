@@ -11,6 +11,7 @@ import { ChecklistCadenceTabs, ChecklistScopeTabs } from './ChecklistListTabs';
 import { useCadenceTab } from './useCadenceTab';
 import { ChecklistInstanceBoard } from './ChecklistInstanceBoard';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
+import { CriticalRunsPanel } from './CriticalRunsPanel';
 import { RunStatusChips } from './RunStatusChips';
 import { assigneeNames } from './assigneeNames';
 import { PANEL_CLASS } from '../../../components/entityCard';
@@ -226,6 +227,8 @@ export const TeamChecklists = () => {
         onRetry={() => void summary.refetch()}
         label="Team checklist numbers"
       />
+
+      <CriticalRunsPanel />
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchField

@@ -10,7 +10,7 @@ interface DayCountInputProps {
   disabled?: boolean;
 }
 
-const DayCountInput = ({ id, label, value, onChange, disabled }: DayCountInputProps) => {
+export const DayCountInput = ({ id, label, value, onChange, disabled }: DayCountInputProps) => {
   // The box may stay empty while someone types; it goes back to the saved number when they leave it.
   const [cleared, setCleared] = useState(false);
   return (

@@ -28,6 +28,13 @@ describe('settingChanges', () => {
     expect(edit({ earlyDays: 5 })).toEqual([]);
     expect(edit({ earlyDays: 1, lateDays: 3 }, { recurrence: 'WEEKLY', earlyDays: 0, lateDays: 0 })[0].text).toBe('Fill from 1 day before to 3 days after');
   });
+
+  it('shares the critical mark on weekly and longer checklists, and the days only while it is on', () => {
+    const weekly = { recurrence: 'WEEKLY' as const };
+    expect(edit({ isCritical: true })).toEqual([]);
+    expect(edit({ isCritical: true, headGraceDays: 7 }, weekly)).toEqual([{ setting: 'critical', text: 'Critical, the head gets 7 extra days' }]);
+    expect(edit({ headGraceDays: 7 }, weekly)).toEqual([]);
+  });
 });
 
 const department = (id: string, shortName: string, storeId: string | null, storeName = ''): Department =>
