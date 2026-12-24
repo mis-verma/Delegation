@@ -1,12 +1,13 @@
+import type { ReactNode } from 'react';
 import { ChevronRight, Gauge } from 'lucide-react';
 import type { ExplorerBlock, ExplorerRow } from '../../../api/scores';
 import { InlineError, Skeleton } from '../../../components';
 import { STAT_PHONE_CENTER, STAT_ROW_PHONE_CENTER } from '../../../components/statSurface';
-import { complianceLabel, MODULE_LABEL, SCORE_LABEL, type ScoreModule } from '../../../lib/scoreLabels';
+import { MODULE_LABEL, SCORE_LABEL, type ScoreModule } from '../../../lib/scoreLabels';
 import { useStatCountFormat } from '../../../lib/statCount';
 import { cn } from '@/lib/utils';
 import { formatPercent } from '../analytics/analyticsDisplay';
-import { delta, MODULE_COLOR, MODULES, OVERALL_COLOR, scoreTone, type BiModule } from './biDashboardData';
+import { delta, MODULE_COLOR, MODULES, OVERALL_COLOR, outcomeOf, scoreTone, type BiModule } from './biDashboardData';
 import { BiNumber } from './BiFigure';
 import { ScoreRing } from './BiRing';
 import { DeltaPill } from './BiPill';
@@ -16,7 +17,7 @@ interface KpiTile {
   label: string;
   score: number | null | undefined;
   previous: number | null | undefined;
-  detail: string;
+  detail: ReactNode;
   color: string;
   lead?: boolean;
   onPick?: () => void;
@@ -59,6 +60,10 @@ const Kpi = ({ label, score, previous, detail, color, lead, onPick }: KpiTile) =
 
 type Count = (n: number) => string;
 
+const Figure = ({ label, value }: { label: string; value: number | null }) => (
+  <span className="whitespace-nowrap">{label} <span className="font-semibold text-text">{value == null ? '-' : formatPercent(value)}</span></span>
+);
+
 /** Every module together: the overall score leads, each module's tile narrows the page to it. */
 const allTiles = (current: ExplorerRow, previous: ExplorerRow | undefined, count: Count, onModule: (m: BiModule) => void): KpiTile[] => [
   { key: 'overall', label: SCORE_LABEL.overall, score: current.overall, previous: previous?.overall, detail: `${count(current.totalDue)} items due`, color: OVERALL_COLOR, lead: true },
@@ -67,18 +72,29 @@ const allTiles = (current: ExplorerRow, previous: ExplorerRow | undefined, count
     label: MODULE_LABEL[m],
     score: current[m].score,
     previous: previous?.[m].score,
-    detail: `${count(current[m].done)} of ${count(current[m].due)} done`,
+    detail: (
+      <span className="flex flex-wrap gap-x-3 max-sm:justify-center">
+        <Figure label={SCORE_LABEL.completion} value={current[m].completion} />
+        <Figure label={SCORE_LABEL.compliance} value={current[m].compliance} />
+      </span>
+    ),
     color: MODULE_COLOR[m],
     onPick: () => onModule(m),
   })),
 ];
 
+const COMPLIANCE_DETAIL: Record<ScoreModule, string> = {
+  checklist: 'Checked answers that were right',
+  ticket: 'Finished on time, out of all due',
+  delegation: 'Finished on time, out of all due',
+};
+
 /** One module on its own: its score, then how much got done, done right and done on time. */
 const moduleTiles = (m: ScoreModule, now: ExplorerBlock, before: ExplorerBlock | undefined, count: Count): KpiTile[] => [
   { key: 'score', label: `${MODULE_LABEL[m]} score`, score: now.score, previous: before?.score, detail: `${count(now.due)} due in the period`, color: MODULE_COLOR[m], lead: true },
   { key: 'completion', label: SCORE_LABEL.completion, score: now.completion, previous: before?.completion, detail: `${count(now.done)} done, ${count(now.notDone)} not done`, color: MODULE_COLOR[m] },
-  { key: 'compliance', label: complianceLabel(m), score: now.compliance, previous: before?.compliance, detail: `Out of ${count(now.done)} finished`, color: MODULE_COLOR[m] },
-  { key: 'onTime', label: SCORE_LABEL.onTime, score: now.onTimeOfFinishedPct, previous: before?.onTimeOfFinishedPct, detail: `${count(now.onTime)} on time, ${count(now.late)} late`, color: MODULE_COLOR[m] },
+  { key: 'compliance', label: SCORE_LABEL.compliance, score: now.compliance, previous: before?.compliance, detail: COMPLIANCE_DETAIL[m], color: MODULE_COLOR[m] },
+  { key: 'onTime', label: SCORE_LABEL.onTime, score: now.onTimeOfFinishedPct, previous: before?.onTimeOfFinishedPct, detail: `${count(outcomeOf(now).onTime)} on time, ${count(now.late)} late`, color: MODULE_COLOR[m] },
 ];
 
 interface BiKpisProps {

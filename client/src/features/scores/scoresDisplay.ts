@@ -1,7 +1,5 @@
 import type { ExplorerBlock, ExplorerModule, ExplorerParent, ExplorerRecurrence, ExplorerRow, ExplorerView } from '../../api/scores';
-import type { TableRows } from '../../lib/exportTable';
-import { exportPct } from '../../lib/exportTable';
-import { MODULE_LABEL, complianceLabel, SCORE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
+import type { ScoreModule } from '../../lib/scoreLabels';
 import { windowFor, type ScorePeriod } from '../dashboard/scorePeriods';
 import { checklistDrillHref, delegationDrillHref, ticketDrillHref, type DrillKind, type DrillSubject } from '../dashboard/scoreDrill';
 import { TONE_BAR, toneOf } from '../dashboard/scoreTone';
@@ -161,29 +159,6 @@ export const itemLinksFor = (orgWide: boolean, subject: DrillSubject, win: ItemL
   if (b.late > 0) links.push({ label: module === 'checklist' ? `All finished runs (${b.late} late)` : `Late (${b.late})`, href: href('late') });
   if (b.notDone > 0) links.push({ label: `Not done (${b.notDone})`, href: href('notDone') });
   return links;
-};
-
-export const exportRowsFor = (view: ExplorerView, rows: readonly ExplorerRow[], ranks: ReadonlyMap<string, number>, modules: readonly ScoreModule[]): TableRows => {
-  const withDepartment = view === 'person';
-  const head: string[] = [NAME_HEAD[view], ...(withDepartment ? ['Department'] : []), 'Rank', SCORE_LABEL.overall, 'Items due'];
-  for (const m of modules) {
-    const name = MODULE_LABEL[m];
-    head.push(
-      `${name} due`, `${name} done`, `${name} ${SCORE_LABEL.completion.toLowerCase()} %`, `${name} ${complianceLabel(m).toLowerCase()} %`,
-      `${name} ${SCORE_LABEL.onTime.toLowerCase()} %`, `${name} late`, `${name} not done`,
-    );
-  }
-  head.push('Runs shared with others', 'Status');
-  const body = rows.map((r) => {
-    const cells: (string | number | null)[] = [r.name, ...(withDepartment ? [r.departmentName ?? ''] : []), ranks.get(r.id) ?? null, exportPct(r.overall), r.totalDue];
-    for (const m of modules) {
-      const b = r[m];
-      cells.push(b.due, b.done, exportPct(b.completion), exportPct(b.compliance), exportPct(b.onTimeOfFinishedPct), b.late, b.notDone);
-    }
-    cells.push(r.shared.runsSharedWithOthers, r.left ? 'Left' : r.inactive ? 'Inactive' : '');
-    return cells;
-  });
-  return [head, ...body];
 };
 
 export const modulesForFilter = (module: ExplorerModule | undefined): readonly ScoreModule[] => (module ? [module] : MODULES);

@@ -56,7 +56,7 @@ import { smartTaskConversationRouter } from "./modules/smartTaskConversations/sm
 import { todoRouter } from "./modules/todos/todo.routes.js"
 import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js"
 import { draftRouter } from "./modules/drafts/draft.routes.js"
-import { createApiReadLimiter, createApiSaveLimiter, createAiLimiter , createWebhookLimiter, createPasswordChangeLimiter } from "./middleware/rateLimiter/rateLimiter.js"
+import { createApiReadLimiter, createApiSaveLimiter, createAiLimiter , createWebhookLimiter, createPasswordChangeLimiter, createReportEmailLimiter } from "./middleware/rateLimiter/rateLimiter.js"
 import { requireDiskSpace } from "./utils/diskSpace.js"
 import { whatsappRouter } from "./modules/whatsapp/whatsapp.routes.js"
 import { doubletickRouter } from "./modules/doubletick/doubletick.routes.js"
@@ -203,6 +203,7 @@ class App {
         this.app.use("/notifications", notificationRouter)
         this.app.use("/reports", reportRouter)
         this.app.use("/checklist-reports", checklistReportRouter)
+        this.app.use('/scores/email', createReportEmailLimiter(rateLimitStoreFactory?.('report-email')));
         this.app.use("/scores", scoreRouter)
         this.app.use("/activity", activityRouter)
         this.app.use("/events", eventRouter)

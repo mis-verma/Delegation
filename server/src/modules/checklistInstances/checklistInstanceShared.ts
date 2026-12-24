@@ -28,7 +28,8 @@ import { AppError } from "../../utils/AppError.js"
 import { notificationService } from "../notifications/notification.service.js"
 import { ticketService } from "../tickets/ticket.service.js"
 import { closedBeforeTodayExpr, missedInstanceIds, localNowSql, runDeadlineSql } from "./checklistMissedRun.js"
-import { hasRunDeadlinePassed, isRunEnded, runClosingMs, runPhase } from "./checklistRunEnd.js"
+import { headClosingMs, hasRunDeadlinePassed, isRunEnded, runClosingMs, runPhase } from "./checklistRunEnd.js"
+import { completedAsHeadSql, runFillerIds } from "./checklistHeadAccess.js"
 import { bumpVersions } from "../../config/queryCache.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { env } from "../../config/env.js"
@@ -206,6 +207,7 @@ export const hydrateInstances = async (instanceRows: (typeof checklistInstances.
             isEnded: hasRunDeadlinePassed(instance, nowMs, offsetMinutes),
             isLate: runPhase(endInput, nowMs, offsetMinutes) === "late",
             endedAt: new Date(runClosingMs(instance, offsetMinutes)).toISOString(),
+            headClosesAt: instance.isCritical ? new Date(headClosingMs(instance, offsetMinutes)).toISOString() : null,
             assigneeIds: assigneeIdsByInstance.get(instance.id) ?? [],
             coordinatorRun: (assigneeIdsByInstance.get(instance.id) ?? []).some((id) => coordinatorIds.has(id)),
             exhibition: onExhibitionDay(instance),
@@ -359,11 +361,6 @@ export const countInstances = async (where: SQL | undefined) => {
     return Number(row?.value ?? 0)
 }
 
-export const assertCanAccess = (instance: { assigneeIds: string[] }, user: AccessTokenPayload) => {
-    const isAssignee = instance.assigneeIds.some((id) => id === user.sub)
-    if (!isAdminOrPc(user.role) && !isAssignee) throw AppError.forbidden()
-}
-
 export const isHod = (user: { role: string }) => isDepartmentHeadRole(user.role)
 
 export const getDepartmentIdsForUserIds = async (userIds: string[]): Promise<Set<string>> => {
@@ -475,9 +472,9 @@ export const syncVerificationStatus = async (instanceId: string) => {
     }
 }
 
-export const assertNotOwnRun = (assigneeLinks: { userId: string }[], user: AccessTokenPayload) => {
-    if (user.role !== "ADMIN" && assigneeLinks.some((l) => l.userId === user.sub)) {
-        throw AppError.forbidden("You fill this checklist in yourself, so you can't review it. Ask another reviewer.")
+export const assertNotOwnRun = (fillerIds: readonly string[], user: AccessTokenPayload) => {
+    if (user.role !== "ADMIN" && fillerIds.includes(user.sub)) {
+        throw AppError.forbidden("You filled this checklist in yourself, so you can't review it. Ask another reviewer.")
     }
 }
 
@@ -523,7 +520,7 @@ export const loadWaivable = async (id: string, itemId: string, user: AccessToken
     await assertCanVerify(await getDepartmentIdsForUserIds(assigneeIds), reviewerLinks.map((l) => l.userId), user)
     await assertCoordinatorRunReviewer(id, user)
     if (!["ADMIN", "PC", "MANAGER", "SENIOR"].includes(user.role)) throw AppError.forbidden("Only a department head, PC or Admin can waive a question.")
-    if (assigneeIds.includes(user.sub)) throw AppError.forbidden("You cannot waive a question on a checklist you fill in yourself.")
+    if ((await runFillerIds(instance, assigneeIds)).includes(user.sub)) throw AppError.forbidden("You cannot waive a question on a checklist you fill in yourself.")
     const orgWide = isAdminOrPc(user.role)
     if (!orgWide && instance.verificationStatus !== "PENDING_APPROVAL" && instance.verificationStatus !== "REJECTED") {
         throw AppError.badRequest("A question can only be waived while the checklist is being reviewed. Ask an admin.")
@@ -679,7 +676,8 @@ export const pendingApprovalScope = async (user: AccessTokenPayload): Promise<SQ
             or(...headDepartmentIds.map((id) => instanceInDepartmentCondition(id)))!,
         )!)
     }
-    return and(notOwnRun, sql`(${sql.join(parts, sql` OR `)})`)
+    const notCompletedAsHead = isHod(user) ? sql`NOT ${completedAsHeadSql(user.sub)}` : undefined
+    return and(notOwnRun, notCompletedAsHead, sql`(${sql.join(parts, sql` OR `)})`)
 }
 
 export const SUMMARY_TTL_SECONDS = 10

@@ -260,6 +260,9 @@ export const checklistInstanceController = {
     myAlarms: asyncHandler(async (req: Request, res: Response) => {
         res.json({ success: true, data: await myRingingAlarms(req.user!) })
     }),
+    headCritical: asyncHandler(async (req: Request, res: Response) => {
+        res.json({ success: true, data: await checklistInstanceService.headCriticalRuns(req.user!) })
+    }),
     myDueDates: asyncHandler(async (req: Request, res: Response) => {
         const { from, to } = dueDatesQuerySchema.parse(req.query)
         res.json({ success: true, data: await myDueDates(req.user!.sub, from, to) })

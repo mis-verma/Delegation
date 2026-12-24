@@ -2,7 +2,8 @@ import { and, eq, inArray, sql } from "drizzle-orm"
 import { db } from "../../config/db.js"
 import { env } from "../../config/env.js"
 import { checklistInstances, checklistInstanceItems } from "../../db/schema/index.js"
-import { assertRunOpen, canWorkEndedRun } from "./checklistRunEnd.js"
+import { mayCompleteAsHead, type HeadUser } from "./checklistHeadAccess.js"
+import { assertRunOpen, canWorkEndedRun, isRunEnded } from "./checklistRunEnd.js"
 import { assertNoSendBackBlock } from "./checklistSendBackBlock.js"
 
 export const localNowSql = sql`DATE_ADD(UTC_TIMESTAMP(), INTERVAL ${env.CHECKLIST_TIMEZONE_OFFSET_MINUTES} MINUTE)`
@@ -20,6 +21,9 @@ export const runClosingSql = sql`CASE
         THEN DATE_ADD(${runDeadlineSql}, INTERVAL GREATEST(0, TIME_TO_SEC(TIMEDIFF(CONCAT(${checklistInstances.lateUntilTime}, ':00'), CONCAT(${checklistInstances.cutoffTime}, ':00')))) SECOND)
     ELSE ${runDeadlineSql}
 END`
+
+/** When a critical run closes for the department head too: headClosingMs, in SQL. */
+export const headClosingSql = sql`DATE_ADD(${runClosingSql}, INTERVAL ${checklistInstances.headGraceDays} DAY)`
 
 export const unfinishedRunSql = sql`(
     NOT EXISTS (SELECT 1 FROM ${checklistInstanceItems} mi WHERE mi.instanceId = ${checklistInstances.id})
@@ -56,7 +60,7 @@ export const missedInstanceIds = async (ids: string[]): Promise<Set<string>> => 
     return new Set(rows.map((r) => r.id))
 }
 
-export const assertRunOpenForUser = async (instanceId: string, user: { role: string; sub?: string }, now: Date = new Date()) => {
+export const assertRunOpenForUser = async (instanceId: string, user: HeadUser, now: Date = new Date()) => {
     if (canWorkEndedRun(user)) return
     const [run] = await db.select({
         recurrence: checklistInstances.recurrence,
@@ -67,6 +71,8 @@ export const assertRunOpenForUser = async (instanceId: string, user: { role: str
         opensTime: checklistInstances.opensTime,
         lateUntilTime: checklistInstances.lateUntilTime,
         lateDays: checklistInstances.lateDays,
+        isCritical: checklistInstances.isCritical,
+        headGraceDays: checklistInstances.headGraceDays,
         totalItems: sql<number>`COUNT(${checklistInstanceItems.id})`,
         doneItems: sql<number>`COALESCE(SUM(${checklistInstanceItems.isDone}), 0)`,
     })
@@ -76,8 +82,11 @@ export const assertRunOpenForUser = async (instanceId: string, user: { role: str
         .groupBy(
             checklistInstances.id, checklistInstances.recurrence, checklistInstances.verificationStatus,
             checklistInstances.periodStart, checklistInstances.periodEnd, checklistInstances.cutoffTime, checklistInstances.opensTime, checklistInstances.lateUntilTime, checklistInstances.lateDays,
+            checklistInstances.isCritical, checklistInstances.headGraceDays,
         )
     if (!run) return
     await assertNoSendBackBlock(instanceId, run.verificationStatus, user.sub, now)
-    assertRunOpen({ ...run, totalItems: Number(run.totalItems), doneItems: Number(run.doneItems) }, user, now, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES)
+    const progress = { ...run, totalItems: Number(run.totalItems), doneItems: Number(run.doneItems) }
+    if (isRunEnded(progress, now, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES) && await mayCompleteAsHead({ ...run, id: instanceId }, user, now)) return
+    assertRunOpen(progress, user, now, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES)
 }

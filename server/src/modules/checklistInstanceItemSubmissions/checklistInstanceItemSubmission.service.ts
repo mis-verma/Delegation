@@ -9,25 +9,24 @@ import {
     dressTypes,
     users,
 } from "../../db/schema/index.js"
-import { and, eq, sql } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { AppError } from "../../utils/AppError.js"
 import { syncVerificationStatus, assertInstanceOpen, assertInstanceEditable } from "../checklistInstances/checklistInstance.service.js"
+import { assertCanFill } from "../checklistInstances/checklistHeadAccess.js"
 import { assertRunOpenForUser } from "../checklistInstances/checklistMissedRun.js"
 import { emitChecklistEvent } from "../../sockets/checklistEvent.js"
 import { auditService } from "../audit/audit.service.js"
 import { accessoriesForPerson, loadAuditListSource, typeHasList, accessoryRowFor } from "../../jobs/checklistInstanceGenerator.job.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import type { UpdateChecklistInstanceItemSubmissionAccessoriesInput, UpdateChecklistInstanceItemSubmissionRemarksInput } from "./checklistInstanceItemSubmission.validation.js"
-import { isAdminOrPc } from "../../utils/roles.js"
 
 export const assertCanAccess = async (instanceId: string, user: AccessTokenPayload) => {
-    if (isAdminOrPc(user.role)) return
-    const [assignee] = await db.select({ userId: checklistInstanceAssignees.userId })
-        .from(checklistInstanceAssignees)
-        .where(and(eq(checklistInstanceAssignees.instanceId, instanceId), eq(checklistInstanceAssignees.userId, user.sub)))
-        .limit(1)
-    if (assignee) return
-    throw AppError.forbidden("Only someone assigned to this checklist can fill in this audit")
+    const [[instance], assignees] = await Promise.all([
+        db.select().from(checklistInstances).where(eq(checklistInstances.id, instanceId)).limit(1),
+        db.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, instanceId)),
+    ])
+    if (!instance) throw AppError.notFound("Checklist not found")
+    await assertCanFill(instance, assignees.map((a) => a.userId), user)
 }
 
 const assertNotLocked = (submission: { isDone: boolean }) => {

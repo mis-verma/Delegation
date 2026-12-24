@@ -21,7 +21,10 @@ export type ChecklistScore = {
     open: number
     submitted: number
     approved: number
+    itemsDue: number
+    itemsDone: number
     answersChecked: number
+    answersRight: number
     weightedGood: number
     weightedScored: number
 }
@@ -67,7 +70,7 @@ export const sum = <T,>(rows: readonly T[], pick: (r: T) => number) => rows.redu
 
 export const EMPTY_METRICS: ReportMetrics = {
     assigned: 0, completed: 0, completionPct: null, onTime: 0, onTimePct: null, onTimeOfFinishedPct: null, metDeadlinePct: null, due: 0, open: 0, missed: 0,
-    submitted: 0, approved: 0, sentBack: 0, questionsDone: 0, notApplicable: 0, answersChecked: 0, compliancePct: null, weightedGood: 0, weightedScored: 0,
+    submitted: 0, approved: 0, sentBack: 0, questionsDone: 0, notApplicable: 0, answersChecked: 0, answersRight: 0, compliancePct: null, weightedGood: 0, weightedScored: 0,
     itemsDue: 0, itemsDone: 0,
 }
 
@@ -90,7 +93,10 @@ export const foldChecklist = (m: ReportMetrics | null | undefined): ChecklistSco
         open: r.open,
         submitted: r.submitted,
         approved: r.approved,
+        itemsDue: r.itemsDue,
+        itemsDone: r.itemsDone,
         answersChecked: r.answersChecked,
+        answersRight: r.answersRight,
         weightedGood: r.weightedGood,
         weightedScored: r.weightedScored,
     }

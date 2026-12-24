@@ -25,10 +25,11 @@ import type { VerifyChecklistInstanceInput, RaiseChecklistTicketInput } from "./
 import { emitChecklistEvent } from "../../sockets/checklistEvent.js"
 import { assertCoordinatorRunReviewer } from "./checklistCoordinatorRun.js"
 import { env } from "../../config/env.js"
-import { stripSecretItemFields, sameStoredValue, getPopulatedInstanceById, assertInstanceOpen, assertInstanceEditable, canReopenItem, auditItemSnapshot, assertCanAccess, getDepartmentIdsForUserIds, assertConditionalActionsSatisfied, applyConditionalSideEffects, deriveInstanceItemCompletion, syncVerificationStatus, assertNotOwnRun, assertCanVerify, countsAgainstCompliance, loadWaivable, dropChecklistSummaries } from "./checklistInstanceShared.js"
+import { stripSecretItemFields, sameStoredValue, getPopulatedInstanceById, assertInstanceOpen, assertInstanceEditable, canReopenItem, auditItemSnapshot, getDepartmentIdsForUserIds, assertConditionalActionsSatisfied, applyConditionalSideEffects, deriveInstanceItemCompletion, syncVerificationStatus, assertNotOwnRun, assertCanVerify, countsAgainstCompliance, loadWaivable, dropChecklistSummaries } from "./checklistInstanceShared.js"
 import { loadAuditItemScore } from "./auditScore.js"
 import { approveOutcome, canSendBackAt, firstApprovalStage, stageAuthority, stageHeadIds, stageOf } from "./checklistApprovalStage.js"
-import { isAdminOrPc } from "../../utils/roles.js"
+import { assertCanFill, mayCompleteAsHead, runFillerIds } from "./checklistHeadAccess.js"
+import { isAdminOrPc, isDepartmentHeadRole } from "../../utils/roles.js"
 import { revokeWindowOpen } from "./checklistRevokeWindow.js"
 
 export const setItemDone = async (itemId: string, isDone: boolean, user: AccessTokenPayload, values: ItemValueInput = {}) => {
@@ -41,17 +42,19 @@ export const setItemDone = async (itemId: string, isDone: boolean, user: AccessT
     ])
     if (!instanceRow) throw AppError.notFound("Checklist instance not found.")
     const assigneeIds = assigneeLinkRows.map((l) => l.userId)
-    assertCanAccess({ assigneeIds }, user)
+    await assertCanFill(instanceRow, assigneeIds, user)
     const runOpenCheck = assertRunOpenForUser(instanceRow.id, user)
     runOpenCheck.catch(() => undefined)
     assertInstanceEditable(instanceRow, user)
     await runOpenCheck
     if (!isDone && item.isDone && !canWorkEndedRun(user)
-        && isRunEnded({ ...instanceRow, totalItems: 1, doneItems: 0 }, Date.now(), env.CHECKLIST_TIMEZONE_OFFSET_MINUTES)) {
+        && isRunEnded({ ...instanceRow, totalItems: 1, doneItems: 0 }, Date.now(), env.CHECKLIST_TIMEZONE_OFFSET_MINUTES)
+        && !(await mayCompleteAsHead(instanceRow, user))) {
         throw AppError.badRequest(runClosedMessage(runClosingMs(instanceRow, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES), env.CHECKLIST_TIMEZONE_OFFSET_MINUTES))
     }
 
-    const run = { verificationStatus: instanceRow.verificationStatus, assigneeIds }
+    // assertCanFill let them in, so whoever is here may also change their mind before submitting.
+    const run = { verificationStatus: instanceRow.verificationStatus, assigneeIds: [...assigneeIds, ...(isDepartmentHeadRole(user.role) ? [user.sub] : [])] }
     if (!isDone && item.isDone && !canReopenItem(item, user, run)) {
         throw AppError.forbidden("This step is already done. Only an admin can reopen it.")
     }
@@ -211,7 +214,8 @@ export const setItemDone = async (itemId: string, isDone: boolean, user: AccessT
 const commitSubmission = async (instance: typeof checklistInstances.$inferSelect, assigneeIds: string[], actorId: string, auto = false): Promise<boolean> => {
     const now = new Date()
     const assigneeDepartmentIds = await getDepartmentIdsForUserIds(assigneeIds)
-    const stage = instance.hodApprovedAt ? "PC" : await firstApprovalStage(instance.id, assigneeIds, assigneeDepartmentIds)
+    const fillerIds = await runFillerIds({ ...instance, submittedBy: actorId }, assigneeIds)
+    const stage = instance.hodApprovedAt ? "PC" : await firstApprovalStage(instance.id, fillerIds, assigneeDepartmentIds)
     const [submitted] = await db.update(checklistInstances)
         .set({
             verificationStatus: "PENDING_APPROVAL", submittedAt: now, submittedBy: actorId, verificationNote: null,
@@ -222,13 +226,13 @@ const commitSubmission = async (instance: typeof checklistInstances.$inferSelect
 
     const target = { _id: instance.id, title: instance.title, storeId: instance.storeId, assigneeIds }
     const notify = stage === "HOD"
-        ? stageHeadIds(assigneeIds, assigneeDepartmentIds).then((headIds) => notificationService.notifyChecklistAwaitingHead(target, headIds))
+        ? stageHeadIds(fillerIds, assigneeDepartmentIds).then((headIds) => notificationService.notifyChecklistAwaitingHead(target, headIds))
         : notificationService.notifyChecklistPendingVerification(target)
     notify.catch((err) => console.error("Failed to notify the approver of a submitted checklist:", err))
     await auditService.record({
         entityType: "ChecklistInstance", entityId: instance.id, action: "SUBMIT", actorId,
         before: { verificationStatus: instance.verificationStatus },
-        after: { verificationStatus: "PENDING_APPROVAL", submittedAt: now, approvalStage: stage, ...(auto ? { autoSubmitted: true } : {}) },
+        after: { verificationStatus: "PENDING_APPROVAL", submittedAt: now, approvalStage: stage, ...(auto ? { autoSubmitted: true } : {}), ...(assigneeIds.includes(actorId) ? {} : { onBehalf: true }) },
     })
     await dropChecklistSummaries(assigneeIds)
     emitChecklistEvent("checklist-instance:updated", { storeId: instance.storeId }, { instanceId: instance.id })
@@ -240,8 +244,8 @@ export const submit = async (id: string, user: AccessTokenPayload) => {
     if (!instance) throw AppError.notFound("Checklist instance not found")
     const assigneeLinks = await db.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, id))
     const assigneeIds = assigneeLinks.map((l) => l.userId)
-    assertCanAccess({ assigneeIds }, user)
-    if (user.role !== "ADMIN" && !assigneeIds.includes(user.sub)) {
+    await assertCanFill(instance, assigneeIds, user)
+    if (user.role === "PC" && !assigneeIds.includes(user.sub)) {
         throw AppError.forbidden("Only the people filling this checklist can submit it.")
     }
 
@@ -290,16 +294,17 @@ export const autoSubmit = async (id: string): Promise<boolean> => {
 
     const assigneeIds = (await db.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees)
         .where(eq(checklistInstanceAssignees.instanceId, id))).map((l) => l.userId)
+    const fillerIds = await runFillerIds(instance, assigneeIds)
     const lastAnswerer = [...items]
         .sort((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0))
         .map((i) => i.completedBy)
-        .find((userId): userId is string => !!userId && assigneeIds.includes(userId))
+        .find((userId): userId is string => !!userId && fillerIds.includes(userId))
     const actorId = lastAnswerer ?? assigneeIds[0]
     if (!actorId) return false
-    const [actor] = await db.select({ role: users.role }).from(users).where(eq(users.id, actorId)).limit(1)
+    const [actor] = await db.select({ role: users.role, departmentId: users.departmentId }).from(users).where(eq(users.id, actorId)).limit(1)
     if (!actor) return false
     try {
-        await assertRunOpenForUser(id, { role: actor.role, sub: actorId })
+        await assertRunOpenForUser(id, { ...actor, sub: actorId })
     } catch (err) {
         if (err instanceof AppError) return false
         throw err
@@ -318,7 +323,7 @@ export const revokeSubmission = async (id: string, input: { itemId?: string; not
     if (!instance) throw AppError.notFound("Checklist instance not found")
     const assigneeLinks = await db.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, id))
     const assigneeIds = assigneeLinks.map((l) => l.userId)
-    assertCanAccess({ assigneeIds }, user)
+    await assertCanFill(instance, assigneeIds, user)
 
     const isAdmin = user.role === "ADMIN"
     const isSelf = instance.submittedBy === user.sub
@@ -393,7 +398,8 @@ export const sendBack = async (id: string, input: { itemIds: string[]; note: str
     const assigneeDepartmentIds = await getDepartmentIdsForUserIds(assigneeLinks.map((l) => l.userId))
     const reviewerLinks = await db.select({ userId: checklistInstanceReviewers.userId }).from(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, id))
     await assertCanVerify(assigneeDepartmentIds, reviewerLinks.map((l) => l.userId), user)
-    assertNotOwnRun(assigneeLinks, user)
+    const fillerIds = await runFillerIds(instance, assigneeLinks.map((l) => l.userId))
+    assertNotOwnRun(fillerIds, user)
     await assertCoordinatorRunReviewer(id, user)
     const stage = stageOf(instance)
     if (!adminReopen && !canSendBackAt(stage, await stageAuthority(user, assigneeDepartmentIds, reviewerLinks.map((l) => l.userId)))) {
@@ -461,7 +467,7 @@ export const sendBack = async (id: string, input: { itemIds: string[]; note: str
 
     const labels = items.map((i) => i.label).join(", ")
     notificationService
-        .notifyChecklistVerificationResult({ _id: instance.id, title: instance.title, assigneeIds: assigneeLinks.map((l) => l.userId) }, "REJECT", `${labels}: ${note}`)
+        .notifyChecklistVerificationResult({ _id: instance.id, title: instance.title, assigneeIds: fillerIds }, "REJECT", `${labels}: ${note}`)
         .catch((err) => console.error("Failed to notify checklist send-back:", err))
     await auditService.record({
         entityType: "ChecklistInstance", entityId: id, action: "SEND_BACK", actorId: user.sub,
@@ -485,7 +491,8 @@ export const raiseTicket = async (id: string, itemId: string, input: RaiseCheckl
     const assigneeDepartmentIds = await getDepartmentIdsForUserIds(assigneeIds)
     const reviewerLinks = await db.select({ userId: checklistInstanceReviewers.userId }).from(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, id))
     await assertCanVerify(assigneeDepartmentIds, reviewerLinks.map((l) => l.userId), user)
-    assertNotOwnRun(assigneeLinks, user)
+    const fillerIds = await runFillerIds(instance, assigneeLinks.map((l) => l.userId))
+    assertNotOwnRun(fillerIds, user)
     await assertCoordinatorRunReviewer(id, user)
 
     const [item] = await db.select().from(checklistInstanceItems)
@@ -737,7 +744,8 @@ export const verify = async (id: string, input: VerifyChecklistInstanceInput, us
     const assigneeDepartmentIds = await getDepartmentIdsForUserIds(assigneeLinks.map((l) => l.userId))
     const reviewerLinks = await db.select({ userId: checklistInstanceReviewers.userId }).from(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, id))
     await assertCanVerify(assigneeDepartmentIds, reviewerLinks.map((l) => l.userId), user)
-    assertNotOwnRun(assigneeLinks, user)
+    const fillerIds = await runFillerIds(instance, assigneeLinks.map((l) => l.userId))
+    assertNotOwnRun(fillerIds, user)
     await assertCoordinatorRunReviewer(id, user)
 
     const now = new Date()
@@ -814,7 +822,7 @@ export const verify = async (id: string, input: VerifyChecklistInstanceInput, us
     }
 
     notificationService
-        .notifyChecklistVerificationResult({ _id: instance.id, title: instance.title, assigneeIds: assigneeLinks.map(l => l.userId) }, input.action, input.note)
+        .notifyChecklistVerificationResult({ _id: instance.id, title: instance.title, assigneeIds: fillerIds }, input.action, input.note)
         .catch((err) => console.error("Failed to notify checklist verification result:", err))
 
     await auditService.record({

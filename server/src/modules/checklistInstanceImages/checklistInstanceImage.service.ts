@@ -16,6 +16,7 @@ import {
     correctionRoundStart, isEarlierRoundPhoto, isFailedPhoto, passingPhotos, photosInRound, type PhotoReviewReason,
 } from "./photoFailure.js";
 import { answerAsksPhoto } from "../checklistInstances/booleanAnswerRules.js";
+import { assertCanFill, runFillerIds } from "../checklistInstances/checklistHeadAccess.js";
 import { assertRunOpenForUser } from "../checklistInstances/checklistMissedRun.js";
 import { auditService } from "../audit/audit.service.js";
 import { isAdminOrPc } from "../../utils/roles.js"
@@ -40,12 +41,11 @@ const assertCanUpload = async (user: AccessTokenPayload, item: { instanceId: str
     if (!instance) throw AppError.notFound("Checklist instance not found");
     assertInstanceEditable(instance, user);
     await assertRunOpenForUser(instance.id, user);
-    if (isAdminOrPc(user.role)) return instance;
     const assigneeLinks = await db.select({ userId: checklistInstanceAssignees.userId })
         .from(checklistInstanceAssignees)
         .where(eq(checklistInstanceAssignees.instanceId, instance.id));
-    if (assigneeLinks.some((l) => l.userId === user.sub)) return instance;
-    throw AppError.forbidden("Only an assignee of this checklist can upload evidence for it");
+    await assertCanFill(instance, assigneeLinks.map((l) => l.userId), user);
+    return instance;
 };
 
 export const checklistInstanceImageService = {
@@ -213,7 +213,7 @@ export const checklistInstanceImageService = {
         const assigneeLinks = await db.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, instance.id));
         const reviewerLinks = await db.select({ userId: checklistInstanceReviewers.userId }).from(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, instance.id));
         await assertCanVerify(await getDepartmentIdsForUserIds(assigneeLinks.map((l) => l.userId)), reviewerLinks.map((l) => l.userId), user);
-        assertNotOwnRun(assigneeLinks, user);
+        assertNotOwnRun(await runFillerIds(instance, assigneeLinks.map((l) => l.userId)), user);
         await assertCoordinatorRunReviewer(instance.id, user);
 
         if (input.action === "REJECT" && !input.reason) throw AppError.badRequest("Say why the photo is rejected.");

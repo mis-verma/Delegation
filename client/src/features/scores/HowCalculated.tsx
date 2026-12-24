@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CircleHelp } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
-import { HOW_LINE_LABEL, HOW_LINE_ORDER, MODULE_LABEL, figureLabel, howCalculated, type ScoreFigure, type ScoreModule } from '../../lib/scoreLabels';
+import { PickerShell } from '../../components/dateTime/PickerShell';
+import { HOW_LINE_LABEL, HOW_LINE_ORDER, MODULE_LABEL, SCORE_LABEL, howCalculated, type ScoreFigure, type ScoreModule } from '../../lib/scoreLabels';
 
 interface HowCalculatedProps {
   figure: ScoreFigure;
@@ -17,9 +17,11 @@ interface HintPopoverProps {
   children: ReactNode;
 }
 
-export const HintPopover = ({ label, children }: HintPopoverProps) => (
-  <Popover>
-    <PopoverTrigger asChild>
+/** The small "?" beside a figure: a box beside it, or a bottom sheet on phones. */
+export const HintPopover = ({ label, children }: HintPopoverProps) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <PickerShell bare open={open} onOpenChange={setOpen} title={label} popoverClassName="w-[19rem] max-h-[70svh]" trigger={(
       <button
         type="button"
         aria-label={label}
@@ -27,19 +29,17 @@ export const HintPopover = ({ label, children }: HintPopoverProps) => (
       >
         <CircleHelp className="size-4" aria-hidden="true" />
       </button>
-    </PopoverTrigger>
-    <PopoverContent align="start" className="flex max-h-[min(70svh,var(--radix-popover-content-available-height))] w-[min(19rem,calc(100vw-2rem))] flex-col gap-2 overflow-y-auto p-3 t-meta leading-relaxed text-text-secondary">
-      {children}
-    </PopoverContent>
-  </Popover>
-);
+    )}>
+      <div className="flex flex-col gap-2 pt-1 t-meta leading-relaxed text-text-secondary">{children}</div>
+    </PickerShell>
+  );
+};
 
 const FigureBlock = ({ figure, module, first }: { figure: ScoreFigure; module?: ScoreModule; first: boolean }) => {
-  const name = figureLabel(figure, module);
   const lines = howCalculated(figure, module);
   return (
     <div className={cn('flex flex-col gap-2', !first && 'mt-2 border-t border-border/60 pt-2')}>
-      <p className="t-card font-display font-bold text-text">{name}</p>
+      <p className="t-card font-display font-bold text-text">{SCORE_LABEL[figure]}</p>
       {HOW_LINE_ORDER.map((k) => (
         <p key={k}>
           <span className="font-semibold text-text">{HOW_LINE_LABEL[k]}: </span>
@@ -51,7 +51,7 @@ const FigureBlock = ({ figure, module, first }: { figure: ScoreFigure; module?: 
 };
 
 export const HowCalculated = ({ figure, module, label, notes = [] }: HowCalculatedProps) => (
-  <HintPopover label={label ?? `How is ${figureLabel(figure, module)} calculated`}>
+  <HintPopover label={label ?? `How is ${SCORE_LABEL[figure]} calculated`}>
     <FigureBlock figure={figure} module={module} first />
     {notes.length > 0 && (
       <ul className="mt-2 flex list-disc flex-col gap-1.5 border-t border-border/60 pt-2 pl-4">

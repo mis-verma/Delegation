@@ -4,7 +4,9 @@ import {
     assertRunOpen,
     canWorkEndedRun,
     describeRunEnd,
+    headClosingMs,
     hasRunDeadlinePassed,
+    isHeadWindowOpen,
     isRunEnded,
     runClosedMessage,
     runClosingMs,
@@ -235,5 +237,29 @@ describe("late days on weekly and longer runs", () => {
 
     it("tells staff the late end when it has closed", () => {
         expect(() => assertRunOpen(monthly(), { role: "USER" }, utc("2027-01-13T10:00:00"), IST)).toThrow(/the end of 12 Jan/)
+    })
+})
+
+describe("a department head's extra days on a critical run", () => {
+    const monthly = (o = {}) => ({
+        recurrence: "MONTHLY", verificationStatus: "NOT_SUBMITTED",
+        periodStart: utc("2026-10-10T00:00:00"), periodEnd: utc("2026-10-11T00:00:00"),
+        cutoffTime: null, opensTime: null, lateDays: 2, isCritical: true, headGraceDays: 5, ...o,
+    })
+    const day = (key: string) => utc(`${key}T06:00:00`)
+
+    it("start when the run closes for its people", () => {
+        expect(headClosingMs(monthly(), IST)).toBe(utc("2026-10-17T18:30:00").getTime())
+    })
+
+    it.each([
+        ["before the due date passes", monthly(), "2026-10-10", false],
+        ["while the people can still finish late", monthly(), "2026-10-12", true],
+        ["inside the extra days", monthly(), "2026-10-17", true],
+        ["after the extra days", monthly(), "2026-10-18", false],
+        ["after the extra days when it was sent back", monthly({ verificationStatus: "REJECTED" }), "2026-10-25", true],
+        ["on a run that isn't critical", monthly({ isCritical: false }), "2026-10-14", false],
+    ])("%s", (_name, run, today, open) => {
+        expect(isHeadWindowOpen(run, day(today).getTime(), IST)).toBe(open)
     })
 })

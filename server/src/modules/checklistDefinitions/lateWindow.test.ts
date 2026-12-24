@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, lateWindowProblem } from './lateWindow.js'
+import { formatClock, lateWindowProblem, runHeadWindowFor } from './lateWindow.js'
 
 describe('lateWindowProblem', () => {
     const daily = { recurrence: 'DAILY', opensTime: '09:30', cutoffTime: '18:30' }
@@ -35,5 +35,22 @@ describe('formatClock', () => {
         expect(formatClock('21:00')).toBe('9:00 PM')
         expect(formatClock('00:05')).toBe('12:05 AM')
         expect(formatClock('12:30')).toBe('12:30 PM')
+    })
+})
+
+describe('runHeadWindowFor', () => {
+    const critical = { isCritical: true, headGraceDays: 7 }
+
+    it('keeps the mark and the days on weekly and longer checklists', () => {
+        for (const recurrence of ['WEEKLY', 'TWICE_WEEKLY', 'MONTHLY', 'TWICE_MONTHLY', 'QUARTERLY', 'YEARLY']) {
+            expect(runHeadWindowFor(recurrence, critical)).toEqual(critical)
+        }
+    })
+
+    it('drops them on daily and one-time checklists, and when the mark is off', () => {
+        const none = { isCritical: false, headGraceDays: 0 }
+        expect(runHeadWindowFor('DAILY', critical)).toEqual(none)
+        expect(runHeadWindowFor('ONE_TIME', critical)).toEqual(none)
+        expect(runHeadWindowFor('MONTHLY', { ...critical, isCritical: false })).toEqual(none)
     })
 })

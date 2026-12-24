@@ -37,6 +37,7 @@ export type ReportMetrics = {
     questionsDone: number
     notApplicable: number
     answersChecked: number
+    answersRight: number
     compliancePct: number | null
     weightedGood: number
     weightedScored: number
@@ -433,6 +434,7 @@ const tallyMetrics = (r: RunTally, i: ItemAcc): Omit<ReportMetrics, "itemsDue" |
     questionsDone: i.done,
     notApplicable: i.na,
     answersChecked: i.scored,
+    answersRight: Math.round(i.good * 10) / 10,
     compliancePct: pooledCompliancePct([{ weightedGood: i.wGood, weightedScored: i.wScored }]),
     weightedGood: i.wGood,
     weightedScored: i.wScored,

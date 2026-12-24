@@ -2,6 +2,8 @@ import { ordinalDay } from '../../../../components/monthDayPicker';
 
 export const MAX_EARLY_LATE_DAYS = 30;
 
+export const DEFAULT_HEAD_GRACE_DAYS = 5;
+
 export const clampDays = (value: string | number): number =>
   Math.min(MAX_EARLY_LATE_DAYS, Math.max(0, Math.trunc(Number(value) || 0)));
 
@@ -22,6 +24,11 @@ const pick = (rules: typeof EARLY_TEXT, n: number) => rules.find((r) => r.applie
 export const earlySentence = (earlyDays: number): string => pick(EARLY_TEXT, earlyDays);
 
 export const dueWindowSentence = (earlyDays: number, lateDays: number): string => `${earlySentence(earlyDays)}. ${pick(LATE_TEXT, lateDays)}`;
+
+export const criticalSentence = (headGraceDays: number): string =>
+  headGraceDays > 0
+    ? `Critical: if the team misses it, their department head can complete it for ${days(headGraceDays)} after it closes`
+    : 'Critical: the department head can complete it once it is past due, until it closes';
 
 export const monthlyDueLabel = (picked: readonly number[]): string =>
   picked.length ? `The ${ordinalDay(picked[0])}` : 'Last day';

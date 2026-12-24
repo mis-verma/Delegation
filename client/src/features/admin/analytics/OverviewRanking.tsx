@@ -8,7 +8,8 @@ import { exportTitle } from '../../../lib/exportTable';
 import { formatPctFixed } from '../../../lib/percent';
 import { DashCardLink } from '../../dashboard/DashCardHeader';
 import { TONE_TEXT, toneOf } from '../../dashboard/scoreTone';
-import { asTrailItem, exportRowsFor, modulesForFilter, rankById, serializeTrail } from '../../scores/scoresDisplay';
+import { exportRowsFor } from '../../scores/scoreExport';
+import { asTrailItem, modulesForFilter, serializeTrail } from '../../scores/scoresDisplay';
 import { useScoreExplorer } from '../../scores/useScoreExplorer';
 import { SectionExport } from './ExportRegistry';
 import type { OverviewScoreWindow } from './useOverviewScores';
@@ -99,7 +100,7 @@ export const OverviewRanking = memo(({ scoreWindow }: { scoreWindow: OverviewSco
         filename={`overview-${noun}`}
         sheetName={group === 'department' ? 'Departments' : 'Stores'}
         title={exportTitle({ what: `Overview, ${noun}`, from, to, period: scoreWindow.label })}
-        getRows={() => exportRowsFor(group, rows, rankById(rows), modulesForFilter(undefined))}
+        getRows={() => exportRowsFor(group, rows, modulesForFilter(undefined))}
       />
       {query.isError && !data ? (
         <div className="px-4 pb-4"><InlineError message="Couldn't load the ranking." onRetry={() => void query.refetch()} /></div>

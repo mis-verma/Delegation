@@ -47,13 +47,23 @@ export const verifyMailer = async () => {
     await transporter.verify();
 };
 
-export const sendMail = async ({ to, subject, html }: { to: string; subject: string; html: string }) => {
+type Mail = {
+    to: string;
+    subject: string;
+    html: string;
+    replyTo?: string;
+    attachments?: { filename: string; content: Buffer }[];
+};
+
+export const sendMail = async ({ to, subject, html, replyTo, attachments }: Mail) => {
     const transporter = await getTransporter();
     const info = await transporter.sendMail({
         from: env.MAIL_FROM || `"${settingsService.getCached().orgName}" <no-reply@task-matrix.local>`,
         to,
         subject,
         html,
+        replyTo,
+        attachments,
     });
 
     const previewUrl = nodemailer.getTestMessageUrl(info);

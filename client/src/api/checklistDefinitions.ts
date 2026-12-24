@@ -89,6 +89,8 @@ export type ChecklistDefinition = {
   exhibitionReset?: ChecklistExhibitionReset;
   earlyDays?: number;
   lateDays?: number;
+  isCritical?: boolean;
+  headGraceDays?: number;
   includeOnLeave?: boolean;
   responseMode: ChecklistResponseMode;
   departmentNames: string[];
@@ -165,7 +167,7 @@ export type ExhibitionSiblings = {
 };
 
 /** Settings one checklist can hand to others. Questions, people and stores always stay each checklist's own. */
-export type SharedSetting = 'times' | 'activeWeekdays' | 'dayWindow' | 'includeOnLeave' | 'responseMode' | 'scoringMode' | 'reviewers';
+export type SharedSetting = 'times' | 'activeWeekdays' | 'dayWindow' | 'critical' | 'includeOnLeave' | 'responseMode' | 'scoringMode' | 'reviewers';
 
 /** Another checklist that runs as often, with the stores it is in and the departments that fill it. */
 export type ChecklistSibling = {
@@ -199,6 +201,8 @@ export type CreateChecklistDefinitionPayload = {
   exhibitionReset?: ChecklistExhibitionReset;
   earlyDays?: number;
   lateDays?: number;
+  isCritical?: boolean;
+  headGraceDays?: number;
   includeOnLeave?: boolean;
   responseMode?: ChecklistResponseMode;
   items: CreateChecklistDefinitionItemPayload[];

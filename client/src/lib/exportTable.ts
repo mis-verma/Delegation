@@ -44,6 +44,15 @@ const isFiniteNumber = (value: CellValue): value is number => typeof value === '
 
 export interface SheetOptions {
   titleRows?: number;
+  /** Keeps the first column in view while a wide table scrolls sideways. */
+  freezeFirstColumn?: boolean;
+  /** Wraps text cells, for a sheet of explanations rather than figures. */
+  wrap?: boolean;
+}
+
+export interface ReportSheet extends SheetOptions {
+  name: string;
+  rows: TableRows;
 }
 
 type RowKind = 'title' | 'subtitle' | 'blank' | 'section' | 'header' | 'data' | 'note';
@@ -63,6 +72,7 @@ const STYLE = {
   pctLow: 11,
   note: 12,
   empty: 13,
+  wrapped: 14,
 } as const;
 
 const filled = (value: CellValue): boolean => value != null && value !== '';
@@ -132,6 +142,7 @@ const sheetXml = (rows: TableRows, options: SheetOptions): string => {
             : kind === 'header' ? (c === 0 ? STYLE.headerLeft : STYLE.header)
             : kind === 'note' ? STYLE.note
             : c === 0 ? STYLE.label
+            : options.wrap ? STYLE.wrapped
             : STYLE.text;
           return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(String(value))}</t></is></c>`;
         })
@@ -142,8 +153,10 @@ const sheetXml = (rows: TableRows, options: SheetOptions): string => {
     .join('');
 
   const frozen = headerRows.length === 1 ? headerRows[0] + 1 : 0;
+  const both = frozen > 0 && options.freezeFirstColumn;
+  const corner = both ? 'bottomRight' : 'bottomLeft';
   const pane = frozen > 0
-    ? `<pane ySplit="${frozen}" topLeftCell="A${frozen + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>`
+    ? `<pane${both ? ' xSplit="1"' : ''} ySplit="${frozen}" topLeftCell="${both ? 'B' : 'A'}${frozen + 1}" activePane="${corner}" state="frozen"/><selection pane="${corner}"/>`
     : '';
   const cols = widths.length
     ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
@@ -157,6 +170,18 @@ const sheetXml = (rows: TableRows, options: SheetOptions): string => {
 };
 
 const safeSheetName = (name: string) => (name.replace(/[:\\/?*[\]]/g, ' ').trim() || 'Sheet1').slice(0, 31);
+
+/** Excel refuses a workbook in which two tabs share a name. */
+const uniqueSheetNames = (sheets: readonly ReportSheet[]): string[] => {
+  const used = new Set<string>();
+  return sheets.map(({ name }) => {
+    const base = safeSheetName(name);
+    let unique = base;
+    for (let n = 2; used.has(unique.toLowerCase()); n++) unique = `${base.slice(0, 27)} (${n})`;
+    used.add(unique.toLowerCase());
+    return unique;
+  });
+};
 
 const BORDER = 'borderId="1" applyBorder="1"';
 const CENTER = '<alignment horizontal="center" vertical="center" wrapText="1"/>';
@@ -188,7 +213,7 @@ const stylesXml = (): string =>
   '<border><left style="thin"><color rgb="FFE5E7EB"/></left><right style="thin"><color rgb="FFE5E7EB"/></right><top style="thin"><color rgb="FFE5E7EB"/></top><bottom style="thin"><color rgb="FFE5E7EB"/></bottom><diagonal/></border>' +
   '</borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="14">' +
+  '<cellXfs count="15">' +
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
   '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf>' +
   '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
@@ -203,17 +228,18 @@ const stylesXml = (): string =>
   `<xf numFmtId="165" fontId="8" fillId="5" ${BORDER} xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
   '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
   `<xf numFmtId="0" fontId="0" fillId="0" ${BORDER} xfId="0"/>` +
+  `<xf numFmtId="0" fontId="0" fillId="0" ${BORDER} xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
   '</cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>';
 
-const workbookParts = (rows: TableRows, sheetName: string, options: SheetOptions): Record<string, string> => ({
+const workbookParts = (sheets: readonly ReportSheet[]): Record<string, string> => ({
   '[Content_Types].xml':
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
     '<Default Extension="xml" ContentType="application/xml"/>' +
     '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+    sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
     '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
     '</Types>',
   '_rels/.rels':
@@ -222,15 +248,15 @@ const workbookParts = (rows: TableRows, sheetName: string, options: SheetOptions
     '</Relationships>',
   'xl/workbook.xml':
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-    `<sheets><sheet name="${escapeXml(safeSheetName(sheetName))}" sheetId="1" r:id="rId1"/></sheets>` +
+    `<sheets>${uniqueSheetNames(sheets).map((name, i) => `<sheet name="${escapeXml(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>` +
     '</workbook>',
   'xl/_rels/workbook.xml.rels':
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
-    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
+    `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
     '</Relationships>',
   'xl/styles.xml': stylesXml(),
-  'xl/worksheets/sheet1.xml': sheetXml(rows, options),
+  ...Object.fromEntries(sheets.map((sheet, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(sheet.rows, sheet)])),
 });
 
 const CRC_TABLE = (() => {
@@ -346,10 +372,14 @@ const zipStored = (parts: Record<string, string>, now = new Date()): Uint8Array 
   return out.toUint8Array();
 };
 
-export const xlsxBlob = (rows: TableRows, sheetName = 'Sheet1', options: SheetOptions = {}): Blob =>
-  new Blob([zipStored(workbookParts(rows, sheetName, options)) as unknown as BlobPart], {
+export const workbookBlob = (sheets: readonly ReportSheet[]): Blob =>
+  new Blob([zipStored(workbookParts(sheets)) as unknown as BlobPart], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
+
+/** Every sheet of a report one under the other, each under its own name, for the CSV file. */
+export const stackSheets = (sheets: readonly ReportSheet[]): TableRows =>
+  sheets.flatMap((sheet, i) => [...(i > 0 ? [[]] : []), [sheet.name], ...sheet.rows]);
 
 export const downloadBlob = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);

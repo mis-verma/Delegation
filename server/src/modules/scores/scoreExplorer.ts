@@ -35,8 +35,12 @@ export type ExplorerChecklistBlock = CommonBlock & {
     wScored: number
     submitted: number
     approved: number
+    questionsDue: number
+    questionsDone: number
+    answersChecked: number
+    answersRight: number
 }
-export type ExplorerTicketBlock = CommonBlock & { waitingOnTime: number }
+export type ExplorerTicketBlock = CommonBlock & { waitingOnTime: number; reopened: number }
 export type ExplorerDelegationBlock = CommonBlock & { waitingOnTime: number; overdue: number }
 
 export type ExplorerRow = {
@@ -62,11 +66,12 @@ const checklistBlock = (c: ChecklistScore): ExplorerChecklistBlock => ({
     due: c.due, done: c.done, onTime: c.onTime, late: c.late, notDone: c.notDone, open: c.open,
     completion: c.completionPct, compliance: c.compliancePct, onTimeOfFinishedPct: c.onTimeOfFinishedPct, metDeadlinePct: c.metDeadlinePct, score: c.score,
     wGood: c.weightedGood, wScored: c.weightedScored, submitted: c.submitted, approved: c.approved,
+    questionsDue: c.itemsDue, questionsDone: c.itemsDone, answersChecked: c.answersChecked, answersRight: c.answersRight,
 })
 const ticketBlock = (t: TicketScore): ExplorerTicketBlock => ({
     due: t.due, done: t.done, onTime: t.onTime, late: t.late, notDone: t.notDone, open: t.open,
     completion: t.completionPct, compliance: t.compliancePct, onTimeOfFinishedPct: t.onTimeOfFinishedPct, metDeadlinePct: t.metDeadlinePct, score: t.score,
-    waitingOnTime: t.waitingOnTime,
+    waitingOnTime: t.waitingOnTime, reopened: t.reopened,
 })
 const delegationBlock = (d: DelegationScore): ExplorerDelegationBlock => ({
     due: d.due, done: d.done, onTime: d.onTime, late: d.late, notDone: d.notDone, open: d.open,

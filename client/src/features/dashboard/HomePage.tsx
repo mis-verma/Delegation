@@ -27,6 +27,7 @@ import { usePcApprovalBuckets } from '../pc/usePcApprovalBuckets';
 import type { Ticket } from '../../api/ticket';
 
 const TeamWeekHeat = lazy(() => import('./TeamWeekHeat').then((m) => ({ default: m.TeamWeekHeat })));
+const CriticalRunsPanel = lazy(() => import('../checklist/instance/CriticalRunsPanel').then((m) => ({ default: m.CriticalRunsPanel })));
 const MyTeamCard = lazy(() => import('../attention/MyTeamCard').then((m) => ({ default: m.MyTeamCard })));
 
 const NO_TICKETS: Ticket[] = [];
@@ -168,6 +169,7 @@ export const HomePage = () => {
       {hasTabs ? (
         <>
           {section('stats', statSection())}
+          {dashboardView.isHod && <Suspense fallback={null}><CriticalRunsPanel /></Suspense>}
           {section('streak', <StreakGoalCard />)}
           <Suspense fallback={PANEL_FALLBACK}>
             {dashboardView.isHod && section('myTeam', <MyTeamCard />)}

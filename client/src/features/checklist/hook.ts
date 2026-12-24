@@ -1011,6 +1011,19 @@ export const useMyChecklistDueDatesQuery = (from: string, to: string) => {
   });
 };
 
+/** Critical checklists a head's department still has to hand in. Asked only for heads. */
+export const useHeadCriticalRunsQuery = (enabled = true) => {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ['checklist-instances', 'team', 'critical'] as const,
+    queryFn: () => checklistInstanceApi.headCritical(),
+    enabled: !!token && enabled,
+    retry: handleQueryRetry,
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+  });
+};
+
 export const useMyChecklistAlarmsQuery = () => {
   const { token } = useAuth();
   return useQuery({

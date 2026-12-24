@@ -21,6 +21,6 @@ checklistAlarmPublicRouter.post("/snooze", asyncHandler(async (req: Request, res
     const { token, choice } = snoozePublicSchema.parse(req.body)
     const read = readAlarmSnoozeToken(token, env.JWT_ACCESS_SECRET)
     if (!read) throw AppError.badRequest("This snooze link has expired. Open the checklist in the app instead.")
-    const result = await snoozeAlarm(read.instanceId, choice, { sub: read.userId, role: "USER" })
+    const result = await snoozeAlarm(read.instanceId, choice, { sub: read.userId })
     res.json({ success: true, data: result })
 }))

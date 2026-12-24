@@ -1,4 +1,4 @@
-import { AlarmClockOff, CalendarClock, Clock } from 'lucide-react';
+import { AlarmClockOff, CalendarClock, Clock, ShieldAlert } from 'lucide-react';
 import { IconChip, StatusChip } from '../../../components';
 import { dueTooltip, getInstanceView, isNotOpenYet, isUnderReview } from '../checklistDisplay';
 import { RunVerificationChip } from './RunVerificationChip';
@@ -21,6 +21,7 @@ export const RunStatusChips = ({ instance, now, withVerification = true }: RunSt
   const showStatus = !closed && !opensLabel && (reviewed ? overdue && !inLateWindow : !inLateWindow || !withVerification);
   return (
     <>
+      {instance.isCritical && !isComplete && <IconChip icon={ShieldAlert} tone="bg-priority-critical" label="Critical" title="The department head can complete it if it is missed" />}
       {doneLate && <IconChip disc icon={Clock} tone="bg-status-progress" label="Done late" />}
       {closed && <IconChip disc icon={AlarmClockOff} tone="bg-alert" label="Missed" title={closedAt ? `Missed, closed ${closedAt}` : undefined} />}
       {opensLabel && <IconChip disc icon={CalendarClock} tone="bg-coral-500" label={opensLabel} />}

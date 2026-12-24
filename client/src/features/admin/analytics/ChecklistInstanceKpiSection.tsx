@@ -2,7 +2,7 @@ import { KpiSectionShell, type KpiCardConfig } from './KpiSectionShell';
 import { useChecklistInstanceComplianceReportQuery } from './useAnalyticsQueries';
 import { latestWithTrend, formatPercent, NO_TREND } from './analyticsDisplay';
 import { useOverviewScores } from './useOverviewScores';
-import { SCORE_LABEL, complianceLabel } from '../../../lib/scoreLabels';
+import { SCORE_LABEL } from '../../../lib/scoreLabels';
 import type { GroupBy } from './GroupByControl';
 
 interface ChecklistInstanceKpiSectionProps {
@@ -56,8 +56,8 @@ export const ChecklistInstanceKpiSection = ({ groupBy, from, to, isOrgWideRole, 
     trend: completion.trend,
     href,
   };
-  const answersRightCard = {
-    label: complianceLabel('checklist'),
+  const complianceCard = {
+    label: SCORE_LABEL.compliance,
     how: { figure: 'compliance' as const, module: 'checklist' as const },
     ...(checklist
       ? { value: formatPercent(checklist.compliance), raw: checklist.compliance, hasData: checklist.compliance != null, trend: NO_TREND, caption: scores.win?.label }
@@ -122,8 +122,8 @@ export const ChecklistInstanceKpiSection = ({ groupBy, from, to, isOrgWideRole, 
     href,
   };
   const cards: KpiCardConfig[] = fromExplorer
-    ? [completionCard, itemsDoneCard, answersRightCard, photoCard, approvedCard, flaggedCard]
-    : [itemsDoneCard, answersRightCard, photoCard, approvedCard, flaggedCard, runsCard];
+    ? [completionCard, itemsDoneCard, complianceCard, photoCard, approvedCard, flaggedCard]
+    : [itemsDoneCard, complianceCard, photoCard, approvedCard, flaggedCard, runsCard];
 
   return (
     <KpiSectionShell
@@ -144,7 +144,7 @@ export const ChecklistInstanceKpiSection = ({ groupBy, from, to, isOrgWideRole, 
         groupBy,
         series: [
           { key: 'completionRate', label: SCORE_LABEL.itemsDone, color: 'var(--color-primary-500)' },
-          { key: 'complianceRate', label: complianceLabel('checklist'), color: 'var(--color-warning)' },
+          { key: 'complianceRate', label: SCORE_LABEL.compliance, color: 'var(--color-warning)' },
           { key: 'qualityRate', label: 'Photo quality', color: 'var(--color-success)' },
           { key: 'approvalRate', label: 'Approved first time', color: 'var(--color-coral-500)' },
         ],

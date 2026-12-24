@@ -33,7 +33,7 @@ export const ModuleBlock = ({ module, block, headerRight, counts, footer, bare =
       <p className="t-meta text-text-muted">Nothing due in this period</p>
     ) : (
       <>
-        <ModuleFigures module={module} completion={block.completion} compliance={block.compliance} onTime={block.onTimeOfFinishedPct} />
+        <ModuleFigures completion={block.completion} compliance={block.compliance} onTime={block.onTimeOfFinishedPct} />
         {counts}
         {footer}
       </>

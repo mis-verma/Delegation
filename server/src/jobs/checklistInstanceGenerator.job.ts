@@ -34,13 +34,16 @@ import { emitChecklistEvent } from "../sockets/checklistEvent.js"
 import { syncVerificationStatus, dropChecklistSummaries, deadlineExpr, localNowExpr } from "../modules/checklistInstances/checklistInstance.service.js"
 import { leaveUserIdsOn } from "../modules/leave/leaveLookup.js"
 import { exhibitionTitle, firstWorkingDate, holidayApplies, isInExhibitions, isPastEndDate, isScheduledDay, missingIds, storesWithoutAssigneesOn, workingPeople, type ExhibitionRange } from "../modules/scores/workingDayRules.js"
-import { isOvernightWindow, runDayWindowFor, windowTimesFor } from "../modules/checklistDefinitions/lateWindow.js"
+import { isOvernightWindow, runDayWindowFor, runHeadWindowFor, windowTimesFor } from "../modules/checklistDefinitions/lateWindow.js"
 import { runDeadlineMs } from "../modules/checklistInstances/checklistRunEnd.js"
 import { exhibitionSpan, planDailyExhibitionRuns, planExhibitionRuns, type PlanRun } from "../modules/checklistInstances/exhibitionRunPlan.js"
 import { groupBy, groupValues } from "../utils/groupBy.js"
 
-const timeWindowFor = (definition: Pick<GenerationDefinition, "recurrence" | "opensTime" | "cutoffTime" | "lateUntilTime" | "earlyDays" | "lateDays">) =>
-    ({ ...windowTimesFor(definition.recurrence, definition), ...runDayWindowFor(definition.recurrence, definition) })
+const timeWindowFor = (definition: Pick<GenerationDefinition, "recurrence" | "opensTime" | "cutoffTime" | "lateUntilTime" | "earlyDays" | "lateDays" | "isCritical" | "headGraceDays">) => ({
+    ...windowTimesFor(definition.recurrence, definition),
+    ...runDayWindowFor(definition.recurrence, definition),
+    ...runHeadWindowFor(definition.recurrence, definition),
+})
 
 const GENERATOR_BATCH_SIZE = 500;
 
@@ -97,6 +100,8 @@ export type GenerationDefinition = {
     lateUntilTime: string | null
     earlyDays: number
     lateDays: number
+    isCritical: boolean
+    headGraceDays: number
     activeWeekdays: number[] | null
     occurrenceDays: number[] | null
     endDate: Date | null
@@ -171,6 +176,8 @@ export const loadDefinitionsForGeneration = async (definitionIds: string[]): Pro
             lateUntilTime: row.exhibitionRanges?.length ? null : row.lateUntilTime,
             earlyDays: row.earlyDays,
             lateDays: row.lateDays,
+            isCritical: row.isCritical,
+            headGraceDays: row.headGraceDays,
             activeWeekdays: row.activeWeekdays ?? null,
             occurrenceDays: row.occurrenceDays ?? null,
             endDate: row.endDate ?? null,

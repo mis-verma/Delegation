@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ArrowLeft, ChevronRight, Globe2, SearchX, User, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { EmptyState, ExportMenu, InlineError, PANEL_CLASS, Skeleton, SlidingTabs, type SlidingTabOption } from '../../components';
+import { EmptyState, InlineError, PANEL_CLASS, Skeleton, SlidingTabs, type SlidingTabOption } from '../../components';
 import { Button } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import type { ExplorerRow, ExplorerView } from '../../api/scores';
@@ -16,6 +16,7 @@ import { deltaOf } from '../admin/analytics/bi/biMetrics';
 import { asDelta } from '../../lib/percent';
 import { CARD_PAD } from './controlStyles';
 import { HintPopover } from './HowCalculated';
+import { ScoreReportMenu } from './ScoreReportMenu';
 import { ScoreRowDialog } from './ScoreRowDialog';
 import { ScoresToolbar } from './ScoresToolbar';
 import { ScoresTable } from './ScoresTable';
@@ -25,7 +26,7 @@ import { ScoresLeadersStrip } from './ScoresLeadersStrip';
 import { ScoresTotalCard, ScoresTotalSkeleton, type ScoresWho } from './ScoresTotalCard';
 import { ScoresTrendCard } from './ScoresTrendCard';
 import {
-  RECURRENCE_OPTIONS, VIEW_LABEL, asTrailItem, exportRowsFor, modulesForFilter, parseModule, parseRecurrence, parseTrail, parseView,
+  RECURRENCE_OPTIONS, VIEW_LABEL, asTrailItem, modulesForFilter, parseModule, parseRecurrence, parseTrail, parseView,
   periodOf, rankById, serializeTrail, sharingLine, sortRows, viewsFor, type SortKey,
 } from './scoresDisplay';
 import { useScoreExplorer } from './useScoreExplorer';
@@ -124,6 +125,10 @@ export const ScoresPage = () => {
     () => (shownView === 'module' ? modules.filter((m) => visibleRows.some((r) => r[m].due > 0)) : modules),
     [shownView, modules, visibleRows],
   );
+  const report = useMemo(
+    () => data && { total: data.total, modules, sections: [{ view: shownView, rows: visibleRows, total: data.total }] },
+    [data, modules, shownView, visibleRows],
+  );
   const openRow = visibleRows.find((r) => `${r.kind}:${r.id}` === openKey) ?? null;
 
   const sortBy = (key: SortKey) => {
@@ -182,7 +187,6 @@ export const ScoresPage = () => {
       parentId: parent?.id,
     };
 
-  const exportTable = () => exportRowsFor(shownView, visibleRows, ranks, tableModules);
   const exportMeta = exportTitle({
     what: `Scores by ${VIEW_LABEL[shownView].toLowerCase()}${parent ? `, ${parentName}` : ''}`,
     from: win.from,
@@ -192,13 +196,14 @@ export const ScoresPage = () => {
   });
 
   const exportAction = matrix ? null : (
-    <ExportMenu
-      disabled={visibleRows.length === 0}
+    <ScoreReportMenu
+      disabled={visibleRows.length === 0 || query.updating}
       aria-label={`Export the scores by ${VIEW_LABEL[shownView].toLowerCase()}`}
-      label={`By ${VIEW_LABEL[shownView].toLowerCase()}`}
       filename={`scores-${shownView}`}
       title={exportMeta}
-      getRows={exportTable}
+      getReport={() => report}
+      scope={{ storeId: matrixStoreId, departmentId: matrixDepartmentId, personId: parent?.kind === 'person' ? parent.id : undefined, ownDepartmentId: homeDepartmentId }}
+      email={{ from: win.from, to: win.to, periodLabel: win.label, module, recurrence }}
       className="h-11 rounded-xl"
     />
   );

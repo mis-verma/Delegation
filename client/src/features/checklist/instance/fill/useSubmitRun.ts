@@ -6,7 +6,7 @@ import { useSubmitChecklistInstanceMutation } from '../../hook';
 
 export type SubmitSummary = { title: string; description: string };
 
-/** onSubmitted defaults to going back to My Checklists; a page that already lists the run passes its own. */
+/** onSubmitted defaults to going back to My Checklists; a page that already lists the run, or a head's team run, passes its own. */
 export const useSubmitRun = (instanceId: string, summary?: () => SubmitSummary, onSubmitted?: () => void) => {
   const submit = useSubmitChecklistInstanceMutation();
   const navigate = useNavigate();

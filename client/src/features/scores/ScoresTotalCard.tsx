@@ -6,7 +6,7 @@ import { ScoreToneChip } from '../dashboard/ScoreToneChip';
 import { MODULE_COLOR } from '../admin/biDashboard/biDashboardData';
 import type { ExplorerRow } from '../../api/scores';
 import type { Delta } from '../../lib/percent';
-import { MODULE_LABEL, SCORE_LABEL, complianceLabel, type ScoreModule } from '../../lib/scoreLabels';
+import { MODULE_LABEL, SCORE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
 import { CARD_PAD } from './controlStyles';
 import { HowCalculated, ModuleHowCalculated } from './HowCalculated';
 import { CountsLine, ScorePct } from './ScorePct';
@@ -42,7 +42,7 @@ const ModuleSummary = ({ module, row }: { module: ScoreModule; row: ExplorerRow 
       <CountsLine done={block.done} late={block.late} notDone={block.notDone} open={block.open} />
       <dl className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border/60 pt-2 t-meta">
         {[
-          { label: complianceLabel(module), value: block.compliance },
+          { label: SCORE_LABEL.compliance, value: block.compliance },
           { label: SCORE_LABEL.onTime, value: block.onTimeOfFinishedPct },
         ].map((f) => (
           <div key={f.label} className="flex items-baseline gap-1.5">

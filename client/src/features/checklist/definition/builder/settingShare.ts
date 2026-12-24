@@ -48,6 +48,12 @@ const RULES: readonly SettingRule[] = [
     value: (s) => [s.earlyDays, s.lateDays],
     text: (s) => `Fill from ${plural(s.earlyDays, 'day')} before to ${plural(s.lateDays, 'day')} after`,
   },
+  {
+    setting: 'critical',
+    applies: (s) => !isTimedRecurrence(s.recurrence),
+    value: (s) => (s.isCritical ? [true, s.headGraceDays] : [false]),
+    text: (s) => (s.isCritical ? `Critical, the head gets ${plural(s.headGraceDays, 'extra day')}` : 'Not critical'),
+  },
   { setting: 'includeOnLeave', applies: (s) => s.recurrence === 'DAILY', value: (s) => s.includeOnLeave, text: (s) => (s.includeOnLeave ? 'People on leave fill it too' : 'People on leave skip it') },
   { setting: 'responseMode', applies: always, value: (s) => s.responseMode, text: (s) => RESPONSE_MODE_LABEL[s.responseMode] },
   { setting: 'scoringMode', applies: always, value: (s) => s.scoringMode, text: (s) => (s.scoringMode === 'RULE' ? 'Scored by good answers' : 'Scored by points') },

@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { Download, FileDown, FileSpreadsheet, FileText, LoaderCircle } from 'lucide-react';
+import { Download, FileDown, FileSpreadsheet, FileText, LoaderCircle, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Button } from '../button';
 import { Dropdown, type DropdownAction } from '../dropdown/Dropdown';
-import { csvBlob, downloadBlob, stampedFilename, xlsxBlob, type TableRows } from '../../lib/exportTable';
+import { csvBlob, downloadBlob, stackSheets, stampedFilename, workbookBlob, type ReportSheet, type TableRows } from '../../lib/exportTable';
 
 export type ExportFormat = 'xlsx' | 'csv';
 
-export type ExportTable = TableRows | { rows: TableRows; count: number };
+export type ExportTable = TableRows | { rows: TableRows; count: number } | { sheets: readonly ReportSheet[]; count: number };
 
 export interface ExportSource {
   filename: string;
@@ -29,6 +29,8 @@ export interface ExportMenuProps extends ExportSource {
   labelOnPhone?: boolean;
   /** Adds a PDF choice; the caller decides how the PDF is made (usually a print view). */
   pdf?: { onSelect: () => void; hint?: string };
+  /** Adds an email choice, which opens the caller's own window. */
+  onEmail?: () => void;
 }
 
 const FORMATS: { format: ExportFormat; label: string; hint: string; icon: typeof FileText; tile: string }[] = [
@@ -36,9 +38,23 @@ const FORMATS: { format: ExportFormat; label: string; hint: string; icon: typeof
   { format: 'csv', label: 'CSV', hint: 'Plain data for other tools', icon: FileText, tile: 'bg-primary-600' },
 ];
 
-const isCounted = (table: ExportTable): table is { rows: TableRows; count: number } => !Array.isArray(table);
+const isPlainTable = (table: ExportTable): table is TableRows => Array.isArray(table);
 
-export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel = 'Export', className, iconOnly = false, labelOnPhone = false, pdf, ...main }: ExportMenuProps) => {
+const withTitle = (rows: TableRows, title: readonly string[]): TableRows => (title.length ? [...title.map((line) => [line]), [], ...rows] : rows);
+
+const buildFile = (format: ExportFormat, table: ExportTable, title: readonly string[], sheetName?: string): Blob => {
+  if (!isPlainTable(table) && 'sheets' in table) {
+    return format === 'csv'
+      ? csvBlob(withTitle(stackSheets(table.sheets), title))
+      : workbookBlob(table.sheets.map((sheet) => ({ ...sheet, rows: withTitle(sheet.rows, title), titleRows: title.length })));
+  }
+  const rows = withTitle(isPlainTable(table) ? table : table.rows, title);
+  return format === 'csv'
+    ? csvBlob(rows)
+    : workbookBlob([{ name: sheetName ?? title[0]?.split(',')[0] ?? 'Sheet1', rows, titleRows: title.length }]);
+};
+
+export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel = 'Export', className, iconOnly = false, labelOnPhone = false, pdf, onEmail, ...main }: ExportMenuProps) => {
   const [busy, setBusy] = useState(false);
   const sources: ExportSource[] = [main, ...(more ?? [])];
   const grouped = sources.length > 1;
@@ -48,13 +64,10 @@ export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel
     setBusy(true);
     try {
       const table = await source.getRows();
-      const rows = isCounted(table) ? table.rows : table;
-      const count = isCounted(table) ? table.count : Math.max(0, rows.length - 1);
-      const titleLines = source.title === undefined ? [] : typeof source.title === 'string' ? [source.title] : source.title;
-      const file: TableRows = titleLines.length ? [...titleLines.map((line) => [line]), [], ...rows] : rows;
-      const sheet = source.sheetName ?? titleLines[0]?.split(',')[0] ?? 'Sheet1';
+      const count = isPlainTable(table) ? Math.max(0, table.length - 1) : table.count;
+      const title = source.title === undefined ? [] : typeof source.title === 'string' ? [source.title] : source.title;
       const filename = stampedFilename(source.filename, format);
-      downloadBlob(format === 'csv' ? csvBlob(file) : xlsxBlob(file, sheet, { titleRows: titleLines.length }), filename);
+      downloadBlob(buildFile(format, table, title, source.sheetName), filename);
       toast.success(`Exported ${count} ${count === 1 ? 'row' : 'rows'}`, { description: filename });
       onExported?.(format, count);
     } catch {
@@ -72,6 +85,7 @@ export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel
       onClick: () => void run(source, format),
     }))),
     ...(pdf ? [{ label: 'PDF', hint: pdf.hint ?? 'Ready to print or share', icon: FileDown, tone: 'bg-alert', onClick: pdf.onSelect }] : []),
+    ...(onEmail ? [{ label: 'Email', hint: 'Send it to people in the app', icon: Mail, tone: 'bg-warning', separatorBefore: true, onClick: onEmail }] : []),
   ];
 
   return (

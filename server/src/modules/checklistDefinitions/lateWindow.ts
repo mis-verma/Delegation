@@ -29,6 +29,14 @@ export const definitionDayWindow = (recurrence: string, input: DayWindowInput) =
 export const runDayWindowFor = (recurrence: string, input: DayWindowInput) =>
     isTimedRecurrence(recurrence) ? { earlyDays: 0, lateDays: 0 } : definitionDayWindow(recurrence, input)
 
+export type HeadWindowInput = { isCritical: boolean; headGraceDays: number }
+
+/** Critical only means something where people get days, not hours: weekly and longer checklists. */
+export const runHeadWindowFor = (recurrence: string, input: HeadWindowInput): HeadWindowInput =>
+    input.isCritical && !isTimedRecurrence(recurrence)
+        ? { isCritical: true, headGraceDays: input.headGraceDays }
+        : { isCritical: false, headGraceDays: 0 }
+
 export const runEarlyDays = (run: { recurrence?: string; earlyDays?: number | null }): number =>
     !run.recurrence || isTimedRecurrence(run.recurrence) ? 0 : run.earlyDays ?? defaultDayWindow(run.recurrence).earlyDays
 

@@ -150,7 +150,7 @@ export const FillHeatmapPage = () => {
     ];
 
   const exportPeriodRows = (): TableRows => [
-    ['Person', 'Department', 'Checklists due', 'Checklists filled', 'Completion %', 'Not filled', 'Answers right %'],
+    ['Person', 'Department', 'Checklists due', 'Checklists filled', 'Completion %', 'Not filled', 'Compliance %'],
     ...periodRows.map((r) => [
       r.name,
       r.departmentName ?? '',

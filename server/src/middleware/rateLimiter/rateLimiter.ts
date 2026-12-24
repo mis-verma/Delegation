@@ -144,3 +144,16 @@ export const createPasswordChangeLimiter = (store?: Store) => rateLimit({
     passOnStoreError: true,
     message: { success: false, message: "Too many wrong password attempts. Try again in a few minutes." }
 })
+
+/** Emails leave the app, so one account can only send a handful in a row. */
+export const createReportEmailLimiter = (store?: Store) => rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    skip: isRead,
+    keyGenerator: userOrIpKey,
+    standardHeaders: false,
+    legacyHeaders: false,
+    store,
+    passOnStoreError: true,
+    message: { success: false, message: "You have sent a lot of reports just now. Try again in a few minutes." }
+})
