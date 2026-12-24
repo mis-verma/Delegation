@@ -4,7 +4,7 @@ import { checklistInstanceImages, checklistInstanceItems } from "../../db/schema
 import type { CHECKLIST_ITEM_TYPES } from "../../db/schema/checklistDefinition.js"
 import { AppError } from "../../utils/AppError.js"
 import { passingPhotos } from "../checklistInstanceImages/photoFailure.js"
-import { conditionalPhotoPurposeFor } from "./booleanAnswerRules.js"
+import { answerAsksPhoto, conditionalPhotoPurposeFor } from "./booleanAnswerRules.js"
 
 type PhotoRule = { requiredImageCount: number; requiresLivePhoto: boolean }
 type PhotoRecord = { captureMethod?: string | null; reviewStatus?: string | null; qualityFlags?: string | null }
@@ -85,9 +85,7 @@ type ConditionalPhotoRule = { booleanAnswer: "YES" | "NO" | null; yesActions: st
 export const conditionalPhotoOwed = (item: ConditionalPhotoRule, images: readonly PhotoRecord[]): boolean => {
     const answer = item.booleanAnswer
     if (answer !== "YES" && answer !== "NO") return false
-    const actions = answer === "YES" ? item.yesActions ?? [] : item.noActions ?? []
-    const photoRequiredAnyway = answer === "YES" && (item.noActions ?? []).includes("REQUIRE_PHOTO")
-    if (!actions.includes("REQUIRE_PHOTO") && !photoRequiredAnyway) return false
+    if (!answerAsksPhoto(item, answer)) return false
     const clear = passingPhotos(images)
     const qualifying = item.requiresLivePhoto ? clear.filter((img) => img.captureMethod === "LIVE") : clear
     return qualifying.length < 1

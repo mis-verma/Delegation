@@ -14,6 +14,10 @@ interface BooleanValuesLike {
 const actionsFor = (item: BooleanItemLike, answer: Answer): string[] =>
     (answer === 'YES' ? item.yesActions : item.noActions) ?? []
 
+/** A photo rule on No binds Yes too, so nobody skips the photo by picking the other answer. */
+export const answerAsksPhoto = (item: Pick<BooleanItemLike, 'yesActions' | 'noActions'>, answer: Answer): boolean =>
+    actionsFor(item, answer).includes('REQUIRE_PHOTO') || (answer === 'YES' && actionsFor(item, 'NO').includes('REQUIRE_PHOTO'))
+
 export type ConditionalPhotoPurpose = 'CONDITIONAL_YES' | 'CONDITIONAL_NO'
 
 export const conditionalPhotoPurposeFor = (answer: Answer): ConditionalPhotoPurpose =>
@@ -21,7 +25,7 @@ export const conditionalPhotoPurposeFor = (answer: Answer): ConditionalPhotoPurp
 
 export const stalePhotoPurposes = (item: BooleanItemLike, values: BooleanValuesLike): ConditionalPhotoPurpose[] => {
     if (values.booleanAnswer === undefined) return []
-    const keep = actionsFor(item, values.booleanAnswer).includes('REQUIRE_PHOTO') ? conditionalPhotoPurposeFor(values.booleanAnswer) : null
+    const keep = answerAsksPhoto(item, values.booleanAnswer) ? conditionalPhotoPurposeFor(values.booleanAnswer) : null
     return (['CONDITIONAL_YES', 'CONDITIONAL_NO'] as const).filter((p) => p !== keep)
 }
 

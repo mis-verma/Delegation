@@ -110,6 +110,9 @@ export type VerifyChecklistInstanceInput = z.infer<typeof verifyChecklistInstanc
 export type RaiseChecklistTicketInput = z.infer<typeof raiseChecklistTicketSchema>
 export type ChecklistInstanceComplianceReportQuery = z.infer<typeof checklistInstanceComplianceReportQuerySchema>
 
+const RUN_SORTS = ["recent", "due", "title"] as const
+export type RunSort = (typeof RUN_SORTS)[number]
+
 export const listChecklistInstancesQuerySchema = z.object({
     page: z.coerce.number().int().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(200).optional(),
@@ -120,6 +123,7 @@ export const listChecklistInstancesQuerySchema = z.object({
     storeId: objectId.optional(),
     assigneeId: objectId.optional(),
     personId: objectId.optional(),
+    sort: z.enum(RUN_SORTS).optional(),
     q: z.string().trim().max(100).optional().transform((s) => s || undefined),
 })
 

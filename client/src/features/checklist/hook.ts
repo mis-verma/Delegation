@@ -739,7 +739,8 @@ export const useUploadChecklistInstanceImagesMutation = (instanceId: string) => 
       }
     },
     invalidateKeys: [KEYS.instanceDetail(instanceId)],
-    successMessage: (images) => (images.length === 0 ? null : 'Photos uploaded'),
+    // A photo taken for an answer shows on its question at once, so it needs no message.
+    successMessage: (images) => (images.some((img) => (img.purpose ?? 'GENERAL') === 'GENERAL') ? 'Photos uploaded' : null),
     errorFallback: "Couldn't upload the photos. Try again.",
     retryable: true,
   });

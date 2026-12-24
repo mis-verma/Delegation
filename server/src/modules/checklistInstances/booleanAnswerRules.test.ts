@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conditionalPhotoPurposeFor, conditionalReasonPatch, stalePhotoPurposes } from './booleanAnswerRules.js'
+import { answerAsksPhoto, conditionalPhotoPurposeFor, conditionalReasonPatch, stalePhotoPurposes } from './booleanAnswerRules.js'
 
 const item = { booleanAnswer: 'NO' as const, yesActions: [] as string[], noActions: ['ASK_REASON', 'REQUIRE_PHOTO'] }
 
@@ -43,8 +43,13 @@ describe('stalePhotoPurposes', () => {
         expect(stalePhotoPurposes(both, { booleanAnswer: 'YES' })).toEqual(['CONDITIONAL_NO'])
     })
 
+    it('keeps the Yes photo when only No has the photo rule, since submit asks for it on Yes too', () => {
+        expect(stalePhotoPurposes(photoRules, { booleanAnswer: 'YES' })).toEqual(['CONDITIONAL_NO'])
+    })
+
     it('drops every conditional photo when the new answer asks for none', () => {
-        expect(stalePhotoPurposes(photoRules, { booleanAnswer: 'YES' })).toEqual(['CONDITIONAL_YES', 'CONDITIONAL_NO'])
+        const yesOnly = { booleanAnswer: null, yesActions: ['REQUIRE_PHOTO'], noActions: ['ASK_REASON'] }
+        expect(stalePhotoPurposes(yesOnly, { booleanAnswer: 'NO' })).toEqual(['CONDITIONAL_YES', 'CONDITIONAL_NO'])
     })
 
     it('does nothing when no boolean answer is sent', () => {
@@ -54,5 +59,19 @@ describe('stalePhotoPurposes', () => {
     it('maps an answer to its photo purpose', () => {
         expect(conditionalPhotoPurposeFor('YES')).toBe('CONDITIONAL_YES')
         expect(conditionalPhotoPurposeFor('NO')).toBe('CONDITIONAL_NO')
+    })
+})
+
+describe('answerAsksPhoto', () => {
+    it('follows the rule on each answer', () => {
+        const proof = { yesActions: ['REQUIRE_PHOTO'], noActions: ['ASK_REASON'] }
+        expect(answerAsksPhoto(proof, 'YES')).toBe(true)
+        expect(answerAsksPhoto(proof, 'NO')).toBe(false)
+    })
+
+    it('asks on Yes as well when only No has the rule', () => {
+        const onNo = { yesActions: null, noActions: ['REQUIRE_PHOTO'] }
+        expect(answerAsksPhoto(onNo, 'YES')).toBe(true)
+        expect(answerAsksPhoto(onNo, 'NO')).toBe(true)
     })
 })
