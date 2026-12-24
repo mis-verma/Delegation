@@ -195,11 +195,11 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
         {!disabled && (
           <PickerShell
             bare
+            list
             open={sheetOpen}
             onOpenChange={onPickerOpenChange}
             trigger={triggerButton}
             title={pickerTitle ?? (single ? 'Assign to' : 'Assign to (pick one or more)')}
-            popoverClassName="w-[min(22rem,calc(100vw-2rem))]"
             sheetFooter={isPhone && !single && (
               <Button variant="primary" onClick={() => onPickerOpenChange(false)} className="w-full h-11 font-display">
                 {activeIds.length ? `Done, ${activeIds.length} selected` : 'Done'}

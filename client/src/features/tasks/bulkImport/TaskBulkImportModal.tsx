@@ -170,6 +170,7 @@ export const TaskBulkImportModal = ({ onClose }: TaskBulkImportModalProps) => {
       className: 'lg:min-w-48',
       render: (row) => (
         <Combobox
+          label="Assignee"
           value={row.assigneeId}
           onChange={(v) => updateRow(row.rowIndex, { assigneeId: v, assigneeConfidence: 'exact' })}
           options={assigneeOptions}
@@ -186,6 +187,7 @@ export const TaskBulkImportModal = ({ onClose }: TaskBulkImportModalProps) => {
       className: 'lg:min-w-40',
       render: (row) => (
         <Combobox
+          label="Department"
           value={row.departmentId}
           onChange={(v) => updateRow(row.rowIndex, { departmentId: v, departmentConfidence: 'exact' })}
           options={departmentOptions}
@@ -202,6 +204,7 @@ export const TaskBulkImportModal = ({ onClose }: TaskBulkImportModalProps) => {
       className: 'lg:min-w-28',
       render: (row) => (
         <Combobox
+          label="Priority"
           value={row.priority}
           onChange={(v) => updateRow(row.rowIndex, { priority: v as ReviewRow['priority'] })}
           options={PRIORITY_OPTIONS}

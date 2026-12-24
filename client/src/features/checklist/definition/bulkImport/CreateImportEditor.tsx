@@ -221,7 +221,6 @@ export const CreateImportEditor = ({ group, stores, people, actions }: CreateImp
             onChange={(recurrence) => update({ recurrence })}
             aria-label="How often it runs"
             options={group.recurrence ? RECURRENCE_OPTIONS : [UNPICKED_RECURRENCE, ...RECURRENCE_OPTIONS]}
-            contentClassName="min-w-40"
           />
         </Field>
       </div>

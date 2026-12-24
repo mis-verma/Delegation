@@ -616,6 +616,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                       <div className="flex items-center gap-2">
                         <div className="flex-1 min-w-0">
                           <Combobox
+                            label="Store"
                             id="storeId"
                             icon={Store}
                             value={field.value ?? ''}
@@ -759,6 +760,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                     name="dressTypeId"
                     render={({ field }) => (
                       <Combobox
+                        label="Dress type"
                         id="dressTypeId"
                         icon={Shirt}
                         value={field.value}

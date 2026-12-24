@@ -58,11 +58,12 @@ export const MoveToMenu = ({ userId, userName, currentDepartmentId }: MoveToMenu
   return (
     <PickerShell
       bare
+      list
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}
       title={`Move ${userName} to`}
-      popoverClassName="w-[min(22rem,calc(100vw-2rem))] max-h-80"
+      popoverClassName="w-[min(22rem,calc(100vw-2rem))]"
     >
       <OptionList
         options={options}

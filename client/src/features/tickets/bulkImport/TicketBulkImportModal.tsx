@@ -155,6 +155,7 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
       render: (row) => (
         <>
           <Combobox
+            label="Category"
             value={row.categoryId}
             onChange={(v) => updateRow(row.rowIndex, { categoryId: v, categoryConfidence: 'exact', subcategoryId: '', subcategoryConfidence: 'none' })}
             options={categoryOptions}
@@ -165,6 +166,7 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
           />
           {row.categoryId && subcategoryOptions.has(row.categoryId) && (
             <Combobox
+              label="Subcategory"
               value={row.subcategoryId}
               onChange={(v) => updateRow(row.rowIndex, { subcategoryId: v, subcategoryConfidence: 'exact' })}
               options={subcategoryOptions.get(row.categoryId) ?? []}
@@ -182,6 +184,7 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
       label: 'Department',
       render: (row) => (
         <Combobox
+          label="Department"
           value={row.departmentId}
           onChange={(v) => updateRow(row.rowIndex, { departmentId: v, departmentConfidence: 'exact' })}
           options={departmentOptions}
@@ -199,6 +202,7 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
       className: 'lg:col-span-1',
       render: (row) => (
         <Combobox
+          label="Assignee"
           value={row.assigneeId}
           onChange={(v) => updateRow(row.rowIndex, { assigneeId: v, assigneeConfidence: 'exact' })}
           options={assigneeOptions}
@@ -214,6 +218,7 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
       label: 'Store',
       render: (row) => (
         <Combobox
+          label="Store"
           value={row.storeId}
           onChange={(v) => updateRow(row.rowIndex, { storeId: v, storeConfidence: 'exact' })}
           options={storeOptions}
@@ -229,6 +234,7 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
       label: 'Priority',
       render: (row) => (
         <Combobox
+          label="Priority"
           value={row.priority}
           onChange={(v) => updateRow(row.rowIndex, { priority: v as Priority })}
           options={PRIORITY_OPTIONS}

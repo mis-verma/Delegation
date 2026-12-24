@@ -170,10 +170,8 @@ export const DepartmentField = ({
       id={id}
       ref={setTriggerEl}
       type="button"
-      aria-expanded={inline ? open : undefined}
-      aria-haspopup="listbox"
-      aria-controls={inline && open ? `${panelId}` : undefined}
-      onClick={inline ? () => setOpen((o) => !o) : undefined}
+      // Set here only for the list that opens inside the form. A popup sets its own, which these would wipe out.
+      {...(inline && { 'aria-expanded': open, 'aria-haspopup': 'listbox', 'aria-controls': open ? panelId : undefined, onClick: () => setOpen((o) => !o) })}
       aria-label={picked ? `Department: ${pickedList.map((d) => d.name).join(', ')}. Change` : 'Choose a department'}
       title="Change department"
       className={cn(
@@ -221,7 +219,7 @@ export const DepartmentField = ({
         {trigger}
         {open && (
           <div id={panelId} className="flex flex-col gap-2 rounded-lg border border-border/60 bg-surface p-2">
-            <div className="max-h-72 overflow-y-auto overscroll-contain">{list}</div>
+            <div className="flex max-h-72 flex-col">{list}</div>
             <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
               <span className="t-meta font-display font-medium text-text-muted">{activeIds.length === 0 ? 'None selected' : `${activeIds.length} selected`}</span>
               <div className="flex items-center gap-1.5">
@@ -241,11 +239,11 @@ export const DepartmentField = ({
   const picker = (
     <PickerShell
       bare
+      list
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}
       title={multiple ? 'Choose departments' : 'Choose a department'}
-      popoverClassName="w-[min(22rem,calc(100vw-2rem))] max-h-80"
       sheetFooter={isPhone && multiple && (
         <Button variant="primary" onClick={() => setOpen(false)} className="w-full h-11 font-display">
           {activeIds.length ? `Done, ${activeIds.length} selected` : 'Done'}

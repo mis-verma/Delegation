@@ -219,7 +219,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
   }
 
   const pickView = (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       <OptionList
         multiple
         options={options}
@@ -437,6 +437,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
         {(canCreate || cloud.length > PILL_LIMIT) && (
       <PickerShell
         bare
+        list={view === 'pick'}
         open={open}
         onOpenChange={onOpenChange}
         trigger={pillTrigger}

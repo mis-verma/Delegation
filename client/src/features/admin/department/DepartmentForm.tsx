@@ -178,6 +178,7 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
                 name="storeId"
                 render={({ field }) => (
                   <Combobox
+                    label="Store"
                     id="storeId"
                     icon={StoreIcon}
                     value={field.value}

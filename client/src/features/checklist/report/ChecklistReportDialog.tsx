@@ -263,6 +263,7 @@ export const ChecklistReportDialog = ({ onClose }: ChecklistReportDialogProps) =
         <div className="flex flex-col gap-1.5">
           <label htmlFor="report-store" className={FIELD_LABEL}>Store</label>
           <Combobox
+            label="Store"
             id="report-store"
             value={storeId}
             onChange={setStoreId}
@@ -276,6 +277,7 @@ export const ChecklistReportDialog = ({ onClose }: ChecklistReportDialogProps) =
           <label htmlFor="report-department" className={FIELD_LABEL}>Department</label>
           {isOrgWide ? (
             <Combobox
+              label="Department"
               id="report-department"
               value={departmentId}
               onChange={setDepartmentId}

@@ -25,6 +25,9 @@ interface PeoplePickerProps {
   tools?: ReactNode;
 }
 
+/** Taller than a plain list: names sit two to a row, under department headings. */
+const LIST_HEIGHT = 420;
+
 const NO_USERS: AssignableUser[] = [];
 
 const pickedText = (count: number) => `${count} ${count === 1 ? 'person' : 'people'} picked`;
@@ -129,10 +132,12 @@ export const PeoplePicker = ({ title, storeIds, departments, selected, onChange,
   return (
     <PickerShell
       bare
+      list
+      listHeight={LIST_HEIGHT}
       open={open}
       onOpenChange={onOpenChange}
       title={title}
-      popoverClassName="max-h-[min(28rem,var(--radix-popover-content-available-height))] w-(--radix-popover-trigger-width) min-w-72 pt-0"
+      popoverClassName="min-w-72"
       sheetFooter={<Button onClick={() => setOpen(false)} className="h-11 w-full">{picked.size ? `Done, ${pickedText(picked.size)}` : 'Done'}</Button>}
       trigger={(
         <button type="button" className="field-box group flex cursor-pointer items-center gap-2 text-left">
@@ -142,8 +147,8 @@ export const PeoplePicker = ({ title, storeIds, departments, selected, onChange,
         </button>
       )}
     >
-      <div className="@container/people flex flex-col gap-2">
-        <div className="sticky top-0 z-10 flex flex-col gap-2 bg-surface pb-1 sm:pt-3">
+      <div className="@container/people flex min-h-0 flex-1 flex-col gap-2">
+        <div className="flex shrink-0 flex-col gap-2">
           <div className="relative">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-light" aria-hidden />
             <input
@@ -159,7 +164,7 @@ export const PeoplePicker = ({ title, storeIds, departments, selected, onChange,
           </div>
           {tools}
         </div>
-        {list()}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scrollbar">{list()}</div>
       </div>
     </PickerShell>
   );
