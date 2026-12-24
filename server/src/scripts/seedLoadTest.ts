@@ -69,7 +69,7 @@ const run = async () => {
   let [department] = await db.select().from(departments).where(eq(departments.name, 'LoadTest Department')).limit(1)
   if (!department) {
     const id = createId()
-    await db.insert(departments).values({ id, name: 'LoadTest Department', storeId: store!.id })
+    await db.insert(departments).values({ id, name: 'LoadTest Department', shortName: 'LoadTest Department', storeId: store!.id })
     ;[department] = await db.select().from(departments).where(eq(departments.id, id)).limit(1)
   }
 

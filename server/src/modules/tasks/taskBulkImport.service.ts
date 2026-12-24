@@ -4,7 +4,8 @@ import { parse as parseCsv } from "csv-parse/sync"
 import ExcelJS from "exceljs"
 import { AppError } from "../../utils/AppError.js"
 import { env } from "../../config/env.js"
-import { matchExactOrFuzzy, looksLikeEmail, type MatchConfidence } from "../../utils/fuzzyMatch.js"
+import { matchExactOrFuzzy, type MatchConfidence } from "../../utils/fuzzyMatch.js"
+import { matchPersonAndDepartment, personLabel } from "../../utils/orgMatch.js"
 import { taskService } from "./task.service.js"
 import { userService } from "../users/user.service.js"
 import { departmentService } from "../departments/department.service.js"
@@ -218,17 +219,10 @@ export const taskBulkImportService = {
             departmentService.list(),
             db.select({ id: tags.id, name: tags.name }).from(tags),
         ])
-        const userLabel = (u: { firstName: string; lastName: string | null }) => `${u.firstName} ${u.lastName ?? ""}`.trim()
+        const people = assignableUsers.map((u) => ({ id: u.id, name: personLabel(u), email: u.email, storeId: u.storeId, departmentId: u.departmentId }))
 
         const rows: TaskBulkImportMatchedRow[] = rawRows.map((raw) => {
-            const assigneeMatch = raw.assigneeName
-                ? (looksLikeEmail(raw.assigneeName)
-                    ? matchExactOrFuzzy(raw.assigneeName, assignableUsers, (u) => u.email)
-                    : matchExactOrFuzzy(raw.assigneeName, assignableUsers, userLabel))
-                : { match: null, confidence: "none" as MatchConfidence }
-            const departmentMatch = raw.departmentName
-                ? matchExactOrFuzzy(raw.departmentName, departments, (d) => d.name)
-                : { match: null, confidence: "none" as MatchConfidence }
+            const { person: assigneeMatch, department: departmentMatch } = matchPersonAndDepartment({ person: raw.assigneeName, department: raw.departmentName }, people, departments)
             const { priority, matched: priorityMatched } = resolvePriority(raw.priority)
 
             const labelMatches = raw.labelNames.map((name) => ({ name, ...matchExactOrFuzzy(name, allTags, (t) => t.name) }))
@@ -260,7 +254,7 @@ export const taskBulkImportService = {
 
         return {
             rows,
-            assignableUsers: assignableUsers.map((u) => ({ id: u.id, name: userLabel(u), email: u.email })),
+            assignableUsers: people.map(({ id, name, email }) => ({ id, name, email })),
             departments: departments.map((d) => ({ id: d.id, name: d.name })),
             tags: allTags,
         }

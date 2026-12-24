@@ -1,8 +1,10 @@
 import { z } from "zod"
 import { objectId } from "../../utils/index.js"
+import { MAX_DEPARTMENT_NAME } from "../../utils/departmentName.js"
 
 export const createDepartmentSchema = z.object({
-    name: z.string().trim().min(1, "Name is required").max(191),
+    /** The department's own name, without its store. */
+    name: z.string().trim().min(1, "Name is required").max(MAX_DEPARTMENT_NAME, `Keep the name under ${MAX_DEPARTMENT_NAME} letters`),
     isActive: z.boolean().optional(),
     storeId: objectId.optional(),
     headOptional: z.boolean().optional(),

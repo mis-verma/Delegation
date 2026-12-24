@@ -50,9 +50,9 @@ beforeAll(async () => {
     app = await bootApp()
     const tag = createId().slice(0, 8)
     await db.insert(departments).values([
-        { id: departmentIds.a, name: `GateA-${tag}` },
-        { id: departmentIds.b, name: `GateB-${tag}` },
-        { id: departmentIds.c, name: `GateC-${tag}` },
+        { id: departmentIds.a, name: `GateA-${tag}`, shortName: `GateA-${tag}` },
+        { id: departmentIds.b, name: `GateB-${tag}`, shortName: `GateB-${tag}` },
+        { id: departmentIds.c, name: `GateC-${tag}`, shortName: `GateC-${tag}` },
     ])
     const passwordHash = await hashPassword(PASSWORD)
     for (const spec of SPEC) {

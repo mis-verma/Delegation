@@ -6,7 +6,7 @@ import { readTable } from "../../utils/readTable.js"
 import { buildCategoryProposals, type HistoryPerson } from "./categoryHistoryImport.js"
 
 const names = ["IT – ERP", "IT – Support", "IT – Network", "IT – Security Systems", "Admin – Facilities", "Admin – Transport", "Accounts", "HR", "Merchandising", "MIS", "Operations", "Operations Manager"]
-const departments = names.map((name, i) => ({ id: `d${i}`, name }))
+const departments = names.map((name, i) => ({ id: `d${i}`, name, shortName: name, storeId: null }))
 const idOf = (name: string) => departments.find((d) => d.name === name)!.id
 
 const head = (departmentName: string): HistoryPerson => ({ id: `h-${departmentName}`, name: `Head of ${departmentName}`, email: `${departmentName}@x.in`, departmentId: idOf(departmentName), role: "MANAGER" })

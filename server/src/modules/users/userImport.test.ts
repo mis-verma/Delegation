@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { rowProblem, unknownColumnsOf, userRowsFromRecords, type OrgLookup } from "./userImport.js"
 
 const lookup: OrgLookup = {
-    departments: [{ id: "d1", name: "Sales" }, { id: "d2", name: "Accounts" }],
+    departments: [{ id: "d1", name: "Sales", shortName: "Sales", storeId: null }, { id: "d2", name: "Accounts", shortName: "Accounts", storeId: null }],
     stores: [{ id: "s1", name: "Solan" }, { id: "s2", name: "Rohru" }],
     existingEmails: new Set(["old@example.com"]),
 }

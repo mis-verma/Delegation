@@ -75,7 +75,7 @@ beforeAll(async () => {
     app = await bootApp()
     const tag = createId().slice(0, 8)
     await db.insert(stores).values({ id: storeId, name: `Accounts store ${tag}` })
-    await db.insert(departments).values({ id: departmentId, name: `Accounts ${tag}`, storeId, alarmReminders: true })
+    await db.insert(departments).values({ id: departmentId, name: `Accounts ${tag}`, shortName: `Accounts ${tag}`, storeId, alarmReminders: true })
     const passwordHash = await hashPassword(PASSWORD)
     const admin = { id: createId(), email: `admin.${tag}@itest.local` }
     const worker = { id: workerId, email: `accounts.${tag}@itest.local` }

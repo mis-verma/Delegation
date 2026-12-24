@@ -6,7 +6,7 @@ import { readTable } from "../../utils/readTable.js"
 import { buildCategoryProposals } from "./categoryHistoryImport.js"
 
 const names = ["IT – ERP", "IT – Support", "IT – Network", "IT – Security Systems", "Admin – Facilities", "Admin – Transport", "Accounts", "HR", "Merchandising", "MIS", "Operations Manager"]
-const departments = names.map((name, i) => ({ id: `d${i}`, name }))
+const departments = names.map((name, i) => ({ id: `d${i}`, name, shortName: name, storeId: null }))
 const idOf = (name: string) => departments.find((d) => d.name === name)!.id
 
 const csv = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "VJ_Issue_Ticket_Import_Format.csv"))

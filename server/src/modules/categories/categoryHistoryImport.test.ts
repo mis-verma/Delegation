@@ -7,8 +7,8 @@ const people = [
     { id: "u3", name: "Arun Chandel", email: "arun@x.in", departmentId: "d-acc" },
 ]
 const departments = [
-    { id: "d-it", name: "IT Department" },
-    { id: "d-acc", name: "Accounts Department" },
+    { id: "d-it", name: "IT Department", shortName: "IT Department", storeId: null },
+    { id: "d-acc", name: "Accounts Department", shortName: "Accounts Department", storeId: null },
 ]
 
 const row = (name: string, sla: string, by: string, dept = "") => ({

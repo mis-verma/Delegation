@@ -31,7 +31,7 @@ beforeAll(async () => {
     const [adminRow, headRow] = await createTestUsers(["ADMIN", "MANAGER"])
     userIds = [adminRow!.id, headRow!.id]
     await db.insert(stores).values({ id: storeId, name: `Decisions ${storeId}` })
-    await db.insert(departments).values({ id: departmentId, name: `Decisions ${departmentId}`, storeId })
+    await db.insert(departments).values({ id: departmentId, name: `Decisions ${departmentId}`, shortName: `Decisions ${departmentId}`, storeId })
     await db.update(users).set({ departmentId }).where(eq(users.id, headRow!.id))
     admin = { sub: adminRow!.id, role: "ADMIN" }
     head = { sub: headRow!.id, role: "MANAGER", departmentId }

@@ -2,6 +2,8 @@ import { z } from "zod"
 import { normalizeWeekOff, refreshAfterOrgWeekOffChange, sameWeekOff } from "../users/orgWeekOff.js"
 import { and, eq, isNull, ne, sql } from "drizzle-orm"
 import { createLookupRouter, describeBlockers } from "../../utils/lookupModule.js";
+import { MAX_STORE_NAME } from "../../utils/departmentName.js"
+import { departmentService } from "../departments/department.service.js"
 import { emitOrgChanged } from "../../sockets/socket.js"
 import { db } from "../../config/db.js"
 import {
@@ -15,7 +17,7 @@ import {
 } from "../../db/schema/index.js"
 
 const storeBodySchema = z.object({
-    name: z.string().trim().min(1).max(191),
+    name: z.string().trim().min(1).max(MAX_STORE_NAME, `Keep the name under ${MAX_STORE_NAME} letters`),
     code: z.string().trim().max(191).optional(),
     address: z.string().trim().max(500).optional(),
     isActive: z.boolean().optional(),
@@ -51,6 +53,7 @@ export const StoreRouter = createLookupRouter(stores, storeBodySchema, {
     normalize: normalizeWeekOff,
     onChanged: (id) => emitOrgChanged("store", id),
     afterChange: async (before, after) => {
+        if (before && before.name !== after.name) await departmentService.renameForStore(after.id, String(after.name))
         if (sameWeekOff(before?.weekOffDays as number[] | null | undefined, after.weekOffDays as number[] | null | undefined)) return
         await refreshAfterOrgWeekOffChange("store", after.id, String(after.name))
     },

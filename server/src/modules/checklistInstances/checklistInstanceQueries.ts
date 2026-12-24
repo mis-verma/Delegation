@@ -342,7 +342,7 @@ export const myApprovalStatus = async (user: AccessTokenPayload) => {
     const withApprover = Number(row?.withApprover ?? 0)
     // Who it is waiting with: the department heads picked as reviewers on this person's waiting runs.
     const heads = withApprover > 0
-        ? await db.selectDistinct({ firstName: users.firstName, lastName: users.lastName }).from(users)
+        ? await db.selectDistinct({ id: users.id, firstName: users.firstName, lastName: users.lastName }).from(users)
             .innerJoin(checklistInstanceReviewers, eq(checklistInstanceReviewers.userId, users.id))
             .innerJoin(checklistInstances, eq(checklistInstances.id, checklistInstanceReviewers.instanceId))
             .where(and(

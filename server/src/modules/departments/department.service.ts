@@ -1,5 +1,5 @@
 import { db } from "../../config/db.js";
-import { departments, users, categories } from "../../db/schema/core.js";
+import { departments, stores, users, categories } from "../../db/schema/core.js";
 import { tickets, tasks, checklistTemplates } from "../../db/schema/index.js";
 import { describeBlockers } from "../../utils/lookupModule.js";
 import { eq, ne, and, asc, sql, isNull, isNotNull, inArray } from "drizzle-orm";
@@ -9,6 +9,7 @@ import type { CreateDepartmentInput, UpdateDepartmentInput } from "./department.
 import { auditService } from "../audit/audit.service.js";
 import { cached, invalidate, cacheKey } from "../../config/queryCache.js";
 import { emitOrgChanged } from "../../sockets/socket.js";
+import { fullDepartmentName, shortDepartmentName } from "../../utils/departmentName.js";
 import { normalizeWeekOff, refreshAfterOrgWeekOffChange, sameWeekOff } from "../users/orgWeekOff.js";
 
 const CACHE_PREFIX = "lookup:Department";
@@ -27,6 +28,16 @@ const dbCode = (err: unknown) => {
 };
 const isDuplicateEntry = (err: unknown) => dbCode(err) === "ER_DUP_ENTRY";
 const isStillReferenced = (err: unknown) => dbCode(err) === "ER_ROW_IS_REFERENCED_2";
+
+const storeNameOf = async (storeId: string | null | undefined): Promise<string | null> => {
+    if (!storeId) return null;
+    const [store] = await db.select({ name: stores.name }).from(stores).where(eq(stores.id, storeId)).limit(1);
+    if (!store) throw AppError.badRequest("That store no longer exists. Pick another one.");
+    return store.name;
+};
+
+const takenMessage = (shortName: string, storeName: string | null) =>
+    storeName ? `${storeName} already has a department called ${shortName}` : `There is already a company-wide department called ${shortName}`;
 
 const countOf = async (query: Promise<{ n: number }[]>) => Number((await query)[0]?.n ?? 0);
 
@@ -81,15 +92,14 @@ export const departmentService = {
     },
 
     async create(input: CreateDepartmentInput, actorId: string) {
-        const name = input.name.trim();
-        const [existing] = await db.select({ id: departments.id }).from(departments).where(eq(departments.name, name)).limit(1);
-        if (existing) throw AppError.conflict("Name already exists");
-
+        const storeName = await storeNameOf(input.storeId);
+        const shortName = shortDepartmentName(input.name, storeName);
         const id = createId();
         try {
             await db.insert(departments).values({
                 id,
-                name,
+                name: fullDepartmentName(shortName, storeName),
+                shortName,
                 isActive: input.isActive,
                 storeId: input.storeId ?? null,
                 headOptional: input.headOptional ?? false,
@@ -99,7 +109,7 @@ export const departmentService = {
                 weekOffDays: normalizeWeekOff(input).weekOffDays ?? null,
             });
         } catch (err) {
-            if (isDuplicateEntry(err)) throw AppError.conflict("Name already exists");
+            if (isDuplicateEntry(err)) throw AppError.conflict(takenMessage(shortName, storeName));
             throw err;
         }
 
@@ -113,18 +123,17 @@ export const departmentService = {
     async update(id: string, input: UpdateDepartmentInput, actorId: string) {
         const before = await getByIdOrThrow(id);
 
-        const patch = { ...normalizeWeekOff(input), ...(input.name !== undefined ? { name: input.name.trim() } : {}) };
-        if (patch.name !== undefined) {
-            const [existing] = await db.select({ id: departments.id }).from(departments).where(eq(departments.name, patch.name)).limit(1);
-            if (existing && existing.id !== id) throw AppError.conflict("Name already exists");
-        }
+        const storeId = input.storeId === undefined ? before.storeId : input.storeId;
+        const storeName = await storeNameOf(storeId);
+        const typed = input.name === undefined ? before.shortName : shortDepartmentName(input.name, storeId === before.storeId ? null : await storeNameOf(before.storeId));
+        const shortName = shortDepartmentName(typed, storeName);
 
         try {
             await db.update(departments)
-                .set({ ...patch, updatedAt: new Date() })
+                .set({ ...normalizeWeekOff(input), shortName, name: fullDepartmentName(shortName, storeName), updatedAt: new Date() })
                 .where(eq(departments.id, id));
         } catch (err) {
-            if (isDuplicateEntry(err)) throw AppError.conflict("Name already exists");
+            if (isDuplicateEntry(err)) throw AppError.conflict(takenMessage(shortName, storeName));
             throw err;
         }
 
@@ -154,16 +163,14 @@ export const departmentService = {
         return department;
     },
 
-    async resolveByName(name: string) {
-        const clean = name.replace(/\b(department|dept|team)\b/gi, "").trim().toLowerCase();
-        if (!clean) return null;
-        const active = await db.select().from(departments).where(eq(departments.isActive, true));
-
-        const exact = active.find((d) => d.name.toLowerCase() === clean);
-        if (exact) return exact;
-
-        const substringMatches = active.filter((d) => d.name.toLowerCase().includes(clean));
-        if (substringMatches.length === 0) return null;
-        return substringMatches.reduce((best, d) => (d.name.length < best.name.length ? d : best));
-    }
+    /** A renamed store renames the full name of every department in it. */
+    async renameForStore(storeId: string, storeName: string) {
+        const inside = await db.select({ id: departments.id, shortName: departments.shortName }).from(departments).where(eq(departments.storeId, storeId));
+        if (!inside.length) return;
+        await db.transaction(async (tx) => {
+            for (const d of inside) await tx.update(departments).set({ name: fullDepartmentName(d.shortName, storeName), updatedAt: new Date() }).where(eq(departments.id, d.id));
+        });
+        await dropCache();
+        emitOrgChanged("department", storeId);
+    },
 };

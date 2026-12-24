@@ -1,6 +1,7 @@
 import { readTable } from "../../utils/readTable.js"
 import { AppError } from "../../utils/AppError.js"
 import { GENDERS } from "../../db/schema/core.js"
+import { matchDepartment, type MatchableDepartment } from "../../utils/orgMatch.js"
 import { normalizePhone } from "./phone.js"
 
 export const USER_IMPORT_MAX_ROWS = 300
@@ -70,6 +71,8 @@ export type UserImportRow = {
     roleMatched: boolean
     departmentText: string | null
     departmentId: string | null
+    /** Several stores have this department and the row does not say which. */
+    departmentShared: boolean
     storeText: string | null
     storeId: string | null
     phone: string | null
@@ -89,7 +92,7 @@ export type UserImportPreview = {
 }
 
 export type OrgLookup = {
-    departments: { id: string; name: string }[]
+    departments: (MatchableDepartment & { id: string })[]
     stores: { id: string; name: string }[]
     existingEmails: Set<string>
 }
@@ -97,8 +100,6 @@ export type OrgLookup = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const norm = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ")
-
-const byName = (list: { id: string; name: string }[]) => new Map(list.map((x) => [norm(x.name), x.id]))
 
 const pickFields = (record: Record<string, string>): Partial<Record<Field, string>> => {
     const out: Partial<Record<Field, string>> = {}
@@ -131,8 +132,7 @@ export const unknownColumnsOf = (records: Record<string, string>[]): string[] =>
 }
 
 export const userRowsFromRecords = (records: Record<string, string>[], lookup: OrgLookup): UserImportPreview => {
-    const departmentIds = byName(lookup.departments)
-    const storeIds = byName(lookup.stores)
+    const storeIds = new Map(lookup.stores.map((s) => [norm(s.name), s.id]))
     const seenEmails = new Set<string>()
     const rows: UserImportRow[] = []
     let skippedEmpty = 0
@@ -148,6 +148,9 @@ export const userRowsFromRecords = (records: Record<string, string>[], lookup: O
         const email = (f.email ?? "").trim().toLowerCase()
         const roleHit = f.role ? ROLE_WORDS[norm(f.role)] : undefined
         const { phone, invalid } = phoneOf(f.phone)
+        const storeId = f.store ? storeIds.get(norm(f.store)) ?? null : null
+        const department = matchDepartment(f.department ?? "", lookup.departments, storeId)
+        const departmentId = department.confidence === "exact" ? department.match?.id ?? null : null
         const emailInvalid = !EMAIL_PATTERN.test(email) || email.length > 191
         rows.push({
             rowIndex: i + 2,
@@ -158,9 +161,10 @@ export const userRowsFromRecords = (records: Record<string, string>[], lookup: O
             roleText: f.role ?? null,
             roleMatched: !f.role || !!roleHit,
             departmentText: f.department ?? null,
-            departmentId: f.department ? departmentIds.get(norm(f.department)) ?? null : null,
+            departmentId,
+            departmentShared: department.confidence === "shared",
             storeText: f.store ?? null,
-            storeId: f.store ? storeIds.get(norm(f.store)) ?? null : null,
+            storeId,
             phone,
             phoneInvalid: invalid,
             phoneText: f.phone ?? null,
@@ -187,6 +191,7 @@ export const rowProblem = (row: UserImportRow): string | null => {
     if (row.alreadyExists) return "Email already has an account"
     if (row.duplicateInFile) return "Email appears twice in the file"
     if (row.phoneInvalid) return "Phone number is not valid"
+    if (row.departmentShared) return `Several stores have "${row.departmentText}". Fill in the Store column`
     if (row.departmentText && !row.departmentId) return `No department called "${row.departmentText}"`
     if (row.storeText && !row.storeId) return `No store called "${row.storeText}"`
     if (!row.roleMatched) return `Role "${row.roleText}" is not recognised`

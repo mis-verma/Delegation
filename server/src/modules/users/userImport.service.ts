@@ -39,7 +39,7 @@ const tempPassword = () => `${randomBytes(9).toString("base64url")}Aa1`
 
 const loadLookup = async (): Promise<OrgLookup> => {
     const [deptRows, storeRows, emailRows] = await Promise.all([
-        db.select({ id: departments.id, name: departments.name }).from(departments),
+        db.select({ id: departments.id, name: departments.name, shortName: departments.shortName, storeId: departments.storeId }).from(departments),
         db.select({ id: stores.id, name: stores.name }).from(stores),
         db.select({ email: users.email }).from(users),
     ])
