@@ -1,5 +1,5 @@
 import type { ExplorerBlock, ExplorerModule, ExplorerRow, ExplorerRowKind, MatrixBlockCell, MatrixCell } from '../../../../api/scores';
-import { MODULE_LABEL, SCORE_LABEL, complianceLabel } from '../../../../lib/scoreLabels';
+import { MODULE_LABEL, SCORE_LABEL } from '../../../../lib/scoreLabels';
 
 export type BiModule = ExplorerModule | 'all';
 export type BiMeasure = 'score' | 'completion' | 'compliance' | 'onTime';
@@ -13,9 +13,7 @@ export const moduleTitle = (module: BiModule): string => (module === 'all' ? 'Al
 
 export const measureLabel = (measure: BiMeasure, module: BiModule): string => {
   if (measure === 'score') return module === 'all' ? SCORE_LABEL.overall : SCORE_LABEL.score;
-  if (measure === 'completion') return SCORE_LABEL.completion;
-  if (measure === 'onTime') return SCORE_LABEL.onTime;
-  return module === 'all' ? SCORE_LABEL.compliance : complianceLabel(module);
+  return SCORE_LABEL[measure];
 };
 
 export const blockValue = (b: ExplorerBlock, measure: BiMeasure): number | null => {
