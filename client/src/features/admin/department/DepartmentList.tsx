@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, lazy, Suspense } from "react";
 import { preloadWhenIdle } from "../../../lib/preloadWhenIdle";
 import { useSearchParams } from "react-router";
+import { cn } from "@/lib/utils";
 import { Plus, Inbox, ArrowDownAZ, Store, Users, type LucideIcon } from "lucide-react";
 import type { Department } from "../../../api/departments";
 import { DepartmentCard } from "./DepartmentCard";
@@ -11,8 +12,8 @@ import {
   useDeleteDepartmentMutation,
 } from "../hook";
 import { useDepartmentsQuery, useStoresQuery } from "../../tickets/hook";
-import { countPeopleBy, hasPeople, NOBODY, peopleText } from "../orgCounts";
-import { groupByStore } from "../../departments/departmentOptions";
+import { countPeopleBy, hasPeople, NOBODY, peopleText, withSubDepartments } from "../orgCounts";
+import { departmentPath, groupByStore, nestDepartments } from "../../departments/departmentOptions";
 import { matchesTerms, searchTerms } from "../../../components/dropdown/optionFilter";
 import { OptionSection, OptionSelect } from "../../../components/optionsSheet";
 import { useMediaQuery } from "../../../lib/useMediaQuery";
@@ -40,14 +41,20 @@ const SORT_LABEL: Record<SortKey, string> = { name: "Name A-Z", members: "Member
 const SORT_ICON: Record<SortKey, LucideIcon> = { name: ArrowDownAZ, members: Users };
 
 const NOUN = ["department", "departments"] as const;
-const departmentsText = (n: number) => `${n} ${n === 1 ? NOUN[0] : NOUN[1]}`;
+const departmentsText = (list: readonly Department[]) => {
+  const subs = list.filter((d) => d.parentId).length;
+  const main = list.length - subs;
+  const text = [main > 0 && `${main} ${main === 1 ? NOUN[0] : NOUN[1]}`, subs > 0 && subsText(subs)].filter(Boolean).join(', ');
+  return text || `0 ${NOUN[1]}`;
+};
+const subsText = (n: number) => `${n} ${n === 1 ? 'sub-department' : 'sub-departments'}`;
 /** The full name carries the store, so "rohru sales" finds Sales in Rohru. */
 const matches = (d: Department, needle: string) => matchesTerms(d.name.toLowerCase(), searchTerms(needle));
 
 const NO_FACES: Face[] = [];
 
-/** What the form opens on: a department to edit, or the store a new one goes under. */
-type FormTarget = { department?: Department; storeId?: string };
+/** What the form opens on: a department to edit, or the store or department a new one goes under. */
+type FormTarget = { department?: Department; storeId?: string; parent?: Department };
 
 const loadDepartmentForm = () => import("./DepartmentForm");
 
@@ -89,6 +96,9 @@ export const DepartmentList = () => {
 
   const memberCounts = useMemo(() => (users ? countPeopleBy(users, 'departmentId') : undefined), [users]);
 
+  const totalCounts = useMemo(() => memberCounts && withSubDepartments(memberCounts, allDepartments ?? []), [memberCounts, allDepartments]);
+  const subCountOf = useCallback((id: string) => (allDepartments ?? []).filter((d) => d.parentId === id).length, [allDepartments]);
+
   const facesByDepartment = useMemo(() => (users ? facesBy(users, 'departmentId') : undefined), [users]);
 
   const scores = useMonthScores('department');
@@ -102,8 +112,8 @@ export const DepartmentList = () => {
 
   const sorters = useMemo<Record<SortKey, ((a: Department, b: Department) => number) | null>>(() => ({
     name: null,
-    members: (a, b) => (memberCounts?.get(b.id)?.active ?? 0) - (memberCounts?.get(a.id)?.active ?? 0),
-  }), [memberCounts]);
+    members: (a, b) => (totalCounts?.get(b.id)?.active ?? 0) - (totalCounts?.get(a.id)?.active ?? 0),
+  }), [totalCounts]);
   const list = useOrgList({
     items: departments,
     matches,
@@ -115,25 +125,43 @@ export const DepartmentList = () => {
 
   // A store with no departments yet still shows, with a way to add the first, until a search or filter is on.
   const groups = useMemo(
-    () => groupByStore(filtered, stores ?? []).filter((g) => g.departments.length > 0 || (!narrowed && !!g.store?.isActive)),
+    () => groupByStore(filtered, stores ?? [])
+      .filter((g) => g.departments.length > 0 || (!narrowed && !!g.store?.isActive))
+      .map((g) => {
+        const branches = nestDepartments(g.departments);
+        // Those with sub-departments take the full width, so they come first and leave no holes in the grid.
+        return { ...g, branches: [...branches.filter((b) => b.subs.length > 0), ...branches.filter((b) => b.subs.length === 0)] };
+      }),
     [filtered, narrowed, stores],
   );
 
   const toggleActive = useCallback(async (department: Department) => {
     if (department.isActive) {
+      const subs = subCountOf(department.id);
       const ok = await confirm({
         title: `Deactivate ${department.name}?`,
-        description: 'It will be hidden from pickers. People and past records stay as they are.',
+        description: `${subs > 0 ? `It and its ${subsText(subs)}` : 'It'} will be hidden from pickers. People and past records stay as they are.`,
         confirmLabel: 'Deactivate',
         variant: 'danger',
       });
       if (!ok) return;
     }
     updateDepartment({ id: department.id, payload: { isActive: !department.isActive } });
-  }, [confirm, updateDepartment]);
+  }, [confirm, subCountOf, updateDepartment]);
 
   const handleDelete = useCallback(async (department: Department) => {
     const count = memberCounts?.get(department.id);
+    const subs = subCountOf(department.id);
+
+    if (subs > 0) {
+      await confirm({
+        title: `${department.name} has ${subsText(subs)}`,
+        description: 'Delete them or move them somewhere else first.',
+        confirmLabel: 'Got it',
+        cancelLabel: 'Close',
+      });
+      return;
+    }
 
     if (count && hasPeople(count)) {
       const total = count.active + count.inactive;
@@ -166,10 +194,29 @@ export const DepartmentList = () => {
       variant: 'danger',
     });
     if (ok) deleteDepartment(department.id);
-  }, [memberCounts, confirm, updateDepartment, deleteDepartment]);
+  }, [memberCounts, subCountOf, confirm, updateDepartment, deleteDepartment]);
 
   const closeForm = useCallback(() => setForm(null), []);
   const editDepartment = useCallback((department: Department) => setForm({ department }), []);
+
+  const addSubDepartment = useCallback((parent: Department) => setForm({ parent }), []);
+
+  const renderCard = (d: Department, title: string) => (
+    <DepartmentCard
+      department={d}
+      title={title}
+      people={totalCounts ? (totalCounts.get(d.id) ?? NOBODY) : usersError ? null : undefined}
+      faces={facesByDepartment ? (facesByDepartment.get(d.id) ?? NO_FACES) : undefined}
+      score={scores.byId ? (scores.byId.get(d.id) ?? null) : scores.failed ? null : undefined}
+      scoreWindow={scoreWindow}
+      busy={(updateMut.isPending && updateMut.variables?.id === d.id) || (deleteMut.isPending && deleteMut.variables === d.id)}
+      isDeleting={deleteMut.isPending && deleteMut.variables === d.id}
+      onToggleActive={toggleActive}
+      onEdit={editDepartment}
+      onDelete={canDelete ? handleDelete : undefined}
+      onAddSub={!d.parentId && d.isActive ? addSubDepartment : undefined}
+    />
+  );
 
   const renderContent = () => {
     if (isPending || storesPending) {
@@ -218,7 +265,7 @@ export const DepartmentList = () => {
         <DepartmentTable
           departments={list.pageItems}
           storeNameById={storeNameById}
-          memberCounts={memberCounts}
+          memberCounts={totalCounts}
           membersFailed={usersError}
           facesByDepartment={facesByDepartment}
           scoreById={scores.byId}
@@ -234,12 +281,12 @@ export const DepartmentList = () => {
 
     return (
       <LoadIn className="flex flex-col gap-3">
-        {groups.map(({ id, name, store, departments: inStore }) => (
+        {groups.map(({ id, name, store, departments: inStore, branches }) => (
           <OrgGroup
             key={id ?? 'company'}
             storeId={id}
             title={name}
-            note={store && !store.isActive ? `${departmentsText(inStore.length)}, store inactive` : id ? departmentsText(inStore.length) : `${departmentsText(inStore.length)}, not tied to one store`}
+            note={store && !store.isActive ? `${departmentsText(inStore)}, store inactive` : id ? departmentsText(inStore) : `${departmentsText(inStore)}, not tied to one store`}
             muted={store ? !store.isActive : false}
             action={(
               <Button variant="ghost" size="sm" onClick={() => setForm({ storeId: id ?? undefined })} aria-label={`Add a department to ${name}`} className="shrink-0 pointer-coarse:min-h-11">
@@ -252,20 +299,18 @@ export const DepartmentList = () => {
               <p className="px-3 py-4 t-meta text-text-muted sm:px-4">No departments here yet. Add the first one, like Sales or Accounts.</p>
             ) : (
               <ul className="flex flex-col divide-y divide-border/50 sm:grid sm:grid-cols-2 sm:gap-3 sm:divide-y-0 sm:p-3 xl:grid-cols-3">
-                {inStore.map((d) => (
-                  <DepartmentCard
-                    key={d.id}
-                    department={d}
-                    people={memberCounts ? (memberCounts.get(d.id) ?? NOBODY) : usersError ? null : undefined}
-                    faces={facesByDepartment ? (facesByDepartment.get(d.id) ?? NO_FACES) : undefined}
-                    score={scores.byId ? (scores.byId.get(d.id) ?? null) : scores.failed ? null : undefined}
-                    scoreWindow={scoreWindow}
-                    busy={(updateMut.isPending && updateMut.variables?.id === d.id) || (deleteMut.isPending && deleteMut.variables === d.id)}
-                    isDeleting={deleteMut.isPending && deleteMut.variables === d.id}
-                    onToggleActive={toggleActive}
-                    onEdit={editDepartment}
-                    onDelete={canDelete ? handleDelete : undefined}
-                  />
+                {branches.map(({ department, subs }) => (
+                  <li key={department.id} className={cn('grid min-w-0', subs.length > 0 && 'sm:col-span-full sm:gap-3')}>
+                    {renderCard(department, departmentPath(department))}
+                    {subs.length > 0 && (
+                      <ul
+                        aria-label={`Sub-departments of ${department.name}`}
+                        className="ml-7 flex flex-col divide-y divide-border/50 border-l-2 border-border sm:ml-5 sm:grid sm:grid-cols-2 sm:gap-3 sm:divide-y-0 sm:pl-4 xl:grid-cols-3"
+                      >
+                        {subs.map((sub) => <li key={sub.id} className="grid min-w-0">{renderCard(sub, sub.shortName)}</li>)}
+                      </ul>
+                    )}
+                  </li>
                 ))}
               </ul>
             )}
@@ -316,7 +361,7 @@ export const DepartmentList = () => {
 
       {form && (
         <Suspense fallback={<FormChunkFallback />}>
-          <DepartmentForm onClose={closeForm} department={form.department} prefillStoreId={form.storeId} />
+          <DepartmentForm onClose={closeForm} department={form.department} parent={form.parent} prefillStoreId={form.storeId} />
         </Suspense>
       )}
     </div>

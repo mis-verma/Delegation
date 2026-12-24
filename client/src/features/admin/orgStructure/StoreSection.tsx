@@ -7,7 +7,7 @@ import { EntityIconTile, AvatarStack, StatePill } from '../../../components';
 import { CardChip, ScorePill } from '../directory/orgScores';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import type { OrgMovePatch, StoreNode } from './orgStructureDisplay';
-import { fullName, isLeavingDropTarget, readDraggedUser } from './orgStructureDisplay';
+import { fullName, isLeavingDropTarget, readDraggedUser, sameDeptsOpen, withSubs } from './orgStructureDisplay';
 import { DepartmentSection } from './DepartmentSection';
 import { UserRow } from './UserRow';
 import { TreeItem, TreeList } from './TreeBranch';
@@ -44,7 +44,7 @@ const StoreSectionComponent = ({
   const [isDropTarget, setIsDropTarget] = useState(false);
   const people = useMemo(
     () =>
-      [...node.directUsers, ...node.departments.flatMap((d) => d.users)]
+      [...node.directUsers, ...withSubs(node.departments).flatMap((d) => d.users)]
         .filter((u) => u.isActive)
         .map((u) => ({ name: fullName(u), src: resolveAvatarUrl(u.avatarUrl) })),
     [node.directUsers, node.departments]
@@ -144,6 +144,7 @@ const StoreSectionComponent = ({
                         node={d}
                         isOpen={isDeptOpen(d.department.id)}
                         forceOpen={forceOpen}
+                        isDeptOpen={isDeptOpen}
                         onToggle={onToggleDept}
                         onDropUser={onDropUser}
                         onUserDragStart={onUserDragStart}
@@ -187,7 +188,7 @@ const arePropsEqual = (prev: StoreSectionProps, next: StoreSectionProps): boolea
   ) {
     return false;
   }
-  return prev.node.departments.every((d) => prev.isDeptOpen(d.department.id) === next.isDeptOpen(d.department.id));
+  return sameDeptsOpen(next.node.departments, prev.isDeptOpen, next.isDeptOpen);
 };
 
 export const StoreSection = memo(StoreSectionComponent, arePropsEqual);

@@ -27,6 +27,7 @@ import { notificationService, notifySafely } from "../notifications/notification
 import { refreshLiveChecklistsForUsers } from "./userChecklistSync.js";
 import { isAdminOrPc, isOwnScopeRole } from "../../utils/roles.js"
 import { assignEmployeeId } from "./employeeId.js";
+import { assertOccupation, carryOccupations } from "../departments/occupations.js";
 import { emitOrgChanged } from "../../sockets/socket.js";
 
 export { assertCanDeactivate, revokeSessions };
@@ -51,6 +52,7 @@ const publicUserColumns = {
     dressTypeId: users.dressTypeId,
     reportsToId: users.reportsToId,
     departmentId: users.departmentId,
+    occupationId: users.occupationId,
     storeId: users.storeId,
     isActive: users.isActive,
     rank: users.rank,
@@ -73,7 +75,7 @@ const getSafeById = async (id: string) => {
 
 const userSnapshot = (u: {
     email: string; role: string; customRoleId?: string | null; isActive: boolean; firstName: string; lastName: string | null; gender: string | null; dressTypeId: string | null; reportsToId?: string | null;
-    phone: string | null; departmentId: string | null; storeId: string | null; weekOffDays: number[] | null; rank?: number | null; employeeId?: string | null; canCompleteAll?: boolean; checklistQuestionView?: boolean;
+    phone: string | null; departmentId: string | null; occupationId?: string | null; storeId: string | null; weekOffDays: number[] | null; rank?: number | null; employeeId?: string | null; canCompleteAll?: boolean; checklistQuestionView?: boolean;
 }) => ({
     email: u.email,
     role: u.role,
@@ -86,6 +88,7 @@ const userSnapshot = (u: {
     reportsToId: u.reportsToId ?? null,
     phone: u.phone,
     departmentId: u.departmentId,
+    occupationId: u.occupationId ?? null,
     storeId: u.storeId,
     weekOffDays: u.weekOffDays,
     rank: u.rank ?? null,
@@ -197,6 +200,7 @@ export const userService = {
         if (existing) throw AppError.conflict('Email already registered');
         await assertPhoneAvailable(input.phone);
         await assertOrgRefs(input.departmentId, input.storeId, input.dressTypeId);
+        await assertOccupation(input.occupationId, input.departmentId ?? null);
         await assertReportsTo(null, input.reportsToId);
 
         let role = input.role;
@@ -224,6 +228,7 @@ export const userService = {
                 storeId: input.storeId ?? null,
                 gender: input.gender ?? null,
                 dressTypeId: input.dressTypeId ?? null,
+                occupationId: input.occupationId ?? null,
                 reportsToId: input.reportsToId ?? null,
                 phone: input.phone ?? null,
                 weekOffDays: input.weekOffDays?.length ? input.weekOffDays : null,
@@ -295,6 +300,8 @@ export const userService = {
         if (input.phone) await assertPhoneAvailable(input.phone, id);
         await assertOrgRefs(input.departmentId, input.storeId, input.dressTypeId);
         if (input.reportsToId !== undefined) await assertReportsTo(id, input.reportsToId);
+        const nextDepartmentId = input.departmentId === undefined ? before.departmentId : input.departmentId;
+        await assertOccupation(input.occupationId, nextDepartmentId);
 
         const set: Partial<typeof users.$inferInsert> = { updatedAt: new Date() };
         if (normalizedEmail !== undefined) set.email = normalizedEmail;
@@ -304,6 +311,8 @@ export const userService = {
         if (input.dressTypeId !== undefined) set.dressTypeId = input.dressTypeId;
         if (input.reportsToId !== undefined) set.reportsToId = input.reportsToId;
         if (input.departmentId !== undefined) set.departmentId = input.departmentId;
+        if (input.occupationId !== undefined) set.occupationId = input.occupationId;
+        else if (nextDepartmentId !== before.departmentId && before.occupationId) set.occupationId = (await carryOccupations([before.occupationId], nextDepartmentId))(before.occupationId);
         if (input.storeId !== undefined) set.storeId = input.storeId;
         if (input.weekOffDays !== undefined) set.weekOffDays = input.weekOffDays;
         if (input.phone !== undefined) set.phone = input.phone;
@@ -390,12 +399,16 @@ export const userService = {
                 }
             }
 
+            const occupationAfter = departmentId === undefined ? null : await carryOccupations(rows.map((r) => r.occupationId), departmentId);
             const changed: string[] = [];
             const orgChanged: string[] = [];
             const leftTeam: { id: string; oldDepartmentId: string }[] = [];
             for (const before of rows) {
                 const set: Partial<typeof users.$inferInsert> = {};
-                if (departmentId !== undefined && departmentId !== before.departmentId) set.departmentId = departmentId;
+                if (departmentId !== undefined && departmentId !== before.departmentId) {
+                    set.departmentId = departmentId;
+                    if (occupationAfter) set.occupationId = occupationAfter(before.occupationId);
+                }
                 if (storeId !== undefined && storeId !== before.storeId) set.storeId = storeId;
                 if (role !== undefined && role !== before.role) {
                     set.role = role;

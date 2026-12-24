@@ -342,6 +342,15 @@ export const useUpdateDepartmentMutation = () => {
     })
 }
 
+export const useAddOccupationMutation = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ departmentId, name }: { departmentId: string; name: string }) => departmentApi.addOccupation(departmentId, name).then(r => r.data),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: DEPARTMENT_KEY.all }),
+        onError: (err) => toast.error(errorMessage(err, 'Failed to add the occupation')),
+    })
+}
+
 export const useDeleteDepartmentMutation = () => {
     const queryClient = useQueryClient();
     return useMutation({

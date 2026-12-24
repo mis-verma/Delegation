@@ -1,5 +1,5 @@
 import { db } from "../../config/db.js";
-import { departments, stores, users, categories } from "../../db/schema/core.js";
+import { departments, occupations, stores, users, categories } from "../../db/schema/core.js";
 import { tickets, tasks, checklistTemplates } from "../../db/schema/index.js";
 import { describeBlockers } from "../../utils/lookupModule.js";
 import { eq, ne, and, asc, sql, isNull, isNotNull, inArray } from "drizzle-orm";
@@ -9,7 +9,8 @@ import type { CreateDepartmentInput, UpdateDepartmentInput } from "./department.
 import { auditService } from "../audit/audit.service.js";
 import { cached, invalidate, cacheKey } from "../../config/queryCache.js";
 import { emitOrgChanged } from "../../sockets/socket.js";
-import { fullDepartmentName, shortDepartmentName } from "../../utils/departmentName.js";
+import { fitsInName, fullDepartmentName, shortDepartmentName } from "../../utils/departmentName.js";
+import { dropParentOccupations, saveOccupations, withOccupations } from "./occupations.js";
 import { normalizeWeekOff, refreshAfterOrgWeekOffChange, sameWeekOff } from "../users/orgWeekOff.js";
 
 const CACHE_PREFIX = "lookup:Department";
@@ -19,7 +20,7 @@ const dropCache = () => invalidate(CACHE_PREFIX);
 const getByIdOrThrow = async (id: string) => {
     const [department] = await db.select().from(departments).where(eq(departments.id, id)).limit(1);
     if (!department) throw AppError.notFound("Department not found");
-    return department;
+    return (await withOccupations([department]))[0]!;
 };
 
 const dbCode = (err: unknown) => {
@@ -36,15 +37,30 @@ const storeNameOf = async (storeId: string | null | undefined): Promise<string |
     return store.name;
 };
 
-const takenMessage = (shortName: string, storeName: string | null) =>
-    storeName ? `${storeName} already has a department called ${shortName}` : `There is already a company-wide department called ${shortName}`;
+/** The department a sub-department goes inside. One level only, so the parent can't be a sub-department itself. */
+const parentOf = async (parentId: string | null | undefined) => {
+    if (!parentId) return null;
+    const [parent] = await db.select().from(departments).where(eq(departments.id, parentId)).limit(1);
+    if (!parent) throw AppError.badRequest("That department no longer exists. Pick another one.");
+    if (parent.parentId) throw AppError.badRequest(`${parent.shortName} is a sub-department itself. Pick a main department.`);
+    return parent;
+};
+
+const nameWithin = (shortName: string, storeName: string | null, parentName?: string) => {
+    if (!fitsInName(shortName, parentName)) throw AppError.badRequest(`${shortName} is too long together with ${parentName}. Use a shorter name.`);
+    return fullDepartmentName(shortName, storeName, parentName);
+};
+
+const takenMessage = (shortName: string, storeName: string | null, parentName?: string) =>
+    parentName ? `${parentName} already has a sub-department called ${shortName}` : storeName ? `${storeName} already has a department called ${shortName}` : `There is already a company-wide department called ${shortName}`;
 
 const countOf = async (query: Promise<{ n: number }[]>) => Number((await query)[0]?.n ?? 0);
 
 const departmentBlockers = async (department: { id: string; name: string }) => {
     const id = department.id;
-    const [people, cats, openTickets, openTasks, templates] = await Promise.all([
+    const [people, subs, cats, openTickets, openTasks, templates] = await Promise.all([
         countOf(db.select({ n: sql<number>`count(*)` }).from(users).where(eq(users.departmentId, id))),
+        countOf(db.select({ n: sql<number>`count(*)` }).from(departments).where(eq(departments.parentId, id))),
         countOf(db.select({ n: sql<number>`count(*)` }).from(categories).where(eq(categories.departmentId, id))),
         countOf(db.select({ n: sql<number>`count(*)` }).from(tickets)
             .where(and(eq(tickets.departmentId, id), ne(tickets.status, "CLOSED"), isNull(tickets.deletedAt)))),
@@ -55,6 +71,7 @@ const departmentBlockers = async (department: { id: string; name: string }) => {
     ]);
     return describeBlockers(department.name, [
         { count: people, one: "person", many: "people" },
+        { count: subs, one: "sub-department", many: "sub-departments" },
         { count: openTickets, one: "open ticket", many: "open tickets" },
         { count: openTasks, one: "open delegation", many: "open delegations" },
         { count: cats, one: "category", many: "categories" },
@@ -72,7 +89,7 @@ export const departmentService = {
     async list(page?: number, limit?: number) {
         if (page && limit) {
             const [rows, totalRows] = await cached(cacheKey(CACHE_PREFIX, "page", page, limit), CACHE_TTL_SECONDS, () => Promise.all([
-                db.select().from(departments).orderBy(asc(departments.name)).offset((page - 1) * limit).limit(limit),
+                db.select().from(departments).orderBy(asc(departments.name)).offset((page - 1) * limit).limit(limit).then(withOccupations),
                 db.select({ count: sql<number>`count(*)` }).from(departments),
             ]));
             const total = Number(totalRows[0]?.count ?? 0);
@@ -83,7 +100,7 @@ export const departmentService = {
         }
 
         const data = await cached(cacheKey(CACHE_PREFIX, "all"), CACHE_TTL_SECONDS, () =>
-            db.select().from(departments).orderBy(asc(departments.name)));
+            db.select().from(departments).orderBy(asc(departments.name)).then(withOccupations));
         return { data };
     },
 
@@ -92,24 +109,32 @@ export const departmentService = {
     },
 
     async create(input: CreateDepartmentInput, actorId: string) {
-        const storeName = await storeNameOf(input.storeId);
+        const parent = await parentOf(input.parentId);
+        if (parent && !parent.isActive) throw AppError.badRequest(`${parent.shortName} is inactive. Activate it first.`);
+        const storeId = parent ? parent.storeId : input.storeId ?? null;
+        const storeName = await storeNameOf(storeId);
         const shortName = shortDepartmentName(input.name, storeName);
+        const name = nameWithin(shortName, storeName, parent?.shortName);
         const id = createId();
         try {
-            await db.insert(departments).values({
-                id,
-                name: fullDepartmentName(shortName, storeName),
-                shortName,
-                isActive: input.isActive,
-                storeId: input.storeId ?? null,
-                headOptional: input.headOptional ?? false,
-                alarmReminders: input.alarmReminders ?? false,
-                checklistNaAllowed: input.checklistNaAllowed ?? false,
-                checklistGalleryAllowed: input.checklistGalleryAllowed ?? false,
-                weekOffDays: normalizeWeekOff(input).weekOffDays ?? null,
+            await db.transaction(async (tx) => {
+                await tx.insert(departments).values({
+                    id,
+                    name,
+                    shortName,
+                    isActive: input.isActive,
+                    storeId,
+                    parentId: parent?.id ?? null,
+                    headOptional: input.headOptional ?? false,
+                    alarmReminders: input.alarmReminders ?? false,
+                    checklistNaAllowed: input.checklistNaAllowed ?? false,
+                    checklistGalleryAllowed: input.checklistGalleryAllowed ?? false,
+                    weekOffDays: normalizeWeekOff(input).weekOffDays ?? null,
+                });
+                if (input.occupations?.length) await saveOccupations(tx, id, input.occupations);
             });
         } catch (err) {
-            if (isDuplicateEntry(err)) throw AppError.conflict(takenMessage(shortName, storeName));
+            if (isDuplicateEntry(err)) throw AppError.conflict(takenMessage(shortName, storeName, parent?.shortName));
             throw err;
         }
 
@@ -120,20 +145,38 @@ export const departmentService = {
         return created;
     },
 
-    async update(id: string, input: UpdateDepartmentInput, actorId: string) {
+    async update(id: string, { occupations: wantedOccupations, ...input }: UpdateDepartmentInput, actorId: string) {
         const before = await getByIdOrThrow(id);
+        const subs = await db.select({ id: departments.id, shortName: departments.shortName }).from(departments).where(eq(departments.parentId, id));
 
-        const storeId = input.storeId === undefined ? before.storeId : input.storeId;
+        const parentId = input.parentId === undefined ? before.parentId : input.parentId;
+        if (parentId === id) throw AppError.badRequest("A department can't sit inside itself.");
+        if (parentId && subs.length) throw AppError.badRequest(`${before.shortName} has sub-departments of its own, so it can't go inside another department.`);
+        const parent = await parentOf(parentId);
+        if (parent && !parent.isActive && (input.isActive || parentId !== before.parentId)) throw AppError.badRequest(`${parent.shortName} is inactive. Activate it first.`);
+
+        const storeId = parent ? parent.storeId : input.storeId === undefined ? before.storeId : input.storeId;
         const storeName = await storeNameOf(storeId);
         const typed = input.name === undefined ? before.shortName : shortDepartmentName(input.name, storeId === before.storeId ? null : await storeNameOf(before.storeId));
         const shortName = shortDepartmentName(typed, storeName);
+        const name = nameWithin(shortName, storeName, parent?.shortName);
+        const subNames = subs.map((sub) => ({ id: sub.id, name: nameWithin(sub.shortName, storeName, shortName) }));
 
         try {
-            await db.update(departments)
-                .set({ ...normalizeWeekOff(input), shortName, name: fullDepartmentName(shortName, storeName), updatedAt: new Date() })
-                .where(eq(departments.id, id));
+            await db.transaction(async (tx) => {
+                const updatedAt = new Date();
+                await tx.update(departments).set({ ...normalizeWeekOff(input), parentId, storeId, shortName, name, updatedAt }).where(eq(departments.id, id));
+                if (wantedOccupations) await saveOccupations(tx, id, wantedOccupations);
+                if (before.parentId && before.parentId !== parentId) await dropParentOccupations(tx, id, before.parentId);
+                // Sub-departments follow: same store, the new name around theirs, and hidden with it.
+                for (const sub of subNames) {
+                    await tx.update(departments)
+                        .set({ name: sub.name, storeId, ...(input.isActive === false ? { isActive: false } : {}), updatedAt })
+                        .where(eq(departments.id, sub.id));
+                }
+            });
         } catch (err) {
-            if (isDuplicateEntry(err)) throw AppError.conflict(takenMessage(shortName, storeName));
+            if (isDuplicateEntry(err)) throw AppError.conflict(takenMessage(shortName, storeName, parent?.shortName));
             throw err;
         }
 
@@ -143,6 +186,27 @@ export const departmentService = {
         emitOrgChanged("department", id);
         if (!sameWeekOff(before.weekOffDays, after.weekOffDays)) await refreshAfterOrgWeekOffChange("department", id, after.name);
         return after;
+    },
+
+    /** Adds one occupation without touching the rest of the list; one that is already there is given back. */
+    async addOccupation(departmentId: string, name: string, actorId: string) {
+        await getByIdOrThrow(departmentId);
+        const find = () => db.select({ id: occupations.id, name: occupations.name }).from(occupations)
+            .where(and(eq(occupations.departmentId, departmentId), eq(occupations.name, name))).limit(1);
+        const [existing] = await find();
+        if (existing) return existing;
+        const id = createId();
+        try {
+            await db.insert(occupations).values({ id, departmentId, name });
+        } catch (err) {
+            const [taken] = isDuplicateEntry(err) ? await find() : [];
+            if (!taken) throw err;
+            return taken;
+        }
+        await auditService.record({ entityType: "Department", entityId: departmentId, action: "UPDATE", actorId, after: { occupationAdded: name } });
+        await dropCache();
+        emitOrgChanged("department", departmentId);
+        return { id, name };
     },
 
     async remove(id: string, actorId: string) {
@@ -165,10 +229,11 @@ export const departmentService = {
 
     /** A renamed store renames the full name of every department in it. */
     async renameForStore(storeId: string, storeName: string) {
-        const inside = await db.select({ id: departments.id, shortName: departments.shortName }).from(departments).where(eq(departments.storeId, storeId));
+        const inside = await db.select({ id: departments.id, shortName: departments.shortName, parentId: departments.parentId }).from(departments).where(eq(departments.storeId, storeId));
         if (!inside.length) return;
+        const shortNames = new Map(inside.map((d) => [d.id, d.shortName]));
         await db.transaction(async (tx) => {
-            for (const d of inside) await tx.update(departments).set({ name: fullDepartmentName(d.shortName, storeName), updatedAt: new Date() }).where(eq(departments.id, d.id));
+            for (const d of inside) await tx.update(departments).set({ name: fullDepartmentName(d.shortName, storeName, d.parentId && shortNames.get(d.parentId)), updatedAt: new Date() }).where(eq(departments.id, d.id));
         });
         await dropCache();
         emitOrgChanged("department", storeId);

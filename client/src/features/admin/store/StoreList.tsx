@@ -22,7 +22,7 @@ import { useDepartmentsQuery, useStoresQuery } from '../../tickets/hook';
 import { useUsersQuery, useUpdateStoreMutation, useDeleteStoreMutation } from '../hook';
 import { facesBy } from '../orgFaces';
 import { countPeopleBy, hasPeople, peopleText } from '../orgCounts';
-import { byShortName, groupByStore } from '../../departments/departmentOptions';
+import { departmentsInOrder } from '../../departments/departmentOptions';
 import { StoreCard, StoreCardSkeleton } from './StoreCard';
 import { StoreTable } from './StoreTable';
 import type { Store } from '../../../api/stores';
@@ -67,7 +67,7 @@ export const StoreList = () => {
   const facesByStore = useMemo(() => (users ? facesBy(users, 'storeId') : undefined), [users]);
 
   const departmentsByStore = useMemo(
-    () => departments && new Map(groupByStore([...departments].sort(byShortName), stores).map((g) => [g.id, g.departments])),
+    () => departments && new Map(departmentsInOrder(departments, stores).map((g) => [g.id, g.departments])),
     [departments, stores],
   );
 

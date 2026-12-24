@@ -967,6 +967,13 @@
       "when": 1795770000000,
       "tag": "0137_category_icons_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "5",
+      "when": 1795856400000,
+      "tag": "0138_sub_departments_occupations",
+      "breakpoints": true
     }
   ]
 }

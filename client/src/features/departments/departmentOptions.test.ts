@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Department } from '../../api/departments';
-import { departmentLabelBeside, departmentOptions, groupByStore } from './departmentOptions';
+import { departmentLabelBeside, departmentOptions, departmentPath, groupByStore, nestDepartments } from './departmentOptions';
 
 const stores = [{ id: 's2', name: 'Solan' }, { id: 's1', name: 'Rohru' }];
 const dept = (id: string, shortName: string, storeId: string | null): Department =>
   ({ id, shortName, storeId, name: storeId ? `${shortName} · ${stores.find((s) => s.id === storeId)?.name}` : shortName, isActive: true });
+const gold: Department = { ...dept('d5', 'Gold', 's1'), name: 'Sales › Gold · Rohru', parentId: 'd2' };
 const departments = [dept('d1', 'Sales', 's2'), dept('d2', 'Sales', 's1'), dept('d3', 'Accounts', 's1'), dept('d4', 'HR', null)];
 
 describe('groupByStore', () => {
@@ -28,6 +29,26 @@ describe('departmentOptions', () => {
       { value: 'd1', label: 'Sales', pickedLabel: 'Sales · Solan', group: 'Solan' },
       { value: 'd4', label: 'HR', pickedLabel: 'HR', group: 'Whole company' },
     ]);
+  });
+});
+
+describe('sub-departments', () => {
+  const all = [gold, dept('d6', 'Sales Support', 's1'), ...departments];
+
+  it('sit right under their department in every picker', () => {
+    expect(departmentOptions(all, stores).filter((o) => o.group === 'Rohru').map((o) => o.label)).toEqual(['Accounts', 'Sales', 'Sales › Gold', 'Sales Support']);
+  });
+
+  it('stand on their own when their department is filtered away', () => {
+    expect(nestDepartments(all).find((b) => b.department.id === 'd2')?.subs).toEqual([gold]);
+    expect(nestDepartments([gold])).toEqual([{ department: gold, subs: [] }]);
+  });
+
+  it('are named with their department, with or without a store', () => {
+    expect(departmentPath(gold)).toBe('Sales › Gold');
+    expect(departmentPath({ name: 'HR › Payroll', shortName: 'Payroll', parentId: 'd4' })).toBe('HR › Payroll');
+    expect(departmentLabelBeside(gold, 's1')).toBe('Sales › Gold');
+    expect(departmentLabelBeside(gold, 's2')).toBe('Sales › Gold · Rohru');
   });
 });
 

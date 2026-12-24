@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Link } from 'react-router';
-import { Building2, CalendarOff, CircleOff, CirclePower, Crown } from 'lucide-react';
+import { Building2, CalendarOff, CircleOff, CirclePower, Crown, Network } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarStack, EntityCardActions, Skeleton, StatePill, badgeTone, formatWeekdays } from '../../../components';
 import type { Department } from '../../../api/departments';
@@ -12,6 +12,8 @@ import type { Face } from '../orgFaces';
 
 interface DepartmentCardProps {
   department: Department;
+  /** Its own name when it sits under its department, the full path when it stands alone. */
+  title: string;
   /** Undefined while people load, null when they could not be loaded. */
   people: PeopleCount | null | undefined;
   /** Its working people, heads first; undefined while they load. */
@@ -23,6 +25,8 @@ interface DepartmentCardProps {
   onToggleActive: (department: Department) => void;
   onEdit: (department: Department) => void;
   onDelete?: (department: Department) => void;
+  /** Given where it can hold sub-departments. */
+  onAddSub?: (department: Department) => void;
 }
 
 const HeadFact = ({ faces, optional, className }: { faces: Face[]; optional: boolean; className?: string }) => {
@@ -47,11 +51,11 @@ const HeadFact = ({ faces, optional, className }: { faces: Face[]; optional: boo
 
 /** One department inside its store. Tapping it opens its people; its ring opens the score page. */
 export const DepartmentCard = memo(({
-  department, people, faces, score, scoreWindow, busy, isDeleting, onToggleActive, onEdit, onDelete,
+  department, title, people, faces, score, scoreWindow, busy, isDeleting, onToggleActive, onEdit, onDelete, onAddSub,
 }: DepartmentCardProps) => {
   const team = faces?.filter((f) => !f.isHead) ?? [];
   return (
-    <li
+    <div
       className={cn(
         'group relative flex min-w-0 flex-col px-3 py-2.5 transition-colors duration-150 ease-out hover:bg-surface-hover/60 sm:gap-3 sm:rounded-xl sm:border sm:border-border/60 sm:bg-surface sm:p-3 sm:hover:border-primary-300 sm:dark:hover:border-primary-500/50',
         busy && 'pointer-events-none opacity-60',
@@ -75,7 +79,7 @@ export const DepartmentCard = memo(({
                 department.isActive ? 'text-text' : 'text-text-secondary',
               )}
             >
-              {department.shortName}
+              {title}
             </Link>
             {!department.isActive && <StatePill tone="off" label="Inactive" />}
           </h4>
@@ -100,7 +104,7 @@ export const DepartmentCard = memo(({
             isDeleting={isDeleting}
             editLabel={`Edit ${department.name}`}
             deleteLabel={`Delete ${department.name}`}
-            extraItems={[{ label: department.isActive ? 'Deactivate' : 'Activate', icon: department.isActive ? CircleOff : CirclePower, onClick: () => onToggleActive(department) }]}
+            extraItems={[...(onAddSub ? [{ label: 'Add sub-department', icon: Network, onClick: () => onAddSub(department) }] : []), { label: department.isActive ? 'Deactivate' : 'Activate', icon: department.isActive ? CircleOff : CirclePower, onClick: () => onToggleActive(department) }]}
           />
         </div>
       </div>
@@ -110,7 +114,7 @@ export const DepartmentCard = memo(({
           <AvatarStack people={team} max={3} size="xs" className="shrink-0 -space-x-1" />
         </div>
       )}
-    </li>
+    </div>
   );
 });
 DepartmentCard.displayName = 'DepartmentCard';

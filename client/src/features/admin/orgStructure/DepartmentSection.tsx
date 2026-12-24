@@ -7,7 +7,7 @@ import { EntityIconTile, AvatarStack, StatePill } from '../../../components';
 import { CardChip, ScorePill } from '../directory/orgScores';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import type { DepartmentNode, OrgMovePatch } from './orgStructureDisplay';
-import { fullName, isDepartmentHead, isLeavingDropTarget, readDraggedUser } from './orgStructureDisplay';
+import { fullName, isDepartmentHead, isLeavingDropTarget, readDraggedUser, sameDeptsOpen } from './orgStructureDisplay';
 import { UserRow } from './UserRow';
 import { TreeItem, TreeList } from './TreeBranch';
 
@@ -19,13 +19,15 @@ interface DepartmentSectionProps {
   node: DepartmentNode;
   isOpen: boolean;
   forceOpen: boolean;
+  /** Whether one of its sub-departments is open. */
+  isDeptOpen: (id: string) => boolean;
   onToggle: (id: string) => void;
   onDropUser?: (userId: string, patch: OrgMovePatch) => void;
   onUserDragStart?: (user: DepartmentNode['users'][number]) => void;
   onUserDragEnd?: () => void;
 }
 
-export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, onDropUser, onUserDragStart, onUserDragEnd }: DepartmentSectionProps) => {
+const DepartmentSectionComponent = ({ node, isOpen, forceOpen, isDeptOpen, onToggle, onDropUser, onUserDragStart, onUserDragEnd }: DepartmentSectionProps) => {
   const open = isOpen || forceOpen;
   const panelId = useId();
   const [isDropTarget, setIsDropTarget] = useState(false);
@@ -45,8 +47,8 @@ export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, onDr
         e.stopPropagation();
         e.dataTransfer.dropEffect = 'move';
       }}
-      onDragEnter={() => {
-        if (onDropUser) setIsDropTarget(true);
+      onDragEnter={(e) => {
+        if (onDropUser) setIsDropTarget((e.target as Element).closest('[data-org-dept]') === e.currentTarget);
       }}
       onDragLeave={(e) => {
         if (onDropUser && isLeavingDropTarget(e)) setIsDropTarget(false);
@@ -93,6 +95,7 @@ export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, onDr
                 ) : department.headOptional ? null : (
                   <CardChip icon={TriangleAlert} tone="warning" label="No head" />
                 )}
+                {node.subs.length > 0 && <CardChip icon={Layers} label={`${node.subs.length} ${node.subs.length === 1 ? 'sub-department' : 'sub-departments'}`} />}
                 {!department.isActive && <StatePill tone="off" label="Inactive" />}
               </div>
             )}
@@ -116,7 +119,7 @@ export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, onDr
             className="overflow-hidden"
           >
             <div className="p-3 border-t border-border/70 bg-surface-hover/40">
-              {node.users.length === 0 ? (
+              {node.users.length === 0 && node.subs.length === 0 ? (
                 <p className="px-2.5 py-3 t-meta font-display text-text-muted">Nobody is in this department yet. Drag someone here, or use Move to on their row.</p>
               ) : (
                 <TreeList label={`People in ${department.name}`}>
@@ -131,6 +134,20 @@ export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, onDr
                       />
                     </TreeItem>
                   ))}
+                  {node.subs.map((sub) => (
+                    <TreeItem key={sub.department.id} tone="primary" className="pb-1.5 last:pb-0">
+                      <DepartmentSection
+                        node={sub}
+                        isOpen={isDeptOpen(sub.department.id)}
+                        forceOpen={forceOpen}
+                        isDeptOpen={isDeptOpen}
+                        onToggle={onToggle}
+                        onDropUser={onDropUser}
+                        onUserDragStart={onUserDragStart}
+                        onUserDragEnd={onUserDragEnd}
+                      />
+                    </TreeItem>
+                  ))}
                 </TreeList>
               )}
             </div>
@@ -139,5 +156,8 @@ export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, onDr
       </AnimatePresence>
     </div>
   );
-});
+};
+
+export const DepartmentSection = memo(DepartmentSectionComponent, ({ isDeptOpen: before, ...prev }, { isDeptOpen: after, ...next }) =>
+  (Object.keys(next) as (keyof typeof next)[]).every((key) => prev[key] === next[key]) && sameDeptsOpen(next.node.subs, before, after));
 DepartmentSection.displayName = 'DepartmentSection';

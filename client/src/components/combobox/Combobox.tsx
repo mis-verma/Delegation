@@ -30,13 +30,15 @@ interface ComboboxProps {
   createNewLabel?: string;
   label?: string;
   searchPlaceholder?: string;
+  /** Shows the search box however short the list is, for lists where typing a new one is the usual way in. */
+  searchable?: boolean;
   /** Sits inside the field, at its start, unless the chosen option brings its own picture. */
   icon?: LucideIcon;
 }
 
 /** Pick one from a list that comes from the data. Long lists get a search box. */
 export const Combobox = ({
-  id, value, onChange, options, placeholder = 'Search...', emptyOptionLabel, isLoading, disabled, className, onCreateNew, createNewLabel = 'Create new', label, searchPlaceholder, icon: Icon,
+  id, value, onChange, options, placeholder = 'Search...', emptyOptionLabel, isLoading, disabled, className, onCreateNew, createNewLabel = 'Create new', label, searchPlaceholder, searchable, icon: Icon,
 }: ComboboxProps) => {
   const [open, setOpen] = useState(false);
   const allOptions = useMemo<ComboboxOption[]>(
@@ -71,7 +73,7 @@ export const Combobox = ({
         label={fieldName}
         options={allOptions}
         selected={[value]}
-        searchable={allOptions.some((o) => !!o.keywords?.length) || undefined}
+        searchable={searchable || allOptions.some((o) => !!o.keywords?.length) || undefined}
         searchPlaceholder={searchPlaceholder ?? 'Type to search…'}
         emptyText="Nothing to choose from"
         onToggle={(v) => {

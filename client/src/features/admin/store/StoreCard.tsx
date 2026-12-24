@@ -7,6 +7,7 @@ import {
   EntityCardActions, MUTED_TONE, StatePill, badgeTone, formatWeekdays,
 } from '../../../components';
 import type { Department } from '../../../api/departments';
+import { departmentPath } from '../../departments/departmentOptions';
 import type { Store } from '../../../api/stores';
 import type { ExplorerRow } from '../../../api/scores';
 import type { Face } from '../orgFaces';
@@ -73,7 +74,7 @@ export const StoreCard = memo(({
           <Users aria-hidden />
           <span className="tabular-nums">{staffText ?? 'Staff'}</span>
         </Link>
-        <Link viewTransition to={tabHref('departments', store.id)} className={COMPACT_CARD_ACTION} aria-label={`Open the departments in ${store.name}`} title={departments?.map((d) => d.shortName).join(', ') || undefined}>
+        <Link viewTransition to={tabHref('departments', store.id)} className={COMPACT_CARD_ACTION} aria-label={`Open the departments in ${store.name}`} title={departments?.map(departmentPath).join(', ') || undefined}>
           <Building2 aria-hidden />
           <span className="truncate tabular-nums">{departmentText ?? 'Departments'}</span>
         </Link>

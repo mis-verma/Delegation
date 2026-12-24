@@ -4,6 +4,7 @@ import { Avatar, DepartmentChip, PresenceChip, RoleChip, StoreChip } from '../..
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import type { AdminUser, UserPresence } from '../../../api/admin';
 import { presenceLabel } from '../presenceDisplay';
+import { OccupationTag } from './UserBits';
 import { UserActionsMenu, type UserActionHandlers } from './UserActionsMenu';
 import { deactivatedLabel, fullName, type DepartmentNameOf } from './userDisplay';
 import { useCustomRoleNames } from '../customRoles/useCustomRoleNames';
@@ -45,6 +46,7 @@ export const UserRows = memo(({ users, departmentNameOf, storeNames, presenceByI
             </button>
             <span className="flex flex-wrap items-center gap-1.5">
               <RoleChip role={user.role} label={user.customRoleId ? customRoleNames.get(user.customRoleId) : undefined} compact />
+              <OccupationTag id={user.occupationId} />
               {department && !team && <DepartmentChip name={department} iconOnlyOnMobile />}
               {store && (!team || team.storeId !== user.storeId) && <StoreChip name={store} className={team ? undefined : 'max-sm:hidden'} />}
             </span>

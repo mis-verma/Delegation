@@ -20,6 +20,7 @@ describe('peopleRosterRows', () => {
     departmentNameOf: (u: AdminUser) => (u.departmentId ? departmentNames.get(u.departmentId) : undefined),
     storeNames: new Map([['s1', 'Solan'], ['s2', 'Rohru']]),
     peopleById: new Map<string, AdminUser>(),
+    occupationNames: new Map([['o1', 'Cashier']]),
   };
 
   it('sorts department-first, with no-department rows last', () => {
@@ -29,7 +30,7 @@ describe('peopleRosterRows', () => {
       user({ id: '3', firstName: 'Nobody', departmentId: null, storeId: null }),
     ];
     const rows = peopleRosterRows(people, 'department', lookups);
-    expect(rows[0]).toEqual(['Department', 'Store', 'Employee ID', 'First name', 'Last name', 'Email', 'Phone', 'Role', 'Reports to', 'Status', 'Week off']);
+    expect(rows[0]).toEqual(['Department', 'Store', 'Employee ID', 'First name', 'Last name', 'Email', 'Phone', 'Role', 'Occupation', 'Reports to', 'Status', 'Week off']);
     expect(rows.slice(1).map((r) => r[3])).toEqual(['Amy', 'Zed', 'Nobody']);
     expect(rows[3]?.[0]).toBe('No department');
   });
@@ -47,8 +48,8 @@ describe('peopleRosterRows', () => {
   it('shows who a person reports to and formats week off', () => {
     const head = user({ id: 'h1', firstName: 'Head', lastName: 'Person' });
     const lookupsWithHead = { ...lookups, peopleById: new Map([['h1', head]]) };
-    const people = [user({ id: '1', firstName: 'Worker', reportsToId: 'h1', weekOffDays: [0] })];
+    const people = [user({ id: '1', firstName: 'Worker', reportsToId: 'h1', occupationId: 'o1', weekOffDays: [0] })];
     const rows = peopleRosterRows(people, 'department', lookupsWithHead);
-    expect(rows[1]?.[8]).toBe('Head Person');
+    expect(rows[1]?.slice(8, 10)).toEqual(['Cashier', 'Head Person']);
   });
 });

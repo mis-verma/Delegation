@@ -26,8 +26,10 @@ import type { UserActionHandlers } from './UserActionsMenu';
 import { ResetPasswordDialog } from './ResetPasswordDialog';
 import { useFilteredUsers } from './useFilteredUsers';
 import { fullName, peopleCount, type DepartmentNameOf } from './userDisplay';
-import { departmentLabelBeside, departmentOptions } from '../../departments/departmentOptions';
+import { departmentLabelBeside, departmentOptions, departmentsInOrder } from '../../departments/departmentOptions';
+import { useOccupationNames } from '../department/useOccupationNames';
 import { presenceLabel } from '../presenceDisplay';
+import { OrgGroupSkeleton } from '../directory/OrgGroup';
 import { useMonthScores } from '../directory/orgScoreData';
 import { ROLE_META, isDepartmentHead } from '../roleBadge';
 import { exportTitle, type TableRows } from '../../../lib/exportTable';
@@ -65,6 +67,13 @@ const UserGridSkeleton = () => (
   </div>
 );
 
+const UserTreeSkeleton = () => (
+  <div className="flex flex-col gap-3" role="status" aria-label="Loading people">
+    <OrgGroupSkeleton rows={4} columns={1} />
+    <OrgGroupSkeleton rows={4} columns={1} />
+  </div>
+);
+
 const UserTableSkeleton = () => <TableSkeleton label="Loading people" />;
 
 export const UserList = () => {
@@ -95,17 +104,23 @@ export const UserList = () => {
     const department = u.departmentId ? departmentsById.get(u.departmentId) : undefined;
     return department && departmentLabelBeside(department, u.storeId);
   }, [departmentsById]);
+  const parentOf = useMemo(() => new Map((departments ?? []).flatMap(d => (d.parentId ? [[d.id, d.parentId] as const] : []))), [departments]);
+  const occupationNames = useOccupationNames();
   const storeNames = useMemo(() => new Map((stores ?? []).map(s => [s.id, s.name])), [stores]);
   const presenceById = useMemo(() => new Map((presenceRows ?? []).map(p => [p.id, p])), [presenceRows]);
   const scores = useMonthScores('person');
   const scoreWindow = useMemo(() => ({ from: scores.from, to: scores.to, failed: scores.failed }), [scores.from, scores.to, scores.failed]);
 
-  const list = useFilteredUsers({ users, departmentNames, storeNames, presenceById, pageSize: PAGE_SIZE });
+  const list = useFilteredUsers({ users, departmentNames, storeNames, occupationNames, parentOf, presenceById, pageSize: PAGE_SIZE });
   const { filters, filtered, pageRows } = list;
-  // On a phone the cards are already a list, so only the by-team view stays separate.
+  // On a phone the cards are already a list, so only the by-store view stays separate.
   const view = phone && list.view !== 'group' ? 'cards' : list.view;
 
   const departmentChoices = useMemo(() => departmentOptions(departments ?? [], stores ?? []), [departments, stores]);
+  const occupationChoices = useMemo(
+    () => departmentsInOrder(departments ?? [], stores ?? []).flatMap((g) => g.departments.flatMap((d) => (d.occupations ?? []).map((o) => ({ value: o.id, label: o.name, group: d.name })))),
+    [departments, stores],
+  );
   const storeChoices = useMemo(() => (stores ?? []).map(s => ({ value: s.id, label: s.name })), [stores]);
 
   const { mutate: updateUser } = reactivateMut;
@@ -142,7 +157,7 @@ export const UserList = () => {
   const busyId = (reactivateMut.isPending && reactivateMut.variables?.id) || (deleteMut.isPending && deleteMut.variables) || null;
 
   const peopleById = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
-  const exportRowsBy = (order: PeopleExportOrder): TableRows => peopleRosterRows(filtered, order, { departmentNameOf, storeNames, peopleById });
+  const exportRowsBy = (order: PeopleExportOrder): TableRows => peopleRosterRows(filtered, order, { departmentNameOf, storeNames, peopleById, occupationNames });
 
   const canSelect = useCallback((u: AdminUser) => u.id !== me?.id && !(me?.role === 'PC' && (u.role === 'ADMIN' || u.role === 'OWNER')), [me?.id, me?.role]);
   const selectedPeople = useMemo(() => filtered.filter(u => selectedIds.has(u.id) && canSelect(u)), [filtered, selectedIds, canSelect]);
@@ -235,7 +250,7 @@ export const UserList = () => {
   };
 
   const renderContent = () => {
-    if (isPending) return view === 'table' ? <UserTableSkeleton /> : <UserGridSkeleton />;
+    if (isPending) return view === 'table' ? <UserTableSkeleton /> : view === 'group' ? <UserTreeSkeleton /> : <UserGridSkeleton />;
     if (!hasData) {
       return <InlineError message="We couldn’t load your people just now. Check your connection and try again." onRetry={() => refetch()} />;
     }
@@ -280,8 +295,10 @@ export const UserList = () => {
       group: () => (
         <UserTeams
           users={filtered}
+          everyone={users ?? []}
           departments={departments ?? []}
           stores={stores ?? []}
+          openAll={list.activeFilterCount > 0 || filters.q !== ''}
           renderCard={renderCard}
           renderRows={(people, team) => (
             <UserRows
@@ -338,6 +355,7 @@ export const UserList = () => {
         onClear={list.clearFilters}
         departmentOptions={departmentChoices}
         storeOptions={storeChoices}
+        occupationOptions={occupationChoices}
         shownCount={filtered.length}
         totalPeople={users.length}
         resultText={resultText}

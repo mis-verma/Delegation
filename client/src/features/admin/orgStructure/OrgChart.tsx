@@ -3,6 +3,7 @@ import { Building2, ChevronDown, Network, Store, TriangleAlert, UserX } from 'lu
 import { cn } from '@/lib/utils';
 import { Avatar, ColorIconTile, RoleChip, StatePill } from '../../../components';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
+import { OccupationTag } from '../users/UserBits';
 import { useCustomRoleNames } from '../customRoles/useCustomRoleNames';
 import { WHOLE_COMPANY } from '../../departments/departmentOptions';
 import { fullName, isDepartmentHead } from './orgStructureDisplay';
@@ -107,7 +108,7 @@ const StoreCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'store' 
 };
 
 const DeptCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'dept' }>; ctx: ChartContext }) => {
-  const { department, headcount } = entry.branch;
+  const { department, subs, headcount } = entry.branch;
   const head = entry.head?.user;
   const needsHead = !head && !department.headOptional;
   const body = (
@@ -128,7 +129,7 @@ const DeptCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'dept' }>
         </span>
       ) : null}
       <Meta>
-        <span>{plural(headcount, 'person', 'people')}</span>
+        <span>{subs.length > 0 && `${plural(subs.length, 'sub-department', 'sub-departments')} · `}{plural(headcount, 'person', 'people')}</span>
         <OnlineMeta count={ctx.onlineIn(entry)} />
       </Meta>
     </>
@@ -177,6 +178,7 @@ const PersonCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'person
           <RoleChip role={user.role} label={user.customRoleId ? customRoleNames.get(user.customRoleId) : undefined} compact />
           {isDepartmentHead(user) && <span className="t-meta font-display font-semibold text-primary-700 dark:text-primary-300">Head</span>}
           {!user.isActive && <StatePill tone="off" label="Deactivated" />}
+          <OccupationTag id={user.occupationId} />
         </span>
       </span>
     </button>

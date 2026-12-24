@@ -2,6 +2,8 @@ import type { Department } from '../../api/departments';
 
 type Place = { id: string; name: string };
 
+const INSIDE = ' › ';
+
 /** Departments that belong to no single store. */
 export const WHOLE_COMPANY = 'Whole company';
 
@@ -30,11 +32,38 @@ export const groupByStore = <D extends Pick<Department, 'storeId'>, S extends Pl
 
 export const byShortName = (a: Pick<Department, 'shortName'>, b: Pick<Department, 'shortName'>) => a.shortName.localeCompare(b.shortName);
 
+/** What a department is called inside its store: "Sales", or "Sales › Gold" for a sub-department. */
+export const departmentPath = ({ name, shortName, parentId }: Pick<Department, 'name' | 'shortName' | 'parentId'>): string =>
+  parentId ? `${name.slice(0, name.lastIndexOf(INSIDE))}${INSIDE}${shortName}` : shortName;
+
+export interface DepartmentBranch<D> {
+  department: D;
+  subs: D[];
+}
+
+/** Main departments with their sub-departments under them, in the order they came in. A sub-department whose parent is not in the list stands on its own. */
+export const nestDepartments = <D extends Pick<Department, 'id' | 'parentId'>>(departments: readonly D[]): DepartmentBranch<D>[] => {
+  const branches = new Map<string, DepartmentBranch<D>>(departments.map((department) => [department.id, { department, subs: [] }]));
+  return departments.flatMap((d) => {
+    const parent = d.parentId ? branches.get(d.parentId) : undefined;
+    if (!parent) return [branches.get(d.id)!];
+    parent.subs.push(d);
+    return [];
+  });
+};
+
+/** Every store's departments A-Z, each followed by its own sub-departments. */
+export const departmentsInOrder = <S extends Place>(departments: readonly Department[], stores: readonly S[]) =>
+  groupByStore([...departments].sort(byShortName), stores).map((group) => ({
+    ...group,
+    departments: nestDepartments(group.departments).flatMap(({ department, subs }) => [department, ...subs]),
+  }));
+
 /** Picker rows under a heading per store. The picked value reads in full, "Sales · Rohru". */
 export const departmentOptions = (departments: readonly Department[], stores: readonly Place[]) =>
-  groupByStore([...departments].sort(byShortName), stores).flatMap((group) =>
-    group.departments.map((d) => ({ value: d.id, label: d.shortName, pickedLabel: d.name, group: group.name })));
+  departmentsInOrder(departments, stores).flatMap((group) =>
+    group.departments.map((d) => ({ value: d.id, label: departmentPath(d), pickedLabel: d.name, group: group.name })));
 
 /** A department's name beside a store: the store is left out when that same store is already shown. */
-export const departmentLabelBeside = (department: Pick<Department, 'name' | 'shortName' | 'storeId'>, storeId: string | null): string =>
-  department.storeId && department.storeId === storeId ? department.shortName : department.name;
+export const departmentLabelBeside = (department: Pick<Department, 'name' | 'shortName' | 'storeId' | 'parentId'>, storeId: string | null): string =>
+  department.storeId && department.storeId === storeId ? departmentPath(department) : department.name;

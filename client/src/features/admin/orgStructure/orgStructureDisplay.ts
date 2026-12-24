@@ -2,12 +2,15 @@ import type { DragEvent } from 'react';
 import type { AdminUser } from '../../../api/admin';
 import type { Department } from '../../../api/departments';
 import type { Store } from '../../../api/stores';
+import { nestDepartments, type DepartmentBranch } from '../../departments/departmentOptions';
 import { ROLE_LABEL } from '../roleBadge';
 
 export interface DepartmentNode {
   department: Department;
   users: AdminUser[];
   heads: AdminUser[];
+  subs: DepartmentNode[];
+  /** Working people in it and its sub-departments. */
   activeCount: number;
   storeMismatch: Map<string, string>;
 }
@@ -24,6 +27,13 @@ export interface OrgTree {
   unassignedDepartments: DepartmentNode[];
   unassignedUsers: AdminUser[];
 }
+
+/** A department and everything under it, as one list. */
+export const withSubs = (nodes: readonly DepartmentNode[]): DepartmentNode[] => nodes.flatMap((n) => [n, ...withSubs(n.subs)]);
+
+/** Opening one department leaves the others alone: only a change under this one draws it again. */
+export const sameDeptsOpen = (nodes: readonly DepartmentNode[], a: (id: string) => boolean, b: (id: string) => boolean) =>
+  a === b || withSubs(nodes).every(({ department }) => a(department.id) === b(department.id));
 
 export const isDepartmentHead = (u: AdminUser): boolean => u.isActive && (u.role === 'MANAGER' || u.role === 'SENIOR');
 
@@ -79,7 +89,8 @@ export const buildOrgTree = (
 
   const visible = (list: AdminUser[]) => (showDeactivated ? list : list.filter((u) => u.isActive));
 
-  const toDeptNode = (d: Department): DepartmentNode => {
+  const toDeptNode = ({ department: d, subs: inside }: DepartmentBranch<Department>): DepartmentNode => {
+    const subs = inside.map((sub) => toDeptNode({ department: sub, subs: [] }));
     const all = [...(usersByDept.get(d.id) ?? [])].sort(byHeadThenName);
     const storeMismatch = new Map<string, string>();
     const deptStoreId = d.storeId;
@@ -97,14 +108,15 @@ export const buildOrgTree = (
       department: d,
       users: visible(all),
       heads: all.filter(isDepartmentHead),
-      activeCount: all.filter((u) => u.isActive).length,
+      subs,
+      activeCount: all.filter((u) => u.isActive).length + subs.reduce((sum, s) => sum + s.activeCount, 0),
       storeMismatch,
     };
   };
 
   return {
     stores: stores.map((store) => {
-      const departmentNodes = (deptsByStore.get(store.id) ?? []).map(toDeptNode);
+      const departmentNodes = nestDepartments(deptsByStore.get(store.id) ?? []).map(toDeptNode);
       const direct = [...(directStoreUsers.get(store.id) ?? [])].sort(byHeadThenName);
       return {
         store,
@@ -113,7 +125,7 @@ export const buildOrgTree = (
         activeCount: direct.filter((u) => u.isActive).length + departmentNodes.reduce((sum, d) => sum + d.activeCount, 0),
       };
     }),
-    unassignedDepartments: unassignedDepartments.map(toDeptNode),
+    unassignedDepartments: nestDepartments(unassignedDepartments).map(toDeptNode),
     unassignedUsers: visible([...unassignedUsers].sort(byHeadThenName)),
   };
 };
@@ -128,9 +140,11 @@ export const filterOrgTree = (tree: OrgTree, rawQuery: string): OrgTree => {
 
   const filterDept = (node: DepartmentNode): DepartmentNode | null => {
     const selfMatches = matches(node.department.name, query);
-    const users = selfMatches ? node.users : node.users.filter((u) => userMatches(u, query));
-    if (!selfMatches && users.length === 0) return null;
-    return { ...node, users };
+    if (selfMatches) return node;
+    const users = node.users.filter((u) => userMatches(u, query));
+    const subs = node.subs.map(filterDept).filter((d): d is DepartmentNode => d !== null);
+    if (users.length === 0 && subs.length === 0) return null;
+    return { ...node, users, subs };
   };
 
   const filterStore = (node: StoreNode): StoreNode | null => {

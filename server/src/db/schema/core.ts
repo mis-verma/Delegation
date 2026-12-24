@@ -99,13 +99,15 @@ export const departments = mysqlTable(
   'Department',
   {
     id: varchar('id', { length: 191 }).primaryKey().$defaultFn(() => createId()),
-    /** The full name, unique everywhere: "Sales · Rohru". Built from `shortName` and the store, never typed. */
+    /** The full name, unique everywhere: "Sales · Rohru", or "Sales › Gold · Rohru" for a sub-department. Built, never typed. */
     name: varchar('name', { length: 191 }).notNull(),
-    /** The department's own name inside its store: "Sales". */
+    /** The department's own name: "Sales", or "Gold" for the sub-department of Sales. */
     shortName: varchar('shortName', { length: 191 }).notNull(),
     isActive: boolean('isActive').notNull().default(true),
     /** The store this department sits in; none for a company-wide one. */
     storeId: varchar('storeId', { length: 191 }).references(() => stores.id),
+    /** The department this one sits inside, one level deep. A sub-department is always in its parent's store. */
+    parentId: varchar('parentId', { length: 191 }).references((): AnyMySqlColumn => departments.id),
     headOptional: boolean('headOptional').notNull().default(false),
     alarmReminders: boolean('alarmReminders').notNull().default(false),
     /** Every question on this team's checklists may be marked not applicable. */
@@ -119,6 +121,19 @@ export const departments = mysqlTable(
     updatedAt: datetime('updatedAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
   },
   (table) => [uniqueIndex('Department_name_key').on(table.name)],
+);
+
+/** What people do in a department or sub-department, like Cashier. */
+export const occupations = mysqlTable(
+  'Occupation',
+  {
+    id: varchar('id', { length: 191 }).primaryKey().$defaultFn(() => createId()),
+    departmentId: varchar('departmentId', { length: 191 }).notNull().references(() => departments.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 191 }).notNull(),
+    createdAt: datetime('createdAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
+    updatedAt: datetime('updatedAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
+  },
+  (table) => [uniqueIndex('Occupation_departmentId_name_key').on(table.departmentId, table.name)],
 );
 
 export const customRoles = mysqlTable(
@@ -148,6 +163,8 @@ export const users = mysqlTable(
     gender: mysqlEnum('gender', GENDERS),
     dressTypeId: varchar('dressTypeId', { length: 191 }).references(() => dressTypes.id, { onDelete: 'set null' }),
     departmentId: varchar('departmentId', { length: 191 }).references(() => departments.id),
+    /** From their department's list, or the list of the department around it. */
+    occupationId: varchar('occupationId', { length: 191 }).references(() => occupations.id, { onDelete: 'set null' }),
     storeId: varchar('storeId', { length: 191 }).references(() => stores.id),
     reportsToId: varchar('reportsToId', { length: 191 }).references((): AnyMySqlColumn => users.id, { onDelete: 'set null' }),
     isActive: boolean('isActive').notNull().default(true),

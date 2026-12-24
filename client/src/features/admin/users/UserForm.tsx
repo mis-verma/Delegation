@@ -1,11 +1,14 @@
 import { DepartmentField } from '../../departments/DepartmentField';
+import { byShortName, departmentPath } from '../../departments/departmentOptions';
+import { occupationAfterMove, occupationOptions } from '../../departments/occupations';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { UserPlus, UserPen, ClipboardCheck, ShieldCheck, Building2, Store, KeyRound, User, Mail, Phone, CalendarOff, Copy, Wand2, Pencil, Shirt, Network, AlertCircle, IdCard, CheckCheck, ListChecks } from 'lucide-react';
+import { UserPlus, UserPen, ClipboardCheck, ShieldCheck, Building2, Store, KeyRound, User, Mail, Phone, BriefcaseBusiness, CalendarOff, Copy, Wand2, Pencil, Shirt, Network, AlertCircle, IdCard, CheckCheck, ListChecks } from 'lucide-react';
 import { Input, Button, Modal, Combobox, Avatar, AvatarUpload, WeekdayPicker, InlineError, useConfirm, ROLE_LOOK, RadioCards, Segmented, badgeTone, formatWeekdays, type RadioCardOption } from '../../../components';
 import {
+  useAddOccupationMutation,
   useCreateUserMutation,
   useUpdateUserMutation,
   useDepartmentsQuery,
@@ -24,6 +27,7 @@ import { useDressTypesQuery } from '../dressTypes/hook';
 import type { AdminUser, Role, UpdateUserPayload } from '../../../api/admin';
 import { ROLE_META, ROLE_ORDER, isDepartmentHead } from '../roleBadge';
 import { useCustomRolesQuery } from '../hook';
+import type { Department } from '../../../api/departments';
 import type { CustomRole } from '../../../api/customRoles';
 import { useAuth } from '../../../context/AuthContext';
 import { FormField, FormPreview, FormSection, ToggleField, ToggleList } from './FormField';
@@ -48,6 +52,7 @@ const buildUserSchema = (isEditing: boolean) =>
       role: z.enum(['ADMIN', 'APPROVAL_MANAGER', 'SENIOR', 'MANAGER', 'AGENT', 'USER', 'PC', 'OWNER'] as const),
       customRoleId: z.string(),
       departmentId: z.string().optional(),
+      occupationId: z.string(),
       storeId: z.string().optional(),
       gender: z.enum(['', 'FEMALE', 'MALE']),
       dressTypeId: z.string(),
@@ -154,7 +159,8 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
 
   const schema = useMemo(() => buildUserSchema(isEditing), [isEditing]);
 
-  const [creatingDepartment, setCreatingDepartment] = useState<string | null>(null);
+  const [creatingDepartment, setCreatingDepartment] = useState<{ name: string; parent?: Department } | null>(null);
+  const addOccupation = useAddOccupationMutation();
   const [creatingStore, setCreatingStore] = useState<string | null>(null);
   const [editingDepartmentId, setEditingDepartmentId] = useState<string | null>(null);
   const [editingStoreId, setEditingStoreId] = useState<string | null>(null);
@@ -179,6 +185,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
       role: user?.role ?? 'USER',
       customRoleId: user?.customRoleId ?? '',
       departmentId: user?.departmentId ?? prefill?.departmentId ?? '',
+      occupationId: user?.occupationId ?? '',
       storeId: user?.storeId ?? '',
       gender: user?.gender ?? '',
       dressTypeId: user?.dressTypeId ?? '',
@@ -190,9 +197,9 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
     },
   });
 
-  const [role, customRoleId, departmentId, storeId, passwordValue, genderValue, dressTypeValue, firstNameValue, lastNameValue, emailValue, weekOffValue] = useWatch({
+  const [role, customRoleId, departmentId, storeId, passwordValue, genderValue, dressTypeValue, firstNameValue, lastNameValue, emailValue, weekOffValue, occupationId] = useWatch({
     control,
-    name: ['role', 'customRoleId', 'departmentId', 'storeId', 'password', 'gender', 'dressTypeId', 'firstName', 'lastName', 'email', 'weekOffDays'],
+    name: ['role', 'customRoleId', 'departmentId', 'storeId', 'password', 'gender', 'dressTypeId', 'firstName', 'lastName', 'email', 'weekOffDays', 'occupationId'],
   });
   const pickedCustomRole = customRoleId ? customRoles?.find((r) => r.id === customRoleId) : undefined;
   const isPending = mutation.isPending || isSubmitting;
@@ -224,10 +231,14 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
     [allUsers, user?.id, user?.reportsToId],
   );
 
-  const departmentHead = useMemo(
-    () => (allUsers ?? []).find((u) => u.isActive && u.id !== user?.id && isDepartmentHead(u.role) && !!departmentId && u.departmentId === departmentId) ?? null,
-    [allUsers, departmentId, user?.id],
-  );
+  /** The head of the department, or for a sub-department without one, the head of the department around it. */
+  const headOf = (id: string | undefined): AdminUser | null => {
+    if (!id) return null;
+    const head = allUsers?.find((u) => u.isActive && u.id !== user?.id && isDepartmentHead(u.role) && u.departmentId === id);
+    return head ?? headOf(departments?.find((d) => d.id === id)?.parentId ?? undefined);
+  };
+  const departmentHead = headOf(departmentId);
+  const headDepartmentName = departments?.find((d) => d.id === departmentHead?.departmentId)?.name;
   const reportsToId = useWatch({ control, name: 'reportsToId' });
   const reportsToPerson = (allUsers ?? []).find((u) => u.id === reportsToId) ?? null;
   const [overrideReportsTo, setOverrideReportsTo] = useState(false);
@@ -263,7 +274,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
   const autoFilledHead = useRef<string | null>(null);
 
   const fillHeadFor = (id: string) => {
-    const head = (allUsers ?? []).find((u) => u.isActive && u.id !== user?.id && isDepartmentHead(u.role) && !!id && u.departmentId === id) ?? null;
+    const head = headOf(id);
     const current = getValues('reportsToId');
     if (current && current !== autoFilledHead.current) return;
     setValue('reportsToId', head?.id ?? '', { shouldDirty: true });
@@ -278,21 +289,34 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allUsers, departmentId, isEditing]);
 
+  const keepOccupationIn = (id: string) => setValue('occupationId', occupationAfterMove(departments ?? [], getValues('occupationId'), id), { shouldDirty: true });
+
   const handleDepartmentChange = (id: string, apply: (value: string) => void, departmentStore = departments?.find((d) => d.id === id)?.storeId) => {
     apply(id);
     fillHeadFor(id);
+    keepOccupationIn(id);
     if (departmentStore) setValue('storeId', departmentStore, { shouldDirty: true });
   };
 
-  /** Moving someone from Rohru to Solan takes them from Sales in Rohru to Sales in Solan, or leaves the department open when Solan has none. */
+  /** Moving someone from Rohru to Solan takes them to the same department and sub-department in Solan, or as far as Solan has them. */
   const handleStoreChange = (id: string, apply: (value: string) => void) => {
     apply(id);
     const current = departments?.find((d) => d.id === getValues('departmentId'));
     if (!id || !current?.storeId || current.storeId === id) return;
-    const wanted = current.shortName.toLowerCase();
-    const next = departments?.find((d) => d.isActive && d.storeId === id && d.shortName.toLowerCase() === wanted);
+    const main = departments?.find((d) => d.id === current.parentId);
+    const sameThere = (wanted: Department | undefined) =>
+      wanted && departments?.find((d) => d.isActive && d.storeId === id && departmentPath(d).toLowerCase() === departmentPath(wanted).toLowerCase());
+    const next = sameThere(current) ?? sameThere(main);
     setValue('departmentId', next?.id ?? '', { shouldDirty: true, shouldValidate: true });
     fillHeadFor(next?.id ?? '');
+    keepOccupationIn(next?.id ?? '');
+  };
+
+  /** A typed name is added straight away; without one, the department opens on its list. */
+  const createOccupation = (name: string) => {
+    if (!departmentId) return;
+    if (!name) setEditingDepartmentId(departmentId);
+    else addOccupation.mutate({ departmentId, name }, { onSuccess: (added) => setValue('occupationId', added.id, { shouldDirty: true }) });
   };
 
   const onSubmit = async (data: UserFields) => {
@@ -312,6 +336,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
       if (!isPcEditing && data.role !== user.role) payload.role = data.role;
       if (!isPcEditing && (data.customRoleId || null) !== (user.customRoleId ?? null)) payload.customRoleId = data.customRoleId || null;
       if ((departmentPayload ?? null) !== (user.departmentId ?? null)) payload.departmentId = departmentPayload ?? null;
+      if ((data.occupationId || null) !== (user.occupationId ?? null)) payload.occupationId = data.occupationId || null;
       if ((storePayload ?? null) !== (user.storeId ?? null)) payload.storeId = storePayload ?? null;
       if ((data.gender || null) !== (user.gender ?? null)) payload.gender = data.gender || null;
       if (dressTypeId !== (user.dressTypeId ?? null)) payload.dressTypeId = dressTypeId;
@@ -354,6 +379,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
         role: data.role,
         customRoleId: data.customRoleId || undefined,
         departmentId: departmentPayload,
+        occupationId: data.occupationId || undefined,
         storeId: storePayload,
         gender: data.gender || undefined,
         dressTypeId: dressTypeId ?? undefined,
@@ -390,13 +416,25 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
     setSubmitError(err instanceof Error ? err.message : `Could not ${isEditing ? 'save' : 'create'} this user.`);
   }
 
-  const departmentName = departments?.find((d) => d.id === departmentId)?.name;
-  const departmentStoreId = departments?.find((d) => d.id === departmentId)?.storeId ?? null;
+  const picked = departments?.find((d) => d.id === departmentId);
+  const departmentName = picked?.name;
+  const mainDepartment = picked?.parentId ? departments?.find((d) => d.id === picked.parentId) : picked;
+  const mainId = mainDepartment?.id ?? '';
+  const subDepartmentOptions = useMemo(
+    () => (departments ?? [])
+      .filter((d) => !!mainId && d.parentId === mainId && (d.isActive || d.id === departmentId))
+      .sort(byShortName)
+      .map((d) => ({ value: d.id, label: d.shortName })),
+    [departments, mainId, departmentId],
+  );
+  const occupationChoices = useMemo(() => occupationOptions(departments ?? [], departmentId), [departments, departmentId]);
+  const occupationName = occupationChoices.find((o) => o.value === occupationId)?.label;
+  const departmentStoreId = picked?.storeId ?? null;
   const departmentStoreName = departmentStoreId ? stores?.find((s) => s.id === departmentStoreId)?.name : undefined;
 
   const departmentsHere = useMemo(
-    () => departments?.filter((d) => !storeId || !d.storeId || d.storeId === storeId || d.id === departmentId),
-    [departments, storeId, departmentId],
+    () => departments?.filter((d) => !d.parentId && (d.id === mainId || (d.isActive && (!storeId || !d.storeId || d.storeId === storeId)))),
+    [departments, storeId, mainId],
   );
   const storeName = stores?.find((s) => s.id === storeId)?.name;
   const previewName = [firstNameValue, lastNameValue].map((v) => v?.trim()).filter(Boolean).join(' ');
@@ -467,6 +505,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                 facts={[
                   { icon: ROLE_LOOK[role].icon, label: pickedCustomRole?.name ?? ROLE_META[role].label },
                   departmentName ? { icon: Building2, label: departmentName } : isDepartmentHead(role) && { icon: AlertCircle, label: 'No department', warn: true },
+                  !!occupationName && { icon: BriefcaseBusiness, label: occupationName },
                   !!storeName && departmentStoreId !== storeId && { icon: Store, label: storeName },
                   weekOffValue.length > 0
                     ? { icon: CalendarOff, label: `Off ${formatWeekdays(weekOffValue)}` }
@@ -607,7 +646,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
               </FormSection>
               )}
 
-              <FormSection title="Placement" icon={Building2} tone="bg-status-approve" description="Their store, their department in it, and who they report to.">
+              <FormSection title="Placement" icon={Building2} tone="bg-status-approve" description="Their store, department, sub-department and occupation, and who they report to.">
                 <FormField htmlFor="storeId" label="Store" warning={storeWarning}>
                   <Controller
                     control={control}
@@ -646,28 +685,76 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                         <div className="flex-1 min-w-0">
                           <DepartmentField
                             id="departmentId"
-                            value={field.value ?? ''}
+                            value={mainId || (field.value ?? '')}
                             onChange={(id) => handleDepartmentChange(id, field.onChange)}
                             departments={departmentsHere}
                             isLoading={isDepartmentsLoading}
                             noneLabel="No department"
-                            onCreateNew={() => setCreatingDepartment('')}
+                            onCreateNew={() => setCreatingDepartment({ name: '' })}
                           />
                         </div>
-                        {field.value && (
-                          <EditPickedButton label={`Edit ${departmentName ?? 'department'}`} onClick={() => setEditingDepartmentId(field.value ?? null)} />
+                        {mainDepartment && (
+                          <EditPickedButton label={`Edit ${mainDepartment.name}`} onClick={() => setEditingDepartmentId(mainId)} />
                         )}
                       </div>
                     )}
                   />
                 </FormField>
 
+                {mainDepartment && (
+                  <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 sm:gap-3">
+                    <FormField htmlFor="subDepartmentId" label="Sub-department (optional)">
+                      <Controller
+                        control={control}
+                        name="departmentId"
+                        render={({ field }) => (
+                          <Combobox
+                            id="subDepartmentId"
+                            label="Sub-department"
+                            icon={Network}
+                            value={picked?.parentId ? picked.id : ''}
+                            onChange={(id) => handleDepartmentChange(id || mainId, field.onChange)}
+                            placeholder="Search sub-departments..."
+                            emptyOptionLabel="No sub-department"
+                            options={subDepartmentOptions}
+                            onCreateNew={(name) => setCreatingDepartment({ name, parent: mainDepartment })}
+                            createNewLabel="Create new sub-department"
+                          />
+                        )}
+                      />
+                    </FormField>
+                    <FormField htmlFor="occupationId" label="Occupation (optional)">
+                      <Controller
+                        control={control}
+                        name="occupationId"
+                        render={({ field }) => (
+                          <Combobox
+                            id="occupationId"
+                            label="Occupation"
+                            icon={BriefcaseBusiness}
+                            value={field.value}
+                            onChange={field.onChange}
+                            isLoading={addOccupation.isPending}
+                            placeholder="Search occupations..."
+                            emptyOptionLabel="No occupation"
+                            options={occupationChoices}
+                            onCreateNew={createOccupation}
+                            createNewLabel="Create new occupation"
+                            searchable
+                            searchPlaceholder="Search, or type a new one…"
+                          />
+                        )}
+                      />
+                    </FormField>
+                  </div>
+                )}
+
                 <FormField
                   htmlFor="reportsToId"
                   label="Reports to"
                   hint={
                     autoPicked
-                      ? `Set from ${departmentName}. A late approval in their area is flagged to this person as well.`
+                      ? `Set from ${headDepartmentName}. A late approval in their area is flagged to this person as well.`
                       : departmentId && !departmentHead && !reportsToPerson
                         ? `${departmentName} has no head yet, so pick someone or leave it empty.`
                         : 'Their own head. A late approval in their area is flagged to this person as well.'
@@ -678,7 +765,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                       <Avatar name={fullName(reportsToPerson!)} src={resolveAvatarUrl(reportsToPerson!.avatarUrl)} size="sm" />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate t-card font-display font-semibold text-text">{fullName(reportsToPerson!)}</span>
-                        <span className="truncate t-meta text-text-muted">{ROLE_META[reportsToPerson!.role].label}{autoPicked ? ` · ${departmentName} head` : ''}</span>
+                        <span className="truncate t-meta text-text-muted">{ROLE_META[reportsToPerson!.role].label}{autoPicked ? ` · ${headDepartmentName} head` : ''}</span>
                       </span>
                       <Button type="button" variant="outline" size="sm" onClick={() => setOverrideReportsTo(true)}>
                         Change
@@ -803,7 +890,8 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
         <DepartmentForm
           nested
           onClose={() => setCreatingDepartment(null)}
-          prefillName={creatingDepartment}
+          prefillName={creatingDepartment.name}
+          parent={creatingDepartment.parent}
           prefillStoreId={storeId}
           onCreated={(createdDept) => handleDepartmentChange(createdDept.id, (value) => setValue('departmentId', value, { shouldValidate: true, shouldDirty: true }), createdDept.storeId)}
         />
