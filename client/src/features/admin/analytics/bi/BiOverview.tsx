@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { useDepartmentsQuery, useStoresQuery } from '../../../tickets/hook';
 import { useScoreExplorer } from '../../../scores/useScoreExplorer';
@@ -8,7 +8,8 @@ import { rowValue } from './biMetrics';
 import { biLevelParams } from './biParams';
 import { previousWindow } from './biTimeUtils';
 import { BiPanel } from './BiPanel';
-import { ModuleCarousel } from './ModuleCarousel';
+import { ModuleFigures } from './ModuleFigures';
+import { OverviewTrend } from './OverviewTrend';
 import { useBiPrefs } from './useBiPrefs';
 import { useBiRoute } from './useBiRoute';
 
@@ -16,10 +17,11 @@ interface BiOverviewProps {
   windowFrom?: string;
   windowTo?: string;
   orgWide: boolean;
-  highlights?: ReactNode;
+  /** Phones get the score bars alone; the day grid and its controls need a wider screen. */
+  simple?: boolean;
 }
 
-export const BiOverview = ({ windowFrom, windowTo, orgWide, highlights }: BiOverviewProps) => {
+export const BiOverview = ({ windowFrom, windowTo, orgWide, simple = false }: BiOverviewProps) => {
   const route = useBiRoute(orgWide);
   const prefs = useBiPrefs();
   const win = useOverviewScoreWindow(windowFrom, windowTo);
@@ -37,7 +39,7 @@ export const BiOverview = ({ windowFrom, windowTo, orgWide, highlights }: BiOver
   const query = useScoreExplorer(win ? biLevelParams(win, route, level) : null);
 
   const comparing = prefs.compare && (prefs.chart === 'bars' || prefs.chart === 'rings');
-  const priorWindow = win && comparing ? previousWindow(win.from, win.to) : null;
+  const priorWindow = win ? previousWindow(win.from, win.to) : null;
   const priorQuery = useScoreExplorer(priorWindow ? biLevelParams(priorWindow, route, level) : null);
   const measure = route.module === 'all' ? 'score' : prefs.measure;
   const previous = useMemo(() => {
@@ -63,34 +65,30 @@ export const BiOverview = ({ windowFrom, windowTo, orgWide, highlights }: BiOver
 
   return (
     <>
-      <div className="max-sm:order-1">
-        <ModuleCarousel
-          total={query.data?.total}
-          selected={route.module}
-          onSelect={route.setModule}
-          updating={query.updating}
-          periodLabel={win?.label}
-          isError={query.isError}
-          onRetry={retry}
+      <ModuleFigures
+        total={query.data?.total}
+        before={priorQuery.updating ? undefined : priorQuery.data?.total}
+        selected={route.module}
+        onSelect={route.setModule}
+        updating={query.updating}
+        isError={query.isError}
+        onRetry={retry}
+      />
+      {win && simple && <OverviewTrend from={win.from} to={win.to} module={route.module} />}
+      {win && !simple && (
+        <BiPanel
+          route={route}
+          prefs={prefs}
+          query={query}
+          win={win}
+          orgWide={orgWide}
+          storeOptions={storeOptions}
+          departmentOptions={departmentOptions}
+          previous={previous}
+          zoomed={zoomed}
+          onZoom={onZoom}
+          onResetZoom={onResetZoom}
         />
-      </div>
-      {highlights && <div className="max-sm:order-4">{highlights}</div>}
-      {win && (
-        <div className="max-sm:order-5">
-          <BiPanel
-            route={route}
-            prefs={prefs}
-            query={query}
-            win={win}
-            orgWide={orgWide}
-            storeOptions={storeOptions}
-            departmentOptions={departmentOptions}
-            previous={previous}
-            zoomed={zoomed}
-            onZoom={onZoom}
-            onResetZoom={onResetZoom}
-          />
-        </div>
       )}
     </>
   );

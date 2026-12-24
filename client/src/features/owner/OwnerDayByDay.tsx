@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
-import { InlineError, Skeleton } from '../../components';
+import { InlineError, PANEL_CLASS, Skeleton } from '../../components';
 import { scoreApi, type TrendBucket } from '../../api/scores';
 import { HEAT_KEY, heatExact, heatFill, heatLabel, heatLook } from '../../lib/heatScale';
 import { MODULE_LABEL } from '../../lib/scoreLabels';
 import { SCORE_QUERY_OPTIONS } from '../dashboard/scoreQueries';
 import { useOrgToday } from '../checklist/useOrgToday';
 import { shiftDay, shortDay } from './ownerWindow';
-import { PeriodTag } from './PeriodTag';
 
 const TREND_DAYS = 7;
 const MODULES = ['checklist', 'ticket', 'delegation'] as const;
@@ -37,7 +36,7 @@ const Cell = ({ value, day, row, strong }: { value: number | null; day: string; 
       title={text}
       style={heatLook(value)}
       className={cn(
-        'flex h-9 min-w-0 items-center justify-center rounded-md t-meta font-display tabular-nums leading-none sm:h-10',
+        'flex h-9 min-w-0 items-center justify-center rounded-md t-meta font-display tabular-nums leading-none sm:h-full sm:min-h-10',
         strong ? 'font-bold' : 'font-semibold',
         value === null && 'bg-surface-hover/50 text-text-light',
       )}
@@ -62,11 +61,8 @@ export const OwnerDayByDay = () => {
   const rows = ROWS.filter((r) => r.key !== 'all' || buckets.some((b) => b.overall !== undefined));
 
   return (
-    <section aria-labelledby="owner-week-heading" className="flex flex-col gap-3 border-t border-border/40 pt-4">
-      <div className="flex items-center justify-between gap-2">
-        <h3 id="owner-week-heading" className="t-card font-display font-bold text-text">Day by day</h3>
-        <PeriodTag label="Last 7 days" />
-      </div>
+    <section aria-labelledby="owner-week-heading" className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-4 sm:p-5')}>
+      <h2 id="owner-week-heading" className="t-section font-display font-bold tracking-tight text-text">Last 7 days</h2>
 
       {trend.isError && !trend.data ? (
         <InlineError message="Couldn't load the last 7 days." onRetry={() => void trend.refetch()} />
@@ -80,7 +76,7 @@ export const OwnerDayByDay = () => {
           ))}
         </div>
       ) : (
-        <div role="table" aria-label="Company score for each of the last 7 days" className="flex flex-col gap-1 sm:gap-1.5">
+        <div role="table" aria-label="Company score for each of the last 7 days" className="flex flex-1 flex-col gap-1 sm:gap-1.5">
           <div role="row" className={GRID}>
             <span role="columnheader"><span className="sr-only">Work</span></span>
             {buckets.map((b) => {
@@ -102,7 +98,7 @@ export const OwnerDayByDay = () => {
           {rows.map((r) => {
             const isAll = r.key === 'all';
             return (
-              <div key={r.key} role="row" className={cn(GRID, isAll && 'border-b border-border/50 pb-1.5 sm:pb-2')}>
+              <div key={r.key} role="row" className={cn(GRID, 'sm:flex-1', isAll && 'border-b border-border/50 pb-1.5 sm:pb-2')}>
                 <span role="rowheader" className={cn('min-w-0 line-clamp-2 pr-1 t-meta font-display leading-tight', isAll ? 'font-bold text-text' : 'font-semibold text-text-secondary')}>
                   {r.label}
                 </span>
@@ -114,7 +110,6 @@ export const OwnerDayByDay = () => {
       )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 t-meta font-medium text-text-muted" aria-label="Colour key">
-        <span className="font-display font-semibold text-text-secondary">Score</span>
         {HEAT_KEY.map(({ level, label }) => (
           <span key={level} className="inline-flex items-center gap-1.5">
             <span className="size-3.5 rounded-md" style={{ background: heatFill(level) }} aria-hidden="true" />

@@ -1,4 +1,4 @@
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarX2, CheckCheck, ChevronRight, ClipboardX, Hourglass, Repeat, Siren, TicketX, TrendingDown, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -33,10 +33,9 @@ const KIND_LIST: Record<ExceptionKind, { href: string; label: string }> = {
 
 const KIND_ORDER: readonly ExceptionKind[] = ['TICKET_OVERDUE', 'TASK_OVERDUE', 'CHECKLIST_MISSED', 'TICKET_STALE'];
 
-const PREVIEW_LIMIT = 4;
-const PEOPLE_PREVIEW_LIMIT = 4;
+const PREVIEW_LIMIT = 3;
 
-const ROW_CLASS = 'group relative flex items-center gap-3 min-h-14 px-4 py-2.5 outline-none transition-colors duration-150';
+const ROW_CLASS = 'group relative flex items-center gap-3 min-h-14 px-4 py-2.5 sm:px-5 outline-none transition-colors duration-150';
 
 const ExceptionRow = memo(({ item, now, linked }: { item: ExceptionItem; now: number; linked: boolean }) => {
   const high = item.severity === 'high';
@@ -45,7 +44,7 @@ const ExceptionRow = memo(({ item, now, linked }: { item: ExceptionItem; now: nu
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="line-clamp-2 t-card font-display font-semibold leading-snug text-text">{item.title}</p>
         <div className="flex flex-wrap items-center gap-1.5">
-          <IconChip icon={KIND_LOOK[item.kind].icon} tone={high ? 'bg-danger' : 'bg-warning'} label={KIND_LOOK[item.kind].label} labelClassName={high ? 'text-danger' : 'text-warning'} />
+          <IconChip icon={KIND_LOOK[item.kind].icon} tone={high ? 'bg-danger' : 'bg-warning'} label={KIND_LOOK[item.kind].label} disc />
           {(item.kind === 'TICKET_OVERDUE' || item.kind === 'TASK_OVERDUE') && <DueChip at={item.since} now={now} />}
           {item.kind === 'TICKET_STALE' && <WaitChip since={item.since} now={now} warnAfterHours={24} dangerAfterHours={72} />}
         </div>
@@ -74,14 +73,8 @@ const ExceptionRow = memo(({ item, now, linked }: { item: ExceptionItem; now: nu
 });
 ExceptionRow.displayName = 'ExceptionRow';
 
-interface ExceptionsCardProps {
-  limit?: number;
-  aside?: ReactNode;
-  /** Drops the "Updated" line and the header summary; the counts already show in the chips. */
-  compact?: boolean;
-}
-
-export const ExceptionsCard = ({ limit = PREVIEW_LIMIT, aside, compact = false }: ExceptionsCardProps = {}) => {
+/** What is late or stuck, beside the people to chase. One under the other until the page is wide enough for both. */
+export const ExceptionsCard = () => {
   const allowed = useCanSeeExceptions();
   const query = useExceptionsQuery();
   const totals = useExceptionTotalsQuery();
@@ -96,10 +89,9 @@ export const ExceptionsCard = ({ limit = PREVIEW_LIMIT, aside, compact = false }
 
   const unavailable = query.error instanceof ApiError && (query.error.status === 404 || query.error.status === 403);
   if (!allowed || unavailable) return null;
-  const peopleLimit = Math.min(limit, PEOPLE_PREVIEW_LIMIT);
   const peopleRows = people.data ?? [];
   const items = query.data ?? [];
-  const visible = items.slice(0, limit);
+  const visible = items.slice(0, PREVIEW_LIMIT);
   const alertTotal = totals.data ? Math.max(items.length, totals.data.tickets + totals.data.delegations + totals.data.missedRuns) : items.length;
   const remaining = Math.max(0, alertTotal - visible.length);
   const kindLinks = KIND_ORDER.filter((kind) => items.some((i) => i.kind === kind) && canOpen(KIND_LIST[kind].href)).map((kind) => KIND_LIST[kind]);
@@ -115,129 +107,124 @@ export const ExceptionsCard = ({ limit = PREVIEW_LIMIT, aside, compact = false }
   const alertsFailed = query.isError && !query.data;
   const countFailed = (alertsFailed || peopleFailed) && !query.isPending && !people.isPending;
   const nothingAtAll = items.length === 0 && peopleRows.length === 0 && !people.isPending && !peopleFailed;
+  const split = items.length > 0 && peopleRows.length > 0;
   const allTicketsHref = canOpen('/tickets') ? '/tickets' : null;
-  const headerAside = countFailed || aside ? (
-    <span className="flex items-center gap-2">
-      {countFailed && (
-        <span role="status" aria-label="Count not loaded" className="t-stat font-display font-bold tabular-nums text-text-muted">-</span>
-      )}
-      {aside}
-    </span>
-  ) : undefined;
 
   return (
-    <section aria-labelledby="exceptions-heading" className={`${PANEL_CLASS} flex h-full flex-col overflow-hidden`}>
+    <section aria-labelledby="exceptions-heading" className={`${PANEL_CLASS} flex flex-col overflow-hidden`}>
       <DashCardHeader
         id="exceptions-heading"
         title="Needs attention"
         count={countFailed ? null : alertTotal}
         countLabel={summaryParts.join(', ')}
         alert
-        subtitle={!compact && summaryParts.length > 0 ? summaryParts.join(', ') : undefined}
-        action={headerAside}
+        action={countFailed ? <span role="status" aria-label="Count not loaded" className="t-stat font-display font-bold tabular-nums text-text-muted">-</span> : undefined}
       />
 
-      {query.isPending ? (
-        <div className="flex flex-col divide-y divide-border/60" role="status" aria-label="Loading alerts">
-          {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} className="flex min-h-14 flex-col justify-center gap-1.5 px-4 py-3 sm:px-5">
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-3.5 w-1/3" />
-            </div>
-          ))}
-        </div>
-      ) : alertsFailed ? (
-        <div className="px-4 py-3 sm:px-5">
-          <InlineError message="Couldn't load alerts." onRetry={() => void query.refetch()} />
-        </div>
-      ) : nothingAtAll ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-5">
-          <p className="flex min-w-0 items-center gap-2 t-meta font-medium text-text-secondary">
-            <CheckCheck className="size-4 shrink-0 text-success" strokeWidth={2.5} aria-hidden="true" />
-            All clear. Nothing is late or stuck, and everyone is on track.
-          </p>
-          {allTicketsHref && <DashCardLink to={allTicketsHref}>Open tickets</DashCardLink>}
-        </div>
-      ) : items.length === 0 ? null : (
-        <div className="flex flex-col divide-y divide-border/60">
-          {visible.map((item) => <ExceptionRow key={item.id} item={item} now={now} linked={canOpen(item.link)} />)}
-        </div>
-      )}
+      <div className="@container border-t border-border/60">
+        <div className={cn('flex flex-col', split && '@4xl:grid @4xl:grid-cols-2 @4xl:divide-x @4xl:divide-border/60')}>
+          <div className="flex min-w-0 flex-col">
+            {query.isPending ? (
+              <div className="flex flex-col divide-y divide-border/60" role="status" aria-label="Loading alerts">
+                {Array.from({ length: 3 }, (_, i) => (
+                  <div key={i} className="flex min-h-14 flex-col justify-center gap-1.5 px-4 py-3 sm:px-5">
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3.5 w-1/3" />
+                  </div>
+                ))}
+              </div>
+            ) : alertsFailed ? (
+              <div className="px-4 py-3 sm:px-5">
+                <InlineError message="Couldn't load alerts." onRetry={() => void query.refetch()} />
+              </div>
+            ) : nothingAtAll ? (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-5">
+                <p className="flex min-w-0 items-center gap-2 t-meta font-medium text-text-secondary">
+                  <CheckCheck className="size-4 shrink-0 text-success" strokeWidth={2.5} aria-hidden="true" />
+                  All clear. Nothing is late or stuck, and everyone is on track.
+                </p>
+                {allTicketsHref && <DashCardLink to={allTicketsHref}>Open tickets</DashCardLink>}
+              </div>
+            ) : items.length === 0 ? null : (
+              <div className="flex flex-col divide-y divide-border/60">
+                {visible.map((item) => <ExceptionRow key={item.id} item={item} now={now} linked={canOpen(item.link)} />)}
+              </div>
+            )}
 
-      {remaining > 0 && (
-        <div className="flex flex-col gap-1 border-t border-border/60 px-4 py-2.5 sm:px-5">
-          <p className="t-meta font-medium text-text-secondary tabular-nums">{remaining} more {remaining === 1 ? 'alert' : 'alerts'}. Open a full list:</p>
-          {kindLinks.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-              {kindLinks.map((link) => <DashCardLink key={link.href} to={link.href}>{link.label}</DashCardLink>)}
-            </div>
-          )}
-        </div>
-      )}
-
-      {peopleFailed && !query.isPending ? (
-        <div className="border-t border-border/60 px-4 py-3 sm:px-5">
-          <InlineError message="Couldn't load the people to chase." onRetry={() => void people.refetch()} />
-        </div>
-      ) : people.isPending && !query.isPending ? (
-        <div className="flex flex-col divide-y divide-border/60 border-t border-border/60" role="status" aria-label="Loading people">
-          <AttentionRowSkeleton />
-          <AttentionRowSkeleton />
-        </div>
-      ) : peopleRows.length > 0 ? (
-        <div className="flex flex-col border-t border-border/60">
-          <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2 sm:px-5">
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <h3 className="flex items-center gap-2 t-card font-display font-bold text-text">
-                People to chase
-                <span className="t-meta font-semibold tabular-nums text-text-muted">{peopleRows.length}</span>
-              </h3>
-              {!compact && <p className="t-meta font-medium text-text-muted">Updated {agoLabel(new Date(people.dataUpdatedAt || now).toISOString(), now)}</p>}
-            </div>
-            {redToRemind.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-11 shrink-0 pointer-fine:h-9"
-                onClick={() => remind.mutate(redToRemind)}
-                isLoading={remind.isPending}
-                aria-label={`Send a reminder to the ${redToRemind.length} ${redToRemind.length === 1 ? 'person' : 'people'} who need you now`}
-              >
-                Send {redToRemind.length === 1 ? 'reminder' : `${redToRemind.length} reminders`}
-              </Button>
+            {remaining > 0 && (
+              <div className="flex flex-col gap-1 border-t border-border/60 px-4 py-2.5 sm:px-5">
+                <p className="t-meta font-medium text-text-secondary tabular-nums">{remaining} more {remaining === 1 ? 'alert' : 'alerts'}{kindLinks.length > 0 && '. Open a full list:'}</p>
+                {kindLinks.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                    {kindLinks.map((link) => <DashCardLink key={link.href} to={link.href}>{link.label}</DashCardLink>)}
+                  </div>
+                )}
+              </div>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5 px-4 pb-2 sm:px-5">
-            {redPeople.length > 0 && <IconChip icon={Siren} tone="bg-danger" label={`${redPeople.length} need you now`} labelClassName="text-danger" />}
-            {orangeCount > 0 && <IconChip icon={TrendingDown} tone="bg-vivid-sky" label={`${orangeCount} falling behind`} labelClassName="text-vivid-sky-text" />}
-            {repeatCount > 0 && <IconChip icon={Repeat} tone="bg-vivid-blue" label={`${repeatCount} repeat misses`} labelClassName="text-vivid-blue-text" />}
-          </div>
-          <div className="flex flex-col divide-y divide-border/60">
-            {peopleRows.slice(0, peopleLimit).map((p) => (
-              <AttentionPersonRow
-                key={p.userId}
-                person={p}
-                onOpen={setOpenPerson}
-                onRemind={readOnly ? undefined : (userId) => remind.mutate([userId])}
-                reminding={remind.isPending}
-                reminded={remindedRecently(p.lastRemindedAt, now)}
-                minimal
-              />
-            ))}
-          </div>
-          {peopleRows.length > peopleLimit && (
-            <button
-              type="button"
-              onClick={() => setShowAll(true)}
-              className="flex min-h-11 items-center justify-center gap-1.5 border-t border-border/60 px-4 py-2.5 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:bg-surface-hover/50 focus-visible:bg-surface-hover cursor-pointer"
-            >
-              See all {peopleRows.length} people
-              <ChevronRight className="size-4" aria-hidden />
-            </button>
-          )}
+
+          {peopleFailed && !query.isPending ? (
+            <div className="border-t border-border/60 px-4 py-3 sm:px-5">
+              <InlineError message="Couldn't load the people to chase." onRetry={() => void people.refetch()} />
+            </div>
+          ) : people.isPending && !query.isPending ? (
+            <div className="flex flex-col divide-y divide-border/60 border-t border-border/60" role="status" aria-label="Loading people">
+              <AttentionRowSkeleton />
+              <AttentionRowSkeleton />
+            </div>
+          ) : peopleRows.length > 0 ? (
+            <div className={cn('flex min-w-0 flex-col', split && 'border-t border-border/60 @4xl:border-t-0')}>
+              <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2 sm:px-5">
+                <h3 className="flex min-w-0 items-center gap-2 t-card font-display font-bold text-text">
+                  People to chase
+                  <span className="t-meta font-semibold tabular-nums text-text-muted">{peopleRows.length}</span>
+                </h3>
+                {redToRemind.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-11 shrink-0 pointer-fine:h-9"
+                    onClick={() => remind.mutate(redToRemind)}
+                    isLoading={remind.isPending}
+                    aria-label={`Send a reminder to the ${redToRemind.length} ${redToRemind.length === 1 ? 'person' : 'people'} who need you now`}
+                  >
+                    Send {redToRemind.length === 1 ? 'reminder' : `${redToRemind.length} reminders`}
+                  </Button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5 px-4 pb-2 sm:px-5">
+                {redPeople.length > 0 && <IconChip icon={Siren} tone="bg-danger" label={`${redPeople.length} need you now`} disc />}
+                {orangeCount > 0 && <IconChip icon={TrendingDown} tone="bg-vivid-sky" label={`${orangeCount} falling behind`} disc />}
+                {repeatCount > 0 && <IconChip icon={Repeat} tone="bg-vivid-blue" label={`${repeatCount} repeat misses`} disc />}
+              </div>
+              <div className="flex flex-col divide-y divide-border/60">
+                {peopleRows.slice(0, PREVIEW_LIMIT).map((p) => (
+                  <AttentionPersonRow
+                    key={p.userId}
+                    person={p}
+                    onOpen={setOpenPerson}
+                    onRemind={readOnly ? undefined : (userId) => remind.mutate([userId])}
+                    reminding={remind.isPending}
+                    reminded={remindedRecently(p.lastRemindedAt, now)}
+                    minimal
+                  />
+                ))}
+              </div>
+              {peopleRows.length > PREVIEW_LIMIT && (
+                <button
+                  type="button"
+                  onClick={() => setShowAll(true)}
+                  className="flex min-h-11 items-center justify-center gap-1.5 border-t border-border/60 px-4 py-2.5 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:bg-surface-hover/50 focus-visible:bg-surface-hover cursor-pointer"
+                >
+                  See all {peopleRows.length} people
+                  <ChevronRight className="size-4" aria-hidden />
+                </button>
+              )}
+            </div>
+          ) : null}
         </div>
-      ) : null}
+      </div>
 
       <PersonAttentionSheet userId={openPerson} onClose={() => setOpenPerson(null)} />
       <AttentionAllSheet open={showAll} onClose={() => setShowAll(false)} people={peopleRows} onOpenPerson={setOpenPerson} />

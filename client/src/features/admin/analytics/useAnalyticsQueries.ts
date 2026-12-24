@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { keepPreviousData, useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../context/AuthContext';
+import { reportApi } from '../../../api/reports';
 import { taskApi } from '../../../api/task';
 import { ticketApi } from '../../../api/ticket';
 import { checklistInstanceApi } from '../../../api/checklistInstances';
@@ -78,6 +79,22 @@ export const useTaskOwnerStatsQuery = (scope: TaskOwnerStatsScope, from?: string
     queryFn: () => taskApi.getOwnerStats(scope, from, to).then((r) => r.data),
     enabled: !!token && canViewOrgReports(user?.role),
     ...REPORT_OPTIONS,
+  });
+};
+
+/** Who is waiting for a decision right now, and how long decisions took between two instants. */
+export const useApprovalTatQuery = (from: string | undefined, to: string | undefined) => {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: [...ANALYTICS_QUERY_KEY, 'approval-tat', from ?? null, to ?? null],
+    queryFn: () => reportApi.approvalTat(from as string, to as string),
+    enabled: !!token && !!from && !!to,
+    placeholderData: keepPreviousData,
+    retry: handleQueryRetry,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
   });
 };
 

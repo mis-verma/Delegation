@@ -3,72 +3,68 @@ import { useNavigate } from 'react-router';
 import { ArrowDown, ArrowUp, Building2, ChevronRight, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EmptyState, InlineError, PANEL_CLASS, SlidingTabs, Skeleton, type SlidingTabOption } from '../../../components';
-import { STAT_FIGURE } from '../../../components/statSurface';
 import type { ExplorerRow, ExplorerView } from '../../../api/scores';
-import { useScoreExplorer } from '../../scores/useScoreExplorer';
-import { asTrailItem, serializeTrail } from '../../scores/scoresDisplay';
-import { TONE_BAR, TONE_TEXT, toneOf } from '../../dashboard/scoreTone';
-import { DashCardHeader, DashCardLink } from '../../dashboard/DashCardHeader';
+import { exportTitle } from '../../../lib/exportTable';
 import { formatPctFixed } from '../../../lib/percent';
+import { DashCardLink } from '../../dashboard/DashCardHeader';
+import { TONE_TEXT, toneOf } from '../../dashboard/scoreTone';
+import { asTrailItem, exportRowsFor, modulesForFilter, rankById, serializeTrail } from '../../scores/scoresDisplay';
+import { useScoreExplorer } from '../../scores/useScoreExplorer';
+import { SectionExport } from './ExportRegistry';
 import type { OverviewScoreWindow } from './useOverviewScores';
 
 type Group = 'department' | 'store';
 type SortKey = 'overall' | 'checklist' | 'ticket' | 'delegation' | 'due' | 'name';
 
+const SHOWN = 8;
 const GROUPS: readonly SlidingTabOption<Group>[] = [
-  { value: 'department', label: 'Departments', icon: Building2 },
-  { value: 'store', label: 'Stores', icon: Store },
+  { value: 'department', label: 'Departments' },
+  { value: 'store', label: 'Stores' },
 ];
-
-interface Column {
-  key: SortKey;
-  label: string;
-  hideOnPhone?: boolean;
-}
-
-const COLUMNS: readonly Column[] = [
+const COLUMNS: readonly { key: SortKey; label: string }[] = [
+  { key: 'checklist', label: 'Checklists' },
+  { key: 'ticket', label: 'Tickets' },
+  { key: 'delegation', label: 'Delegations' },
+  { key: 'due', label: 'Due' },
   { key: 'overall', label: 'Score' },
-  { key: 'checklist', label: 'Checklists', hideOnPhone: true },
-  { key: 'ticket', label: 'Tickets', hideOnPhone: true },
-  { key: 'delegation', label: 'Delegations', hideOnPhone: true },
-  { key: 'due', label: 'Due', hideOnPhone: true },
 ];
 
 const valueOf = (row: ExplorerRow, key: SortKey): number | string | null => {
-  switch (key) {
-    case 'overall': return row.overall;
-    case 'checklist': return row.checklist.score;
-    case 'ticket': return row.ticket.score;
-    case 'delegation': return row.delegation.score;
-    case 'due': return row.totalDue;
-    default: return row.name;
-  }
+  if (key === 'name') return row.name;
+  if (key === 'overall') return row.overall;
+  if (key === 'due') return row.totalDue;
+  return row[key].score;
 };
 
-const PctCell = ({ value }: { value: number | null }) => (
-  <span className={cn('tabular-nums', value === null ? 'text-text-light' : TONE_TEXT[toneOf(value)])}>{formatPctFixed(value)}</span>
-);
-
-interface OverviewRankingProps {
-  scoreWindow: OverviewScoreWindow;
-  fixedGroup?: Group;
-  limit?: number;
+interface SortHeadProps {
+  label: string;
+  dir: 'asc' | 'desc' | null;
+  onSort: () => void;
+  className?: string;
 }
 
-export const OverviewRanking = memo(({ scoreWindow, fixedGroup, limit }: OverviewRankingProps) => {
+const SortHead = ({ label, dir, onSort, className }: SortHeadProps) => (
+  <th scope="col" aria-sort={dir === null ? 'none' : dir === 'asc' ? 'ascending' : 'descending'} className={cn('px-2 text-right font-normal', className)}>
+    <button type="button" onClick={onSort} className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md t-meta font-display font-semibold text-text-muted outline-none transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/50">
+      {label}
+      {dir === 'asc' && <ArrowUp className="size-3" aria-hidden="true" />}
+      {dir === 'desc' && <ArrowDown className="size-3" aria-hidden="true" />}
+    </button>
+  </th>
+);
+
+/** Departments or stores, lowest score on top. A row opens the people behind it. */
+export const OverviewRanking = memo(({ scoreWindow }: { scoreWindow: OverviewScoreWindow }) => {
   const { from, to } = scoreWindow;
   const navigate = useNavigate();
-  const [pickedGroup, setGroup] = useState<Group>('department');
-  const group = fixedGroup ?? pickedGroup;
+  const [group, setGroup] = useState<Group>('department');
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'overall', dir: 'asc' });
-  const view: ExplorerView = group;
-  const query = useScoreExplorer({ from, to, view });
-  const data = query.data;
+  const query = useScoreExplorer({ from, to, view: group });
+  const data = query.data?.view === group ? query.data : undefined;
 
   const rows = useMemo(() => {
-    const list = (data?.rows ?? []).filter((r) => r.rankable && r.totalDue > 0);
     const factor = sort.dir === 'asc' ? 1 : -1;
-    return [...list].sort((a, b) => {
+    return (data?.rows ?? []).filter((r) => r.rankable && r.totalDue > 0).sort((a, b) => {
       const x = valueOf(a, sort.key);
       const y = valueOf(b, sort.key);
       if (x === null && y === null) return a.name.localeCompare(b.name);
@@ -79,95 +75,69 @@ export const OverviewRanking = memo(({ scoreWindow, fixedGroup, limit }: Overvie
     });
   }, [data, sort]);
 
-  const toggleSort = (key: SortKey) => setSort((cur) => (cur.key === key ? { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
+  const dirOf = (key: SortKey) => (sort.key === key ? sort.dir : null);
+  const sortBy = (key: SortKey) => setSort((cur) => (cur.key === key ? { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
 
   const open = (row: ExplorerRow) => {
     const item = asTrailItem(row);
-    const trail = item ? serializeTrail([item]) : null;
+    const trail = item && serializeTrail([item]);
     const next: ExplorerView = group === 'department' ? 'person' : 'department';
     void navigate(`/admin/scores?${new URLSearchParams({ view: next, from, to, ...(trail ? { trail } : {}) }).toString()}`, { viewTransition: true });
   };
 
-  const allScoresHref = `/admin/scores?${new URLSearchParams({ view: group, from, to }).toString()}`;
-  const shownRows = limit ? rows.slice(0, limit) : rows;
-  const hiddenCount = rows.length - shownRows.length;
+  const noun = group === 'department' ? 'departments' : 'stores';
 
   return (
-    <section aria-labelledby={`overview-ranking-${group}`} className={cn(PANEL_CLASS, 'flex flex-col overflow-hidden')}>
-      <DashCardHeader
-        id={`overview-ranking-${group}`}
-        title={fixedGroup ? (fixedGroup === 'department' ? 'Departments' : 'Stores') : 'Where to look first'}
-        subtitle={fixedGroup ? 'Lowest scores on top. Tap a row to see who.' : 'Lowest scores on top. Tap a column to sort, tap a row to see the people.'}
-        action={<DashCardLink to={allScoresHref}>All scores</DashCardLink>}
-      />
-      <div className="flex flex-col gap-3 px-4 pb-4 pt-2 sm:px-5 sm:pb-5">
-        {!fixedGroup && <SlidingTabs label="Group by" value={group} options={GROUPS} onChange={setGroup} size="sm" />}
-        {query.isError && !data ? (
-          <InlineError message="Couldn't load the ranking." onRetry={() => void query.refetch()} />
-        ) : !data ? (
-          <div className="flex flex-col gap-2" role="status" aria-label="Loading the ranking">
-            {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-11 rounded-xl" />)}
-          </div>
-        ) : rows.length === 0 ? (
-          <EmptyState icon={group === 'department' ? Building2 : Store} title="Nothing was due" description="No scores for this period yet." />
-        ) : (
-          <div className="flex flex-col gap-1 overflow-x-auto">
-            <table className="w-full border-separate border-spacing-0 sm:min-w-[22rem]">
-              <caption className="sr-only">Scores by {group}, sortable</caption>
-              <thead>
-                <tr>
-                  <th scope="col" aria-sort={sort.key === 'name' ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className="pb-2 text-left">
-                    <button type="button" onClick={() => toggleSort('name')} className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-md t-meta font-display font-semibold text-text-muted outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/50">
-                      Name
-                      {sort.key === 'name' && (sort.dir === 'asc' ? <ArrowUp className="size-3" aria-hidden="true" /> : <ArrowDown className="size-3" aria-hidden="true" />)}
-                    </button>
-                  </th>
-                  {COLUMNS.map((c) => (
-                    <th key={c.key} scope="col" aria-sort={sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={cn('whitespace-nowrap px-2 pb-2 text-right', c.hideOnPhone && 'max-sm:hidden')}>
-                      <button type="button" onClick={() => toggleSort(c.key)} className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-md t-meta font-display font-semibold text-text-muted outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/50">
-                        {c.label}
-                        {sort.key === c.key && (sort.dir === 'asc' ? <ArrowUp className="size-3" aria-hidden="true" /> : <ArrowDown className="size-3" aria-hidden="true" />)}
-                      </button>
-                    </th>
-                  ))}
-                  <th scope="col" className="w-6 pb-2"><span className="sr-only">Open</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {shownRows.map((row) => {
-                  const tone = toneOf(row.overall);
-                  return (
-                    <tr key={row.id} className="group cursor-pointer transition-colors duration-150 hover:bg-surface-hover/50" onClick={() => open(row)}>
-                      <th scope="row" className="rounded-l-xl border-t border-border/40 py-2 pl-1 pr-3 text-left">
-                        <button type="button" onClick={(e) => { e.stopPropagation(); open(row); }} className="flex min-h-9 w-full cursor-pointer flex-col items-start gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50">
-                          <span title={row.name} className="line-clamp-2 t-card font-display font-semibold text-text">{row.name}</span>
-                          <span className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-border/50" aria-hidden="true">
-                            <span className={cn('block h-full rounded-full', TONE_BAR[tone])} style={{ width: `${Math.max(3, Math.min(100, row.overall ?? 0))}%` }} />
-                          </span>
-                        </button>
-                      </th>
-                      <td className={cn('border-t border-border/40 px-2 py-2 text-right t-card font-extrabold', STAT_FIGURE)}><PctCell value={row.overall} /></td>
-                      <td className="border-t border-border/40 px-2 py-2 text-right t-meta font-semibold max-sm:hidden"><PctCell value={row.checklist.score} /></td>
-                      <td className="border-t border-border/40 px-2 py-2 text-right t-meta font-semibold max-sm:hidden"><PctCell value={row.ticket.score} /></td>
-                      <td className="border-t border-border/40 px-2 py-2 text-right t-meta font-semibold max-sm:hidden"><PctCell value={row.delegation.score} /></td>
-                      <td className="border-t border-border/40 px-2 py-2 text-right t-meta font-semibold tabular-nums text-text-secondary max-sm:hidden">{row.totalDue}</td>
-                      <td className="rounded-r-xl border-t border-border/40 py-2 pl-1 pr-1 text-right">
-                        <ChevronRight className="size-4 text-text-muted transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {hiddenCount > 0 && (
-              <button type="button" onClick={() => void navigate(allScoresHref, { viewTransition: true })} className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-1 rounded-xl t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:bg-surface-hover/50 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40">
-                See all {rows.length}
-                <ChevronRight className="size-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        )}
+    <section aria-label={`Lowest ${noun}`} className={cn(PANEL_CLASS, 'flex min-w-0 flex-col overflow-hidden')}>
+      <div className="flex items-center justify-between gap-2 p-4">
+        <SlidingTabs label="Rank by" value={group} options={GROUPS} onChange={setGroup} size="sm" />
+        <DashCardLink to={`/admin/scores?${new URLSearchParams({ view: group, from, to }).toString()}`} label={`Open every ${group} score`}>All<span className="max-sm:hidden"> {noun}</span></DashCardLink>
       </div>
+      <SectionExport
+        disabled={rows.length === 0}
+        aria-label={`Export the ${noun}`}
+        filename={`overview-${noun}`}
+        sheetName={group === 'department' ? 'Departments' : 'Stores'}
+        title={exportTitle({ what: `Overview, ${noun}`, from, to, period: scoreWindow.label })}
+        getRows={() => exportRowsFor(group, rows, rankById(rows), modulesForFilter(undefined))}
+      />
+      {query.isError && !data ? (
+        <div className="px-4 pb-4"><InlineError message="Couldn't load the ranking." onRetry={() => void query.refetch()} /></div>
+      ) : !data ? (
+        <div className="flex flex-col gap-2 px-4 pb-4" role="status" aria-label="Loading the ranking">
+          {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-11 rounded-xl" />)}
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="px-4 pb-4"><EmptyState size="compact" icon={group === 'department' ? Building2 : Store} title="Nothing was due" description="No scores for this period yet." /></div>
+      ) : (
+        <table className="w-full border-collapse">
+          <caption className="sr-only">Scores by {group}, sortable</caption>
+          <thead className="border-y border-border/60 max-sm:sr-only">
+            <tr>
+              <SortHead label="Name" dir={dirOf('name')} onSort={() => sortBy('name')} className="pl-4 text-left" />
+              {COLUMNS.map((c) => <SortHead key={c.key} label={c.label} dir={dirOf(c.key)} onSort={() => sortBy(c.key)} />)}
+              <th scope="col"><span className="sr-only">Open</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60 max-sm:border-t max-sm:border-border/60">
+            {rows.slice(0, SHOWN).map((row) => (
+              <tr key={row.id} onClick={() => open(row)} className="cursor-pointer transition-colors duration-150 hover:bg-surface-hover/50 active:bg-surface-hover">
+                <th scope="row" className="py-1 pl-4 pr-2 text-left font-normal">
+                  <button type="button" onClick={(e) => { e.stopPropagation(); open(row); }} className="flex min-h-11 w-full cursor-pointer items-center rounded-md text-left t-card font-display font-semibold leading-snug text-text outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50">
+                    <span className="line-clamp-2">{row.name}</span>
+                  </button>
+                </th>
+                {(['checklist', 'ticket', 'delegation'] as const).map((m) => (
+                  <td key={m} className={cn('px-2 text-right t-meta font-medium tabular-nums max-sm:hidden', row[m].score === null ? 'text-text-light' : 'text-text-secondary')}>{formatPctFixed(row[m].score)}</td>
+                ))}
+                <td className="px-2 text-right t-meta font-medium tabular-nums text-text-secondary max-sm:hidden">{row.totalDue}</td>
+                <td className={cn('px-2 text-right t-card font-display font-bold tabular-nums', TONE_TEXT[toneOf(row.overall)])}>{formatPctFixed(row.overall)}</td>
+                <td className="w-9 pr-4 text-right"><ChevronRight className="size-4 text-text-muted" aria-hidden="true" /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 });

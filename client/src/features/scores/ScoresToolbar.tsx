@@ -1,20 +1,15 @@
-import { useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { AppliedFilters, Combobox, DateRangePicker, type AppliedFilter, type DateRangeValue } from '../../components';
+import type { ReactNode } from 'react';
+import { AppliedFilters, Combobox, type AppliedFilter, type DateRangeValue } from '../../components';
 import { SelectDropdown } from '../../components/dropdown';
 import { FilterPanel, FilterSection } from '../attention/FilterPanel';
 import type { ExplorerModule, ExplorerRecurrence } from '../../api/scores';
-import { PeriodTabControl } from '../dashboard/PeriodTabControl';
-import { windowFor } from '../dashboard/scorePeriods';
-import { periodOf, RECURRENCE_OPTIONS, scopeOf, stepWindow, type WindowScope } from './scoresDisplay';
+import { PeriodStepper } from './PeriodStepper';
+import { RefreshButton } from './RefreshButton';
+import { RECURRENCE_OPTIONS } from './scoresDisplay';
 
 interface Option { value: string; label: string }
 type ModuleChoice = 'all' | ExplorerModule;
 
-const SCOPES: readonly WindowScope[] = ['week', 'month', 'quarter', 'year', 'custom'];
-const SCOPE_LABEL: Record<WindowScope, string> = { day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year', custom: 'Custom' };
-const SCOPE_SHORT: Partial<Record<WindowScope, string>> = { quarter: 'Qtr', custom: 'Range' };
 const MODULES: readonly ModuleChoice[] = ['all', 'checklist', 'ticket', 'delegation'];
 const MODULE_LABEL: Record<ModuleChoice, string> = { all: 'Everything', checklist: 'Checklists', ticket: 'Tickets', delegation: 'Delegations' };
 
@@ -42,47 +37,12 @@ interface ScoresToolbarProps {
   actions?: ReactNode;
 }
 
-const ICON_BUTTON = 'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border/60 bg-surface text-text-muted outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40';
-
 export const ScoresToolbar = ({
   from, to, today, label, range, onWindow, onRange, stores, departments,
   storeId, departmentId, module, recurrence, onChange, onClear, note, updatedAt, isRefreshing, onRefresh, actions,
 }: ScoresToolbarProps) => {
-  const [pickingCustom, setPickingCustom] = useState(false);
-  const [draft, setDraft] = useState<{ base: DateRangeValue; value: DateRangeValue } | null>(null);
-  const shownRange = draft && draft.base === range ? draft.value : range;
-
-  const scope = scopeOf(from, to, today);
-  const known = periodOf(from, to, today);
-  // This year goes without saying: "13 Dec to 19 Dec", not "13 Dec 2026 to 19 Dec 2026".
-  const windowLabel = (known ? windowFor(known.period, known.offset, today).label : label).replaceAll(` ${today.slice(0, 4)}`, '');
-  const custom = pickingCustom || scope === 'custom';
   const showRecurrence = !module || module === 'checklist';
 
-  const step = (direction: -1 | 1) => {
-    const next = stepWindow(from, to, direction, today);
-    onWindow(next.from, next.to);
-  };
-  const chooseScope = (next: WindowScope) => {
-    if (next === 'custom') {
-      setPickingCustom(true);
-      return;
-    }
-    setPickingCustom(false);
-    const w = windowFor(next, 0, today);
-    onWindow(w.from, w.to);
-  };
-  const changeRange = (next: DateRangeValue) => {
-    if (next.from && next.to) {
-      setDraft(null);
-      onRange(next);
-    } else {
-      setDraft({ base: range, value: next });
-    }
-  };
-
-  const stepLabel = scope === 'custom' ? 'dates' : scope;
-  const updated = updatedAt ? `Updated ${new Date(updatedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true })}` : 'Refresh the scores';
   const nameOf = (options: Option[] | undefined, id: string) => options?.find((o) => o.value === id)?.label;
   const applied: AppliedFilter[] = [];
   if (module) applied.push({ key: 'module', label: MODULE_LABEL[module], onRemove: () => onChange({ module: '' }) });
@@ -93,17 +53,7 @@ export const ScoresToolbar = ({
   return (
     <section aria-label="Filters" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <PeriodTabControl value={pickingCustom ? 'custom' : scope} options={SCOPES} labels={SCOPE_LABEL} shortLabels={SCOPE_SHORT} onChange={chooseScope} fill="phone" className="w-full sm:w-auto max-sm:[&_button]:px-1.5" />
-        {/* Own dates show once, in the picker; a set period steps with arrows around its name. */}
-        {custom ? (
-          <DateRangePicker value={shownRange} onChange={changeRange} placeholder="Pick dates" placeholderIsValue className="min-w-0 flex-1 sm:w-64 sm:flex-none" triggerClassName="min-h-11 w-full" />
-        ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
-            <button type="button" onClick={() => step(-1)} className={ICON_BUTTON} aria-label={`Previous ${stepLabel}`}><ChevronLeft className="size-4" aria-hidden="true" /></button>
-            <span className="min-w-0 flex-1 text-center t-meta font-display font-semibold leading-snug text-text line-clamp-2 sm:flex-none">{windowLabel}</span>
-            <button type="button" onClick={() => step(1)} disabled={to >= today} className={cn(ICON_BUTTON, 'disabled:invisible')} aria-label={`Next ${stepLabel}`}><ChevronRight className="size-4" aria-hidden="true" /></button>
-          </div>
-        )}
+        <PeriodStepper from={from} to={to} today={today} label={label} range={range} onWindow={onWindow} onRange={onRange} />
         <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
           <FilterPanel label="Filters" count={applied.length} onReset={onClear}>
             <FilterSection title="Kind of work">
@@ -125,9 +75,7 @@ export const ScoresToolbar = ({
               </FilterSection>
             )}
           </FilterPanel>
-          <button type="button" onClick={onRefresh} aria-label={updated} title={updated} className={ICON_BUTTON}>
-            <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
-          </button>
+          <RefreshButton updatedAt={updatedAt} isRefreshing={isRefreshing} onRefresh={onRefresh} />
           {actions}
         </div>
       </div>

@@ -1,17 +1,16 @@
 import { SectionExport } from './ExportRegistry';
 import { lazy, Suspense, useId } from 'react';
-import { cn } from '@/lib/utils';
-import type { LucideIcon } from 'lucide-react';
-import { StatCard, type Trend } from '../../dashboard';
+import { type Trend } from '../../dashboard';
+import { FigureStrip } from '../../dashboard/FigureStrip';
+import { figureToneOf } from '../../dashboard/scoreTone';
+import { DeltaBadge } from '../../../components/deltaBadge/DeltaBadge';
 import { InlineError, PANEL_CLASS, Skeleton } from '../../../components';
-import { SectionHeader } from '../../scores/SectionHeader';
 import { ApiError } from '../../../api/http';
 import { exportTitle, type TableRows } from '../../../lib/exportTable';
 import type { ScoreFigure, ScoreModule } from '../../../lib/scoreLabels';
 import { CARD_PAD } from '../../scores/controlStyles';
 import { HowCalculated } from '../../scores/HowCalculated';
-import { UpdatingNote } from './UpdatingNote';
-import { defaultWindowLabel, describeLatestPeriod, NO_TREND, pctTone, statCaption, trendBucketLabel, visibleTrendPoints } from './analyticsDisplay';
+import { defaultWindowLabel, describeLatestPeriod, NO_TREND, statCaption, trendBucketLabel, trendDelta, visibleTrendPoints } from './analyticsDisplay';
 import type { ReportTrendChartProps } from './ReportTrendChart';
 
 const ReportTrendChart = lazy(() => import('./ReportTrendChart'));
@@ -25,9 +24,9 @@ const ChartSkeleton = () => (
 );
 
 export interface KpiCardConfig {
-  icon?: LucideIcon;
-  iconTint?: string;
   label: string;
+  /** A shorter word for phones. */
+  short?: string;
   value: string | number;
   raw?: number | null;
   unit?: '%' | 'hours';
@@ -41,9 +40,9 @@ export interface KpiCardConfig {
 }
 
 interface KpiSectionShellProps {
-  icon: LucideIcon;
   title: string;
-  description: string;
+  /** For a section the tab above already names. */
+  titleHidden?: boolean;
   isPending: boolean;
   isError: boolean;
   errorMessage: string;
@@ -61,7 +60,7 @@ const GROUP_WORD: Record<ReportTrendChartProps['groupBy'], string> = { day: 'Day
 
 const UNIT_SUFFIX: Record<NonNullable<KpiCardConfig['unit']>, string> = { '%': ' %', hours: ' (hours)' };
 
-const rawOf = (card: KpiCardConfig) => {
+const rawOf = (card: Pick<KpiCardConfig, 'value' | 'raw'>) => {
   if (card.raw !== undefined) return card.raw;
   return typeof card.value === 'number' ? card.value : null;
 };
@@ -71,7 +70,7 @@ const exportNumber = (value: number | null | undefined, unit: KpiCardConfig['uni
   return unit === 'hours' ? Math.round(value * 10) / 10 : Math.round(value);
 };
 
-export const KpiSectionShell = ({ title, description, isPending, isError, errorMessage, error, onRetry, cards, chart, summaryRows, from, to, updating = false }: KpiSectionShellProps) => {
+export const KpiSectionShell = ({ title, titleHidden = false, isPending, isError, errorMessage, error, onRetry, cards, chart, summaryRows, from, to, updating = false }: KpiSectionShellProps) => {
   const headingId = useId();
   const badRequest = error instanceof ApiError && error.status === 400;
   const { label: periodCaption, isWholeRange } = describeLatestPeriod(summaryRows ?? (chart.data as { bucket: string }[]), chart.groupBy);
@@ -101,53 +100,44 @@ export const KpiSectionShell = ({ title, description, isPending, isError, errorM
   };
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <SectionHeader
-        id={headingId}
-        title={title}
-        description={description}
-        actions={
-          <>
-            <UpdatingNote show={updating} />
-            <SectionExport
-              disabled={isPending || isError}
-              aria-label={`Export the ${title.toLowerCase()} figures`}
-              filename={`overview-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
-              sheetName={title}
-              title={exportTitle({
-                what: `Overview, ${title}`,
-                from,
-                to,
-                period: from && to ? undefined : defaultWindowLabel(chart.groupBy),
-                filters: { 'Grouped by': GROUP_WORD[chart.groupBy] },
-              })}
-              getRows={exportRows}
-            />
-          </>
-        }
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+      <h2 id={headingId} className={titleHidden ? 'sr-only' : 't-section font-display font-bold text-text'}>{title}</h2>
+      <SectionExport
+        disabled={isPending || isError}
+        aria-label={`Export the ${title.toLowerCase()} figures`}
+        filename={`overview-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
+        sheetName={title}
+        title={exportTitle({
+          what: `Overview, ${title}`,
+          from,
+          to,
+          period: from && to ? undefined : defaultWindowLabel(chart.groupBy),
+          filters: { 'Grouped by': GROUP_WORD[chart.groupBy] },
+        })}
+        getRows={exportRows}
       />
 
       {isError ? (
         <InlineError message={badRequest ? error.message : errorMessage} onRetry={badRequest ? undefined : onRetry} />
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className={cn('grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1', cards.length >= 3 && 'lg:grid-cols-3', cards.length >= 4 && cards.length % 4 === 0 && 'xl:grid-cols-4')}>
-            {cards.map(({ hasData, noDataText, caption, trend, how, ...card }) => {
-              const needsStatus = isPending || !hasData;
-              return (
-                <StatCard modern
-                  key={card.label}
-                  {...card}
-                  labelAdornment={how ? <HowCalculated figure={how.figure} module={how.module} /> : undefined}
-                  compact
-                  isLoading={isPending}
-                  trend={isWholeRange || !hasData ? NO_TREND : trend}
-                  valueTone={hasData && card.unit === '%' ? pctTone(card.raw ?? (typeof card.value === 'number' ? card.value : null)) : undefined}
-                  caption={needsStatus ? statCaption({ isPending, isError, hasData, noDataText: noDataText ?? 'No data for this period' }) : (caption ?? periodCaption)}
-                />
-              );
-            })}
-          </div>
+        <div className="flex flex-col gap-3">
+          <FigureStrip
+            label={title}
+            updating={updating}
+            figures={cards.map(({ label, short, value, raw, unit, hasData, noDataText, caption, trend, lowerIsBetter, href, how }) => ({
+              key: label,
+              label,
+              short,
+              value: hasData ? rawOf({ value, raw }) : null,
+              text: hasData && typeof value === 'string' ? value : undefined,
+              tone: hasData && unit === '%' && !lowerIsBetter ? figureToneOf(rawOf({ value, raw })) : 'plain',
+              change: isWholeRange ? undefined : <DeltaBadge delta={trendDelta(trend)} lowerIsBetter={lowerIsBetter} />,
+              caption: isPending || !hasData ? statCaption({ isPending, isError, hasData, noDataText: noDataText ?? 'No data for this period' }) : (caption ?? periodCaption),
+              hint: how ? <HowCalculated figure={how.figure} module={how.module} /> : undefined,
+              to: href,
+              loading: isPending,
+            }))}
+          />
 
           <div className={`${PANEL_CLASS} ${CARD_PAD}`}>
             {isPending ? (

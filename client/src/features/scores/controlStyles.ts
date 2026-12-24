@@ -11,3 +11,6 @@ export const TABLE_FRAME_CLASS = 'max-h-[70vh] overflow-auto rounded-lg border b
 
 export const SEARCH_INPUT_CLASS =
   'min-h-11 w-full rounded-lg border border-border bg-surface pl-8 pr-3 text-base text-text outline-none transition-colors placeholder:text-text-light focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/30 sm:min-h-9 sm:text-sm';
+
+export const TOOLBAR_ICON_BUTTON =
+  'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border/60 bg-surface text-text-muted outline-none transition-colors duration-150 hover:border-border-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40';

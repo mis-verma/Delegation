@@ -1,45 +1,47 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  AlignLeft, ArrowDownWideNarrow, ArrowLeft, ArrowUpNarrowWide, ChartColumn, ChevronRight, CircleGauge, GitCompareArrows, Grid3x3, Maximize2, Minimize2, SearchX, SlidersHorizontal, ZoomOut,
-} from 'lucide-react';
+import { ArrowLeft, ChevronRight, Maximize2, Minimize2, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ExplorerRow, ExplorerView, MatrixParams } from '../../../../api/scores';
-import { Button, EmptyState, ExportMenu, InlineError, PANEL_CLASS, Skeleton } from '../../../../components';
-import { PickerShell } from '../../../../components/dateTime/PickerShell';
+import { AppliedFilters, Button, Combobox, EmptyState, ExportMenu, InlineError, PANEL_CLASS, Skeleton, SlidingTabs, Switch, type AppliedFilter } from '../../../../components';
+import { SelectDropdown } from '../../../../components/dropdown';
 import { exportTitle } from '../../../../lib/exportTable';
-import { DashCardHeader, DashCardLink } from '../../../dashboard/DashCardHeader';
+import { FilterPanel, FilterSection } from '../../../attention/FilterPanel';
 import { LazyWhenVisible } from '../../../dashboard/LazyWhenVisible';
+import { TOOLBAR_ICON_BUTTON } from '../../../scores/controlStyles';
 import { VIEW_LABEL, exportRowsFor, rankById, serializeTrail, sharingLine } from '../../../scores/scoresDisplay';
 import { scoreExplorerQuery, type useScoreExplorer } from '../../../scores/useScoreExplorer';
 import { windowLabel } from '../../../scores/useScoreWindow';
 import { BarRows } from './BarRows';
-import { BI_MEASURES, BI_MODULES, blockValue, detailFromRow, measureLabel, moduleTitle, rowValue, sortBiRows } from './biMetrics';
+import { BI_MEASURES, BI_MODULES, detailFromRow, measureLabel, moduleTitle, rowValue, sortBiRows } from './biMetrics';
 import { BiDetailDialog, type BiDetail } from './BiDetailDialog';
-import { BiFilters } from './BiFilters';
 import { biLevelParams } from './biParams';
 import { BiTime } from './BiTime';
 import { effectivePeriod, periodAllowed, previousWindow, type BiPeriodChoice } from './biTimeUtils';
 import { RingGrid } from './RingGrid';
-import { Segmented } from '../../../../components/segmented';
-import { formatPct, roundPct } from '../../../../lib/percent';
-import { toneOf, TONE_TEXT } from './vivid';
 import type { BiChart, BiPrefsApi, BiTopN } from './useBiPrefs';
 import type { BiRoute } from './useBiRoute';
 
 const TOP_OPTIONS: readonly { value: `${BiTopN}`; label: string }[] = [
-  { value: '5', label: 'Top 5' },
-  { value: '10', label: 'Top 10' },
+  { value: '5', label: 'First 5' },
+  { value: '10', label: 'First 10' },
   { value: '0', label: 'All' },
 ];
 
-const CHART_OPTIONS: readonly { value: BiChart; label: string; icon: ReactNode }[] = [
-  { value: 'bars', label: 'Bars', icon: <AlignLeft size={14} aria-hidden="true" /> },
-  { value: 'rings', label: 'Rings', icon: <CircleGauge size={14} aria-hidden="true" /> },
-  { value: 'columns', label: 'Columns', icon: <ChartColumn size={14} aria-hidden="true" /> },
-  { value: 'heat', label: 'Heatmap', icon: <Grid3x3 size={14} aria-hidden="true" /> },
+const CHART_OPTIONS: readonly { value: BiChart; label: string }[] = [
+  { value: 'heat', label: 'Day grid' },
+  { value: 'columns', label: 'Columns' },
+  { value: 'bars', label: 'Bars' },
+  { value: 'rings', label: 'Rings' },
 ];
+
+const ORDER_OPTIONS = [
+  { value: 'low', label: 'Lowest first' },
+  { value: 'high', label: 'Highest first' },
+] as const;
+
+const VIEW_SHORT: Partial<Record<ExplorerView, string>> = { department: 'Depts', checklist: 'Lists' };
 
 interface BiPanelProps {
   route: BiRoute;
@@ -56,17 +58,16 @@ interface BiPanelProps {
 }
 
 export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, departmentOptions, previous, zoomed, onZoom, onResetZoom }: BiPanelProps) => {
-  const { module, view, allowedViews, trail, parent, storeId, departmentId, ancestorStoreId, setView, setFilters, clearFilters, drill, goToCrumb, goBack, goRoot } = route;
+  const { module, view, allowedViews, trail, parent, storeId, departmentId, ancestorStoreId, setModule, setView, setFilters, clearFilters, drill, goToCrumb, goBack, goRoot } = route;
   const headingId = useId();
   const fullButtonId = `${headingId}-full`;
   const queryClient = useQueryClient();
   const [full, setFull] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const data = query.data;
   const measure = module === 'all' ? 'score' : prefs.measure;
   const shownView: ExplorerView = data?.view ?? view;
   const chart = prefs.chart;
-  const listChart = chart === 'bars' || chart === 'rings' || chart === 'columns';
+  const ranked = chart === 'bars' || chart === 'rings';
 
   useEffect(() => {
     if (!full) return undefined;
@@ -138,10 +139,9 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
   const exportModules = module === 'all' ? BI_MODULES : [module];
   const crumbs = [{ name: orgWide ? 'Organisation' : 'Department' }, ...trail.map((t) => ({ name: t.name }))];
   const title = `${VIEW_LABEL[shownView]}${parent ? ` in ${parent.name}` : ''}`;
-  const showTiles = module !== 'all' && !!data;
   const sharing = data ? sharingLine(shownView, data.sharing) : null;
   const totalLabel = parent?.name ?? (orgWide ? 'Whole organisation' : 'Your department');
-  const priorWindow = prefs.compare && (chart === 'bars' || chart === 'rings') ? previousWindow(win.from, win.to) : null;
+  const priorWindow = prefs.compare && ranked ? previousWindow(win.from, win.to) : null;
 
   const periodOptions: { value: BiPeriodChoice; label: string; disabled?: boolean; hint?: string }[] = [
     { value: 'auto', label: 'Auto' },
@@ -150,63 +150,13 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
     { value: 'month', label: 'Month' },
   ];
 
-  const activeFilters = (storeId ? 1 : 0) + (departmentId ? 1 : 0);
-  const filters = (
-    <BiFilters
-      stores={showStoreFilter ? storeOptions : undefined}
-      departments={showDepartmentFilter ? departmentOptions : undefined}
-      storeId={storeId}
-      departmentId={departmentId}
-      onChange={setFilters}
-      onClear={clearFilters}
-    />
-  );
-
-  const controls = (
-    <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-3">
-      <Segmented label="Chart type" options={CHART_OPTIONS} value={chart} onChange={prefs.setChart} />
-      {allowedViews.length > 1 && (
-        <Segmented label="Group by" options={allowedViews.map((v) => ({ value: v, label: VIEW_LABEL[v] }))} value={shownView} onChange={setView} />
-      )}
-      {module !== 'all' && (
-        <Segmented
-          className={cn(showTiles && 'xl:hidden')}
-          label="Measure"
-          options={BI_MEASURES.map((m) => ({ value: m, label: measureLabel(m, module) }))}
-          value={prefs.measure}
-          onChange={prefs.setMeasure}
-        />
-      )}
-      <Segmented label="Time step" options={periodOptions} value={prefs.period} onChange={prefs.setPeriod} />
-      {(chart === 'bars' || chart === 'rings') && (
-        <Segmented label="How many to show" options={TOP_OPTIONS} value={`${prefs.topN}`} onChange={(v) => prefs.setTopN(Number(v) as BiTopN)} />
-      )}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => prefs.setLowestFirst(!prefs.lowestFirst)}
-        className="pointer-coarse:min-h-11"
-        aria-label={prefs.lowestFirst ? 'Sorted lowest first. Switch to highest first' : 'Sorted highest first. Switch to lowest first'}
-      >
-        {prefs.lowestFirst ? <ArrowUpNarrowWide size={16} aria-hidden="true" /> : <ArrowDownWideNarrow size={16} aria-hidden="true" />}
-        {prefs.lowestFirst ? 'Lowest first' : 'Highest first'}
-      </Button>
-      {(chart === 'bars' || chart === 'rings') && (
-        <Button
-          type="button"
-          variant={prefs.compare ? 'outline' : 'ghost'}
-          size="sm"
-          aria-pressed={prefs.compare}
-          onClick={() => prefs.setCompare(!prefs.compare)}
-          className="pointer-coarse:min-h-11"
-        >
-          <GitCompareArrows size={14} aria-hidden="true" />
-          Compare
-        </Button>
-      )}
-    </div>
-  );
+  const nameOf = (options: { value: string; label: string }[], id: string) => options.find((o) => o.value === id)?.label;
+  const applied: AppliedFilter[] = [];
+  if (zoomed) applied.push({ key: 'zoom', label: `Only ${win.label}`, onRemove: onResetZoom });
+  if (module !== 'all') applied.push({ key: 'module', label: `${moduleTitle(module)}${measure === 'score' ? '' : `, ${measureLabel(measure, module).toLowerCase()}`}`, onRemove: () => setModule('all') });
+  if (storeId) applied.push({ key: 'store', label: nameOf(storeOptions, storeId) ?? 'One store', onRemove: () => setFilters({ store: '' }) });
+  if (departmentId) applied.push({ key: 'dept', label: nameOf(departmentOptions, departmentId) ?? 'One department', onRemove: () => setFilters({ dept: '' }) });
+  const filterCount = applied.length - (zoomed ? 1 : 0);
 
   const listBody = query.isError && !data ? (
     <InlineError message="Could not load the scores." onRetry={() => void query.refetch()} />
@@ -219,7 +169,7 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
       icon={SearchX}
       title="Nothing was due here"
       description={`No ${moduleTitle(module).toLowerCase()} fell due in ${win.label}. Pick another module or a wider period.`}
-      action={activeFilters > 0 ? { label: 'Clear filters', onClick: clearFilters } : undefined}
+      action={filterCount > 0 ? { label: 'Clear filters', onClick: clearFilters } : undefined}
     />
   ) : (
     <div className={cn('flex flex-col gap-2', query.updating && 'opacity-70 transition-opacity')} aria-busy={query.updating}>
@@ -228,7 +178,7 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
       ) : (
         <BarRows rows={visible} module={module} measure={measure} onOpen={openRow} onIntent={prefetch} previous={previous} />
       )}
-      {hiddenCount > 0 && (chart === 'bars' || chart === 'rings') && (
+      {hiddenCount > 0 && ranked && (
         <p className="flex flex-wrap items-center gap-x-1.5 t-meta font-medium text-text-muted">
           <span>Showing {visible.length} of {scored.length}.</span>
           <Link
@@ -290,48 +240,85 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
       aria-modal={full ? true : undefined}
       className={cn(PANEL_CLASS, 'flex flex-col overflow-hidden', full && 'fixed inset-0 z-50 overflow-y-auto rounded-none border-0')}
     >
-      <DashCardHeader
-        id={headingId}
-        title={title}
-        action={
-          <div className="flex items-center gap-1.5">
+      <h2 id={headingId} className="sr-only">{title}</h2>
+      <div className="flex flex-col gap-3 p-4">
+        {/* The tabs change only this chart, so they sit on it. Everything else about it is behind one button. */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {allowedViews.length > 1 ? (
+            <SlidingTabs
+              label="Group by"
+              value={shownView}
+              options={allowedViews.map((v) => ({ value: v, label: VIEW_LABEL[v], shortLabel: VIEW_SHORT[v] }))}
+              onChange={setView}
+              size="sm"
+              fill="phone"
+              className="w-full sm:w-fit max-sm:[&_button]:px-1"
+            />
+          ) : (
+            <p className="t-section font-display font-bold text-text">{title}</p>
+          )}
+          <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-end">
+            <FilterPanel label="Filters" count={filterCount} onReset={clearFilters}>
+              <FilterSection title="Chart">
+                <SelectDropdown aria-label="Chart" value={chart} onChange={prefs.setChart} options={CHART_OPTIONS.map((o) => ({ ...o }))} />
+              </FilterSection>
+              {showStoreFilter && (
+                <FilterSection title="Store">
+                  <Combobox id="overview-store" label="Store" value={storeId} onChange={(v) => setFilters({ store: v })} options={storeOptions} emptyOptionLabel="All stores" placeholder="All stores" />
+                </FilterSection>
+              )}
+              {showDepartmentFilter && (
+                <FilterSection title="Department">
+                  <Combobox id="overview-department" label="Department" value={departmentId} onChange={(v) => setFilters({ dept: v })} options={departmentOptions} emptyOptionLabel="All departments" placeholder="All departments" />
+                </FilterSection>
+              )}
+              {module !== 'all' && (
+                <FilterSection title="Figure">
+                  <SelectDropdown aria-label="Figure" value={prefs.measure} onChange={prefs.setMeasure} options={BI_MEASURES.map((m) => ({ value: m, label: measureLabel(m, module) }))} />
+                </FilterSection>
+              )}
+              <FilterSection title="Time step">
+                <SelectDropdown aria-label="Time step" value={prefs.period} onChange={prefs.setPeriod} options={periodOptions} />
+              </FilterSection>
+              <FilterSection title="Order">
+                <SelectDropdown aria-label="Order" value={prefs.lowestFirst ? 'low' : 'high'} onChange={(v) => prefs.setLowestFirst(v === 'low')} options={ORDER_OPTIONS.map((o) => ({ ...o }))} />
+              </FilterSection>
+              {ranked && (
+                <FilterSection title="How many">
+                  <SelectDropdown aria-label="How many to show" value={`${prefs.topN}`} onChange={(v) => prefs.setTopN(Number(v) as BiTopN)} options={TOP_OPTIONS.map((o) => ({ ...o }))} />
+                </FilterSection>
+              )}
+              {ranked && (
+                <div className="flex min-h-11 items-center justify-between gap-3">
+                  <span aria-hidden="true" className="t-meta font-display font-semibold text-text-secondary">Compare with the period before</span>
+                  <Switch checked={prefs.compare} onChange={prefs.setCompare} aria-label="Compare with the period before" />
+                </div>
+              )}
+            </FilterPanel>
             <ExportMenu
+              iconOnly
               disabled={sorted.length === 0}
               aria-label={`Export ${title}`}
               filename={`overview-${shownView}`}
               sheetName="Overview"
               title={exportTitle({ what: `Overview by ${VIEW_LABEL[shownView].toLowerCase()}${parent ? `, ${parent.name}` : ''}`, from: win.from, to: win.to, period: win.label, filters: { Module: module === 'all' ? null : moduleTitle(module) } })}
               getRows={() => exportRowsFor(shownView, sorted, rankById(sorted), exportModules)}
+              className="size-11 rounded-xl"
             />
-            <DashCardLink to={scoresHref} label="Open Scores with this view">Scores</DashCardLink>
-            <Button
+            <button
               id={fullButtonId}
               type="button"
-              variant="ghost"
-              size="sm"
               onClick={() => setFull((v) => !v)}
               aria-label={full ? 'Close the full screen view' : 'Open the full screen view'}
-              className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              title={full ? 'Close' : 'Full screen'}
+              className={TOOLBAR_ICON_BUTTON}
             >
-              {full ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
-              <span className="max-md:sr-only">{full ? 'Close' : 'Full screen'}</span>
-            </Button>
+              {full ? <Minimize2 className="size-4" aria-hidden="true" /> : <Maximize2 className="size-4" aria-hidden="true" />}
+            </button>
           </div>
-        }
-      />
+        </div>
 
-      <div className="flex flex-col gap-3 p-4 sm:p-5">
-        <p className="t-meta font-medium text-text-muted">{moduleTitle(module)}, {measureLabel(measure, module).toLowerCase()}, {win.label}</p>
-
-        {zoomed && (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary-500/30 bg-primary-500/10 px-3 py-2">
-            <p className="t-meta font-display font-semibold text-text">Zoomed in to {win.label}.</p>
-            <Button type="button" size="sm" variant="outline" onClick={onResetZoom} className="pointer-coarse:min-h-11">
-              <ZoomOut size={14} aria-hidden="true" />
-              Show the whole period
-            </Button>
-          </div>
-        )}
+        <AppliedFilters items={applied} onClearAll={clearFilters} />
 
         {trail.length > 0 && (
           <nav aria-label="Where you are" className="flex items-center gap-2">
@@ -363,71 +350,7 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
           </nav>
         )}
 
-        <div className="sm:hidden">
-          <PickerShell
-            bare
-            open={filtersOpen}
-            onOpenChange={setFiltersOpen}
-            title="Filters"
-            trigger={
-              <button
-                type="button"
-                aria-label={activeFilters > 0 ? `Filters, ${activeFilters} on` : 'Filters'}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 ease-out cursor-pointer hover:border-border-hover focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985]"
-              >
-                <SlidersHorizontal size={14} aria-hidden="true" />
-                Filters
-                {activeFilters > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-500/10 px-1.5 t-meta font-bold tabular-nums text-primary-700 dark:text-primary-300">{activeFilters}</span>
-                )}
-              </button>
-            }
-            sheetFooter={
-              <Button type="button" variant="primary" onClick={() => setFiltersOpen(false)} className="h-11 w-full font-display">
-                Done
-              </Button>
-            }
-          >
-            {filters}
-            {controls}
-          </PickerShell>
-        </div>
-
-        <div className="hidden flex-col gap-3 sm:flex">
-          {filters}
-          {controls}
-        </div>
-
-        <div className={cn('grid gap-4', showTiles && listChart && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
-          <div className="min-w-0">{body}</div>
-          {module !== 'all' && data && listChart && (
-            <div className="hidden flex-col gap-2 xl:flex" role="group" aria-label={`${moduleTitle(module)}, choose a measure`}>
-              <h3 className="t-meta font-display font-bold text-text-muted">{totalLabel}</h3>
-              {BI_MEASURES.map((m) => {
-                const value = blockValue(data.total[module], m);
-                const tone = toneOf(value);
-                const active = prefs.measure === m;
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => prefs.setMeasure(m)}
-                    className={cn(
-                      'flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-surface px-3.5 py-2.5 text-left outline-none transition-colors duration-150 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary-500/50',
-                      active ? 'border-primary-500/60 ring-2 ring-primary-500/20' : 'border-border hover:border-border-hover',
-                    )}
-                  >
-                    <span className="t-card font-display font-semibold text-text">{measureLabel(m, module)}</span>
-                    <span className={cn('t-stat font-display font-extrabold tabular-nums', TONE_TEXT[tone])}>
-                      {roundPct(value) === null ? 'N/A' : formatPct(value)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        {body}
         <BiDetailDialog
           detail={detail}
           win={win}
