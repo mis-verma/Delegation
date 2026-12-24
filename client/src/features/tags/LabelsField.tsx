@@ -8,6 +8,8 @@ import { labelColorKey, labelSolidClass, suggestedLabelColor } from '../../lib/l
 import { suggestedLabelIcon } from '../../lib/labelIcons';
 import { FIELD_LABEL_CLASS } from '../tasks/taskFormFieldStyles';
 import { PickerShell } from '../../components/dateTime/PickerShell';
+import { PICKER_SHEET_QUERY } from '../../components/dateTime/calendarCore';
+import { useMediaQuery } from '../../lib/useMediaQuery';
 import { OptionList, type ListOption } from '../../components/dropdown/OptionList';
 import { Button } from '../../components/button';
 import { cn } from '@/lib/utils';
@@ -93,6 +95,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
   const canDeleteLabels = useAuth().user?.role === 'ADMIN';
   const updateTag = useUpdateTagMutation();
 
+  const asSheet = useMediaQuery(PICKER_SHEET_QUERY);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>('pick');
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
@@ -262,6 +265,19 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
     </div>
   );
 
+  const createButton = (
+    <Button
+      type="button"
+      variant="primary"
+      disabled={!trimmed || !!clash || createTag.isPending || atCap}
+      onClick={() => create(trimmed, chosenColor, chosenIcon, () => setView('pick'))}
+      className="h-11 w-full font-display"
+    >
+      {createTag.isPending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Plus size={16} strokeWidth={2.75} aria-hidden="true" />}
+      Create and add{trimmed ? ` “${trimmed}”` : ''}
+    </Button>
+  );
+
   const createView = (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -288,27 +304,17 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
         aria-label="Label name"
         className="field-box"
       />
-      <TagChip tag={{ name: trimmed || 'Label name', color: chosenColor, icon: chosenIcon }} className={cn('max-w-full self-start', !trimmed && 'text-text-muted')} />
-      <LabelStylePicker color={chosenColor} icon={chosenIcon} onColor={setNewColor} onIcon={setNewIcon} />
-      {clash ? (
+      {clash && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-surface-hover/40 px-3 py-2">
           <span className="t-meta font-medium text-text-secondary">“{clash.name}” already exists. Use it instead of making another spelling.</span>
           <Button type="button" variant="outline" size="sm" onClick={() => { toggle(clash.id); setView('pick'); }}>
             {chosen.has(clash.id) ? 'Already added' : 'Use it'}
           </Button>
         </div>
-      ) : (
-        <Button
-          type="button"
-          variant="primary"
-          disabled={!trimmed || createTag.isPending || atCap}
-          onClick={() => create(trimmed, chosenColor, chosenIcon, () => setView('pick'))}
-          className="h-11 w-full font-display"
-        >
-          {createTag.isPending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Plus size={16} strokeWidth={2.75} aria-hidden="true" />}
-          Create and add{trimmed ? ` “${trimmed}”` : ''}
-        </Button>
       )}
+      <TagChip tag={{ name: trimmed || 'Label name', color: chosenColor, icon: chosenIcon }} className={cn('max-w-full self-start', !trimmed && 'text-text-muted')} />
+      <LabelStylePicker color={chosenColor} icon={chosenIcon} onColor={setNewColor} onIcon={setNewIcon} />
+      {!asSheet && <div className="sticky -bottom-3 -mx-3 -mb-3 border-t border-border bg-surface p-3">{createButton}</div>}
     </div>
   );
 
@@ -448,7 +454,7 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
             <Button variant="primary" onClick={() => setOpen(false)} className="h-11 w-full font-display">
               {selectedIds.length ? `Done, ${selectedIds.length} selected` : 'Done'}
             </Button>
-          ) : undefined
+          ) : view === 'create' ? createButton : undefined
         }
       >
         {view === 'pick' ? pickView : view === 'create' ? createView : manageView}

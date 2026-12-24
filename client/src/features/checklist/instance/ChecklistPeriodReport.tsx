@@ -4,7 +4,7 @@ import { ChevronRight, SearchX, SlidersHorizontal } from 'lucide-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { CountBadge, DateRangePicker, EmptyState, ExportMenu, InlineError, PANEL_CLASS, Skeleton, type DateRangeValue } from '../../../components';
-import { Popover, PopoverContent, PopoverTrigger } from '../../../components/ui/popover';
+import { PickerShell } from '../../../components/dateTime/PickerShell';
 import { RadialGauge } from '../../../components/radialGauge/RadialGauge';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TD_STICKY_CLASS, FIRST_COL_WIDTH_CLASS } from '../../../components/dataTable';
 import { checklistReportApi, type PeriodBucket, type PeriodBucketKind, type PeriodCell, type PeriodRow, type PeriodRowKind } from '../../../api/checklistReports';
@@ -168,6 +168,7 @@ export const ChecklistPeriodReport = ({ storeId, departmentId, storeName, depart
   const [by, setBy] = useState<PeriodRowKind>('person');
   const [bucket, setBucket] = useState<PeriodBucketKind>('week');
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [showAllRings, setShowAllRings] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const highlightTimer = useRef<number | null>(null);
@@ -269,8 +270,13 @@ export const ChecklistPeriodReport = ({ storeId, departmentId, storeName, depart
       <h2 id="period-report-heading" className="sr-only">Questions done by {bucketWord}</h2>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Popover>
-          <PopoverTrigger asChild>
+        <PickerShell
+          bare
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          title="Breakdown and dates"
+          popoverClassName="w-96"
+          trigger={(
             <button
               type="button"
               aria-label={`Breakdown and filters${rangeIsCustom ? ', 1 applied' : ''}`}
@@ -280,20 +286,22 @@ export const ChecklistPeriodReport = ({ storeId, departmentId, storeName, depart
               <span className="whitespace-nowrap">{ROW_LABELS[by]} · {BUCKET_LABELS[bucket]}</span>
               <CountBadge count={rangeIsCustom ? 1 : 0} label="Custom dates applied" />
             </button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="flex w-80 max-w-[90vw] flex-col gap-3">
+          )}
+        >
+          <div className="flex flex-col gap-3">
             <PeriodTabControl value={by} options={ROW_KINDS} labels={ROW_LABELS} onChange={changeBy} fill />
-            <PeriodTabControl value={bucket} options={BUCKETS} labels={BUCKET_LABELS} onChange={changeBucket} columns />
-            <DateRangePicker
-              value={shownRange}
-              onChange={changeRange}
-              placeholder={DEFAULT_RANGE_TEXT[bucket]}
-              placeholderIsValue
-              className="border-t border-border/50 pt-3"
-              triggerClassName="min-h-11"
-            />
-          </PopoverContent>
-        </Popover>
+            <PeriodTabControl value={bucket} options={BUCKETS} labels={BUCKET_LABELS} onChange={changeBucket} columns className="[&_button]:px-1" />
+            <div className="border-t border-border/50 pt-3">
+              <DateRangePicker
+                value={shownRange}
+                onChange={changeRange}
+                placeholder={DEFAULT_RANGE_TEXT[bucket]}
+                placeholderIsValue
+                triggerClassName="min-h-11"
+              />
+            </div>
+          </div>
+        </PickerShell>
         <span className="hidden sm:block sm:flex-1" aria-hidden />
         <ExportMenu
           disabled={!data?.rows.length}

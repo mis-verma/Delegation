@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '../ui/dialog';
@@ -6,8 +6,8 @@ import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useCloseOnBack } from '../../lib/useCloseOnBack';
 import { cn } from '@/lib/utils';
 import { SheetGrabHandle } from '../sheetGrabHandle';
-import { FLOATING_EDGE } from '../ui/floating';
-import { LIST_MAX_HEIGHT, makeRoom, placeList, scrollingFormOf, settleNow, type Placement } from '../dropdown/listPlacement';
+import { SHEET_MOTION } from '../ui/floating';
+import { usePopupPlace, type PopupAlign } from './usePopupPlace';
 import { PICKER_SHEET_QUERY } from './calendarCore';
 
 const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
@@ -28,71 +28,6 @@ const holdSheetHeight = (sheet: HTMLElement | null) => {
   sheet.style.minHeight = `min(${Math.min(sheet.offsetHeight, most)}px, 92dvh)`;
 };
 
-interface ListPlace extends Placement { align: 'start' | 'center' | 'end' }
-
-/** Settles where a list goes before it is first drawn, so it never flips or resizes in front of the reader. */
-const useListPlace = (enabled: boolean, open: boolean, align: ListPlace['align'], maxHeight: number) => {
-  const fieldRef = useRef<HTMLButtonElement>(null);
-  const [place, setPlace] = useState<ListPlace | null>(null);
-  const giveBack = useRef<(() => void) | null>(null);
-
-  const settle = useCallback((popup: HTMLElement | null) => {
-    const field = fieldRef.current;
-    if (!enabled || !popup || !field) return;
-    // Once a form has slid for this list it stays put until the list closes.
-    const form = giveBack.current ? null : scrollingFormOf(field);
-    if (form) settleNow(form);
-    const box = field.getBoundingClientRect();
-    const formBox = form?.getBoundingClientRect();
-    const loading = !!popup.querySelector('[aria-busy="true"]');
-    // Measured at its final width and free of the last height it was given.
-    popup.parentElement?.style.setProperty('--radix-popper-anchor-width', `${box.width}px`);
-    const given = popup.style.maxHeight;
-    popup.style.maxHeight = `${maxHeight}px`;
-    const wanted = loading ? maxHeight : popup.offsetHeight;
-    popup.style.maxHeight = given;
-    const next = placeList({
-      field: box,
-      form: form && formBox ? { top: formBox.top, bottom: formBox.bottom, canScroll: form.scrollHeight - form.clientHeight - form.scrollTop } : undefined,
-      screenHeight: window.innerHeight,
-      wanted,
-      maxHeight,
-    });
-    const spills = align === 'start' && box.left + popup.offsetWidth > window.innerWidth - FLOATING_EDGE;
-    setPlace({ ...next, align: spills ? 'end' : align });
-    if (form && next.slide > 0) giveBack.current = makeRoom(form, next);
-  }, [enabled, align, maxHeight]);
-
-  useEffect(() => {
-    if (!enabled || !open) return;
-    const again = () => settle(document.querySelector<HTMLElement>('[data-list-popup]'));
-    window.addEventListener('resize', again);
-    // A field that shows its picks as chips can grow a line while the list is open.
-    let height = fieldRef.current?.offsetHeight;
-    const watch = new ResizeObserver(() => {
-      if (fieldRef.current?.offsetHeight === height) return;
-      height = fieldRef.current?.offsetHeight;
-      again();
-    });
-    if (fieldRef.current) watch.observe(fieldRef.current);
-    return () => {
-      window.removeEventListener('resize', again);
-      watch.disconnect();
-    };
-  }, [enabled, open, settle]);
-
-  // The form settles back as the list leaves, not after it has gone.
-  useEffect(() => {
-    if (!open) return;
-    return () => {
-      giveBack.current?.();
-      giveBack.current = null;
-    };
-  }, [open]);
-
-  return { fieldRef, place, settle };
-};
-
 interface PickerShellProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -103,26 +38,21 @@ interface PickerShellProps {
   title: string;
   sheetFooter?: ReactNode;
   popoverClassName?: string;
-  align?: 'start' | 'center' | 'end';
+  align?: PopupAlign;
   /** For a list of options: it opens under its field at the field's width, keeps to one height, and scrolls inside itself. */
   list?: boolean;
-  /** How tall a list may get beside its field. */
+  /** How tall a list may get beside its field, when not the usual six rows. */
   listHeight?: number;
   children: ReactNode;
 }
 
 export const PickerShell = ({
-  open, onOpenChange, trigger, triggerAside, wrapperClassName, bare = false, title, sheetFooter, popoverClassName, align = 'start', list = false, listHeight = LIST_MAX_HEIGHT, children,
+  open, onOpenChange, trigger, triggerAside, wrapperClassName, bare = false, title, sheetFooter, popoverClassName, align = 'start', list = false, listHeight, children,
 }: PickerShellProps) => {
   const sheet = useMediaQuery(PICKER_SHEET_QUERY);
   useCloseOnBack(open && sheet, () => onOpenChange(false));
   const bodyRef = useRef<HTMLDivElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const { fieldRef, place, settle } = useListPlace(list && !sheet, open, align, listHeight);
-  const attachPopover = useCallback((node: HTMLDivElement | null) => {
-    popoverRef.current = node;
-    settle(node);
-  }, [settle]);
+  const { fieldRef, popupRef, attach, place, maxHeight } = usePopupPlace({ enabled: !sheet, open, align, list, maxHeight: listHeight });
   const sheetRef = useRef<HTMLDivElement>(null);
   const attachSheet = useCallback((node: HTMLDivElement | null) => {
     sheetRef.current = node;
@@ -155,10 +85,11 @@ export const PickerShell = ({
           }}
           // A finger closed the sheet: handing focus back to the field would leave it ringed in blue as if it were in error or still open.
           onCloseAutoFocus={(e) => { if (isCoarsePointer()) e.preventDefault(); }}
-          overlayClassName={cn(list && 'max-sm:data-[state=open]:duration-240 max-sm:data-[state=closed]:duration-180')}
+          overlayClassName={SHEET_MOTION}
           className={cn(
             'p-0 sm:p-0 pb-0 sm:pb-0 gap-0 flex flex-col rounded-t-2xl max-h-[92dvh] overflow-hidden sm:w-fit sm:min-w-96 sm:max-w-[calc(100vw-1.5rem)]',
-            list && 'max-sm:max-h-[62dvh] max-sm:data-[state=open]:duration-240 max-sm:data-[state=closed]:duration-180',
+            SHEET_MOTION,
+            list && 'max-sm:max-h-[62dvh]',
           )}
         >
           {/* Held sideways the sheet is centred, so there is nothing to drag down. */}
@@ -197,17 +128,21 @@ export const PickerShell = ({
         </div>
       )}
       <PopoverContent
-        ref={attachPopover}
-        align={list ? place?.align ?? align : align}
-        {...(list && { side: place?.side ?? 'bottom', avoidCollisions: false, 'data-list-popup': '', style: { maxHeight: place?.maxHeight ?? listHeight } })}
+        ref={attach}
+        data-list-popup={list ? '' : undefined}
+        side={place?.side ?? 'bottom'}
+        align={place?.align ?? 'start'}
+        alignOffset={place?.alignOffset ?? 0}
+        avoidCollisions={false}
+        style={{ maxHeight: place?.maxHeight ?? maxHeight }}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
-          focusFirstControl(popoverRef.current);
+          focusFirstControl(popupRef.current);
         }}
         className={cn(
           list
             ? 'flex w-(--radix-popover-trigger-width) min-w-64 max-w-[calc(100vw-1.5rem)] flex-col p-2'
-            : 'w-auto max-w-[calc(100vw-1.5rem)] max-h-[min(36rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain custom-scrollbar p-3',
+            : 'w-auto max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain custom-scrollbar p-3',
           popoverClassName,
         )}
       >

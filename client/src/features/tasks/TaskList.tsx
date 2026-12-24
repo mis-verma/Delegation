@@ -566,7 +566,6 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
                 <Fab
                   sheetTitle="Create"
                   aria-label="Create a delegation"
-                  sheetOnTap={isVerifier}
                   actions={[
                     { key: 'new', label: 'New delegation', description: 'Give someone a piece of work', icon: Plus, onClick: () => setShowForm(true) },
                     ...(isVerifier ? [

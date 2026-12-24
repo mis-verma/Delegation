@@ -1,7 +1,5 @@
 import {
-  Loader2,
   Trash2,
-  MoveRight,
   User,
   UserCog,
   ShieldQuestion,
@@ -17,9 +15,9 @@ import { OWN_SCOPE_ROLES } from "../../api/auth";
 import { TaskVerifyActions } from "./TaskVerifyActions";
 import { canApproveTicket, isFinalApproval, taskApprovalSubject } from "../../lib/ticketApproval";
 import { useApprovers } from "../checklist/useApprovalCover";
-import { PRIORITY_MAP } from "./taskDisplay";
+import { PRIORITY_MAP, STATUS_LABEL } from "./taskDisplay";
 import { isOverdueTask, OVERDUE_EXEMPT_STATUSES } from "./taskFilters";
-import { isMoveBlocked } from "./taskStatusModel";
+import { taskMoves } from "./taskMoves";
 import { TaskScoreBadge } from "./TaskScoreBadge";
 import { TaskSourceBadge } from "./TaskSourceBadge";
 import { TaskFlowChips } from "./TaskFlowChips";
@@ -38,8 +36,7 @@ import { getTaskChecklistProgress } from "../../lib/checklistProgress";
 import { ChecklistProgressBar } from "../../components/progress";
 import { DeclinedNote, WORK_BOARD_CARD_CLASS } from "../../components/workCard";
 import { CATEGORY_CONFIG, formatShortDate, formatShortDateTime, type CardFieldVisibility } from "./cardFields";
-import { STATUS_LABEL, STATUS_ICON, MOVABLE_STATUSES } from "./taskDisplay";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@/components/ui/dropdown-menu";
+import { Dropdown } from "@/components/dropdown";
 import { useConfirm } from "../../components";
 import type { Task } from "../../api/task";
 
@@ -95,6 +92,16 @@ export const TaskCard = ({ task, assigneeNames = [], raisedByName, departmentNam
 
   const prefetchHandlers = usePrefetchTask(task.id);
 
+  const remove = async () => {
+    const ok = await confirm({
+      title: 'Delete this delegation?',
+      description: 'It is removed from the lists.',
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    });
+    if (ok) deleteMutation.mutate(task.id);
+  };
+
   return (
     <div
       {...prefetchHandlers}
@@ -127,8 +134,16 @@ export const TaskCard = ({ task, assigneeNames = [], raisedByName, departmentNam
       </div>
 
       <div className="absolute top-2 right-2 z-10" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <Dropdown
+          title="Delegation"
+          items={[
+            { label: 'Open', icon: ExternalLink, onClick: () => onOpen(task) },
+            ...(onMove ? taskMoves(task, frontLine, onMove) : []),
+            ...(isVerifier && canDelete ? [{
+              label: 'Delete', icon: Trash2, variant: 'destructive' as const, separatorBefore: true, disabled: deleteMutation.isPending, onClick: () => void remove(),
+            }] : []),
+          ]}
+          trigger={(
             <button
               type="button"
               aria-label="Delegation actions"
@@ -136,60 +151,8 @@ export const TaskCard = ({ task, assigneeNames = [], raisedByName, departmentNam
             >
               <MoreHorizontal size={16} strokeWidth={2.5} />
             </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52 rounded-xl" onClick={(e) => e.stopPropagation()}>
-            <DropdownMenuItem onClick={() => onOpen(task)} className="gap-2 py-2 cursor-pointer">
-              <ExternalLink size={16} />
-              <span className="font-medium text-sm">Open</span>
-            </DropdownMenuItem>
-            {onMove && (
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger className="gap-2 py-2 cursor-pointer">
-                  <MoveRight size={16} />
-                  <span className="font-medium text-sm">Move to</span>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="w-52 rounded-xl">
-                  <DropdownMenuLabel className="t-meta text-text-muted font-medium">Move to</DropdownMenuLabel>
-                  {MOVABLE_STATUSES.map((status) => {
-                    const blocked = isMoveBlocked(task.status, status, frontLine);
-                    return (
-                      <DropdownMenuItem
-                        key={status}
-                        disabled={blocked}
-                        onClick={() => onMove(task, status)}
-                        className="gap-2 py-2 cursor-pointer"
-                      >
-                        {STATUS_ICON[status]}
-                        <span className="font-medium text-sm">{STATUS_LABEL[status]}</span>
-                      </DropdownMenuItem>
-                    );
-                  })}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            )}
-            {isVerifier && canDelete && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  disabled={deleteMutation.isPending}
-                  onClick={async () => {
-                    const ok = await confirm({
-                      title: 'Delete this delegation?',
-                      description: 'It is removed from the lists.',
-                      confirmLabel: 'Delete',
-                      variant: 'danger',
-                    });
-                    if (ok) deleteMutation.mutate(task.id);
-                  }}
-                  className="gap-2 py-2 cursor-pointer text-danger focus:text-danger focus:bg-danger/10"
-                >
-                  {deleteMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
-                  <span className="font-medium text-sm">Delete</span>
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
+        />
       </div>
 
       {coverPhoto && (

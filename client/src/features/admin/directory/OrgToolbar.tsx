@@ -88,7 +88,7 @@ export const OrgToolbar = <V extends string = DirectoryView>({
 
         {/* Phones add through the floating button, the same as People, so the search row keeps its room. */}
         {newLabel && onNew && <CreateButton label={newLabel} onClick={onNew} onPreload={onPreloadForm} menu={createMenu} className="hidden md:inline-flex" />}
-        {newLabel && !hideFab && <Fab aria-label={newLabel} sheetTitle="Create" sheetOnTap={fabActions.length > 1} actions={fabActions} />}
+        {newLabel && !hideFab && <Fab aria-label={newLabel} sheetTitle="Create" actions={fabActions} />}
       </div>
 
       <span className="sr-only" aria-live="polite">{resultText ?? ''}</span>

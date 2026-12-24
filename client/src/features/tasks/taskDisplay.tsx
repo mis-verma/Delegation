@@ -1,3 +1,4 @@
+import type { StatusChipStatus } from '../../components/statusChip';
 import React from 'react';
 import { CheckCircle2, Clock, CircleDashed, ShieldCheck, FileEdit, PauseCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -38,6 +39,16 @@ export const STATUS_ICON = {
   done: <CheckCircle2 size={16} className="text-status-done shrink-0 transition-colors duration-200" strokeWidth={2.5} />,
   on_hold: <PauseCircle size={16} className="text-warning shrink-0 transition-colors duration-200" strokeWidth={2.5} />,
 } satisfies Record<Task['status'], React.ReactNode>;
+
+/** The status chip each delegation status looks like. */
+export const TASK_CHIP_KEY: Record<Task['status'], StatusChipStatus> = {
+  draft: 'open',
+  todo: 'open',
+  in_progress: 'in_progress',
+  pending_approval: 'pending_approval',
+  done: 'completed',
+  on_hold: 'on_hold',
+};
 
 export const MOVABLE_STATUSES: Task['status'][] = ['todo', 'in_progress', 'on_hold', 'pending_approval', 'done'];
 
