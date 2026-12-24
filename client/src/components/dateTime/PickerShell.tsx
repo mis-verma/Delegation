@@ -108,9 +108,9 @@ export const PickerShell = ({
             </DialogClose>
           </div>
           <DialogDescription className="sr-only">Make your choice below.</DialogDescription>
-          <div ref={bodyRef} className={cn('flex-1 min-h-0 px-4 flex flex-col gap-3', !list && 'overflow-y-auto overscroll-contain', sheetFooter ? 'pb-4' : 'pb-[max(1rem,env(safe-area-inset-bottom))]')}>{children}</div>
+          <div ref={bodyRef} className={cn('flex-1 min-h-0 px-4 flex flex-col gap-3', !list && 'overflow-y-auto overscroll-contain', sheetFooter ? 'pb-4' : 'pb-[max(1rem,var(--safe-bottom))]')}>{children}</div>
           {sheetFooter && (
-            <div className="shrink-0 border-t border-border/60 px-4 sm:hidden pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{sheetFooter}</div>
+            <div className="shrink-0 border-t border-border/60 px-4 sm:hidden pt-3 pb-[max(0.75rem,var(--safe-bottom))]">{sheetFooter}</div>
           )}
         </DialogContent>
       </Dialog>

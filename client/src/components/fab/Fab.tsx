@@ -56,7 +56,7 @@ export const Fab = ({ actions, icon, sheetTitle = 'Create', 'aria-label': ariaLa
     <div
       className={cn(
         'app-bottom-chrome app-fab fixed right-4 sm:right-6 z-40 transition-transform duration-200 ease-out motion-reduce:transition-none',
-        raised ? 'bottom-[calc(13rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(6.25rem+env(safe-area-inset-bottom))]',
+        raised ? 'bottom-[calc(12.25rem+var(--nav-gap))]' : 'bottom-[calc(5.5rem+var(--nav-gap))]',
         allScreens ? 'md:bottom-6 md:translate-y-0' : 'md:hidden',
         hidden ? 'max-md:translate-y-[calc(100%+8rem)]' : 'translate-y-0',
       )}

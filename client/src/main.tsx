@@ -19,6 +19,7 @@ import { ConfirmDialogProvider } from "./components/confirmDialog"
 import { handleQueryRetry, queryRetryDelay } from './lib/queryHelpers.ts';
 import { registerServiceWorker } from './lib/pwa.ts';
 import { listenForInstallPrompt } from './lib/installPrompt';
+import { trackScreenGap } from './lib/screenGap';
 import { OfflineBanner } from './components/offlineBanner/OfflineBanner.tsx';
 
 const loadMotionFeatures = () => import('./lib/motionFeatures').then((m) => m.default);
@@ -36,6 +37,7 @@ Object.assign(globalThis, { __zod_globalConfig: { jitless: true } });
 
 registerServiceWorker();
 listenForInstallPrompt();
+trackScreenGap();
 
 if (import.meta.env.DEV) {
   document.body.classList.add('debug-screens');

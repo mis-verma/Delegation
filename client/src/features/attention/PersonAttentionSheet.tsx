@@ -319,7 +319,7 @@ export const PersonAttentionSheet = ({ userId, onClose }: PersonAttentionSheetPr
         </div>
 
         {d && (
-          <footer className="flex items-center gap-2 border-t border-border/60 bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
+          <footer className="flex items-center gap-2 border-t border-border/60 bg-surface px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] sm:px-6">
             {!readOnly && (
               <Button
                 type="button"

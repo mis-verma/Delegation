@@ -15,7 +15,8 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | null>(null);
 const THEME_STORAGE_KEY = 'tm-theme';
 
-const PAGE_BG: Record<'light' | 'dark', string> = { light: '#f5f7fb', dark: '#0b1020' };
+// The same colours as --color-background, so any strip the page itself cannot reach still blends in.
+const PAGE_BG: Record<'light' | 'dark', string> = { light: '#ffffff', dark: '#08131d' };
 
 const applyTheme = (theme: 'light' | 'dark') => {
   const root = document.documentElement;

@@ -1,21 +1,19 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ChevronRight, ListTree, ZoomIn } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { ExplorerModule, ExplorerRow, ExplorerView, MatrixBucket, MatrixCell, MatrixParams, MatrixPeriod } from '../../../../api/scores';
+import type { ExplorerRow, ExplorerView, MatrixBucket, MatrixCell, MatrixParams, MatrixPeriod } from '../../../../api/scores';
 import { Button, ExportMenu, InlineError, Modal, Skeleton } from '../../../../components';
 import { exportPct, exportTitle, type TableRows } from '../../../../lib/exportTable';
 import { formatPct, roundPct } from '../../../../lib/percent';
-import { MODULE_LABEL, SCORE_LABEL, complianceLabel } from '../../../../lib/scoreLabels';
+import { MODULE_LABEL, SCORE_LABEL } from '../../../../lib/scoreLabels';
 import { CATEGORY_ICON, CATEGORY_TILE } from '../../../dashboard/categoryLook';
 import { TONE_TEXT, toneOf } from './vivid';
 import { drillTargets } from '../../../scores/scoresDisplay';
 import { bucketTitle } from './biTimeUtils';
-import type { DetailRow } from './biMetrics';
+import { BI_MODULES, type DetailRow } from './biMetrics';
 import { ScoreRing } from './ScoreRing';
 import { useBiMatrix } from './useBiMatrix';
 import { CountsLine } from '../../../scores/ScorePct';
-
-const ORDER: readonly ExplorerModule[] = ['delegation', 'ticket', 'checklist'];
 
 export interface BiDetail {
   row: DetailRow;
@@ -64,15 +62,19 @@ const Body = ({ detail, matrixParams, onClose, onZoom, allowZoom = true }: BodyP
   }, [matrix, row.id]);
   const period = matrix?.period ?? 'day';
 
+  const tableBoxRef = useRef<HTMLDivElement>(null);
+
+  // Only the table scrolls to the picked period, so the popup itself still opens on completion and compliance.
   useEffect(() => {
-    if (bucketIndex === null || !matrix) return;
-    document.getElementById(`bi-detail-period-${bucketIndex}`)?.scrollIntoView({ block: 'nearest' });
+    const box = tableBoxRef.current;
+    const picked = box?.querySelector<HTMLTableRowElement>('tr[data-picked]');
+    if (box && picked) box.scrollTop = picked.offsetTop - box.clientHeight / 2;
   }, [bucketIndex, matrix]);
 
   const pickedBucket = bucketIndex !== null ? matrix?.buckets[bucketIndex] : undefined;
   // Modules with nothing due get one shared line instead of a card of dashes, and no table columns.
-  const scored = ORDER.filter((m) => row.whole[m].due > 0);
-  const idle = ORDER.filter((m) => row.whole[m].due === 0);
+  const scored = BI_MODULES.filter((m) => row.whole[m].due > 0);
+  const idle = BI_MODULES.filter((m) => row.whole[m].due === 0);
   // Periods where nothing at all was due are left out of the table (the one you picked always stays).
   const shownRows = cells
     .map((cell, i) => ({ cell, i, bucket: matrix?.buckets[i] }))
@@ -110,8 +112,8 @@ const Body = ({ detail, matrixParams, onClose, onZoom, allowZoom = true }: BodyP
                     <figcaption className="t-meta font-display font-semibold text-text-secondary">{SCORE_LABEL.completion}</figcaption>
                   </figure>
                   <figure className="flex flex-col items-center gap-1">
-                    <ScoreRing value={b.compliance} size={64} stroke={7} label={`${MODULE_LABEL[m]} ${complianceLabel(m)}`} />
-                    <figcaption className="t-meta font-display font-semibold text-text-secondary">{complianceLabel(m)}</figcaption>
+                    <ScoreRing value={b.compliance} size={64} stroke={7} label={`${MODULE_LABEL[m]} ${SCORE_LABEL.compliance}`} />
+                    <figcaption className="t-meta font-display font-semibold text-text-secondary">{SCORE_LABEL.compliance}</figcaption>
                   </figure>
                 </div>
                 <CountsLine due={b.due} done={b.done} late={b.late} notDone={0} />
@@ -137,7 +139,7 @@ const Body = ({ detail, matrixParams, onClose, onZoom, allowZoom = true }: BodyP
           <p className="t-meta font-medium text-text-muted">Nothing was due in any {period} of this period.</p>
         ) : (
           <>
-          <div className="max-h-72 overflow-auto rounded-xl border border-border/60">
+          <div ref={tableBoxRef} className="max-h-72 overflow-auto rounded-xl border border-border/60">
             <table className="w-full border-separate border-spacing-0 t-meta">
               <caption className="sr-only">{row.name}, {PERIOD_LABEL_SR[period]} figures</caption>
               <thead className="sticky top-0 z-10 bg-surface">
@@ -151,7 +153,7 @@ const Body = ({ detail, matrixParams, onClose, onZoom, allowZoom = true }: BodyP
                 <tr>
                   {scored.flatMap((m) => [
                     <th key={`${m}-c`} scope="col" className="border-b border-l border-border/60 px-2 py-1 text-right font-display font-semibold text-text-muted whitespace-nowrap">{SCORE_LABEL.completion}</th>,
-                    <th key={`${m}-q`} scope="col" className="border-b border-border/60 px-2 py-1 text-right font-display font-semibold text-text-muted whitespace-nowrap">{complianceLabel(m)}</th>,
+                    <th key={`${m}-q`} scope="col" className="border-b border-border/60 px-2 py-1 text-right font-display font-semibold text-text-muted whitespace-nowrap">{SCORE_LABEL.compliance}</th>,
                   ])}
                 </tr>
               </thead>
@@ -160,7 +162,7 @@ const Body = ({ detail, matrixParams, onClose, onZoom, allowZoom = true }: BodyP
                   if (!bucket) return null;
                   const picked = bucketIndex === i;
                   return (
-                    <tr key={i} id={`bi-detail-period-${i}`} className={cn(picked && 'bg-primary-500/10')}>
+                    <tr key={i} data-picked={picked || undefined} className={cn(picked && 'bg-primary-500/10')}>
                       <th scope="row" className="sticky left-0 border-b border-border/40 bg-surface px-3 py-1.5 text-left font-display font-semibold text-text">
                         <span className={cn('block', picked && 'text-primary-700 dark:text-primary-300')}>{bucketTitle(period, bucket)}</span>
                       </th>
@@ -213,8 +215,8 @@ export const BiDetailDialog = ({ detail, win, matrixParams, onClose, onDrill, on
   const buildRows = (): { rows: TableRows; count: number } => {
     if (!detail) return { rows: [], count: 0 };
     const w = detail.row.whole;
-    const summaryHead = ['Module', 'Due', 'Done', 'Late', `${SCORE_LABEL.completion} %`, 'Compliance %', `${SCORE_LABEL.onTime} %`, 'Score %'];
-    const summary: (string | number | null)[][] = ORDER.map((m) => {
+    const summaryHead = ['Module', 'Due', 'Done', 'Late', `${SCORE_LABEL.completion} %`, `${SCORE_LABEL.compliance} %`, `${SCORE_LABEL.onTime} %`, 'Score %'];
+    const summary: (string | number | null)[][] = BI_MODULES.map((m) => {
       const b = w[m];
       return [MODULE_LABEL[m], b.due, b.done, b.late, exportPct(b.completion), exportPct(b.compliance), exportPct(b.onTime), exportPct(b.score)];
     });
@@ -225,14 +227,14 @@ export const BiDetailDialog = ({ detail, win, matrixParams, onClose, onDrill, on
     if (matrix && cells.length) {
       breakdown.push([], [
         `By ${matrix.period}`,
-        ...ORDER.flatMap((m) => [`${MODULE_LABEL[m]} ${SCORE_LABEL.completion.toLowerCase()} %`, `${MODULE_LABEL[m]} ${complianceLabel(m).toLowerCase()} %`]),
+        ...BI_MODULES.flatMap((m) => [`${MODULE_LABEL[m]} ${SCORE_LABEL.completion.toLowerCase()} %`, `${MODULE_LABEL[m]} ${SCORE_LABEL.compliance.toLowerCase()} %`]),
       ]);
       cells.forEach((cell, i) => {
         const bucket = matrix.buckets[i];
         if (!bucket) return;
         breakdown.push([
           bucketTitle(matrix.period, bucket),
-          ...ORDER.flatMap((m) => (cell && cell[m].due > 0 ? [exportPct(cell[m].completion), exportPct(cell[m].compliance)] : [null, null])),
+          ...BI_MODULES.flatMap((m) => (cell && cell[m].due > 0 ? [exportPct(cell[m].completion), exportPct(cell[m].compliance)] : [null, null])),
         ]);
       });
     }

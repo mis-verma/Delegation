@@ -51,7 +51,7 @@ const QuickSheet = ({ open, module, summary, onClose }: QuickSheetProps) => {
         ref={contentRef}
         side="bottom"
         showCloseButton={false}
-        className="max-h-[88dvh] gap-0 rounded-t-2xl p-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-none"
+        className="max-h-[88dvh] gap-0 rounded-t-2xl p-0 pb-[calc(0.75rem+var(--safe-bottom))] shadow-none"
       >
         <SheetGrabHandle targetRef={contentRef} onClose={onClose} />
         <div className="flex shrink-0 items-center gap-3 px-4 pt-3 pb-3">

@@ -113,7 +113,7 @@ const NavButtons = ({ count, noun, go }: { count: number; noun: string; go: (ste
 const Caption = ({ name }: { name?: string | null }) =>
   name ? (
     <p
-      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.75rem)' }}
+      style={{ paddingBottom: 'calc(var(--safe-bottom) + 0.75rem)' }}
       className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-16"
     >
       <span className="max-w-full rounded-full bg-black/60 px-3 py-1.5 text-center t-meta font-display font-medium text-white line-clamp-2 break-all">{name}</span>
@@ -146,7 +146,7 @@ const TuneStepper = ({ icon: Icon, name, value, onStep }: { icon: typeof Sun; na
 
 const Toolbar = ({ quarter, tune, touched, onRotate, onTune, onReset }: ToolbarProps) => (
   <div
-    style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.75rem)' }}
+    style={{ paddingBottom: 'calc(var(--safe-bottom) + 0.75rem)' }}
     className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-3"
   >
     <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 overflow-x-auto rounded-full bg-black/70 p-1 backdrop-blur-sm">
@@ -234,7 +234,7 @@ const MediaFrame = ({ item, index, count, noun, go }: FrameProps) => {
       <div
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
-        className="absolute inset-0 flex items-center justify-center px-3 pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-[calc(env(safe-area-inset-bottom)+4rem)] sm:px-16"
+        className="absolute inset-0 flex items-center justify-center px-3 pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-[calc(var(--safe-bottom)+4rem)] sm:px-16"
       >
         {item.kind === 'video' ? (
           <video
