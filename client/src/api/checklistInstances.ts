@@ -9,6 +9,8 @@ import type { ApiResponse, ChecklistRecurrence, ChecklistScoringMode, ChecklistI
 export type ChecklistCadence = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'QUARTERLY';
 import type { CaptureMethod } from './ticket';
 
+export type ChecklistRunSort = 'recent' | 'due' | 'title';
+
 export type ChecklistInstanceStatus = 'OPEN' | 'DUE' | 'COMPLETED' | 'OVERDUE';
 export type ChecklistVerificationStatus = 'NOT_SUBMITTED' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
 
@@ -572,7 +574,7 @@ export const checklistInstanceApi = {
       `/checklist-instances${buildQuery({ definitionId, ...paging })}`,
     ).then(r => ({ ...r, data: normalizeInstances(r.data) })),
 
-  list: (filter: { storeId?: string; assigneeId?: string; definitionId?: string; status?: ChecklistInstanceStatus; cadence?: ChecklistCadence; from?: string; to?: string; includeDeleted?: boolean; excludeOwn?: boolean; q?: string } & PageParams = {}) =>
+  list: (filter: { storeId?: string; assigneeId?: string; definitionId?: string; status?: ChecklistInstanceStatus; cadence?: ChecklistCadence; from?: string; to?: string; includeDeleted?: boolean; excludeOwn?: boolean; sort?: ChecklistRunSort; q?: string } & PageParams = {}) =>
     apiFetch<ApiResponse<ChecklistInstance[]> & { meta: ChecklistInstancePage }>(
       `/checklist-instances${buildQuery({
         ...filter,

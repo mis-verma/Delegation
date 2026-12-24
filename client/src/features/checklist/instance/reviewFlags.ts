@@ -1,5 +1,6 @@
 import { answerVerdict } from '../checklistCompliance';
 import { hasWeakPhoto, isFailedPhoto, passingPhotos } from '../photoQuality';
+import { actionsForAnswer } from './answerRules';
 import type { ChecklistInstanceItem } from '../../../api/checklistInstances';
 
 export interface ItemFlags {
@@ -30,9 +31,7 @@ export const conditionalPhoto = (item: ChecklistInstanceItem): { has: boolean } 
   if (item.itemType !== 'YES_NO' && item.itemType !== 'PASS_FAIL') return null;
   const answer = item.booleanAnswer;
   if (answer !== 'YES' && answer !== 'NO') return null;
-  const actions = (answer === 'YES' ? item.yesActions : item.noActions) ?? [];
-  const photoRequiredAnyway = answer === 'YES' && (item.noActions ?? []).includes('REQUIRE_PHOTO');
-  if (!actions.includes('REQUIRE_PHOTO') && !photoRequiredAnyway) return null;
+  if (!actionsForAnswer(item, answer).includes('REQUIRE_PHOTO')) return null;
   const images = (item.images ?? []).filter((img) => img.purpose === `CONDITIONAL_${answer}`);
   const clear = passingPhotos(images);
   const qualifying = item.requiresLivePhoto ? clear.filter((img) => img.captureMethod === 'LIVE').length : clear.length;

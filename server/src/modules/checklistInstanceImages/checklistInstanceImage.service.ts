@@ -15,6 +15,7 @@ import {
     EARLIER_PHOTO_DELETE_MESSAGE, FAILED_PHOTO_DELETE_MESSAGE, MAX_FAILED_PHOTOS, MAX_PASSING_PHOTOS,
     correctionRoundStart, isEarlierRoundPhoto, isFailedPhoto, passingPhotos, photosInRound, type PhotoReviewReason,
 } from "./photoFailure.js";
+import { answerAsksPhoto } from "../checklistInstances/booleanAnswerRules.js";
 import { assertRunOpenForUser } from "../checklistInstances/checklistMissedRun.js";
 import { auditService } from "../audit/audit.service.js";
 import { isAdminOrPc } from "../../utils/roles.js"
@@ -75,8 +76,7 @@ export const checklistInstanceImageService = {
         }
 
         if (purpose !== "GENERAL") {
-            const forAnswer = purpose === "CONDITIONAL_YES" ? item.yesActions : item.noActions;
-            if (!(forAnswer ?? []).includes("REQUIRE_PHOTO")) {
+            if (!answerAsksPhoto(item, purpose === "CONDITIONAL_YES" ? "YES" : "NO")) {
                 files.forEach((f) => fs.unlink(f.path, () => {}));
                 throw AppError.badRequest("This answer does not ask for a photo");
             }

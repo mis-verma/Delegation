@@ -26,6 +26,7 @@ import { loadOffDayRules } from "../scores/offDayRules.js"
 import { runCompletionPct } from "../scores/scoreFormulas.js"
 import { instanceSearchCondition } from "./checklistInstanceSearch.js"
 import type { ChecklistCadence } from "./checklistCadence.js"
+import type { RunSort } from "./checklistInstance.validation.js"
 import { isAdminOrPc } from "../../utils/roles.js"
 import { type InstanceStatusFilter, type ChecklistPendingApprovalRow, hydrateInstances, getPopulatedInstanceById, describeItemChange, RUN_ACTION_LABEL, parentNotDeletedExpr, paginate, buildMeta, countInstances, isHod, assertCanView, DECISION_ACTIONS, type ChecklistDecision, type InstanceRecurrence, type InstanceVerificationStatus, type InstanceListFilter, instanceConditions, pendingApprovalScope, SUMMARY_TTL_SECONDS, CHECKLIST_SUMMARY_PREFIX, summaryOwnerKey, SUMMARY_VERSION_ALL, summaryVersionOf } from "./checklistInstanceShared.js"
 
@@ -80,13 +81,20 @@ export const getMyFocus = async (userId: string, options: { hideEnded: boolean }
     return hydrateInstances([...byId.values()])
 }
 
-export const listAll = async (filter: InstanceListFilter & { page?: number; limit?: number; q?: string }) => {
+const RUN_ORDER: Record<RunSort, SQL[]> = {
+    recent: [desc(checklistInstances.periodStart), desc(checklistInstances.id)],
+    // A run with no cut-off time stays open until its last day ends.
+    due: [asc(checklistInstances.periodEnd), sql`COALESCE(${checklistInstances.cutoffTime}, '24:00')`, asc(checklistInstances.id)],
+    title: [asc(checklistInstances.title), desc(checklistInstances.periodStart), desc(checklistInstances.id)],
+}
+
+export const listAll = async (filter: InstanceListFilter & { page?: number; limit?: number; q?: string; sort?: RunSort }) => {
     const p = paginate(filter.page, filter.limit)
     const where = filter.q ? and(instanceConditions(filter), instanceSearchCondition(filter.q)) : instanceConditions(filter)
     const total = await countInstances(where)
     const instanceRows = await db.select().from(checklistInstances)
         .where(where)
-        .orderBy(desc(checklistInstances.periodStart), desc(checklistInstances.id))
+        .orderBy(...RUN_ORDER[filter.sort ?? "recent"])
         .limit(p.limit).offset(p.offset)
 
     return { data: await hydrateInstances(instanceRows), meta: buildMeta(p, total) }

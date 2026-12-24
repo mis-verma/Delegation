@@ -9,9 +9,6 @@ import { useCreatedRange } from '../../../lib/createdRange';
 import {
   OptionsSheet, OptionSection, OptionSegmented, OptionSelect, ChoiceChip, ChoiceIcon, ChoiceWrap, ChoiceClear,
 } from '../../../components/optionsSheet';
-import { avatarColorClass } from '../../../lib/avatarColors';
-import { getInitials } from '../../../lib/getInitials';
-import { toggleValue } from '../../../lib/toggleValue';
 import { useIsMobile, useMediaQuery } from '../../../lib/useMediaQuery';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../../../context/AuthContext';
@@ -33,7 +30,7 @@ import { MyChecklistsQuickStats, type MyChecklistsQuickFilterKey, type MyCheckli
 import { RECURRENCE_LABEL, VERIFICATION_STATUS_LABEL, VERIFICATION_CHIP, todayPeriodBoundIso, instanceDeadline, isChecklistVisibleInWindow, isInstanceEnded, isInstanceEndedToday, isInstanceInLateWindow } from '../checklistDisplay';
 import { useNow } from '../../../lib/useNow';
 import { windowLabel } from '../../scores/useScoreWindow';
-import { UserMultiSelect } from '../../../components/userMultiSelect';
+import { PeoplePicker } from '../../../components/userMultiSelect';
 import { readCsv, readOneOf, useUrlSync } from '../../../lib/useUrlSync';
 import type { ChecklistInstance, ChecklistInstanceStatus, ChecklistVerificationStatus } from '../../../api/checklistInstances';
 import type { ChecklistRecurrence } from '../../../api/checklistDefinitions';
@@ -532,26 +529,7 @@ export const MyChecklists = () => {
 
             {!!people.length && (
               <OptionSection icon={Users} label="Shared with" aside={assigneeIds.length > 0 && <ChoiceClear onClick={() => changeAssignees([])} />}>
-                {people.length > 12 ? (
-                  <UserMultiSelect all selected={assigneeIds} onChange={changeAssignees} />
-                ) : (
-                  <ChoiceWrap>
-                    {people.map((p) => (
-                      <ChoiceChip
-                        key={p.id}
-                        active={assigneeIds.includes(p.id)}
-                        onClick={() => changeAssignees(toggleValue(assigneeIds, p.id))}
-                        lead={
-                          <span className={cn('flex items-center justify-center size-6 rounded-full text-white t-meta font-bold shrink-0', avatarColorClass(p.name))}>
-                            {getInitials(p.name)}
-                          </span>
-                        }
-                      >
-                        {p.name.split(' ')[0]}
-                      </ChoiceChip>
-                    ))}
-                  </ChoiceWrap>
-                )}
+                <PeoplePicker title="Shared with" placeholder="Anyone" departments={departmentOptions} selected={assigneeIds} onChange={changeAssignees} />
               </OptionSection>
             )}
           </OptionsSheet>
