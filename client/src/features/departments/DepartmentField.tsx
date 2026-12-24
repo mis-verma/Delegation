@@ -7,6 +7,7 @@ import { avatarColorClass } from '../../lib/avatarColors';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useStoresQuery } from '../tickets/hook';
+import { departmentOptions } from './departmentOptions';
 import type { Department } from '../../api/departments';
 
 interface DepartmentFieldProps {
@@ -59,14 +60,12 @@ export const DepartmentField = ({
   const options = useMemo<ListOption[]>(
     () => [
       ...(!multiple && noneLabel ? [{ value: '', label: noneLabel, lead: <DepartmentTile name={null} size="md" /> }] : []),
-      ...(departments ?? []).map((d) => ({
-        value: d.id,
-        label: d.name,
-        hint: d.storeId ? storeName.get(d.storeId) : undefined,
-        lead: <DepartmentTile name={d.name} size="md" />,
+      ...departmentOptions(departments ?? [], stores ?? []).map((option) => ({
+        ...option,
+        lead: <DepartmentTile name={option.label} size="md" />,
       })),
     ],
-    [departments, multiple, noneLabel, storeName],
+    [departments, multiple, noneLabel, stores],
   );
 
   const toggle = (pid: string) => {
@@ -91,10 +90,10 @@ export const DepartmentField = ({
 
   const body = (
     <>
-      <DepartmentTile name={picked?.name ?? null} size="sm" />
+      <DepartmentTile name={picked?.shortName ?? null} size="sm" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={cn('truncate text-sm font-medium', picked ? 'text-text' : 'text-text-muted')}>
-          {isLoading ? 'Loading…' : picked ? (multiple ? pickedList.map((d) => d.name).join(', ') : picked.name) : noneLabel ?? 'Choose a department'}
+          {isLoading ? 'Loading…' : picked ? (multiple ? pickedList.map((d) => d.name).join(', ') : hintOf(picked) ? picked.shortName : picked.name) : noneLabel ?? 'Choose a department'}
         </span>
         {picked && subLine && <span className="truncate t-meta leading-tight text-text-muted">{subLine}</span>}
       </span>
@@ -115,7 +114,7 @@ export const DepartmentField = ({
     <ul className="flex flex-wrap gap-1.5" aria-label="Selected departments">
       {pickedList.map((d, index) => (
         <li key={d.id} className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border/60 bg-surface-hover/40 py-0.5 pl-1 pr-0.5">
-          <DepartmentTile name={d.name} size="sm" />
+          <DepartmentTile name={d.shortName} size="sm" />
           <span className="min-w-0 truncate t-meta font-display font-semibold text-text">{d.name}</span>
           {peopleNote(d.id)}
           {index === 0 ? (
@@ -152,7 +151,7 @@ export const DepartmentField = ({
           <ul className="flex flex-wrap gap-1.5" aria-label="Selected departments">
             {pickedList.map((d, index) => (
               <li key={d.id} className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border/60 bg-surface-hover/40 py-0.5 pl-1 pr-2">
-                <DepartmentTile name={d.name} size="sm" />
+                <DepartmentTile name={d.shortName} size="sm" />
                 <span className="min-w-0 truncate t-meta font-display font-semibold text-text">{d.name}</span>
                 {peopleNote(d.id)}
                 {index === 0 && <span className="shrink-0 rounded-sm bg-primary-800 px-1.5 t-meta font-display font-semibold text-white">Main</span>}

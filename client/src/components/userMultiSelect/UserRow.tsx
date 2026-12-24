@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { userLabel } from './people';
 
 /** One person to tick. Redraws only when its own tick changes. */
-export const UserRow = memo(({ user, checked, onToggle }: { user: AssignableUser; checked: boolean; onToggle: (id: string) => void }) => {
+export const UserRow = memo(({ user, nameIsShared, checked, onToggle }: { user: AssignableUser; nameIsShared: boolean; checked: boolean; onToggle: (id: string) => void }) => {
   const name = userLabel(user);
   return (
     <button
@@ -25,7 +25,10 @@ export const UserRow = memo(({ user, checked, onToggle }: { user: AssignableUser
       <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full t-meta font-bold text-white pointer-coarse:size-8', avatarColorClass(name))}>
         {getInitials(name)}
       </span>
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate">{name}</span>
+        {nameIsShared && <span className="truncate t-meta text-text-muted">{user.email}</span>}
+      </span>
       {(user.role === 'MANAGER' || user.role === 'SENIOR') && (
         <span className="shrink-0 rounded-full bg-primary-500/10 px-1.5 py-0.5 font-display t-meta font-bold text-primary-700 dark:text-primary-400">
           HOD

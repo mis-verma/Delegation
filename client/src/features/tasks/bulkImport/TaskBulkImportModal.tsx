@@ -22,12 +22,12 @@ import { cn } from '@/lib/utils';
 import { csvBlob, downloadBlob } from '../../../lib/exportTable';
 import { useTaskBulkImportPreviewMutation, useTaskBulkImportPublishMutation } from '../hook';
 import type {
-  BulkImportMatchConfidence,
   TaskBulkImportDateField,
   TaskBulkImportMatchedRow,
   TaskBulkImportPreviewResponse,
   TaskBulkImportSummary,
 } from '../../../api/taskBulkImport';
+import type { MatchConfidence } from '../../../api/matchConfidence';
 
 interface TaskBulkImportModalProps {
   onClose: () => void;
@@ -38,9 +38,9 @@ type ReviewRow = {
   raw: TaskBulkImportMatchedRow['raw'];
   title: string;
   assigneeId: string;
-  assigneeConfidence: BulkImportMatchConfidence;
+  assigneeConfidence: MatchConfidence;
   departmentId: string;
-  departmentConfidence: BulkImportMatchConfidence;
+  departmentConfidence: MatchConfidence;
   priority: 'low' | 'medium' | 'high';
   startDate: TaskBulkImportDateField;
   dueDate: TaskBulkImportDateField;
@@ -172,8 +172,8 @@ export const TaskBulkImportModal = ({ onClose }: TaskBulkImportModalProps) => {
           value={row.assigneeId}
           onChange={(v) => updateRow(row.rowIndex, { assigneeId: v, assigneeConfidence: 'exact' })}
           options={assigneeOptions}
-          emptyOptionLabel={blankLabel(row.raw.assigneeName, 'Unassigned')}
-          placeholder={blankLabel(row.raw.assigneeName, 'Unassigned')}
+          emptyOptionLabel={blankLabel(row.raw.assigneeName, 'Unassigned', row.assigneeConfidence)}
+          placeholder={blankLabel(row.raw.assigneeName, 'Unassigned', row.assigneeConfidence)}
           disabled={row.excluded}
           className={FIELD_RING[matchState(row.assigneeId, row.raw.assigneeName, row.assigneeConfidence)]}
         />
@@ -188,8 +188,8 @@ export const TaskBulkImportModal = ({ onClose }: TaskBulkImportModalProps) => {
           value={row.departmentId}
           onChange={(v) => updateRow(row.rowIndex, { departmentId: v, departmentConfidence: 'exact' })}
           options={departmentOptions}
-          emptyOptionLabel={blankLabel(row.raw.departmentName, 'No department')}
-          placeholder={blankLabel(row.raw.departmentName, 'No department')}
+          emptyOptionLabel={blankLabel(row.raw.departmentName, 'No department', row.departmentConfidence)}
+          placeholder={blankLabel(row.raw.departmentName, 'No department', row.departmentConfidence)}
           disabled={row.excluded}
           className={FIELD_RING[matchState(row.departmentId, row.raw.departmentName, row.departmentConfidence)]}
         />

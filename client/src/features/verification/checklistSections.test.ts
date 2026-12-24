@@ -69,14 +69,16 @@ describe('buildSections', () => {
 });
 
 describe('buildDepartmentSections', () => {
-  const placed = (id: string, deptName: string, storeName: string | null, clean: boolean) =>
-    ({ ...row(id, TODAY, { clean, needsAttention: !clean }), deptName, storeName });
+  const placed = (id: string, deptId: string, storeId: string, clean: boolean) => {
+    const base = row(id, TODAY, { clean, needsAttention: !clean });
+    return { ...base, instance: { ...base.instance, storeId }, deptIds: [deptId], deptName: 'Sales', storeName: 'Solan' };
+  };
 
-  it('makes one section per department and store, in queue order, with only its clean runs ready', () => {
-    const sections = buildDepartmentSections([placed('a', 'ASP', 'Solan', false), placed('b', 'Sales', null, true), placed('c', 'ASP', 'Solan', true)]);
+  it('keeps departments apart by id, in queue order, with only its clean runs ready', () => {
+    const sections = buildDepartmentSections([placed('a', 'd1', 's1', false), placed('b', 'd2', 's1', true), placed('c', 'd1', 's1', true)]);
     expect(sections.map((s) => [s.label, s.detail, s.rows.map((r) => r.id), s.cleanIds])).toEqual([
-      ['ASP', 'Solan', ['a', 'c'], ['c']],
-      ['Sales', '', ['b'], ['b']],
+      ['Sales', 'Solan', ['a', 'c'], ['c']],
+      ['Sales', 'Solan', ['b'], ['b']],
     ]);
   });
 });

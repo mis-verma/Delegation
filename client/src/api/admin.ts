@@ -80,6 +80,8 @@ export type UserImportRow = {
     roleMatched: boolean;
     departmentText: string | null;
     departmentId: string | null;
+    /** Several stores have a department of this name and the file does not say which store. */
+    departmentShared: boolean;
     storeText: string | null;
     storeId: string | null;
     phone: string | null;

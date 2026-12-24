@@ -25,7 +25,7 @@ export const MoveToMenu = ({ userId, userName, currentDepartmentId }: MoveToMenu
       ...(targets ?? []).map((t) => ({
         value: t.id,
         label: t.name,
-        hint: t.storeName ?? undefined,
+        group: t.group,
         lead: <DepartmentTile name={t.name} size="md" />,
       })),
     ],

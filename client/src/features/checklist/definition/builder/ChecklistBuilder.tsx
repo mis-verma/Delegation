@@ -10,7 +10,9 @@ import { ApiError } from '../../../../api/http';
 import { userApi } from '../../../../api/users';
 import {
   useChecklistDefinitionQuery,
+  useChecklistSiblingsQuery,
   useCreateChecklistDefinitionMutation,
+  useShareSettingsMutation,
   useUpdateChecklistDefinitionMutation,
   useChecklistTemplatesQuery,
   useAssignableUsersQuery,
@@ -35,6 +37,8 @@ import { EmbeddedBuilderContext } from './embeddedBuilder';
 import { BuilderHeader } from './BuilderHeader';
 import { rangeProblem, rosterEnvelope, rosterFromPayload, rosterProblem, rosterToPayload, summariseRange, type ExhibitionDraft } from './exhibitionRange';
 import { BuilderSkeleton } from './BuilderSkeleton';
+import { SaveScopeDialog } from './SaveScopeDialog';
+import { settingChanges } from './settingShare';
 import { SettingSpreadPrompt } from './SettingSpreadPrompt';
 import { useSettingSpread } from './useSettingSpread';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
@@ -308,6 +312,17 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     responseMode, assigneeIds, reviewerIds, itemDrafts, sections,
   }) !== baseline;
 
+  const savedSettings = useMemo(() => JSON.parse(baseline) as BuilderSnapshot, [baseline]);
+  const sharedChanges = isEditing && isDirty
+    ? settingChanges(savedSettings, {
+      name, description, icon, storeIds, recurrence, scoringMode, startDate, opensTime, cutoffTime, lateUntilTime, activeWeekdays, occurrenceDays, endDate, exhibitions, exhibitionReset, earlyDays, lateDays, includeOnLeave,
+      responseMode, assigneeIds, reviewerIds, sections,
+    })
+    : [];
+  const siblings = useChecklistSiblingsQuery(definitionId, sharedChanges.length > 0);
+  const shareSettings = useShareSettingsMutation();
+  const [askingScope, setAskingScope] = useState<{ stay: boolean } | null>(null);
+
   const people = useStorePeople(storeIds);
   const { storePersonIds, activePersonIds } = people;
   const refetchPeople = people.refetch;
@@ -539,8 +554,14 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     });
   };
 
-  const handleSubmit = async (options: { stay?: boolean } = {}) => {
+  /** `shareWith` is the answer from the scope dialog; without it a shareable change asks first. */
+  const handleSubmit = async ({ stay = false, shareWith }: { stay?: boolean; shareWith?: string[] } = {}) => {
     if (!canSubmit) return;
+    if (!shareWith && sharedChanges.length > 0 && siblings.data?.length !== 0) {
+      setAskingScope({ stay });
+      return;
+    }
+    const settings = sharedChanges.map((c) => c.setting);
     if (isEditing && existing?.isActive && !hasPeople) {
       const ok = await confirm({
         title: 'Save as a draft?',
@@ -583,7 +604,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
         onSuccess: ({ definition }) => {
           setLoadedVersion(definition.version);
           markClean();
-          if (options.stay) {
+          if (shareWith?.length) shareSettings.mutate({ id: definition.id, settings, definitionIds: shareWith });
+          if (stay) {
             justSavedRef.current = false;
             return;
           }
@@ -816,6 +838,22 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
               onSubmit={() => void handleSubmit()}
               onReloadLatest={reloadLatest}
             />
+            {askingScope && (
+              <SaveScopeDialog
+                open
+                onClose={() => setAskingScope(null)}
+                changes={sharedChanges}
+                recurrence={recurrence}
+                siblings={siblings.data}
+                failed={siblings.isError}
+                onRetry={() => void siblings.refetch()}
+                ownStoreIds={storeIds}
+                onSave={(shareWith) => {
+                  setAskingScope(null);
+                  void handleSubmit({ ...askingScope, shareWith });
+                }}
+              />
+            )}
           </div>
         </div>
       </div>

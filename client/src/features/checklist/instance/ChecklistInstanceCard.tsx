@@ -76,12 +76,12 @@ export const ChecklistInstanceCard = memo(({ instance, assignees, storeName }: C
   const doneByOthers = (() => {
     // Only on a person's own list: a team view is not asking the reader to fill anything.
     if (assignees !== undefined || !isComplete || !user) return null;
-    const names = new Set<string>();
+    const names = new Map<string, string>();
     for (const item of instance.items) {
       if (item.completedBy === user.id) return null;
-      if (item.completedByName) names.add(item.completedByName);
+      if (item.completedBy && item.completedByName) names.set(item.completedBy, item.completedByName);
     }
-    return names.size ? [...names].slice(0, 2).join(' and ') : null;
+    return names.size ? [...names.values()].slice(0, 2).join(' and ') : null;
   })();
 
   return (

@@ -1,8 +1,8 @@
 import { apiFetch } from './http';
+import type { MatchConfidence } from './matchConfidence';
 
 export type ApiResponse<T> = { success: boolean; data: T };
 
-export type BulkImportMatchConfidence = 'exact' | 'fuzzy' | 'none';
 
 export type TaskBulkImportDateField = { raw: string; iso: string | null; valid: boolean };
 
@@ -17,9 +17,9 @@ export type TaskBulkImportMatchedRow = {
     labelNames: string[];
   };
   assigneeId: string | null;
-  assigneeMatchConfidence: BulkImportMatchConfidence;
+  assigneeMatchConfidence: MatchConfidence;
   departmentId: string | null;
-  departmentMatchConfidence: BulkImportMatchConfidence;
+  departmentMatchConfidence: MatchConfidence;
   priority: 'low' | 'medium' | 'high';
   priorityMatched: boolean;
   startDate: TaskBulkImportDateField;

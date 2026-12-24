@@ -10,7 +10,7 @@ import {
   type ChecklistDefinitionsSummaryParams,
   type ChecklistRecurrence,
   type LiveRunsSummary,
-  type ChecklistDefinition,
+  type ChecklistDefinition, type SharedSetting,
 } from '../../api/checklistDefinitions';
 import { checklistInstanceApi, checklistItemHistoryApi, type AlarmSnoozeChoice, type ChecklistInstanceImage, type PhotoReviewReason, type ChecklistInstance, type ChecklistInstanceItem, type ChecklistInstanceStatus, type ChecklistCadence, type ChecklistVerificationStatus, type VerifyChecklistInstancePayload, type SendBackChecklistInstancePayload } from '../../api/checklistInstances';
 import { checklistInstanceItemSubmissionApi } from '../../api/checklistInstanceItemSubmissions';
@@ -28,6 +28,7 @@ const KEYS = {
   definitions:            (filters: ListChecklistDefinitionsParams) => ['checklist-definitions', filters] as const,
   definitionsSummary:     (filters: ChecklistDefinitionsSummaryParams) => ['checklist-definitions', 'summary', filters] as const,
   definitionSearchPool:   (filters: ListChecklistDefinitionsParams) => ['checklist-definitions', 'search-pool', filters] as const,
+  definitionSiblings:     (id: string) => ['checklist-definitions', 'siblings', id] as const,
   definitionDetail:       (id: string) => ['checklist-definitions', 'detail', id] as const,
   myInstances:            (status?: ChecklistInstanceStatus) => ['checklist-instances', 'mine', status ?? 'all'] as const,
   instanceDetail:         (id: string) => ['checklist-instances', 'detail', id] as const,
@@ -152,6 +153,35 @@ export const useApplyExhibitionRosterMutation = () => {
       toast.success(`Dates copied to ${applied.length} ${applied.length === 1 ? 'checklist' : 'checklists'}`);
     },
     onError: (err) => notifyError(err, "Couldn't copy the dates. Try again."),
+  });
+};
+
+export const useChecklistSiblingsQuery = (id: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: KEYS.definitionSiblings(id ?? ''),
+    queryFn: () => checklistDefinitionApi.getSiblings(id!),
+    enabled: enabled && !!id,
+    staleTime: 60_000,
+    retry: handleQueryRetry,
+  });
+
+const FAILED_NAMES_SHOWN = 3;
+
+export const useShareSettingsMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string; settings: SharedSetting[]; definitionIds: string[] }) => checklistDefinitionApi.shareSettings(id, payload),
+    onSuccess: ({ applied, failed }) => {
+      queryClient.invalidateQueries({ queryKey: ['checklist-definitions'] });
+      queryClient.invalidateQueries({ queryKey: ['checklist-instances'] });
+      if (applied.length) toast.success(`${applied.length} more ${applied.length === 1 ? 'checklist has' : 'checklists have'} the change`);
+      if (failed.length) {
+        const names = failed.slice(0, FAILED_NAMES_SHOWN).map((f) => f.name).join(', ');
+        const rest = failed.length - FAILED_NAMES_SHOWN;
+        toast.error(`${failed.length} ${failed.length === 1 ? 'checklist' : 'checklists'} did not change`, { description: `${names}${rest > 0 ? ` and ${rest} more` : ''}. Open and save ${failed.length === 1 ? 'it' : 'them'} again.`, duration: 10000 });
+      }
+    },
+    onError: (err) => notifyError(err, 'This checklist is saved, but the others did not change. Try again.'),
   });
 };
 

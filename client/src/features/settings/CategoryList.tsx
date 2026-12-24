@@ -255,14 +255,14 @@ export const CategoryList = () => {
   }, [categories]);
 
   const groups = useMemo(() => {
-    const byDepartment = new Map<string, { name: string; items: Category[] }>();
+    const byDepartment = new Map<string | null, { id: string | null; name: string; items: Category[] }>();
     for (const c of shown) {
-      const name = c.departmentId?.name || NO_DEPARTMENT;
-      const group = byDepartment.get(name) ?? { name, items: [] };
+      const id = c.departmentId?.id ?? null;
+      const group = byDepartment.get(id) ?? { id, name: c.departmentId?.name || NO_DEPARTMENT, items: [] };
       group.items.push(c);
-      byDepartment.set(name, group);
+      byDepartment.set(id, group);
     }
-    return [...byDepartment.values()].sort((a, b) => (a.name === NO_DEPARTMENT ? 1 : b.name === NO_DEPARTMENT ? -1 : a.name.localeCompare(b.name)));
+    return [...byDepartment.values()].sort((a, b) => (a.id === null ? 1 : b.id === null ? -1 : a.name.localeCompare(b.name)));
   }, [shown]);
 
   const activeCount = useMemo(() => categories.filter((c) => c.isActive).length, [categories]);
@@ -378,7 +378,7 @@ export const CategoryList = () => {
     return (
       <div className="flex flex-col gap-5">
         {groups.map((group) => (
-          <section key={group.name} aria-label={group.name} className="flex flex-col gap-3">
+          <section key={group.id} aria-label={group.name} className="flex flex-col gap-3">
             <h3 className="flex items-center gap-2 t-card font-display font-bold text-text">
               {group.name}
               <span className="t-meta font-semibold tabular-nums text-text-muted">{group.items.length}</span>

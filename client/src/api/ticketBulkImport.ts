@@ -1,10 +1,10 @@
 import { apiFetch, freshToken, refreshAccessToken } from './http';
 import { downloadBlob } from '../lib/exportTable';
 import type { Priority } from './ticket';
+import type { MatchConfidence } from './matchConfidence';
 
 export type ApiResponse<T> = { success: boolean; data: T };
 
-export type BulkImportMatchConfidence = 'exact' | 'fuzzy' | 'none';
 
 export type TicketBulkImportMatchedRow = {
   rowIndex: number;
@@ -22,15 +22,15 @@ export type TicketBulkImportMatchedRow = {
     labelNames: string[];
   };
   assigneeId: string | null;
-  assigneeMatchConfidence: BulkImportMatchConfidence;
+  assigneeMatchConfidence: MatchConfidence;
   departmentId: string | null;
-  departmentMatchConfidence: BulkImportMatchConfidence;
+  departmentMatchConfidence: MatchConfidence;
   storeId: string | null;
-  storeMatchConfidence: BulkImportMatchConfidence;
+  storeMatchConfidence: MatchConfidence;
   categoryId: string | null;
-  categoryMatchConfidence: BulkImportMatchConfidence;
+  categoryMatchConfidence: MatchConfidence;
   subcategoryId: string | null;
-  subcategoryMatchConfidence: BulkImportMatchConfidence;
+  subcategoryMatchConfidence: MatchConfidence;
   subcategoryRequired: boolean;
   priority: Priority;
   priorityMatched: boolean;

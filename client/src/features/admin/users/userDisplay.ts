@@ -1,6 +1,9 @@
 import type { AdminUser } from '../../../api/admin';
 import { MONTH_LABELS } from '../../dashboard/dashboardDisplay';
 
+/** A person's department as shown beside their store: the store is left out when it is the same one. */
+export type DepartmentNameOf = (user: AdminUser) => string | undefined;
+
 export const fullName = (u: Pick<AdminUser, 'firstName' | 'lastName'>) => `${u.firstName} ${u.lastName ?? ''}`.trim();
 
 const formatShortDate = (iso: string) => {

@@ -164,6 +164,20 @@ export type ExhibitionSiblings = {
   definitions: ExhibitionSibling[];
 };
 
+/** Settings one checklist can hand to others. Questions, people and stores always stay each checklist's own. */
+export type SharedSetting = 'times' | 'activeWeekdays' | 'dayWindow' | 'includeOnLeave' | 'responseMode' | 'scoringMode' | 'reviewers';
+
+/** Another checklist that runs as often, with the stores it is in and the departments that fill it. */
+export type ChecklistSibling = {
+  id: string;
+  name: string;
+  isActive: boolean;
+  storeIds: string[];
+  departmentIds: string[];
+};
+
+export type ShareSettingsResult = Record<'applied' | 'failed', { id: string; name: string }[]>;
+
 export type CreateChecklistDefinitionPayload = {
   name: string;
   description?: string;
@@ -286,6 +300,12 @@ export const checklistDefinitionApi = {
 
   startNextExhibition: (id: string, payload: { end: string; location?: string; venue?: string; venueClass?: string }) =>
     apiFetch<ApiResponse<{ applied: { id: string; name: string }[]; exhibitionRanges: ExhibitionRange[] }>>(`/checklist-definitions/${id}/next-exhibition`, { method: 'POST', body: JSON.stringify(payload) }).then((r) => r.data),
+
+  getSiblings: (id: string) =>
+    apiFetch<ApiResponse<ChecklistSibling[]>>(`/checklist-definitions/${id}/siblings`).then((r) => r.data),
+
+  shareSettings: (id: string, payload: { settings: SharedSetting[]; definitionIds: string[] }) =>
+    apiFetch<ApiResponse<ShareSettingsResult>>(`/checklist-definitions/${id}/share-settings`, { method: 'POST', body: JSON.stringify(payload) }).then((r) => r.data),
 
   getScoringGaps: () => apiFetch<ApiResponse<ChecklistScoringGap[]>>('/checklist-definitions/scoring-gaps'),
 

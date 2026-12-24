@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { countOrg } from '../directory/orgCounts';
-import { Network, Search, Maximize2, Minimize2, Inbox, Layers, TriangleAlert, CircleCheck, UserX } from 'lucide-react';
+import { Building2, Network, Search, Maximize2, Minimize2, Inbox, Layers, TriangleAlert, CircleCheck, UserX } from 'lucide-react';
 import { Button, EmptyState, IconChip, InlineError, Input, PANEL_CLASS, PageHeader, Skeleton, ToggleChip, ViewToggle, useConfirm, type ViewTab } from '../../../components';
 import { adminApi, type AdminUser } from '../../../api/admin';
 import type { Department } from '../../../api/departments';
@@ -17,6 +17,7 @@ import { StoreSection } from './StoreSection';
 import { DepartmentSection } from './DepartmentSection';
 import { UserRow } from './UserRow';
 import { OrgMoveContext, type MoveTarget, type OrgMoveApi } from './orgMoveContext';
+import { WHOLE_COMPANY, byShortName, groupByStore } from '../../departments/departmentOptions';
 import { OrgScoresContext, useAllMonthScores } from '../directory/orgScoreData';
 import {
   buildOrgTree,
@@ -46,16 +47,16 @@ const OrgStructureSkeleton = () => (
   </div>
 );
 
-const BucketHeader = ({ title, hint, count }: { title: string; hint: string; count: number }) => (
+const BucketHeader = ({ title, hint, count, alert = false }: { title: string; hint: string; count: number; alert?: boolean }) => (
   <div className="flex items-start gap-3">
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-alert text-white">
-      <TriangleAlert className="size-4" aria-hidden />
+    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl text-white', alert ? 'bg-alert' : 'bg-text-muted')}>
+      {alert ? <TriangleAlert className="size-4" aria-hidden /> : <Building2 className="size-4" aria-hidden />}
     </span>
     <div className="min-w-0 flex-1 flex flex-col gap-0.5">
       <h3 className="t-card font-display font-bold leading-snug text-text">{title}</h3>
       <p className="t-meta font-display text-text-muted">{hint}</p>
     </div>
-    <span className="shrink-0 rounded-full bg-alert px-2.5 py-0.5 t-meta font-display font-bold tabular-nums text-white">
+    <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 t-meta font-display font-bold tabular-nums', alert ? 'bg-alert text-white' : 'bg-surface-hover text-text-secondary')}>
       {count}
     </span>
   </div>
@@ -108,7 +109,6 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
       (users ?? []).filter((u) => u.departmentId && isDepartmentHead(u)).map((u) => u.departmentId)
     );
     return [
-      { key: 'no-store', label: 'Departments without a store', count: activeDepartments.filter((d) => !d.storeId).length },
       { key: 'no-dept', label: 'People without a department', count: (users ?? []).filter(needsDepartment).length },
       { key: 'no-head', label: 'Departments without a head', count: activeDepartments.filter((d) => !d.headOptional && !headedDepartmentIds.has(d.id)).length },
     ].filter((item) => item.count > 0);
@@ -179,13 +179,11 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
     [queryClient, runMove, confirm]
   );
 
-  const moveTargets = useMemo<MoveTarget[]>(() => {
-    const storeNames = new Map((stores ?? []).map((s) => [s.id, s.name]));
-    return (departments ?? [])
-      .filter((d) => d.isActive)
-      .map((d) => ({ id: d.id, name: d.name, storeId: d.storeId, storeName: d.storeId ? (storeNames.get(d.storeId) ?? null) : null }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [departments, stores]);
+  const moveTargets = useMemo<MoveTarget[]>(
+    () => groupByStore((departments ?? []).filter((d) => d.isActive).sort(byShortName), stores ?? [])
+      .flatMap((group) => group.departments.map((d) => ({ id: d.id, name: d.shortName, storeId: d.storeId, group: group.name }))),
+    [departments, stores],
+  );
   const nameOf = useCallback(
     (userId: string) => {
       const person = users?.find((u) => u.id === userId);
@@ -262,10 +260,10 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
         ))}
 
         {visibleTree.unassignedDepartments.length > 0 && (
-          <section aria-label="Departments without a store" className="flex flex-col gap-4 rounded-2xl border border-warning/40 bg-warning/5 p-4 sm:p-5">
+          <section aria-label={WHOLE_COMPANY} className="flex flex-col gap-4 rounded-2xl border border-border/60 bg-surface p-4 sm:p-5">
             <BucketHeader
-              title="Departments without a store"
-              hint="Pick a store for each of these so their people show up under it."
+              title={WHOLE_COMPANY}
+              hint="Departments that work for every store, not one."
               count={visibleTree.unassignedDepartments.length}
             />
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 items-start gap-3 sm:gap-4">
@@ -276,7 +274,6 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
                   isOpen={expandedDepts.has(d.department.id)}
                   forceOpen={forceOpen}
                   onToggle={toggleDept}
-                  showUnassignedStoreHint
                   onDropUser={moveUser}
                   onUserDragStart={handleUserDragStart}
                   onUserDragEnd={handleUserDragEnd}
@@ -305,6 +302,7 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
             )}
           >
             <BucketHeader
+              alert
               title={isUnassignDropTarget ? 'Drop to unassign' : 'People without a department or store'}
               hint="Drag someone onto a department, or use Move to on their row."
               count={visibleTree.unassignedUsers.length}
@@ -394,8 +392,7 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
             {(people.deactivated > 0 || showDeactivated) && (
               <ToggleChip on={showDeactivated} onClick={() => setShowDeactivated((v) => !v)}>
                 <UserX className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="max-sm:sr-only">Show deactivated</span>
-                    {people.deactivated > 0 ? ` (${people.deactivated})` : ''}
+                <span className="first-letter:uppercase"><span className="max-sm:hidden">Show </span>deactivated{people.deactivated > 0 ? ` (${people.deactivated})` : ''}</span>
               </ToggleChip>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2">

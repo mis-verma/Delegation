@@ -23,6 +23,9 @@ import { TaskFormPrioritySelector } from "./TaskFormPrioritySelector";
 import { TaskFormDepartmentField } from "./TaskFormDepartmentField";
 import { TaskFormAssigneeField } from "./TaskFormAssigneeField";
 import { VoiceNoteRecorder } from "./VoiceNoteRecorder";
+import {
+    departmentChoices, levenshteinDistance, matchDepartments, matchPeople, mentionedPeople, personChoices, personName, type MatchChoice,
+} from "./smartTaskMatch";
 import type { SmartTaskParseResult } from "@/api/task";
 import type { Department } from "@/api/departments";
 import type { AssignableUser } from "@/api/users";
@@ -107,53 +110,10 @@ const CONVERSATION_STATUS_TINT: Record<SmartTaskConversationStatus, string> = {
     abandoned: "bg-surface-hover",
 };
 
-const levenshteinDistance = (a: string, b: string): number => {
-    const rows: number[][] = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
-    for (let i = 0; i <= a.length; i++) rows[i][0] = i;
-    for (let j = 0; j <= b.length; j++) rows[0][j] = j;
-    for (let i = 1; i <= a.length; i++) {
-        for (let j = 1; j <= b.length; j++) {
-            rows[i][j] = a[i - 1] === b[j - 1]
-                ? rows[i - 1][j - 1]
-                : 1 + Math.min(rows[i - 1][j - 1], rows[i - 1][j], rows[i][j - 1]);
-        }
-    }
-    return rows[a.length][b.length];
-};
-
 const containsFuzzyWord = (text: string, keyword: string, maxDistance = 2): boolean =>
     text.split(/\s+/).some(
         (word) => Math.abs(word.length - keyword.length) <= 1 && levenshteinDistance(word, keyword) <= maxDistance
     );
-
-const namesAreCloseMatch = (a: string, b: string): boolean => {
-    if (a === b) return true;
-    const maxDistance = b.length <= 4 ? 0 : b.length <= 7 ? 1 : 2;
-    return levenshteinDistance(a, b) <= maxDistance;
-};
-
-const findUserByName = (query: string, users?: AssignableUser[]): AssignableUser | undefined => {
-    const cleanQuery = query.replace(/\b(assign|to|for)\b/gi, "").trim().toLowerCase();
-    if (!cleanQuery || !users?.length) return undefined;
-
-    const exact = users.find((u) => {
-        const fullName = `${u.firstName} ${u.lastName ?? ""}`.trim().toLowerCase();
-        return fullName.includes(cleanQuery) || u.firstName.toLowerCase().startsWith(cleanQuery);
-    });
-    if (exact) return exact;
-
-    const queryWords = cleanQuery.split(/\s+/);
-    return users.find((u) => queryWords.some((w) => namesAreCloseMatch(w, u.firstName.toLowerCase())));
-};
-
-const findMentionedUser = (rawText: string, users?: AssignableUser[]): AssignableUser | undefined => {
-    if (!users?.length) return undefined;
-    const words = rawText.toLowerCase().match(/[a-z]+/g) ?? [];
-    return users.find((u) => {
-        const firstName = u.firstName.toLowerCase();
-        return words.some((w) => namesAreCloseMatch(w, firstName));
-    });
-};
 
 const NAME_GUESS_STOPWORDS = new Set([
     "create", "make", "need", "needed", "want", "wanted", "please", "kindly", "assign", "assigned",
@@ -167,21 +127,14 @@ const NAME_GUESS_STOPWORDS = new Set([
     "jaldi", "turant",
 ]);
 
-const guessUnmatchedName = (rawText: string, departments?: Department[]): string | null => {
-    const deptWords = new Set((departments ?? []).flatMap((d) => d.name.toLowerCase().split(/\s+/)));
+const guessUnmatchedName = (rawText: string, departments: Department[]): string | null => {
+    const deptWords = new Set(departments.flatMap((d) => d.name.toLowerCase().split(/\s+/)));
     const candidates = (rawText.toLowerCase().match(/[a-z]+/g) ?? []).filter(
         (w) => w.length >= 3 && !NAME_GUESS_STOPWORDS.has(w) && !deptWords.has(w)
     );
     if (!candidates.length) return null;
     const guess = candidates[candidates.length - 1];
     return guess.charAt(0).toUpperCase() + guess.slice(1);
-};
-
-const findDepartmentByName = (query: string, departments?: Department[]): Department | undefined => {
-    const cleanQuery = query.replace(/\b(department|dept|team)\b/gi, "").trim().toLowerCase();
-    if (!cleanQuery || !departments?.length) return undefined;
-
-    return departments.find((d) => d.name.toLowerCase().includes(cleanQuery));
 };
 
 const NUMBER_WORDS: Record<string, number> = {
@@ -269,20 +222,30 @@ const resolvePriorityAnswer = (answer: string): Draft["priority"] => {
     return "medium";
 };
 
-const SLOT_RESOLVERS: Record<
-    Slot,
-    (
-        answer: string,
-        draft: Draft,
-        ctx: { users?: AssignableUser[]; departments?: Department[] }
-    ) => { draft: Draft; ack: string }
-> = {
-    assignee: (answer, draft, { users, departments }) => {
-        const match = findUserByName(answer, users);
-        const resolvedName = match ? `${match.firstName} ${match.lastName ?? ""}`.trim() : answer.trim();
+type SlotChoices = Partial<Record<Slot, MatchChoice[]>>;
+
+interface SlotContext {
+    users: AssignableUser[];
+    departments: Department[];
+    /** Set when the reader tapped one of the names offered. */
+    pickedId?: string;
+}
+
+/** `choices` means several fit: the question stays open until one is picked. */
+type SlotAnswer = { draft: Draft; ack: string; choices?: MatchChoice[] };
+
+const whichPerson = (count: number, name: string) => `${count} people match "${name}". Which one do you mean?`;
+const whichDepartment = (count: number, name: string) => `${count} departments match "${name}". Which one do you mean?`;
+
+const SLOT_RESOLVERS: Record<Slot, (answer: string, draft: Draft, ctx: SlotContext) => SlotAnswer> = {
+    assignee: (answer, draft, { users, departments, pickedId }) => {
+        const found = pickedId ? users.filter((u) => u.id === pickedId) : matchPeople(answer, users, departments);
+        if (found.length > 1) return { draft, ack: whichPerson(found.length, answer.trim()), choices: personChoices(found, departments) };
+        const match = found.at(0);
+        const resolvedName = match ? personName(match) : answer.trim();
 
         const autoDept = !draft.departmentId && match?.departmentId
-            ? departments?.find((d) => d.id === match.departmentId)
+            ? departments.find((d) => d.id === match.departmentId)
             : undefined;
 
         return {
@@ -299,8 +262,10 @@ const SLOT_RESOLVERS: Record<
                 : `Couldn't match "${answer}" to an active user. You can pick them manually in review.`,
         };
     },
-    department: (answer, draft, { departments }) => {
-        const match = findDepartmentByName(answer, departments);
+    department: (answer, draft, { departments, pickedId }) => {
+        const found = pickedId ? departments.filter((d) => d.id === pickedId) : matchDepartments(answer, departments);
+        if (found.length > 1) return { draft, ack: whichDepartment(found.length, answer.trim()), choices: departmentChoices(found) };
+        const match = found.at(0);
         return {
             draft: { ...draft, departmentId: match?.id ?? "", departmentName: match?.name ?? answer.trim() },
             ack: match
@@ -329,20 +294,32 @@ const SLOT_RESOLVERS: Record<
 const buildDraftFromParse = (
     result: SmartTaskParseResult,
     rawText: string,
-    users?: AssignableUser[],
-    departments?: Department[]
-): { draft: Draft; assigneeGuessed: boolean } => {
+    users: AssignableUser[],
+    departments: Department[]
+): { draft: Draft; assigneeGuessed: boolean; choices: SlotChoices } => {
     const rawName = result.assignee?.name || result.assigneeRaw || "";
-    const matchedUser = result.assignee?.id
-        ? users?.find((u) => u.id === result.assignee?.id)
-        : findUserByName(rawName, users) ?? findMentionedUser(rawText, users);
+    const foundDepartments = matchDepartments(result.departmentRaw ?? "", departments);
+    const inFoundDepartments = (u: AssignableUser) => foundDepartments.some((d) => d.id === u.departmentId);
 
-    const matchedDept =
-        findDepartmentByName(result.departmentRaw ?? "", departments) ??
-        (matchedUser?.departmentId ? departments?.find((d) => d.id === matchedUser.departmentId) : undefined);
+    const named = matchPeople(rawName, users, departments);
+    const foundUsers = result.assignee?.id
+        ? users.filter((u) => u.id === result.assignee?.id)
+        : named.length ? named : mentionedPeople(rawText, users);
+    const foundHere = foundUsers.filter(inFoundDepartments);
+    const people = foundHere.length ? foundHere : foundUsers;
+    const matchedUser = people.length === 1 ? people[0] : undefined;
+
+    const matchedDept = foundDepartments.length === 1
+        ? foundDepartments[0]
+        : departments.find((d) => d.id === matchedUser?.departmentId && (!foundDepartments.length || foundDepartments.includes(d)));
+
+    const choices: SlotChoices = {
+        ...(people.length > 1 && { assignee: personChoices(people, departments) }),
+        ...(!matchedDept && foundDepartments.length > 1 && { department: departmentChoices(foundDepartments) }),
+    };
 
     const guessedName =
-        !matchedUser && !rawName && matchedDept && result.category === "delegated_task"
+        !people.length && !rawName && matchedDept && result.category === "delegated_task"
             ? guessUnmatchedName(rawText, departments)
             : null;
 
@@ -354,13 +331,12 @@ const buildDraftFromParse = (
             priority: derivePriorityHint(rawText) ?? result.priority,
             dueDate: DATE_HINT_PATTERN.test(rawText) && result.dueDate ? new Date(result.dueDate) : null,
             assigneeId: matchedUser?.id ?? result.assignee?.id ?? "",
-            assigneeName: matchedUser
-                ? `${matchedUser.firstName} ${matchedUser.lastName ?? ""}`.trim()
-                : rawName || guessedName || "",
+            assigneeName: matchedUser ? personName(matchedUser) : choices.assignee ? "" : rawName || guessedName || "",
             departmentId: matchedDept?.id ?? "",
-            departmentName: matchedDept?.name ?? result.departmentRaw ?? "",
+            departmentName: matchedDept?.name ?? (choices.department ? "" : result.departmentRaw ?? ""),
         },
         assigneeGuessed: Boolean(guessedName),
+        choices,
     };
 };
 
@@ -426,6 +402,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
     const [draft, setDraft] = useState<Draft | null>(null);
     const [pendingSlot, setPendingSlot] = useState<Slot | null>(null);
     const [pendingQueue, setPendingQueue] = useState<Slot[]>([]);
+    const [slotChoices, setSlotChoices] = useState<SlotChoices>({});
     const [parsed, setParsed] = useState<SmartTaskParseResult | null>(null);
     const [review, setReview] = useState<ReviewState | null>(null);
     const [initialInputMode, setInitialInputMode] = useState<"voice" | "text">("text");
@@ -537,7 +514,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
     }, [addMessage, skipConfirmation]);
 
     const processNextSlotOrFinish = useCallback(
-        (queue: Slot[], currentDraft: Draft) => {
+        (queue: Slot[], currentDraft: Draft, choices: SlotChoices) => {
             if (queue.length === 0) {
                 finishToReview(currentDraft);
                 return;
@@ -545,7 +522,11 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
             const [nextSlot, ...remainingQueue] = queue;
             setPendingSlot(nextSlot);
             setPendingQueue(remainingQueue);
-            addMessage("bot", SLOT_QUESTIONS[nextSlot]);
+            setSlotChoices(choices);
+            const offered = choices[nextSlot];
+            addMessage("bot", offered
+                ? `More than one ${nextSlot === "assignee" ? "person" : "department"} matches. Which one do you mean?`
+                : SLOT_QUESTIONS[nextSlot]);
         },
         [addMessage, finishToReview]
     );
@@ -556,7 +537,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
                 onSuccess: (result) => {
                     setParsed(result);
                     setSkipConfirmation(SKIP_CONFIRMATION_PATTERN.test(text) || HIGH_PRIORITY_HINT_PATTERN.test(text));
-                    const { draft: initialDraft, assigneeGuessed } = buildDraftFromParse(result, text, assignableUsers, departments);
+                    const { draft: initialDraft, assigneeGuessed, choices } = buildDraftFromParse(result, text, assignableUsers ?? [], departments ?? []);
                     setDraft(initialDraft);
                     setUnmatchedAssigneeName(
                         initialDraft.assigneeName && !initialDraft.assigneeId ? initialDraft.assigneeName : null
@@ -577,7 +558,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
                         return false;
                     });
 
-                    processNextSlotOrFinish(missingSlots, initialDraft);
+                    processNextSlotOrFinish(missingSlots, initialDraft, choices);
                 },
                 onError: () => {
                     toast.error("Could not process request. Please try again.");
@@ -588,7 +569,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
         [parseMutation, assignableUsers, departments, processNextSlotOrFinish, addMessage]
     );
 
-    const handleSend = (overrideText?: string) => {
+    const handleSend = (overrideText?: string, pickedId?: string) => {
         const trimmedInput = (overrideText ?? input).trim();
         if (!trimmedInput || parseMutation.isPending || isBotThinking) return;
 
@@ -606,10 +587,21 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
 
         setIsBotThinking(true);
         window.setTimeout(() => {
-            const { draft: updatedDraft, ack } = SLOT_RESOLVERS[slot](trimmedInput, currentDraft, {
-                users: assignableUsers,
-                departments,
+            // While names are on offer, a typed answer only has to tell those few apart.
+            const offered = slotChoices[slot];
+            const among = <T extends { id: string }>(items: T[] = []) => (offered ? items.filter((item) => offered.some((c) => c.id === item.id)) : items);
+            const { draft: updatedDraft, ack, choices } = SLOT_RESOLVERS[slot](trimmedInput, currentDraft, {
+                users: slot === "assignee" ? among(assignableUsers) : assignableUsers ?? [],
+                departments: slot === "department" ? among(departments) : departments ?? [],
+                pickedId,
             });
+
+            if (choices) {
+                setSlotChoices((prev) => ({ ...prev, [slot]: choices }));
+                addMessage("bot", ack);
+                setIsBotThinking(false);
+                return;
+            }
 
             if (slot === "assignee") {
                 setUnmatchedAssigneeName(updatedDraft.assigneeId ? null : trimmedInput);
@@ -620,7 +612,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
 
             addMessage("bot", ack);
             setDraft(updatedDraft);
-            processNextSlotOrFinish(nextQueue, updatedDraft);
+            processNextSlotOrFinish(nextQueue, updatedDraft, { ...slotChoices, [slot]: undefined });
             setIsBotThinking(false);
         }, 220);
     };
@@ -667,6 +659,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
         }
     }, [review, parsed, skipConfirmation, handleCreate]);
 
+    const offered = pendingSlot ? slotChoices[pendingSlot] : undefined;
     const [prefillFirstName, ...prefillRestName] = (unmatchedAssigneeName ?? "").trim().split(/\s+/);
     const prefillLastName = prefillRestName.join(" ");
 
@@ -792,6 +785,23 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
                                     setUnmatchedAssigneeName(null);
                                 }}
                             />
+                        )}
+
+                        {offered && !isBotThinking && (
+                            <ul aria-label="Pick one" className="grid gap-2 sm:grid-cols-2 animate-in fade-in slide-in-from-bottom-1 duration-200 ease-out">
+                                {offered.map((choice) => (
+                                    <li key={choice.id}>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSend([choice.label, choice.hint].filter(Boolean).join(", "), choice.id)}
+                                            className="flex min-h-11 w-full cursor-pointer flex-col justify-center rounded-lg border border-border bg-surface px-3 py-2 text-left outline-none transition-colors duration-150 ease-out hover:border-primary-400 hover:bg-primary-500/5 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40"
+                                        >
+                                            <span className="t-card font-display font-semibold text-text">{choice.label}</span>
+                                            {choice.hint && <span className="break-words t-meta text-text-muted">{choice.hint}</span>}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
                         )}
 
                         <div className="flex items-center gap-2 pt-3 border-t border-border/60">

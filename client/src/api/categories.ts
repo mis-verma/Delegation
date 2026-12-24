@@ -1,5 +1,6 @@
 import { apiFetch } from "./http";
 import { downloadReport } from "./reports";
+import type { MatchConfidence } from "./matchConfidence";
 
 export type CategoryPriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
@@ -95,7 +96,7 @@ export type CategoryProposal = {
     assigneeSource: "column" | "head" | "none";
     departmentId: string | null;
     departmentText: string | null;
-    departmentMatch: "exact" | "fuzzy" | "none";
+    departmentMatch: MatchConfidence;
     departmentSource: "person" | "column" | "none";
     exists: boolean;
     existingCategoryId: string | null;

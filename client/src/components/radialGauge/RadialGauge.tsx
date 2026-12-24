@@ -61,10 +61,11 @@ export const RadialGauge = ({
     }
 
     const duration = 650;
-    const startTime = performance.now();
+    let startTime: number | null = null;
     if (frameRef.current != null) cancelAnimationFrame(frameRef.current);
 
     const tick = (now: number) => {
+      startTime ??= now;
       const t = Math.min((now - startTime) / duration, 1);
       const eased = 1 - (1 - t) ** 3;
       const value = t < 1 ? from + (to - from) * eased : to;

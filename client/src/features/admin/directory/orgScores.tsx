@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from 'react';
+import { useContext, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, ClipboardCheck, ClipboardList, TicketCheck, Trophy, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -6,7 +6,6 @@ import { CountUp, IconChip, Skeleton } from '../../../components';
 import type { ExplorerBlock, ExplorerRow } from '../../../api/scores';
 import { OrgScoresContext, scoresHref, type ScoreKind } from './orgScoreData';
 import { rateTone } from '../../dashboard/dashboardDisplay';
-import { ToneChip } from '../../dashboard/ToneChip';
 
 export const ScorePill = ({ kind, id, name }: { kind: ScoreKind; id: string; name: string }) => {
   const ctx = useContext(OrgScoresContext);
@@ -79,8 +78,8 @@ export const STAT_STRIP = 'grid grid-cols-2 divide-x divide-border/60 rounded-xl
 
 const TONE_TEXT = { success: 'text-success', warning: 'text-warning', danger: 'text-danger', neutral: 'text-text' } as const;
 const TONE_BAR = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger', neutral: 'bg-primary-500' } as const;
-
-const ZONES = 'linear-gradient(to right, color-mix(in oklab, var(--color-danger) 16%, transparent) 50%, color-mix(in oklab, var(--color-warning) 16%, transparent) 50% 80%, color-mix(in oklab, var(--color-success) 16%, transparent) 80%)';
+const TONE_TRACK = { success: 'bg-success/15', warning: 'bg-warning/15', danger: 'bg-danger/15', neutral: 'bg-primary-500/15' } as const;
+type ScoreTone = keyof typeof TONE_TEXT;
 
 const MODULES: { key: 'checklist' | 'ticket' | 'delegation'; label: string; icon: LucideIcon }[] = [
   { key: 'checklist', label: 'Checklists', icon: ClipboardCheck },
@@ -88,15 +87,24 @@ const MODULES: { key: 'checklist' | 'ticket' | 'delegation'; label: string; icon
   { key: 'delegation', label: 'Delegations', icon: ClipboardList },
 ];
 
-const RangeLine = ({ value, tone, size = 'md', delay = 0 }: { value: number; tone: keyof typeof TONE_BAR; size?: 'sm' | 'md'; delay?: number }) => (
-  <span
-    className={cn('relative block w-full overflow-hidden rounded-full', size === 'md' ? 'h-2.5' : 'h-1.5')}
-    style={{ background: ZONES, ['--stat-delay' as string]: `${delay}ms` }}
-    aria-hidden="true"
-  >
-    <span className={cn('bar-grow absolute inset-y-0 left-0 rounded-full', TONE_BAR[tone])} style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />
-    <span className="absolute inset-y-0 w-px bg-surface/80" style={{ left: '50%' }} />
-    <span className="absolute inset-y-0 w-px bg-surface/80" style={{ left: '80%' }} />
+const ScoreBar = ({ value, tone, delay }: { value: number; tone: ScoreTone; delay: number }) => (
+  <span className={cn('relative block h-1.5 w-full overflow-hidden rounded-full', TONE_TRACK[tone])} style={{ '--stat-delay': `${delay}ms` } as CSSProperties} aria-hidden="true">
+    <span className={cn('bar-grow absolute inset-y-0 left-0 rounded-full', TONE_BAR[tone])} style={{ width: `${Math.max(3, Math.min(100, value))}%` }} />
+  </span>
+);
+
+const RING_SIZE = { sm: 'size-11 t-meta', lg: 'size-16 text-lg' } as const;
+
+/** A percent inside its own ring, which fills as the card appears. */
+const ScoreRing = ({ value, tone, size }: { value: number | null; tone: ScoreTone; size: keyof typeof RING_SIZE }) => (
+  <span className={cn('relative flex shrink-0 items-center justify-center font-display font-bold tabular-nums', RING_SIZE[size], value === null ? 'text-text-light' : TONE_TEXT[tone])}>
+    <svg viewBox="0 0 36 36" className="absolute inset-0 size-full -rotate-90 fill-none stroke-current" strokeWidth="3.25" aria-hidden="true">
+      <circle cx="18" cy="18" r="16" className="opacity-15" />
+      {value !== null && value > 0 && (
+        <circle cx="18" cy="18" r="16" pathLength={100} strokeDasharray={`${Math.min(100, value)} 100`} strokeLinecap="round" className="ring-fill" />
+      )}
+    </svg>
+    {value === null ? '-' : <CountUp value={Math.round(value)} fromZero format={(n) => `${n}%`} />}
   </span>
 );
 
@@ -113,6 +121,23 @@ export const ScoreCell = ({ kind, id, name, row, from, to, failed }: ScoreStripP
       className="inline-flex min-h-8 pointer-coarse:min-h-11 items-center justify-end rounded-md px-1.5 t-card font-display font-bold tabular-nums transition-colors duration-150 ease-out hover:bg-primary-500/10 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     >
       <span className={overall === null ? 'text-text-light' : TONE_TEXT[tone]}>{overall === null ? '-' : `${Math.round(overall)}%`}</span>
+    </Link>
+  );
+};
+
+/** The score as a small ring, for cards that lead with it. */
+export const ScoreDial = ({ kind, id, name, row, from, to, failed }: ScoreStripProps) => {
+  if (row === undefined && !failed) return <Skeleton className="size-11 rounded-full" />;
+  const overall = row?.overall ?? null;
+  return (
+    <Link
+      viewTransition
+      to={scoresHref(kind, id, name, from, to)}
+      aria-label={overall === null ? `Open ${name}'s scores` : `${name} scores ${Math.round(overall)}% this month. Open scores`}
+      title="Score this month"
+      className="rounded-full outline-none transition-transform duration-150 ease-out hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-primary-500/40 motion-reduce:transform-none"
+    >
+      <ScoreRing value={overall} tone={overall === null ? 'neutral' : rateTone(overall, row?.totalDue ?? 0)} size="sm" />
     </Link>
   );
 };
@@ -158,59 +183,34 @@ export const ScoreStrip = ({ kind, id, name, row, from, to, failed }: ScoreStrip
     <Link
       viewTransition
       to={scoresHref(kind, id, name, from, to)}
-      aria-label={`Open ${name}'s scores`}
-      className="@container/score group/score relative z-10 flex flex-col gap-2.5 rounded-xl border border-border/60 bg-surface-hover/50 p-3 transition-colors duration-150 hover:border-primary-300 hover:bg-primary-500/5 active:scale-[0.985] outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:bg-surface-hover/30"
+      aria-label={overall === null ? `Open ${name}'s scores` : `${name} scores ${Math.round(overall)}% this month. Open scores`}
+      className="group/score relative z-10 flex items-center gap-4 rounded-xl border border-border/60 bg-surface-hover/50 p-3 transition-colors duration-150 hover:border-primary-300 hover:bg-primary-500/5 active:scale-[0.985] outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:bg-surface-hover/30"
     >
-      <span className="flex items-center gap-2.5">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300" aria-hidden="true">
-          <Trophy className="size-4" strokeWidth={2.25} />
+      {loading ? <Skeleton className="size-16 shrink-0 rounded-full" /> : <ScoreRing value={overall} tone={tone} size="lg" />}
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="flex items-center gap-1 t-meta font-display font-semibold text-text-secondary">
+          <span className="min-w-0 flex-1 truncate">Score this month</span>
+          <ChevronRight className="size-4 shrink-0 text-text-light transition-transform duration-150 group-hover/score:translate-x-0.5" aria-hidden="true" />
         </span>
-        <span className="min-w-0 flex-1 truncate t-meta font-display font-semibold text-text-secondary"><span className="@max-[20rem]/score:hidden">Score this month</span><span className="hidden @max-[20rem]/score:inline">This month</span></span>
         {loading ? (
-          <Skeleton className="h-5 w-12" />
-        ) : overall !== null && (
-          <>
-            <span className={cn('t-stat font-display font-extrabold leading-none tabular-nums', TONE_TEXT[tone])}>
-              <CountUp value={Math.round(overall)} fromZero format={(n) => `${n}%`} />
-            </span>
-            <span className="hidden @[22rem]/score:inline-flex"><ToneChip tone={tone} /></span>
-          </>
-        )}
-        <ChevronRight className="size-4 shrink-0 text-text-light transition-transform duration-150 group-hover/score:translate-x-0.5" aria-hidden="true" />
-      </span>
-
-      {overall !== null && (
-        <span className="flex flex-col gap-1">
-          <RangeLine value={overall} tone={tone} />
-          <span className="relative block h-3.5 t-meta font-medium text-text-light @max-[18rem]/score:hidden" aria-hidden="true">
-            <span className="absolute left-0">0</span>
-            <span className="absolute -translate-x-1/2" style={{ left: '50%' }}>50</span>
-            <span className="absolute -translate-x-1/2" style={{ left: '80%' }}>80</span>
-            <span className="absolute right-0">100</span>
+          <Skeleton className="h-8 w-full" />
+        ) : (
+          <span className="grid grid-cols-3 gap-2">
+            {modules.map((m, i) => {
+              const t = rateTone(m.score, Number.MAX_SAFE_INTEGER);
+              return (
+                <span key={m.key} className="flex min-w-0 flex-col gap-1" title={`${m.label}: ${Math.round(m.score)}%`}>
+                  <span className="flex min-w-0 items-center gap-1">
+                    <m.icon className="size-3.5 shrink-0 text-text-muted" aria-label={m.label} />
+                    <span className={cn('t-meta font-display font-bold tabular-nums', TONE_TEXT[t])}>{Math.round(m.score)}%</span>
+                  </span>
+                  <ScoreBar value={m.score} tone={t} delay={120 + i * 70} />
+                </span>
+              );
+            })}
           </span>
-        </span>
-      )}
-
-      {modules.length > 0 && (
-        <span className="grid grid-cols-3 gap-2 border-t border-border/50 pt-2.5">
-          {modules.map((m, i) => {
-            const t = rateTone(m.score, Number.MAX_SAFE_INTEGER);
-            return (
-              <span key={m.key} className="flex min-w-0 flex-col gap-1" title={`${m.label}: ${Math.round(m.score)}%`}>
-                {/* The name gets its own line so it never shares width with the percent; narrow strips show only the icon. */}
-                <span className="flex min-w-0 items-center gap-1 text-text-muted">
-                  <m.icon className="size-3.5 shrink-0" strokeWidth={2.25} aria-label={m.label} />
-                  <span className="truncate t-meta font-medium @max-[19rem]/score:hidden">{m.label}</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="min-w-0 flex-1"><RangeLine value={m.score} tone={t} size="sm" delay={120 + i * 70} /></span>
-                  <span className={cn('shrink-0 t-meta font-display font-bold tabular-nums', TONE_TEXT[t])}>{Math.round(m.score)}%</span>
-                </span>
-              </span>
-            );
-          })}
-        </span>
-      )}
+        )}
+      </span>
     </Link>
   );
 };

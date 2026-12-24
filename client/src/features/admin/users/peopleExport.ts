@@ -2,12 +2,12 @@ import type { AdminUser } from '../../../api/admin';
 import type { TableRows } from '../../../lib/exportTable';
 import { formatWeekdays } from '../../../components/weekdayPicker/WeekdayPicker';
 import { ROLE_LABEL } from '../roleBadge';
-import { fullName } from './userDisplay';
+import { fullName, type DepartmentNameOf } from './userDisplay';
 
 export type PeopleExportOrder = 'department' | 'store';
 
 type Lookups = {
-  departmentNames: Map<string, string>;
+  departmentNameOf: DepartmentNameOf;
   storeNames: Map<string, string>;
   peopleById: Map<string, AdminUser>;
 };
@@ -17,11 +17,11 @@ const NO_STORE = 'No store';
 
 const byText = (a: string, b: string, last: string) => (a === b ? 0 : a === last ? 1 : b === last ? -1 : a.localeCompare(b));
 
-export const peopleRosterRows = (people: readonly AdminUser[], order: PeopleExportOrder, { departmentNames, storeNames, peopleById }: Lookups): TableRows => {
+export const peopleRosterRows = (people: readonly AdminUser[], order: PeopleExportOrder, { departmentNameOf, storeNames, peopleById }: Lookups): TableRows => {
   const rows = people.map((u) => {
     const head = u.reportsToId ? peopleById.get(u.reportsToId) : undefined;
     return {
-      department: (u.departmentId && departmentNames.get(u.departmentId)) || NO_DEPARTMENT,
+      department: departmentNameOf(u) ?? NO_DEPARTMENT,
       store: (u.storeId && storeNames.get(u.storeId)) || NO_STORE,
       name: fullName(u),
       reportsTo: head ? fullName(head) : '',

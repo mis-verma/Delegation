@@ -157,8 +157,8 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
             value={row.categoryId}
             onChange={(v) => updateRow(row.rowIndex, { categoryId: v, categoryConfidence: 'exact', subcategoryId: '', subcategoryConfidence: 'none' })}
             options={categoryOptions}
-            emptyOptionLabel={blankLabel(row.raw.categoryName, 'No category')}
-            placeholder={blankLabel(row.raw.categoryName, 'No category')}
+            emptyOptionLabel={blankLabel(row.raw.categoryName, 'No category', row.categoryConfidence)}
+            placeholder={blankLabel(row.raw.categoryName, 'No category', row.categoryConfidence)}
             disabled={row.excluded}
             className={FIELD_RING[matchState(row.categoryId, row.raw.categoryName, row.categoryConfidence)]}
           />
@@ -167,8 +167,8 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
               value={row.subcategoryId}
               onChange={(v) => updateRow(row.rowIndex, { subcategoryId: v, subcategoryConfidence: 'exact' })}
               options={subcategoryOptions.get(row.categoryId) ?? []}
-              emptyOptionLabel={blankLabel(row.raw.subcategoryName, 'Choose a subcategory')}
-              placeholder={blankLabel(row.raw.subcategoryName, 'Choose a subcategory')}
+              emptyOptionLabel={blankLabel(row.raw.subcategoryName, 'Choose a subcategory', row.subcategoryConfidence)}
+              placeholder={blankLabel(row.raw.subcategoryName, 'Choose a subcategory', row.subcategoryConfidence)}
               disabled={row.excluded}
               className={FIELD_RING[subcategoryState(row)]}
             />
@@ -184,8 +184,8 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
           value={row.departmentId}
           onChange={(v) => updateRow(row.rowIndex, { departmentId: v, departmentConfidence: 'exact' })}
           options={departmentOptions}
-          emptyOptionLabel={blankLabel(row.raw.departmentName, 'No department')}
-          placeholder={blankLabel(row.raw.departmentName, 'No department')}
+          emptyOptionLabel={blankLabel(row.raw.departmentName, 'No department', row.departmentConfidence)}
+          placeholder={blankLabel(row.raw.departmentName, 'No department', row.departmentConfidence)}
           disabled={row.excluded}
           className={FIELD_RING[matchState(row.departmentId, row.raw.departmentName, row.departmentConfidence)]}
         />
@@ -201,8 +201,8 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
           value={row.assigneeId}
           onChange={(v) => updateRow(row.rowIndex, { assigneeId: v, assigneeConfidence: 'exact' })}
           options={assigneeOptions}
-          emptyOptionLabel={blankLabel(row.raw.assigneeName, 'Unassigned')}
-          placeholder={blankLabel(row.raw.assigneeName, 'Unassigned')}
+          emptyOptionLabel={blankLabel(row.raw.assigneeName, 'Unassigned', row.assigneeConfidence)}
+          placeholder={blankLabel(row.raw.assigneeName, 'Unassigned', row.assigneeConfidence)}
           disabled={row.excluded}
           className={FIELD_RING[matchState(row.assigneeId, row.raw.assigneeName, row.assigneeConfidence)]}
         />
@@ -216,8 +216,8 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
           value={row.storeId}
           onChange={(v) => updateRow(row.rowIndex, { storeId: v, storeConfidence: 'exact' })}
           options={storeOptions}
-          emptyOptionLabel={blankLabel(row.raw.storeName, 'No store')}
-          placeholder={blankLabel(row.raw.storeName, 'No store')}
+          emptyOptionLabel={blankLabel(row.raw.storeName, 'No store', row.storeConfidence)}
+          placeholder={blankLabel(row.raw.storeName, 'No store', row.storeConfidence)}
           disabled={row.excluded}
           className={FIELD_RING[matchState(row.storeId, row.raw.storeName, row.storeConfidence)]}
         />

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { checklistInstanceApi, type ChecklistInstance } from '../../api/checklistInstances';
+import type { Department } from '../../api/departments';
+import { departmentLabelBeside } from '../departments/departmentOptions';
 import { handleQueryRetry } from '../../lib/queryHelpers';
 import { formatPeriodSpan, instanceDeadline } from '../checklist/checklistDisplay';
 import { useDepartmentsQuery, useStoresQuery, useAssignableUsersQuery } from '../tickets/hook';
@@ -48,7 +50,7 @@ export const useAutoLoadPages = ({ data, hasNextPage, isFetchingNextPage, isFetc
 
 export interface QueueLookups {
   stores: { id: string; name: string }[];
-  departments: { id: string; name: string }[];
+  departments: Pick<Department, 'id' | 'name' | 'shortName' | 'storeId'>[];
   people: { id: string; name: string; departmentId: string | null }[];
 }
 
@@ -61,7 +63,7 @@ export const useQueueLookups = (): QueueLookups => {
     [storesData],
   );
   const departments = useMemo(
-    () => [...(departmentsData ?? [])].map((d) => ({ id: d.id, name: d.name })).sort((a, b) => a.name.localeCompare(b.name)),
+    () => [...(departmentsData ?? [])].map(({ id, name, shortName, storeId }) => ({ id, name, shortName, storeId })).sort((a, b) => a.name.localeCompare(b.name)),
     [departmentsData],
   );
   const people = useMemo(
@@ -76,7 +78,7 @@ export const useQueueLookups = (): QueueLookups => {
 export const useChecklistRows = (instances: ChecklistInstance[], lookups: QueueLookups): ChecklistRow[] =>
   useMemo(() => {
     const storeById = new Map(lookups.stores.map((s) => [s.id, s.name]));
-    const deptById = new Map(lookups.departments.map((d) => [d.id, d.name]));
+    const deptById = new Map(lookups.departments.map((d) => [d.id, d]));
     const personById = new Map(lookups.people.map((p) => [p.id, p]));
     return instances.map((instance): ChecklistRow => {
       const assignees = instance.assigneeIds.map((id) => personById.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
@@ -84,7 +86,10 @@ export const useChecklistRows = (instances: ChecklistInstance[], lookups: QueueL
       const storeName = storeById.get(instance.storeId) ?? null;
       const assigneeNames = assignees.map((p) => p.name);
       const deptName = deptIds.length
-        ? deptIds.map((id) => deptById.get(id) ?? 'Unknown department').join(', ')
+        ? deptIds.map((id) => {
+          const department = deptById.get(id);
+          return department ? departmentLabelBeside(department, instance.storeId) : 'Unknown department';
+        }).join(', ')
         : 'No department';
       return {
         id: instance.id,

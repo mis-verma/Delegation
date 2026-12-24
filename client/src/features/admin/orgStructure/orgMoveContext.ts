@@ -3,9 +3,10 @@ import type { OrgMovePatch } from './orgStructureDisplay';
 
 export interface MoveTarget {
   id: string;
+  /** The department's own name; the group names its store. */
   name: string;
   storeId: string | null;
-  storeName: string | null;
+  group: string;
 }
 
 export interface OrgMoveApi {

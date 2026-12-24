@@ -1,3 +1,5 @@
+import type { MatchConfidence } from '../../api/matchConfidence';
+
 export type IssueTone = 'check' | 'fix';
 export type FieldState = 'ok' | IssueTone;
 
@@ -14,10 +16,13 @@ export const IMPORT_INPUT = 'field-box min-w-0';
 export const requiredState = (value: string): FieldState => (value.trim() ? 'ok' : 'fix');
 
 /** A name from the file: red when nothing matched it, amber when the match is a guess. */
-export const matchState = (value: string, fileText: string | undefined, confidence: 'exact' | 'fuzzy' | 'none'): FieldState => {
+export const matchState = (value: string, fileText: string | undefined, confidence: MatchConfidence): FieldState => {
   if (!value) return fileText ? 'fix' : 'ok';
   return confidence === 'fuzzy' ? 'check' : 'ok';
 };
 
-/** What an empty pick list says: the name from the file when nothing matched it. */
-export const blankLabel = (fileText: string | undefined, fallback: string) => (fileText ? `Not found: ${fileText}` : fallback);
+/** What an empty pick list says: the name from the file when nothing, or more than one, matched it. */
+export const blankLabel = (fileText: string | undefined, fallback: string, confidence?: MatchConfidence) => {
+  if (!fileText) return fallback;
+  return confidence === 'shared' ? `Which ${fileText}?` : `Not found: ${fileText}`;
+};

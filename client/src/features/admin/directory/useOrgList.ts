@@ -17,9 +17,11 @@ interface Options<T, K extends string> {
   matches: (item: T, needle: string) => boolean;
   sorters: Record<K, Compare<T> | null>;
   noun: readonly [one: string, many: string];
+  /** A filter the page keeps itself, already applied to the items: it counts as on and clears with the rest. */
+  scope?: { active: boolean; clear: () => void; total: number };
 }
 
-export const useOrgList = <T extends OrgItem, K extends string>({ items, matches, sorters, noun }: Options<T, K>) => {
+export const useOrgList = <T extends OrgItem, K extends string>({ items, matches, sorters, noun, scope }: Options<T, K>) => {
   const defaultSort = Object.keys(sorters)[0] as K;
   const [page, setPage] = useState(1);
   const [status, setStatus] = useUrlStatus();
@@ -49,10 +51,13 @@ export const useOrgList = <T extends OrgItem, K extends string>({ items, matches
   };
 
   const count = (n: number) => `${n} ${n === 1 ? noun[0] : noun[1]}`;
-  const narrowed = searchText.trim() !== '' || status !== 'all';
+  const scoped = scope?.active ?? false;
+  const total = scope?.total ?? items.length;
+  const narrowed = searchText.trim() !== '' || status !== 'all' || scoped;
 
   return {
     filtered,
+    narrowed,
     pageItems,
     sort,
     changeSort: firstPage(setSort),
@@ -63,13 +68,13 @@ export const useOrgList = <T extends OrgItem, K extends string>({ items, matches
     toolbar: {
       searchText,
       onSearchText: firstPage(setSearchText),
-      activeCount: status === 'all' ? 0 : 1,
-      subtitle: `${filtered.length} of ${count(items.length)}`,
+      activeCount: Number(status !== 'all') + Number(scoped),
+      subtitle: `${filtered.length} of ${count(total)}`,
       showLabel: `Show ${count(filtered.length)}`,
-      canReset: status !== 'all' || sort !== defaultSort,
-      onReset: () => { setStatus('all'); setSort(defaultSort); setPage(1); },
-      resultText: narrowed ? `${filtered.length} of ${count(items.length)}` : null,
-      onClearFilters: () => { setSearchText(''); setStatus('all'); setPage(1); },
+      canReset: status !== 'all' || sort !== defaultSort || scoped,
+      onReset: () => { setStatus('all'); setSort(defaultSort); setPage(1); scope?.clear(); },
+      resultText: narrowed ? `${filtered.length} of ${count(total)}` : null,
+      onClearFilters: () => { setSearchText(''); setStatus('all'); setPage(1); scope?.clear(); },
     },
   };
 };

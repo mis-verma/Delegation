@@ -68,6 +68,7 @@ export { StoreChip } from './storeChip';
 export { RoleChip, ROLE_LOOK } from './roleChip';
 export { ColorIconTile } from './colorIconTile';
 export { CountUp } from './countUp';
+export { LoadIn } from './loadIn';
 export { PresenceChip } from './presenceChip';
 export { TagChip } from './tagChip';
 export { VerificationNoteBanner } from './verificationBanner';

@@ -1,19 +1,28 @@
 import type { AssignableUser } from '../../api/users';
 
-export const userLabel = (u: AssignableUser) => `${u.firstName} ${u.lastName ?? ''}`.trim();
+export const userLabel = (u: Pick<AssignableUser, 'firstName' | 'lastName'>) => `${u.firstName} ${u.lastName ?? ''}`.trim();
 
-export const groupByDepartment = (users: AssignableUser[], departments: { id: string; name: string }[]) => {
-  const nameById = new Map(departments.map((d) => [d.id, d.name]));
-  const byDept = new Map<string, AssignableUser[]>();
-  const unassigned: AssignableUser[] = [];
+export interface PeopleGroup {
+  id: string | null;
+  name: string;
+  users: AssignableUser[];
+}
+
+export const groupByDepartment = (users: readonly AssignableUser[], departments: readonly { id: string; name: string }[]): PeopleGroup[] => {
+  const byId = new Map<string, PeopleGroup>(departments.map((d) => [d.id, { id: d.id, name: d.name, users: [] }]));
+  const unplaced: PeopleGroup = { id: null, name: 'No department', users: [] };
+  for (const u of users) ((u.departmentId && byId.get(u.departmentId)) || unplaced).users.push(u);
+  return [...[...byId.values()].sort((a, b) => a.name.localeCompare(b.name)), unplaced].filter((group) => group.users.length > 0);
+};
+
+/** Ids of the people whose name someone else here has too: they need their email beside it. */
+export const sharedNameIds = (users: readonly AssignableUser[]): ReadonlySet<string> => {
+  const byName = new Map<string, string[]>();
   for (const u of users) {
-    const deptName = u.departmentId ? nameById.get(u.departmentId) : undefined;
-    if (!deptName) { unassigned.push(u); continue; }
-    const list = byDept.get(deptName) ?? [];
-    list.push(u);
-    byDept.set(deptName, list);
+    const name = userLabel(u).toLowerCase();
+    const ids = byName.get(name);
+    if (ids) ids.push(u.id);
+    else byName.set(name, [u.id]);
   }
-  const sorted = [...byDept.entries()].sort(([a], [b]) => a.localeCompare(b));
-  if (unassigned.length) sorted.push(['No department', unassigned]);
-  return sorted;
+  return new Set([...byName.values()].filter((ids) => ids.length > 1).flat());
 };

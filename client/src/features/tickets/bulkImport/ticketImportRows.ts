@@ -1,5 +1,6 @@
 import type { Priority } from '../../../api/ticket';
-import type { BulkImportMatchConfidence, TicketBulkImportApplyRow, TicketBulkImportMatchedRow } from '../../../api/ticketBulkImport';
+import type { TicketBulkImportApplyRow, TicketBulkImportMatchedRow } from '../../../api/ticketBulkImport';
+import type { MatchConfidence } from '../../../api/matchConfidence';
 
 export type TicketReviewRow = {
   rowIndex: number;
@@ -7,15 +8,15 @@ export type TicketReviewRow = {
   title: string;
   description: string;
   assigneeId: string;
-  assigneeConfidence: BulkImportMatchConfidence;
+  assigneeConfidence: MatchConfidence;
   departmentId: string;
-  departmentConfidence: BulkImportMatchConfidence;
+  departmentConfidence: MatchConfidence;
   storeId: string;
-  storeConfidence: BulkImportMatchConfidence;
+  storeConfidence: MatchConfidence;
   categoryId: string;
-  categoryConfidence: BulkImportMatchConfidence;
+  categoryConfidence: MatchConfidence;
   subcategoryId: string;
-  subcategoryConfidence: BulkImportMatchConfidence;
+  subcategoryConfidence: MatchConfidence;
   priority: Priority;
   tatHours: string;
   tatHoursInvalid: boolean;

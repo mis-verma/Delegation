@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, ColorIconTile, RoleChip } from '../../../components';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import { useCustomRoleNames } from '../customRoles/useCustomRoleNames';
+import { WHOLE_COMPANY } from '../../departments/departmentOptions';
 import { fullName, isDepartmentHead } from './orgStructureDisplay';
 import type { DepartmentBranch, PersonNode, StoreBranch } from './peopleTree';
 import './orgChart.css';
@@ -47,7 +48,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const titleOf = (entry: ChartEntry): string => {
   switch (entry.kind) {
     case 'org': return entry.name;
-    case 'store': return entry.branch.store?.name ?? 'No store';
+    case 'store': return entry.branch.store?.name ?? WHOLE_COMPANY;
     case 'dept': return entry.branch.department.name;
     case 'loose': return 'Not in a department';
     case 'person': return fullName(entry.node.user);
@@ -90,15 +91,11 @@ const OrgCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'org' }>; 
 
 const StoreCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'store' }>; ctx: ChartContext }) => {
   const { store, departments, headcount } = entry.branch;
-  const name = store?.name ?? 'No store';
+  const name = store?.name ?? WHOLE_COMPANY;
   return (
-    <button type="button" onClick={() => ctx.onToggle(entry.key)} className={cn(NODE, NODE_BUTTON, store ? 'border-border' : 'border-warning/40 bg-warning/5')}>
+    <button type="button" onClick={() => ctx.onToggle(entry.key)} className={cn(NODE, NODE_BUTTON, 'border-border')}>
       <span className="flex items-center gap-2">
-        {store ? (
-          <ColorIconTile icon={Store} name={name} size="sm" />
-        ) : (
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-alert text-white"><TriangleAlert className="size-4" aria-hidden /></span>
-        )}
+        <ColorIconTile icon={store ? Store : Building2} name={name} size="sm" />
         <span className="min-w-0 flex-1 line-clamp-2 break-words t-card font-display font-bold leading-snug text-text">{name}</span>
       </span>
       <Meta>
@@ -117,7 +114,7 @@ const DeptCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'dept' }>
     <>
       <span className="flex items-center gap-2">
         <ColorIconTile icon={Building2} name={department.name} size="sm" />
-        <span className="min-w-0 flex-1 line-clamp-2 break-words t-card font-display font-bold leading-snug text-text">{department.name}</span>
+        <span className="min-w-0 flex-1 line-clamp-2 break-words t-card font-display font-bold leading-snug text-text">{department.shortName}</span>
       </span>
       {head ? (
         <span className="flex min-w-0 items-center gap-1.5">
