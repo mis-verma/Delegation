@@ -229,6 +229,7 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
       className: 'lg:min-w-44',
       render: (row) => (
         <Combobox
+          label="Team"
           value={row.departmentId ?? ''}
           onChange={(v) => patch(row.key, { departmentId: v || null })}
           options={departmentOptions}
@@ -245,6 +246,7 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
       className: 'lg:min-w-44',
       render: (row) => (
         <Combobox
+          label="Person"
           value={row.assigneeId ?? ''}
           onChange={(v) => patch(row.key, { assigneeId: v || null })}
           options={peopleOptions}
@@ -260,6 +262,7 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
       className: 'lg:min-w-32',
       render: (row) => (
         <Combobox
+          label="Priority"
           value={row.priority ?? ''}
           onChange={(v) => patch(row.key, { priority: (v || null) as CategoryPriority | null })}
           options={PRIORITY_OPTIONS}
@@ -355,6 +358,7 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <span className="t-label">Team for every category</span>
               <Combobox
+                label="Team for every category"
                 value={options.departmentId}
                 onChange={(value) => changeOptions({ departmentId: value })}
                 options={departmentOptions}
@@ -381,6 +385,7 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
                     </span>
                     <div className="sm:w-64">
                       <Combobox
+                        label="Pick the team"
                         value={options.mapping[text] ?? guess}
                         onChange={(value) => changeOptions({ mapping: { ...options.mapping, [text]: value } })}
                         options={departmentOptions}

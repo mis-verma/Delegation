@@ -32,11 +32,11 @@ export const ChecklistMultiPicker = ({ checklists, selectedIds, onChange, isLoad
   return (
     <PickerShell
       bare
+      list
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}
       title="Pick checklists"
-      popoverClassName="w-[min(26rem,calc(100vw-2rem))]"
       sheetFooter={isPhone && (
         <Button variant="primary" onClick={() => setOpen(false)} className="w-full h-11 font-display">
           {selectedIds.length ? `Done, ${selectedIds.length} picked` : 'Done'}

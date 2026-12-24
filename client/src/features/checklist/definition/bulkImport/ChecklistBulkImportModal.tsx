@@ -41,6 +41,7 @@ const MatchCell = memo(function MatchCell({ row, field, options, onChange }: {
     <>
       <label htmlFor={assignFieldId(row.rowIndex, field.key)} className="sr-only">{field.label}, row {row.rowIndex + 1}</label>
       <Combobox
+        label={field.label}
         id={assignFieldId(row.rowIndex, field.key)}
         value={value}
         onChange={(v) => onChange(row.rowIndex, { [field.value]: v, [field.confidence]: 'exact' })}

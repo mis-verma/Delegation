@@ -24,12 +24,13 @@ export const TodoLabelMenu = ({ tags, value, onChange, trigger }: TodoLabelMenuP
   return (
     <PickerShell
       bare
+      list
       align="end"
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}
       title="Labels"
-      popoverClassName="w-64 p-2"
+      popoverClassName="w-64"
       sheetFooter={
         <Button variant="primary" onClick={() => setOpen(false)} className="h-11 w-full font-display">
           {value.length ? `Done, ${value.length} selected` : 'Done'}

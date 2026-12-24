@@ -52,6 +52,7 @@ export const FilterPicker = ({ icon: Icon, title, allLabel, noun, options, selec
   return (
     <PickerShell
       bare
+      list
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}

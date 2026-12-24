@@ -1,12 +1,8 @@
 import { useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
-import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
-} from '@/components/ui/dropdown-menu';
+import { ChevronDown } from 'lucide-react';
 import { PickerShell } from '@/components/dateTime/PickerShell';
 import { OptionList, type ListOption } from '@/components/dropdown/OptionList';
 import { cn } from '@/lib/utils';
-import { useMediaQuery } from '@/lib/useMediaQuery';
 import { QUESTION_TYPES, QUESTION_GROUPS, GROUP_TILE, questionTypeOf, type QuestionTypeEntry } from './questionTypes';
 import type { ItemDraft } from '../itemDraft';
 
@@ -33,13 +29,12 @@ const TypeTile = ({ entry }: { entry: QuestionTypeEntry }) => {
   );
 };
 
-const PHONE_OPTIONS: ListOption[] = QUESTION_GROUPS.flatMap((group) =>
+const TYPE_OPTIONS: ListOption[] = QUESTION_GROUPS.flatMap((group) =>
   QUESTION_TYPES.filter((entry) => entry.group === group.id).map((entry) => ({
     value: entry.id, label: entry.label, hint: entry.hint, group: group.label, lead: <TypeTile entry={entry} />,
   })));
 
 export const QuestionTypeMenu = ({ draft, onPick, variant = 'pill' }: QuestionTypeMenuProps) => {
-  const isPhone = useMediaQuery('(max-width: 639px)');
   const [open, setOpen] = useState(false);
   const current = questionTypeOf(draft);
   const Icon = current.icon;
@@ -62,43 +57,15 @@ export const QuestionTypeMenu = ({ draft, onPick, variant = 'pill' }: QuestionTy
     </button>
   );
 
-  if (isPhone) {
-    const pick = (id: string) => {
-      setOpen(false);
-      const entry = QUESTION_TYPES.find((type) => type.id === id);
-      if (entry && entry.id !== current.id) onPick(entry);
-    };
-    return (
-      <PickerShell bare open={open} onOpenChange={setOpen} trigger={trigger} title="How staff answer">
-        <OptionList options={PHONE_OPTIONS} selected={[current.id]} onToggle={pick} searchable={false} />
-      </PickerShell>
-    );
-  }
+  const pick = (id: string) => {
+    setOpen(false);
+    const entry = QUESTION_TYPES.find((type) => type.id === id);
+    if (entry && entry.id !== current.id) onPick(entry);
+  };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[min(16rem,calc(100vw-2rem))] max-h-[min(70vh,28rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto">
-        {QUESTION_GROUPS.map((group, gi) => (
-          <div key={group.id}>
-            {gi > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuLabel className="t-meta font-semibold text-text-muted">{group.label}</DropdownMenuLabel>
-            {QUESTION_TYPES.filter((t) => t.group === group.id).map((entry) => {
-              const selected = entry.id === current.id;
-              return (
-                <DropdownMenuItem key={entry.id} onClick={() => !selected && onPick(entry)} className="gap-2 py-1.5">
-                  <TypeTile entry={entry} />
-                  <span className="flex flex-col min-w-0 flex-1">
-                    <span className="text-sm font-medium text-text">{entry.label}</span>
-                    <span className="t-meta text-text-muted truncate">{entry.hint}</span>
-                  </span>
-                  {selected && <Check className="size-4! text-primary-600! dark:text-primary-300!" />}
-                </DropdownMenuItem>
-              );
-            })}
-          </div>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <PickerShell bare list open={open} onOpenChange={setOpen} trigger={trigger} title="How staff answer" popoverClassName="w-72">
+      <OptionList label="How staff answer" options={TYPE_OPTIONS} selected={[current.id]} onToggle={pick} searchable={false} />
+    </PickerShell>
   );
 };

@@ -24,7 +24,6 @@ export const AnswerTypeSelect = ({ value, onChange, label, placeholder = 'Set ty
       disabled={disabled}
       aria-label={label}
       label={label}
-      align="end"
     />
   </div>
 );
@@ -54,7 +53,6 @@ export const ProofSelect = ({ onChange, label, placeholder = 'Proof…', disable
       disabled={disabled}
       aria-label={label}
       label={label}
-      align="end"
     />
   </div>
 );
