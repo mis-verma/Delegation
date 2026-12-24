@@ -37,7 +37,7 @@ export const NotificationsPage = () => {
   const open = (n: Notification) => {
     if (!n.isRead) markRead.mutate(n.id);
     const path = notificationPath(n);
-    if (path) navigate(path);
+    if (path) navigate(path, { viewTransition: true });
   };
 
   const swipeRead = (n: Notification) => {

@@ -31,7 +31,7 @@ export const useEdgeSwipeBack = (enabled: boolean) => {
       start = null;
       if (dx < TRIGGER_PX || dy > MAX_DRIFT_PX) return;
       if (hasHistory()) void navigate(-1);
-      else void navigate(parentPath(pathname), { replace: true });
+      else void navigate(parentPath(pathname), { replace: true, viewTransition: true });
     };
     const onCancel = () => { start = null; };
 

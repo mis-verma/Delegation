@@ -10,6 +10,7 @@ import { useTicketSocket } from './features/tickets/useTicketSocket';
 import { useUndoShortcuts } from './lib/useUndoShortcuts';
 import { useResumeUploads } from './lib/useResumeUploads';
 import { useCameraRecovery } from './lib/useCameraRecovery';
+import { trackPageSlides } from './lib/pageSlide';
 import { useKeyboardFlag } from './lib/useKeyboardFlag';
 import { appPushPlatform, startAppPush } from './lib/nativePush';
 import { syncWebPush } from './lib/push';
@@ -420,6 +421,8 @@ const router = createBrowserRouter([
     ],
   },
 ]);
+
+trackPageSlides(router);
 
 export default function App() {
   const { user: signedInUser, isPreviewing } = useAuth();

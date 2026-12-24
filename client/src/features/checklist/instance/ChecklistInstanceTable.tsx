@@ -39,7 +39,7 @@ const TableRow = memo(({ instance, storeName, assignees, assigneeCount, storePen
 
   const onRowClick = (e: MouseEvent<HTMLTableRowElement>) => {
     if (e.defaultPrevented) return;
-    navigate(href);
+    navigate(href, { viewTransition: true });
   };
 
   return (

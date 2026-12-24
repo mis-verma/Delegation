@@ -1,6 +1,7 @@
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSwipeToClose } from '../../lib/useSwipeToClose';
 import { NavLink, Outlet, useLocation } from 'react-router';
+import { PageFrame } from '../../components/pageFrame';
 import { MaintenanceNotice } from '../../components/offlineBanner/MaintenanceNotice';
 import {
   LayoutDashboard,
@@ -136,7 +137,6 @@ const RAIL_KEY = 'karya-admin-rail';
 export const AdminLayout = () => {
   const { logout, user } = useAuth();
   const location = useLocation();
-  const pageRef = useRef<HTMLDivElement>(null);
 
   const OWNER_NAV_PATHS = ['/admin/owner', '/admin', '/admin/bi', '/admin/scores', '/team/fill'];
   const nav = user?.role === 'ADMIN'
@@ -499,18 +499,14 @@ export const AdminLayout = () => {
           )}
           <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto outline-none">
             <div className={cn(PAGE_GUTTER, 'pb-44 md:pb-6', breadcrumbs ? 'pt-3.5 sm:pt-2' : 'pt-3.5')}>
-              <div
-                ref={pageRef}
-                key={location.pathname}
-                className="w-full animate-in fade-in slide-in-from-bottom-2 duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              >
+              <PageFrame key={location.pathname} className="w-full">
                 <MaintenanceNotice settingsPath="/admin/settings" />
                 <Suspense fallback={<RouteFallback />}>
                   <PageHeaderTitleContext.Provider value={false}>
                     <Outlet />
                   </PageHeaderTitleContext.Provider>
                 </Suspense>
-              </div>
+              </PageFrame>
             </div>
           </main>
         </div>

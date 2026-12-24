@@ -13,6 +13,6 @@ export const useGoBack = (fallback: string, { replace = false }: GoBackOptions =
   const navigate = useNavigate();
   return useCallback(() => {
     if (canGoBack()) void navigate(-1);
-    else void navigate(fallback, { replace });
+    else void navigate(fallback, { replace, viewTransition: true });
   }, [navigate, fallback, replace]);
 };

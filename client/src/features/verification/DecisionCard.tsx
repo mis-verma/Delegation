@@ -29,6 +29,7 @@ export const DecisionCard = memo(function DecisionCard({ decision, canReopen, re
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 items-start justify-between gap-2">
           <Link
+            viewTransition
             to={`/checklists/${decision.instanceId}`}
             className="line-clamp-2 min-w-0 break-words t-card font-display font-semibold text-text outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500/40 md:after:rounded-2xl"
           >

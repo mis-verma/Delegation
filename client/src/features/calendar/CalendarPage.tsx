@@ -212,7 +212,7 @@ export const CalendarPage = () => {
           today={today}
           items={selectedItems}
           isPending={isPending}
-          onOpenItem={(link) => navigate(link)}
+          onOpenItem={(link) => navigate(link, { viewTransition: true })}
           onCreate={(kind) => startCreate(kind, selectedDay)}
         />
       </div>

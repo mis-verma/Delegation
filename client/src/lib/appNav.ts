@@ -1,5 +1,6 @@
-export type NavDirection = 'forward' | 'back' | 'tab';
+export type PageSlide = 'forward' | 'back';
 
+/** In the order they sit in the bottom bar: a tab further right slides in from the right. */
 export const TAB_PATHS: readonly string[] = [
   '/',
   '/tickets',
@@ -8,9 +9,9 @@ export const TAB_PATHS: readonly string[] = [
   '/checklists',
   // My own and My team are one page with a toggle, so the team view is a tab too, not a run detail.
   '/checklists/team',
-  '/admin',
   '/verify',
   '/admin/owner',
+  '/admin',
   '/admin/scores',
   '/team/fill',
 ];
@@ -21,13 +22,16 @@ const segments = (pathname: string) => pathname.split('/').filter(Boolean);
 
 export const depthOf = (pathname: string) => (pathname === '/' ? 1 : segments(pathname).length);
 
-export const directionBetween = (from: string, to: string): NavDirection => {
-  const a = depthOf(from);
-  const b = depthOf(to);
-  return b > a ? 'forward' : b < a ? 'back' : 'tab';
-};
-
 export const isTabPath = (pathname: string) => TAB_PATHS.includes(pathname);
+
+/** Which way the pages move. `popped` is a step back through history. */
+export const slideBetween = (from: string, to: string, popped = false): PageSlide => {
+  if (isTabPath(from) && isTabPath(to)) return TAB_PATHS.indexOf(to) > TAB_PATHS.indexOf(from) ? 'forward' : 'back';
+  if (popped) return 'back';
+  const deeper = depthOf(to) - depthOf(from);
+  if (deeper !== 0) return deeper > 0 ? 'forward' : 'back';
+  return isTabPath(to) ? 'back' : 'forward';
+};
 
 export const isRunDetailPath = (pathname: string) => /^\/checklists\/[^/]+$/.test(pathname) && !NOT_DETAIL.has(pathname);
 

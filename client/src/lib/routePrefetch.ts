@@ -13,6 +13,7 @@ import { usersQueryOptions } from '../features/admin/hook';
 import { todosQueryOptions } from '../features/todo/hook';
 import { categoriesQueryOptions } from '../features/settings/hook';
 import { tagsQueryOptions } from '../features/tags/hook';
+import { preloadWhenIdle } from './preloadWhenIdle';
 
 type Prefetcher = (queryClient: QueryClient) => void;
 
@@ -87,6 +88,22 @@ const hasSlowConnection = () => {
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   return !!conn?.saveData;
 };
+
+/** Code only, no data: the page is ready to slide in the moment its tab is tapped. */
+const TAB_PAGES: Record<string, () => Promise<unknown>> = {
+  '/': () => import('../features/dashboard/HomePage'),
+  '/tickets': () => import('../features/tickets/TicketList'),
+  '/tasks': () => import('../features/tasks/TaskList'),
+  '/todo': () => import('../features/todo/TodoPage'),
+  '/checklists': () => import('../features/checklist/instance/MyChecklists'),
+  '/admin/owner': () => import('../features/owner'),
+  '/admin': () => import('../features/admin/analytics'),
+  '/admin/scores': () => import('../features/scores'),
+  '/team/fill': () => import('../features/attention/FillHub'),
+};
+
+export const preloadTabPages = (tabs: readonly string[]) =>
+  hasSlowConnection() ? undefined : preloadWhenIdle(...tabs.flatMap((tab) => TAB_PAGES[tab] ?? []));
 
 export const usePrefetchRoute = () => {
   const queryClient = useQueryClient();

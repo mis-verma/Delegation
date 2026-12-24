@@ -302,7 +302,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                   onSelect={definitions.length > 0 ? () => setSelectMode(true) : undefined}
                 />
                 <NewChecklistMenu
-                  onBlank={() => navigate(BUILDER_PATH)}
+                  onBlank={() => navigate(BUILDER_PATH, { viewTransition: true })}
                   onFromSheet={() => setShowCreateImport(true)}
                   onContinue={() => setShowDrafts(true)}
                   unfinished={checklistDrafts?.length ?? 0}
@@ -351,7 +351,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                 ? 'Make one for anything your stores repeat, like opening up or a safety round.'
                 : 'They show here once an admin makes one.'
             }
-            action={canManage ? { label: 'New checklist', icon: Plus, onClick: () => navigate(BUILDER_PATH) } : undefined}
+            action={canManage ? { label: 'New checklist', icon: Plus, onClick: () => navigate(BUILDER_PATH, { viewTransition: true }) } : undefined}
           />
         )
       )}
