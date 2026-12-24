@@ -7,8 +7,6 @@ import {
 } from '../../../components';
 import { useConfirm } from '@/components/confirmDialog';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
-import { StatusPhoneStrip } from '../../dashboard/StatusPhoneStrip';
-import { plainTone, type StatusPhoneItem } from '../../dashboard/statusPhoneItems';
 import { useOrgToday } from '../../checklist/useOrgToday';
 import { useCreateHolidayMutation, useCreateHolidaysMutation, useDeleteHolidayMutation, useExtraWorkingDaysQuery, useHolidaysQuery, previewHolidayClears } from './hook';
 import type { Holiday } from '../../../api/holidays';
@@ -95,15 +93,9 @@ type HolidayFigure = 'total' | 'left' | 'next';
 
 /** Same cards as Delegation and Checklists; information only, so none of them filter the list. */
 const HOLIDAY_FIGURES: readonly StatusFigureItem<HolidayFigure>[] = [
-  { key: 'total', kind: 'total', tone: { icon: CalendarDays, tile: 'bg-primary-600', selected: '' }, label: 'Holidays', short: 'Total', help: 'Holidays in this year.' },
-  { key: 'left', kind: 'pending', tone: { icon: CalendarClock, tile: 'bg-success', selected: '' }, label: 'Still to come', short: 'Left', help: 'Holidays this year that have not happened yet.' },
-  { key: 'next', kind: 'due', tone: { icon: Timer, tile: 'bg-coral-600', selected: '' }, label: 'Next holiday', short: 'Next', help: 'How long until the next holiday.' },
-];
-
-const HOLIDAY_PHONE_FIGURES: readonly StatusPhoneItem<HolidayFigure>[] = [
-  { key: 'total', label: 'Total', tone: plainTone },
-  { key: 'left', label: 'Left', tone: plainTone },
-  { key: 'next', label: 'Days to next', tone: plainTone },
+  { key: 'total', kind: 'total', look: { icon: CalendarDays, tone: 'primary' }, label: 'Holidays', short: 'Total', help: 'Holidays in this year.' },
+  { key: 'left', kind: 'pending', look: { icon: CalendarClock, tone: 'success' }, label: 'Still to come', short: 'Left', help: 'Holidays this year that have not happened yet.' },
+  { key: 'next', kind: 'due', look: { icon: Timer, tone: 'gold' }, label: 'Next holiday', short: 'Next', help: 'How long until the next holiday.' },
 ];
 
 /** The holiday list. Everyone can see it; `canManage` (Admin and PC) adds the form, removal and extra working days. */
@@ -234,23 +226,13 @@ export const HolidaysPage = ({ canManage }: { canManage: boolean }) => {
       </div>
 
       <div className={cn('transition-opacity duration-200', isPlaceholderData && 'opacity-50')} aria-busy={isPlaceholderData}>
-        <StatusPhoneStrip
+        <StatusFigureStats
           label="Holiday figures"
-          items={HOLIDAY_PHONE_FIGURES}
+          items={next ? HOLIDAY_FIGURES.map((item) => (item.key === 'next' ? { ...item, note: next.name } : item)) : HOLIDAY_FIGURES}
           counts={figureCounts}
-          display={nextDiff === null ? { next: '-' } : undefined}
+          display={{ next: nextDiff !== null ? countdownLabel(nextDiff) : 'None' }}
           isLoading={isPending}
         />
-        <div className="hidden sm:block">
-          <StatusFigureStats
-            label="Holiday figures"
-            items={next ? HOLIDAY_FIGURES.map((item) => (item.key === 'next' ? { ...item, note: next.name } : item)) : HOLIDAY_FIGURES}
-            counts={figureCounts}
-            display={{ next: nextDiff !== null ? countdownLabel(nextDiff) : 'None' }}
-            isLoading={isPending}
-            phoneCompact
-          />
-        </div>
       </div>
 
       <div className={cn('grid gap-6', canManage && 'lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start')}>

@@ -75,7 +75,7 @@ export const CardFact = ({ icon: Icon, name, quiet = false, wide = false, title,
 );
 
 /** The same height as a finished card, so nothing jumps when the list arrives. */
-export const CompactCardSkeleton = ({ square = false, facts = 4, score = true }: { square?: boolean; facts?: number; score?: boolean }) => (
+export const CompactCardSkeleton = ({ square = false, facts = 4, score = true, footer = true }: { square?: boolean; facts?: number; score?: boolean; footer?: boolean }) => (
   <div className={CARD} aria-hidden>
     <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
       <div className="flex items-center gap-3 sm:items-start">
@@ -90,6 +90,6 @@ export const CompactCardSkeleton = ({ square = false, facts = 4, score = true }:
       </div>
       {score && <Skeleton className="h-11 max-sm:hidden" />}
     </div>
-    <div className="h-11 border-t border-border max-sm:hidden" />
+    {footer && <div className="h-11 border-t border-border max-sm:hidden" />}
   </div>
 );

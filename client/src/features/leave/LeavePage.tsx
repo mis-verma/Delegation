@@ -5,8 +5,6 @@ import { CalendarOff, CalendarPlus, Plus, Search } from 'lucide-react';
 import { CreateButton } from '../../components/createButton';
 import { Combobox, EmptyState, Fab, InlineError, SearchField, Skeleton, SlidingTabs, ViewToggle, useConfirm, type SlidingTabOption, type ViewTab } from '../../components';
 import { StatusFigureStats, type StatusFigureItem } from '../dashboard/StatusFigureStats';
-import { StatusPhoneStrip } from '../dashboard/StatusPhoneStrip';
-import { doneTone, plainTone, type StatusPhoneItem } from '../dashboard/statusPhoneItems';
 import { useAuth } from '../../context/AuthContext';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { LEAVE_RECORDER_ROLES } from '../../api/auth';
@@ -50,14 +48,6 @@ const SHOW_ITEMS: readonly StatusFigureItem<Show>[] = [
   { key: 'now', kind: 'due', label: 'On leave now', short: 'Now', help: 'People away today. Tap to show only these, tap again to show all.' },
   { key: 'coming', kind: 'pending', label: 'Coming up', short: 'Coming', help: 'Approved leave that has not started yet. Tap to show only these, tap again to show all.' },
   { key: 'recent', kind: 'completed', label: 'Last 30 days', short: 'Past', help: 'Leave that ended in the last 30 days. Tap to show only these, tap again to show all.' },
-];
-
-/** Delegation's one-row phone strip; the full cards take over from 640px up. */
-const SHOW_PHONE_ITEMS: readonly StatusPhoneItem<Show>[] = [
-  { key: 'all', label: 'All', tone: plainTone },
-  { key: 'now', label: 'Away now', tone: plainTone },
-  { key: 'coming', label: 'Coming', tone: plainTone },
-  { key: 'recent', label: 'Past', tone: doneTone, labelTone: 'text-success' },
 ];
 
 const isOneOf = <T extends string>(options: readonly T[], value: string | null): value is T => !!value && (options as readonly string[]).includes(value);
@@ -242,10 +232,7 @@ export const LeavePage = () => {
 
       {ready && hasApproved && (
         <>
-          <StatusPhoneStrip label="Show leave" items={SHOW_PHONE_ITEMS} counts={phaseCounts} active={show} onToggle={toggleShow} />
-          <div className="hidden sm:block">
-            <StatusFigureStats label="Show leave" items={showItems} counts={phaseCounts} active={show} onToggle={toggleShow} phoneCompact phoneNoIcon />
-          </div>
+          <StatusFigureStats label="Show leave" items={showItems} counts={phaseCounts} active={show} onToggle={toggleShow} />
           <WeekStrip entries={upcoming} today={today} />
         </>
       )}

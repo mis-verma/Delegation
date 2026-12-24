@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState, lazy, Suspense, type Compone
 import { useSearchParams } from 'react-router';
 import { preloadWhenIdle } from '../../lib/preloadWhenIdle';
 import { CalendarClock, Plus } from 'lucide-react';
-import { Button, Skeleton, InlineError, EmptyState, Fab, SearchField, SelectDropdown, ViewToggle, useConfirm } from '../../components';
+import { COMPACT_GRID, CompactCardSkeleton, InlineError, EmptyState, Fab, SearchField, SelectDropdown, ViewToggle, useConfirm } from '../../components';
+import { CreateButton } from '../../components/createButton';
 import { useAuth } from '@/context/AuthContext';
 import { useEventsQuery, useDeleteEventMutation } from './hook';
 import {
@@ -10,7 +11,6 @@ import {
   EVENT_STATUS_ITEMS,
   EVENT_STATUS_KEYS,
   EVENT_STATUS_MATCH,
-  EVENT_GRID_CLASS,
   EVENT_TYPE_FILTER_KEYS,
   EVENT_TYPE_FILTER_OPTIONS,
   EVENT_TYPE_LABELS,
@@ -85,8 +85,6 @@ export const EventList = () => {
     };
   }, [events, status, typeFilter, search, now]);
 
-  const filtered = status !== null || typeFilter !== 'ALL' || search.trim() !== '';
-
   const clearFilters = () => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -97,6 +95,7 @@ export const EventList = () => {
     }, { replace: true });
   };
 
+  const openForm = () => setShowForm(true);
   const closeForm = () => {
     setShowForm(false);
     setEditingEvent(null);
@@ -137,7 +136,7 @@ export const EventList = () => {
           icon={CalendarClock}
           title="No events yet"
           description={canManage ? 'Add a deadline, announcement or broadcast and it shows up here and on the calendar.' : 'Deadlines, announcements and broadcasts show up here once someone adds one.'}
-          action={canManage ? { label: 'New event', onClick: () => setShowForm(true), desktopOnly: true } : undefined}
+          action={canManage ? { label: 'New event', onClick: openForm, desktopOnly: true } : undefined}
         />
       );
     }
@@ -165,7 +164,7 @@ export const EventList = () => {
   const activeModal = showForm || editingEvent;
 
   return (
-    <div className="mx-auto flex w-full max-w-(--container-width) flex-col gap-3 pb-10 pt-2.5 md:pb-16 sm:gap-6">
+    <div className="mx-auto flex w-full max-w-(--container-width) flex-col gap-3 pt-2.5 sm:gap-4">
       <h1 className="sr-only">Events</h1>
 
       <StatusFigureStats
@@ -179,32 +178,31 @@ export const EventList = () => {
         onRetry={() => void refetch()}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-x-3">
         <SearchField
           value={search}
           onChange={(v) => setParam('q', v)}
           label="Search events by title or description"
           placeholder="Search events"
-          className="min-w-0 flex-1 basis-48"
+          className="min-w-0 flex-1 sm:basis-44 lg:max-w-xs"
         />
-        <div className="min-w-0 flex-1 basis-36 sm:w-40 sm:flex-none sm:basis-auto">
+        <div className="w-36 shrink-0 sm:w-40">
           <SelectDropdown
             value={typeFilter}
             onChange={(v) => setParam('type', v === 'ALL' ? null : v)}
             options={EVENT_TYPE_FILTER_OPTIONS}
             aria-label="Filter events by type"
-            triggerClassName="h-11"
           />
         </div>
-        <ViewToggle tabs={EVENT_VIEW_TABS} value={view} onChange={(v) => setParam('view', v === 'cards' ? null : v)} storageKey={`view:events:${user?.id ?? 'anon'}`} />
-        {filtered && (
-          <Button size="sm" variant="ghost" onClick={clearFilters}>Clear</Button>
-        )}
+        <div className="ml-auto flex shrink-0 items-center gap-2 max-sm:hidden">
+          <ViewToggle iconOnly tabs={EVENT_VIEW_TABS} value={view} onChange={(v) => setParam('view', v === 'cards' ? null : v)} storageKey={`view:events:${user?.id ?? 'anon'}`} />
+          {canManage && <CreateButton label="New event" onClick={openForm} className="hidden md:inline-flex" />}
+        </div>
       </div>
 
       {renderContent()}
 
-      {canManage && <Fab allScreens actions={[{ key: 'new', label: 'New event', icon: Plus, onClick: () => setShowForm(true) }]} />}
+      {canManage && <Fab actions={[{ key: 'new', label: 'New event', icon: Plus, onClick: openForm }]} />}
 
       {activeModal && (
         <Suspense fallback={null}>
@@ -216,19 +214,7 @@ export const EventList = () => {
 };
 
 const EventListSkeleton = () => (
-  <div className={EVENT_GRID_CLASS} role="status" aria-label="Loading events">
-    {Array.from({ length: 3 }).map((_, i) => (
-      <div key={i} className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-surface p-4">
-        <Skeleton className="size-10 shrink-0 rounded-xl" />
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-4 max-w-40" />
-          <Skeleton className="h-3 max-w-56" />
-        </div>
-        <div className="flex gap-1.5">
-          <Skeleton className="h-7 w-24 rounded-lg" />
-          <Skeleton className="h-7 w-28 rounded-lg" />
-        </div>
-      </div>
-    ))}
+  <div className={COMPACT_GRID} role="status" aria-label="Loading events">
+    {Array.from({ length: 3 }, (_, i) => <CompactCardSkeleton key={i} square facts={2} score={false} footer={false} />)}
   </div>
 );

@@ -21,12 +21,6 @@ export const EVENT_TYPE_ICONS: Record<EventType, typeof CalendarClock> = {
   BROADCAST: Radio,
 };
 
-export const EVENT_TYPE_GRADIENT: Record<EventType, string> = {
-  DEADLINE: 'linear-gradient(135deg, var(--color-danger) 0%, color-mix(in srgb, var(--color-danger) 70%, black) 100%)',
-  ANNOUNCEMENT: 'linear-gradient(135deg, var(--color-primary-500) 0%, var(--color-primary-700) 100%)',
-  BROADCAST: 'linear-gradient(135deg, var(--color-chart-fair) 0%, color-mix(in srgb, var(--color-chart-fair) 70%, black) 100%)',
-};
-
 export type EventStatus = 'upcoming' | 'today' | 'week' | 'past';
 export type EventView = 'cards' | 'list' | 'table';
 export type EventTypeFilter = EventType | 'ALL';
@@ -73,8 +67,6 @@ export const EVENT_STATUS_EMPTY: Record<EventStatus, string> = {
   week: 'No events this week',
   past: 'No past events',
 };
-
-export const EVENT_GRID_CLASS = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3';
 
 export const EVENT_VIEW_TABS: ViewTab<EventView>[] = [
   { key: 'cards', label: 'Cards', icon: LayoutGrid },

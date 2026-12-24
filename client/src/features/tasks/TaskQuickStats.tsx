@@ -1,6 +1,4 @@
 import { StatusFigureStats, type StatusFigureItem } from "../dashboard/StatusFigureStats";
-import { StatusPhoneStrip } from "../dashboard/StatusPhoneStrip";
-import { workPhoneItems } from "../dashboard/statusPhoneItems";
 
 export type QuickFilterKey = 'pending' | 'completed' | 'due' | 'delayed';
 
@@ -18,25 +16,15 @@ const ITEMS: readonly StatusFigureItem<QuickFilterKey>[] = [
   { key: 'delayed', kind: 'late', label: 'Delayed', help: 'Delegations past their deadline. Tap to show only these, tap again to show all.' },
 ];
 
-const PHONE_ITEMS = workPhoneItems();
-
 interface TaskQuickStatsProps {
   counts: QuickFilterCounts;
-  total: number;
   active: QuickFilterKey | null;
   onToggle: (key: QuickFilterKey) => void;
-  onClear?: () => void;
   isLoading?: boolean;
   error?: boolean;
   onRetry?: () => void;
 }
 
-export const TaskQuickStats = ({ counts, total, active, onToggle, isLoading, error, onRetry }: TaskQuickStatsProps) => {
-  const figures = <StatusFigureStats items={ITEMS} counts={counts} total={total} active={active} onToggle={onToggle} isLoading={isLoading} error={error} onRetry={onRetry} label="Delegation figures" phoneCompact />;
-  return error ? figures : (
-    <>
-      <StatusPhoneStrip items={PHONE_ITEMS} counts={counts} active={active} onToggle={onToggle} isLoading={isLoading} label="Delegation figures" />
-      <div className="hidden sm:block">{figures}</div>
-    </>
-  );
-};
+export const TaskQuickStats = (props: TaskQuickStatsProps) => (
+  <StatusFigureStats items={ITEMS} label="Delegation figures" {...props} />
+);

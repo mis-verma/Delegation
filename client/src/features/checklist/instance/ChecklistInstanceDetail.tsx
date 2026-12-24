@@ -6,11 +6,10 @@ import { useParams, useNavigate, useSearchParams } from 'react-router';
 import { useGoBack } from '../../../lib/historyBack';
 import { ArrowDown, ArrowLeft, CheckCheck, ShieldQuestion, CornerUpLeft, Pencil, Clock, ClipboardX, ListTodo, Eye, RotateCcw, History } from 'lucide-react';
 import { RunActivityDialog } from './RunActivityDialog';
-import { PeriodTabControl } from '../../dashboard/PeriodTabControl';
 import { useMyExtraWorkingDaysQuery } from '../../admin/holidays/hook';
 import { cn } from '@/lib/utils';
 import {
-  Button, EmptyState, Fab, IconChip, InlineError, NoticeBanner, PANEL_CLASS, Skeleton, StatusChip, VerificationNoteBanner, ActionLabel, ApprovalStatusChip, VerifiedByChip, VerifiedAtChip, } from '../../../components';
+  Button, CardMenu, EmptyState, IconChip, InlineError, NoticeBanner, PANEL_CLASS, Skeleton, SlidingTabs, StatusChip, VerificationNoteBanner, ApprovalStatusChip, VerifiedByChip, VerifiedAtChip, type DropdownAction, type SlidingTabOption } from '../../../components';
 import { useChecklistInstanceQuery, useRevokeChecklistSubmissionMutation } from '../hook';
 import { FillerCanChangeContext } from './useCanReopen';
 import { revokeMsLeft } from './revokeWindow';
@@ -77,11 +76,9 @@ const namesLine = (names: string[] | undefined, firstNameOnly = false) => {
 };
 
 const DetailSkeleton = () => (
-  <div className="flex flex-col gap-6 w-full" role="status" aria-label="Loading checklist">
-    <div className="flex items-center justify-between gap-3">
-      <Skeleton className="h-8 pointer-coarse:h-11 w-20 rounded-md" />
-    </div>
-    <div className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-4 sm:p-5')}>
+  <div className="flex flex-col gap-3 w-full" role="status" aria-label="Loading checklist">
+    <Skeleton className="h-8 pointer-coarse:h-11 w-20 rounded-md max-md:hidden" />
+    <div className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3.5 sm:p-4')}>
       <div className="flex flex-col gap-1.5">
         <Skeleton className="h-6 w-2/3" />
         <Skeleton className="h-3 w-1/2" />
@@ -234,7 +231,8 @@ export const ChecklistInstanceDetail = () => {
   const fillProgress: FillProgress = { done, total, left, overdue, people: auditPeopleProgress(instance.items), photosMissing };
   // A run whose every question is not applicable still has to be handed in, so it counts as fillable too.
   const filling = canWork && !answersLocked && instance.items.length > 0 && !canReview;
-  const showAside = filling || canReview;
+  // Once a run is handed in with nothing left to add, the side column has no job and the questions take its room.
+  const showAside = (filling || canReview) && (!isSubmittedStatus(instance.verificationStatus) || left > 0 || photosMissing.count > 0);
   const show: ShowMode = canReview ? 'all' : pickedShow ?? 'all';
   const lastIndex = Math.max(0, instance.items.length - 1);
   const currentIndex = Math.min(oneIndex, lastIndex);
@@ -280,7 +278,11 @@ export const ChecklistInstanceDetail = () => {
         namesLine(labels.assigneeNames),
         `${runCadenceLabel(instance)}, ${formatPeriodSpan(instance)}`,
       ].filter(Boolean);
-  const modeOptions = ['all', 'left', 'one'] as const;
+  const showOptions: SlidingTabOption<ShowMode>[] = [
+    { value: 'all', label: 'All' },
+    ...(left > 0 || show === 'left' ? [{ value: 'left' as const, label: `Left ${left}` }] : []),
+    { value: 'one', label: 'One by one' },
+  ];
   const changeShow = (next: ShowMode) => {
     if (next === 'one') setOneIndex(Math.max(0, instance.items.findIndex((i) => !answered(i))));
     setShow(next);
@@ -294,6 +296,11 @@ export const ChecklistInstanceDetail = () => {
   const canReset = isAdminOrPC && hasResponses;
   const canStartOver = !isAdminOrPC && fillerCanChange && hasResponses;
   const autoSubmitAt = autoSubmitAtOf(instance.items);
+  const manageActions: DropdownAction[] = [
+    { label: 'Edit template', hint: 'Changes apply to future runs, not this one', icon: Pencil, onClick: () => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`) },
+    { label: 'Activity', hint: 'Who answered or changed what', icon: History, onClick: () => setActivityOpen(true) },
+    ...(canReset ? [{ label: 'Reset answers', hint: 'Clears every answer, remark and photo', icon: RotateCcw, variant: 'destructive' as const, separatorBefore: true, onClick: () => void resetRun.run(instance) }] : []),
+  ];
 
   return (
     <ReviewEditsProvider
@@ -305,18 +312,15 @@ export const ChecklistInstanceDetail = () => {
     >
     <FillerCanChangeContext.Provider value={fillerCanChange}>
     <PhotoRemovalProvider value={photosRemovable}>
-    <div className="flex flex-col gap-6 w-full">
-      <div className={'flex items-center justify-between gap-3 max-md:hidden'}>
-        <Button variant="ghost" size="sm" className="max-md:hidden" onClick={goBackToList} aria-label="Back">
-          <ArrowLeft size={16} aria-hidden />
-          Back
-        </Button>
+    <div className="flex flex-col gap-3 w-full">
+      <Button variant="ghost" size="sm" className="self-start max-md:hidden" onClick={goBackToList} aria-label="Back">
+        <ArrowLeft size={16} aria-hidden />
+        Back
+      </Button>
 
-      </div>
-
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
+      <div className={cn('flex flex-col', showAside && 'lg:grid lg:grid-cols-12 lg:items-start lg:gap-6')}>
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
-      <div className={cn(PANEL_CLASS, 'sticky top-0 z-20 flex flex-col gap-3 p-3.5 sm:p-5')}>
+      <div className={cn(PANEL_CLASS, 'sticky top-0 z-20 flex flex-col gap-3 p-3.5 sm:p-4')}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="t-title font-display font-bold leading-snug text-text break-words">
@@ -325,51 +329,13 @@ export const ChecklistInstanceDetail = () => {
             <p className="t-meta font-display text-text-muted line-clamp-2">{metaParts.join(' · ')}</p>
             <KeyDates instance={instance} />
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">
             <StatusChip status={chipStatus} title={dueTooltip(instance, chipStatus, now)} iconOnlyOnMobile />
-            {isAdminOrPC && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="max-md:hidden"
-                onClick={() => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`)}
-                aria-label="Edit this checklist's template"
-                title="Edit this checklist's template. Changes apply to future runs, not this one."
-              >
-                <Pencil size={14} aria-hidden />
-                <ActionLabel>Edit template</ActionLabel>
-              </Button>
-            )}
-            {isAdminOrPC && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="max-md:hidden"
-                onClick={() => setActivityOpen(true)}
-                title="See who answered, marked N/A or changed what on this checklist"
-              >
-                <History size={14} aria-hidden />
-                <ActionLabel>Activity</ActionLabel>
-              </Button>
-            )}
-            {canReset && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="max-md:hidden text-danger hover:border-danger/40 hover:text-danger"
-                disabled={resetRun.isPending}
-                isLoading={resetRun.isPending}
-                onClick={() => void resetRun.run(instance)}
-                title="Clear every answer, remark, N/A mark and photo, and send it back to Not started"
-              >
-                {!resetRun.isPending && <RotateCcw size={14} aria-hidden />}
-                <ActionLabel>Reset answers</ActionLabel>
-              </Button>
-            )}
+            {isAdminOrPC && <CardMenu name={displayTitle(instance.title)} items={manageActions} busy={resetRun.isPending} />}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 empty:hidden">
           {doneLate && <IconChip disc icon={Clock} tone="bg-status-progress" label="Done late" iconOnlyOnMobile />}
           {overtime && <IconChip disc icon={Clock} tone="bg-status-progress" label={`Overtime: ${overtime.reason}`} iconOnlyOnMobile />}
           {(isComplete || instance.verificationStatus !== 'NOT_SUBMITTED') && (
@@ -394,34 +360,24 @@ export const ChecklistInstanceDetail = () => {
               Submitted{isAdminOrPC ? ` ${formatDateTime(instance.submittedAt)}` : ''}{instance.submittedByName ? ` by ${instance.submittedByName}` : ''}
             </span>
           )}
-        </div>
-
-        {isAdmin && (
-          <div className="hidden sm:block">
-            <ChecklistScoreBreakdown definitionId={instance.definitionId} title={displayTitle(instance.title)} />
-          </div>
-        )}
-
-        <div className="rounded-xl border border-border/60 bg-surface p-3.5 sm:hidden">
-          <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={compliance} />
-        </div>
-
-        <div className={cn('hidden rounded-xl border border-border/60 bg-surface p-4 sm:block', showAside && 'lg:hidden')}>
-          <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={compliance} />
-        </div>
-
-        {filling && (
-          <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 sm:flex">
-            <span className="t-meta font-display font-semibold text-text-muted">Show</span>
-            <PeriodTabControl
+          {isAdmin && (
+            <div className="max-sm:hidden">
+              <ChecklistScoreBreakdown definitionId={instance.definitionId} title={displayTitle(instance.title)} />
+            </div>
+          )}
+          {filling && (
+            <SlidingTabs
+              label="Show questions"
+              size="sm"
               value={show}
-              options={modeOptions}
-              labels={{ all: 'All', left: `Left ${left}`, one: 'One by one' }}
+              options={showOptions}
               onChange={changeShow}
-              className="w-full sm:w-fit"
+              className="ml-auto max-sm:hidden"
             />
-          </div>
-        )}
+          )}
+        </div>
+
+        <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={compliance} className={cn(showAside && 'lg:hidden')} />
 
         {isPointsScored(instance) && (
           <AuditScorePanel items={instance.items} className="border-t border-border/60 pt-3" />
@@ -538,7 +494,7 @@ export const ChecklistInstanceDetail = () => {
 
           <CorrectionRoundContext.Provider value={sentBackAtOf(instance)}>
           <PhotoReviewContext.Provider value={canReview && instance.verificationStatus === 'PENDING_APPROVAL' ? { kind: 'run', ownerId: instanceId } : null}>
-            <div className="flex flex-col gap-3">
+            <div className={cn('flex flex-col gap-3', !showAside && shownItems.length > 1 && 'xl:grid xl:grid-cols-2 xl:items-start')}>
               {show === 'left' && shownItems.length === 0 && (
                 <div className={cn(PANEL_CLASS, 'flex items-center gap-3 p-4')}>
                   <CheckCheck className="size-5 text-success shrink-0" aria-hidden />
@@ -640,17 +596,6 @@ export const ChecklistInstanceDetail = () => {
         )}
       </div>
     </div>
-    {isAdminOrPC && (
-      <Fab
-        actions={[
-          { key: 'edit-template', label: 'Edit template', icon: Pencil, onClick: () => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`) },
-          { key: 'activity', label: 'Activity', icon: History, onClick: () => setActivityOpen(true) },
-          ...(canReset ? [{ key: 'reset-answers', label: 'Reset answers', icon: RotateCcw, disabled: resetRun.isPending, onClick: () => void resetRun.run(instance) }] : []),
-        ]}
-        icon={Pencil}
-        aria-label="Edit this checklist's template"
-      />
-    )}
     {isAdminOrPC && (
       <RunActivityDialog open={activityOpen} onClose={() => setActivityOpen(false)} instanceId={instance.id} items={instance.items} />
     )}

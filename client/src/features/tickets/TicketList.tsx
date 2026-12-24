@@ -203,10 +203,8 @@ export const TicketList = () => {
 
         <TicketQuickStats
           counts={organizer.quickCounts}
-          total={organizer.scopedTotal}
           active={organizer.quickFilter}
           onToggle={organizer.toggleQuickFilter}
-          onClear={organizer.clearQuickFilter}
           isLoading={isPending}
           error={isError && (paged ? !pageQuery.data : !boardQuery.data)}
           onRetry={() => void refetch()}
