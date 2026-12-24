@@ -7,6 +7,7 @@ export interface LeaveEntry {
   id: string;
   userId: string;
   userName: string;
+  departmentId: string | null;
   departmentName: string | null;
   startDate: string;
   endDate: string;

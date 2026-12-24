@@ -1,6 +1,5 @@
 import type { CONVERSATION_SLOTS } from "../../../db/schema/task.js"
-import { resolveAssignee } from "./providers/task.ai.service.js"
-import { departmentService } from "../../departments/department.service.js"
+import { resolvePeopleAndDepartment, whichOneQuestion } from "./providers/task.ai.service.js"
 import { resolveDueDateLocally, resolvePriorityAnswer } from "./slotFilling.js"
 
 type ConversationSlot = (typeof CONVERSATION_SLOTS)[number]
@@ -21,20 +20,25 @@ export interface ConversationDraftLike {
     wonBy: string | null
 }
 
+type SlotContext = { rankFallbackPriority: "low" | "medium" | "high"; senderStoreId?: string | null }
+/** `askAgain` means the answer fits several people or departments, so `ack` asks which one and the slot stays open. */
+type SlotAnswer = { draft: ConversationDraftLike; ack: string; askAgain?: boolean }
+
 type SlotResolver = (
     answer: string,
     draft: ConversationDraftLike,
-    ctx: { rankFallbackPriority: "low" | "medium" | "high" }
-) => Promise<{ draft: ConversationDraftLike; ack: string }>
+    ctx: SlotContext
+) => Promise<SlotAnswer>
 
 const SLOT_RESOLVERS: Record<ConversationSlot, SlotResolver> = {
     assignee: async (answer, draft) => {
-        const match = await resolveAssignee(answer, draft.departmentName || undefined)
+        const { person: { match, confidence, among } } = await resolvePeopleAndDepartment({ person: answer, department: draft.departmentName })
+        if (confidence === "shared") return { draft, ack: whichOneQuestion(answer, among), askAgain: true }
         return {
             draft: {
                 ...draft,
                 assigneeId: match?.id ?? null,
-                assigneeName: match ? `${match.firstName} ${match.lastName ?? ""}`.trim() : answer.trim(),
+                assigneeName: match?.name ?? answer.trim(),
             },
             ack: match
                 ? `Assigned to ${match.firstName}.`
@@ -42,8 +46,9 @@ const SLOT_RESOLVERS: Record<ConversationSlot, SlotResolver> = {
         }
     },
 
-    department: async (answer, draft) => {
-        const match = await departmentService.resolveByName(answer)
+    department: async (answer, draft, { senderStoreId }) => {
+        const { department: { match, confidence, among } } = await resolvePeopleAndDepartment({ department: answer }, senderStoreId)
+        if (confidence === "shared") return { draft, ack: whichOneQuestion(answer, among), askAgain: true }
         return {
             draft: {
                 ...draft,
@@ -79,7 +84,7 @@ export async function resolveSlotAnswer(
     slot: ConversationSlot,
     answer: string,
     draft: ConversationDraftLike,
-    ctx: { rankFallbackPriority: "low" | "medium" | "high" }
-): Promise<{ draft: ConversationDraftLike; ack: string }> {
+    ctx: SlotContext
+): Promise<SlotAnswer> {
     return SLOT_RESOLVERS[slot](answer, draft, ctx)
 }

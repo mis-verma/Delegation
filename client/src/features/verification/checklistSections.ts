@@ -53,4 +53,4 @@ export const buildSections = (rows: readonly ChecklistRow[], today: string): Che
 
 /** One section per department and store, kept in the queue's own order so the riskiest lead. */
 export const buildDepartmentSections = (rows: readonly ChecklistRow[]): ChecklistSection[] =>
-  sectionsBy(rows, ({ deptName, storeName }) => ({ key: `${deptName}|${storeName ?? ''}`, label: deptName, detail: storeName ?? '' }));
+  sectionsBy(rows, ({ deptIds, deptName, storeName, instance }) => ({ key: `${deptIds.join(',')}|${instance.storeId}`, label: deptName, detail: storeName ?? '' }));

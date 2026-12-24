@@ -1,11 +1,10 @@
 import type { Request, Response } from "express";
-import { extractTaskFromText, resolveAssignee, resolveDueDate, priorityForCreatorRank } from "../tasks/ai/providers/task.ai.service.js"
+import { extractTaskFromText, resolveDueDate, resolvePeopleAndDepartment, priorityForCreatorRank, whichOneQuestion } from "../tasks/ai/providers/task.ai.service.js"
 import { taskService } from "../tasks/task.service.js";
 import { findActiveUserByPhone } from "../users/phone.js";
 import { transcribeVoiceNote } from "../whatsapp/transcription.service.js";
 import { sendDoubleTickMessage, verifyDoubleTickAuth, downloadDoubleTickAudio } from "./doubletick.service.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
-import { departmentService } from "../departments/department.service.js";
 import { claimInboundMessage } from "../../utils/inboundMessageDedupe.js";
 import { SLOT_QUESTIONS, CANCEL_PATTERN, DATE_HINT_PATTERN, derivePriorityHint, computeMissingSlots } from "../tasks/ai/slotFilling.js";
 import { resolveSlotAnswer, type ConversationDraftLike } from "../tasks/ai/slotResolvers.js";
@@ -114,12 +113,17 @@ export const doubletickController = {
                 }
 
                 const currentDraft = toDraftObject(conversation);
-                const { draft: updatedDraft, ack } = await resolveSlotAnswer(
+                const { draft: updatedDraft, ack, askAgain } = await resolveSlotAnswer(
                     conversation.pendingSlot,
                     text,
                     currentDraft,
-                    { rankFallbackPriority: rankFallback },
+                    { rankFallbackPriority: rankFallback, senderStoreId: sender.storeId },
                 );
+
+                if (askAgain) {
+                    await sendDoubleTickMessage(from, ack);
+                    return;
+                }
 
                 const advance = await advanceConversation(conversation, updatedDraft);
                 if (advance.status === "raced") return;
@@ -145,8 +149,10 @@ export const doubletickController = {
         try {
             const referenceDate = new Date();
             const extraction = await extractTaskFromText(text, referenceDate);
-            const assignee = await resolveAssignee(extraction.assigneeName, extraction.department);
-            const department = await departmentService.resolveByName(extraction.department);
+            const found = await resolvePeopleAndDepartment({ person: extraction.assigneeName, department: extraction.department }, sender.storeId);
+            const assignee = found.person.match;
+            const department = found.department.match;
+            const sharedName = found.person.confidence === "shared";
             const priorityHint = derivePriorityHint(text);
 
             const draft: ConversationDraftLike = {
@@ -156,7 +162,7 @@ export const doubletickController = {
                 priority: priorityHint ?? rankFallback,
                 dueDate: DATE_HINT_PATTERN.test(text) ? resolveDueDate(extraction.dueDateISO, text, referenceDate) : null,
                 assigneeId: assignee?.id ?? null,
-                assigneeName: assignee ? `${assignee.firstName} ${assignee.lastName ?? ""}`.trim() : (extraction.assigneeName || ""),
+                assigneeName: assignee?.name ?? (sharedName ? "" : extraction.assigneeName || ""),
                 departmentId: department?.id ?? null,
                 departmentName: department?.name ?? (extraction.department || ""),
                 rawInput: text,
@@ -179,7 +185,7 @@ export const doubletickController = {
             const [firstSlot, ...remainingSlots] = missing;
             if (!firstSlot) return;
             await startConversation({ phone: from, userId: sender.id, firstSlot, remainingSlots, draft });
-            await sendDoubleTickMessage(from, SLOT_QUESTIONS[firstSlot]);
+            await sendDoubleTickMessage(from, sharedName && firstSlot === "assignee" ? whichOneQuestion(extraction.assigneeName, found.person.among) : SLOT_QUESTIONS[firstSlot]);
         } catch (err) {
             console.error("DoubleTick task creation failed:", err);
             await sendDoubleTickMessage(from, "Sorry, something went wrong creating that delegation. Please try again or add it manually.");

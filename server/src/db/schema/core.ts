@@ -99,8 +99,12 @@ export const departments = mysqlTable(
   'Department',
   {
     id: varchar('id', { length: 191 }).primaryKey().$defaultFn(() => createId()),
+    /** The full name, unique everywhere: "Sales · Rohru". Built from `shortName` and the store, never typed. */
     name: varchar('name', { length: 191 }).notNull(),
+    /** The department's own name inside its store: "Sales". */
+    shortName: varchar('shortName', { length: 191 }).notNull(),
     isActive: boolean('isActive').notNull().default(true),
+    /** The store this department sits in; none for a company-wide one. */
     storeId: varchar('storeId', { length: 191 }).references(() => stores.id),
     headOptional: boolean('headOptional').notNull().default(false),
     alarmReminders: boolean('alarmReminders').notNull().default(false),

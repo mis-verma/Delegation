@@ -128,7 +128,7 @@ const StoreSectionComponent = ({
               {node.departments.length === 0 && node.directUsers.length === 0 ? (
                 <p className="flex items-center justify-center gap-2 rounded-xl border border-border px-4 py-6 text-center t-meta font-display text-text-muted">
                   <Layers className="size-4 shrink-0 text-text-light" aria-hidden />
-                  This store has no departments or staff yet. Assign a department to it from People &amp; Teams.
+                  This store has no departments or staff yet. Add its first department on the Departments tab.
                 </p>
               ) : (
                 <div className="flex flex-col gap-3">

@@ -41,6 +41,7 @@ const problemOf = (row: UserImportRow): string | null => {
   if (row.alreadyExists) return 'Already has an account';
   if (row.duplicateInFile) return 'Email appears twice in the file';
   if (row.phoneInvalid) return `Phone "${row.phoneText}" is not valid`;
+  if (row.departmentShared) return `Several stores have "${row.departmentText}". Fill in the Store column`;
   if (row.departmentText && !row.departmentId) return `No department called "${row.departmentText}"`;
   if (row.storeText && !row.storeId) return `No store called "${row.storeText}"`;
   if (!row.roleMatched) return `Role "${row.roleText}" is not recognised`;

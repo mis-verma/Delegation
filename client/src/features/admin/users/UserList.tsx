@@ -16,7 +16,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { UserCard, UserCardSkeleton } from './UserCard';
 import { UserTable } from './UserTable';
 import { UserRows } from './UserRows';
-import { UserDepartmentGroups } from './UserDepartmentGroups';
+import { UserTeams } from './UserTeams';
 import { UserToolbar } from './UserToolbar';
 import { UserImportModal } from './UserImportModal';
 import { BulkBar } from './BulkBar';
@@ -24,7 +24,8 @@ import { OffboardDialog } from './OffboardDialog';
 import type { UserActionHandlers } from './UserActionsMenu';
 import { ResetPasswordDialog } from './ResetPasswordDialog';
 import { useFilteredUsers } from './useFilteredUsers';
-import { fullName, peopleCount } from './userDisplay';
+import { fullName, peopleCount, type DepartmentNameOf } from './userDisplay';
+import { departmentLabelBeside, departmentOptions } from '../../departments/departmentOptions';
 import { presenceLabel } from '../presenceDisplay';
 import { useMonthScores } from '../directory/orgScoreData';
 import { ROLE_META, isDepartmentHead } from '../roleBadge';
@@ -37,6 +38,7 @@ import {
   FormChunkFallback,
   FormLoadError,
   InlineError,
+  LoadIn,
   PageNav,
   useConfirm,
 } from '../../../components';
@@ -85,7 +87,12 @@ export const UserList = () => {
   const { user: me } = useAuth();
   const isPc = me?.role === 'PC';
 
+  const departmentsById = useMemo(() => new Map((departments ?? []).map(d => [d.id, d])), [departments]);
   const departmentNames = useMemo(() => new Map((departments ?? []).map(d => [d.id, d.name])), [departments]);
+  const departmentNameOf = useCallback<DepartmentNameOf>((u) => {
+    const department = u.departmentId ? departmentsById.get(u.departmentId) : undefined;
+    return department && departmentLabelBeside(department, u.storeId);
+  }, [departmentsById]);
   const storeNames = useMemo(() => new Map((stores ?? []).map(s => [s.id, s.name])), [stores]);
   const presenceById = useMemo(() => new Map((presenceRows ?? []).map(p => [p.id, p])), [presenceRows]);
   const scores = useMonthScores('person');
@@ -94,14 +101,8 @@ export const UserList = () => {
   const list = useFilteredUsers({ users, departmentNames, storeNames, presenceById, pageSize: PAGE_SIZE });
   const { filters, filtered, pageRows, view } = list;
 
-  const departmentOptions = useMemo(
-    () => [{ value: '', label: 'All departments' }, ...(departments ?? []).map(d => ({ value: d.id, label: d.name }))],
-    [departments],
-  );
-  const storeOptions = useMemo(
-    () => [{ value: '', label: 'All stores' }, ...(stores ?? []).map(s => ({ value: s.id, label: s.name }))],
-    [stores],
-  );
+  const departmentChoices = useMemo(() => departmentOptions(departments ?? [], stores ?? []), [departments, stores]);
+  const storeChoices = useMemo(() => (stores ?? []).map(s => ({ value: s.id, label: s.name })), [stores]);
 
   const { mutate: updateUser } = reactivateMut;
   const { mutate: deleteUser } = deleteMut;
@@ -137,7 +138,7 @@ export const UserList = () => {
   const busyId = (reactivateMut.isPending && reactivateMut.variables?.id) || (deleteMut.isPending && deleteMut.variables) || null;
 
   const peopleById = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
-  const exportRowsBy = (order: PeopleExportOrder): TableRows => peopleRosterRows(filtered, order, { departmentNames, storeNames, peopleById });
+  const exportRowsBy = (order: PeopleExportOrder): TableRows => peopleRosterRows(filtered, order, { departmentNameOf, storeNames, peopleById });
 
   const canSelect = useCallback((u: AdminUser) => u.id !== me?.id && !(me?.role === 'PC' && (u.role === 'ADMIN' || u.role === 'OWNER')), [me?.id, me?.role]);
   const selectedPeople = useMemo(() => filtered.filter(u => selectedIds.has(u.id) && canSelect(u)), [filtered, selectedIds, canSelect]);
@@ -216,7 +217,7 @@ export const UserList = () => {
       <UserCard
         key={u.id}
         user={u}
-        departmentName={u.departmentId ? departmentNames.get(u.departmentId) : undefined}
+        departmentName={departmentNameOf(u)}
         storeName={u.storeId ? storeNames.get(u.storeId) : undefined}
         online={presence?.online}
         presenceText={presenceLabel(presence)}
@@ -257,7 +258,7 @@ export const UserList = () => {
       table: () => (
         <UserTable
           users={pageRows}
-          departmentNames={departmentNames}
+          departmentNameOf={departmentNameOf}
           storeNames={storeNames}
           presenceById={presenceById}
           selectedIds={selectedIds}
@@ -273,19 +274,20 @@ export const UserList = () => {
         />
       ),
       group: () => (
-        <UserDepartmentGroups
+        <UserTeams
           users={filtered}
-          departmentNames={departmentNames}
+          departments={departments ?? []}
+          stores={stores ?? []}
           renderCard={renderCard}
-          renderRows={(people) => (
+          renderRows={(people, team) => (
             <UserRows
               users={people}
-              departmentNames={departmentNames}
+              departmentNameOf={departmentNameOf}
               storeNames={storeNames}
               presenceById={presenceById}
               busyId={busyId ?? undefined}
               selfId={me?.id}
-              hideDepartment
+              team={team}
               {...actions}
             />
           )}
@@ -294,7 +296,7 @@ export const UserList = () => {
       list: () => (
         <UserRows
           users={pageRows}
-          departmentNames={departmentNames}
+          departmentNameOf={departmentNameOf}
           storeNames={storeNames}
           presenceById={presenceById}
           busyId={busyId ?? undefined}
@@ -302,7 +304,7 @@ export const UserList = () => {
           {...actions}
         />
       ),
-      cards: () => <div className={CARD_GRID}>{pageRows.map(renderCard)}</div>,
+      cards: () => <LoadIn className={CARD_GRID}>{pageRows.map(renderCard)}</LoadIn>,
     };
 
     return (
@@ -330,8 +332,8 @@ export const UserList = () => {
         onView={list.setView}
         hasFilters={list.hasFilters}
         onClear={list.clearFilters}
-        departmentOptions={departmentOptions}
-        storeOptions={storeOptions}
+        departmentOptions={departmentChoices}
+        storeOptions={storeChoices}
         shownCount={filtered.length}
         totalPeople={users.length}
         resultText={resultText}

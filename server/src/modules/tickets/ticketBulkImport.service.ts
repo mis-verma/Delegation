@@ -6,7 +6,8 @@ import { parse as parseCsv } from "csv-parse/sync"
 import ExcelJS from "exceljs"
 import { AppError } from "../../utils/AppError.js"
 import { parseImportDate } from "../../utils/importDate.js"
-import { matchExactOrFuzzy, looksLikeEmail, type MatchConfidence } from "../../utils/fuzzyMatch.js"
+import { matchExactOrFuzzy, NO_MATCH, type MatchConfidence } from "../../utils/fuzzyMatch.js"
+import { matchPersonAndDepartment, personLabel } from "../../utils/orgMatch.js"
 import { ticketService } from "./ticket.service.js"
 import { userService } from "../users/user.service.js"
 import { departmentService } from "../departments/department.service.js"
@@ -227,8 +228,6 @@ export const resolveDueHours = (raw: string): { tatHours: number | null; invalid
     return { tatHours: hours, invalid: false }
 }
 
-const emailInBrackets = (value: string): string | undefined => value.match(/\(([^()\s]+@[^()\s]+)\)\s*$/)?.[1]
-
 export const ticketBulkImportService = {
     async parseFile(buffer: Buffer, mimetype: string): Promise<{ rows: TicketBulkImportRawRow[] }> {
         const startsWith = (a: number, b: number) => buffer.length > 3 && buffer[0] === a && buffer[1] === b
@@ -250,28 +249,16 @@ export const ticketBulkImportService = {
             categoryService.list(),
             db.select({ id: tags.id, name: tags.name }).from(tags),
         ])
-        const userLabel = (u: { firstName: string; lastName: string | null }) => `${u.firstName} ${u.lastName ?? ""}`.trim()
+        const people = assignableUsers.map((u) => ({ id: u.id, name: personLabel(u), email: u.email, storeId: u.storeId, departmentId: u.departmentId }))
 
         const rows: TicketBulkImportMatchedRow[] = rawRows.map((raw) => {
-            const bracketEmail = raw.assigneeName ? emailInBrackets(raw.assigneeName) : undefined
-            const assigneeMatch = raw.assigneeName
-                ? (bracketEmail || looksLikeEmail(raw.assigneeName)
-                    ? matchExactOrFuzzy(bracketEmail ?? raw.assigneeName, assignableUsers, (u) => u.email)
-                    : matchExactOrFuzzy(raw.assigneeName, assignableUsers, userLabel))
-                : { match: null, confidence: "none" as MatchConfidence }
-            const departmentMatch = raw.departmentName
-                ? matchExactOrFuzzy(raw.departmentName, departments, (d) => d.name)
-                : { match: null, confidence: "none" as MatchConfidence }
-            const storeMatch = raw.storeName
-                ? matchExactOrFuzzy(raw.storeName, allStores, (s) => s.name)
-                : { match: null, confidence: "none" as MatchConfidence }
-            const categoryMatch = raw.categoryName
-                ? matchExactOrFuzzy(raw.categoryName, allCategories, (c) => c.name)
-                : { match: null, confidence: "none" as MatchConfidence }
+            const storeMatch = matchExactOrFuzzy(raw.storeName ?? "", allStores, (s) => s.name)
+            const { person: assigneeMatch, department: departmentMatch } = matchPersonAndDepartment({ person: raw.assigneeName, department: raw.departmentName }, people, departments, storeMatch.match?.id)
+            const categoryMatch = matchExactOrFuzzy(raw.categoryName ?? "", allCategories, (c) => c.name)
             const activeSubcategories = (allCategories.find((c) => c.id === categoryMatch.match?.id)?.subcategories ?? []).filter((s) => s.isActive)
             const subcategoryMatch = raw.subcategoryName && activeSubcategories.length
                 ? matchExactOrFuzzy(raw.subcategoryName, activeSubcategories, (s) => s.name)
-                : { match: null, confidence: "none" as MatchConfidence }
+                : NO_MATCH
             const { priority, matched: priorityMatched } = resolvePriority(raw.priority)
             const explicitTat = resolveTatHours(raw.tatHours)
             const fromDue = !raw.tatHours && raw.dueDate ? resolveDueHours(raw.dueDate) : null
@@ -319,7 +306,7 @@ export const ticketBulkImportService = {
 
         return {
             rows,
-            assignableUsers: assignableUsers.map((u) => ({ id: u.id, name: userLabel(u), email: u.email })),
+            assignableUsers: people.map(({ id, name, email }) => ({ id, name, email })),
             departments: departments.map((d) => ({ id: d.id, name: d.name })),
             stores: allStores,
             categories: allCategories.map((c) => ({ id: c.id, name: c.name, subcategories: c.subcategories.filter((s) => s.isActive).map((s) => ({ id: s.id, name: s.name })) })),

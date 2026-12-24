@@ -151,9 +151,9 @@ const matches = (departmentName: string, hint: string) => {
   return hint.length >= SHORT_HINT ? lower.includes(hint) : lower.split(/[^a-z]+/).includes(hint);
 };
 
-export const suggestDepartmentId = (hints: readonly string[], departments: readonly { id: string; name: string }[]): string => {
+export const suggestDepartmentId = (hints: readonly string[], departments: readonly { id: string; shortName: string }[]): string => {
   for (const hint of hints) {
-    const found = departments.find((department) => matches(department.name, hint));
+    const found = departments.find((department) => matches(department.shortName, hint));
     if (found) return found.id;
   }
   return '';

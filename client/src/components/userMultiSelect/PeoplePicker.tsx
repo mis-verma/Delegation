@@ -7,7 +7,7 @@ import { Button } from '../button';
 import { InlineError } from '../inlineError';
 import { Skeleton } from '../skeleton';
 import { PickerShell } from '../dateTime/PickerShell';
-import { groupByDepartment, userLabel } from './people';
+import { groupByDepartment, sharedNameIds, userLabel, type PeopleGroup } from './people';
 import { UserRow } from './UserRow';
 import { usePickedPeople } from './usePickedPeople';
 
@@ -55,7 +55,8 @@ const GroupHead = ({ label, users, picked, onSetAll }: GroupHeadProps) => {
 };
 
 interface PeopleListProps {
-  groups: [string, AssignableUser[]][];
+  groups: PeopleGroup[];
+  sharedNames: ReadonlySet<string>;
   picked: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onSetAll?: (ids: string[], on: boolean) => void;
@@ -65,18 +66,18 @@ interface PeopleListProps {
 const FIRST_ROWS = 24;
 
 /** The rows in view are drawn as the list opens and the rest right after, so a big store opens as fast as a small one. */
-const PeopleList = ({ groups, picked, onToggle, onSetAll }: PeopleListProps) => {
+const PeopleList = ({ groups, sharedNames, picked, onToggle, onSetAll }: PeopleListProps) => {
   const limit = useDeferredValue(Infinity, FIRST_ROWS);
   const sections = useMemo(() => {
-    const starts = groups.map((_, i) => groups.slice(0, i).reduce((n, [, users]) => n + users.length, 0));
-    return groups.map(([name, users], i) => ({ name, users, rows: users.slice(0, Math.max(0, limit - starts[i])) })).filter((s) => s.rows.length > 0);
+    const starts = groups.map((_, i) => groups.slice(0, i).reduce((n, group) => n + group.users.length, 0));
+    return groups.map(({ id, name, users }, i) => ({ id, name, users, rows: users.slice(0, Math.max(0, limit - starts[i])) })).filter((s) => s.rows.length > 0);
   }, [groups, limit]);
 
-  return sections.map(({ name, users, rows }) => (
-    <section key={name} aria-label={name} className="flex flex-col gap-0.5 not-first:border-t not-first:border-border/60 not-first:pt-1.5">
+  return sections.map(({ id, name, users, rows }) => (
+    <section key={id} aria-label={name} className="flex flex-col gap-0.5 not-first:border-t not-first:border-border/60 not-first:pt-1.5">
       <GroupHead label={name} users={users} picked={picked} onSetAll={onSetAll} />
       <div className="grid grid-cols-1 gap-0.5 @lg/people:grid-cols-2 @lg/people:gap-x-2">
-        {rows.map((u) => <UserRow key={u.id} user={u} checked={picked.has(u.id)} onToggle={onToggle} />)}
+        {rows.map((u) => <UserRow key={u.id} user={u} nameIsShared={sharedNames.has(u.id)} checked={picked.has(u.id)} onToggle={onToggle} />)}
       </div>
     </section>
   ));
@@ -95,9 +96,10 @@ export const PeoplePicker = ({ title, storeIds, departments, selected, onChange,
     if (!needle) return all;
     // A department's own name finds all of its people.
     return all
-      .map(([name, users]): [string, AssignableUser[]] => [name, name.toLowerCase().includes(needle) ? users : users.filter((u) => userLabel(u).toLowerCase().includes(needle))])
-      .filter(([, users]) => users.length > 0);
+      .map((group) => (group.name.toLowerCase().includes(needle) ? group : { ...group, users: group.users.filter((u) => userLabel(u).toLowerCase().includes(needle)) }))
+      .filter((group) => group.users.length > 0);
   }, [everyone, departments, needle]);
+  const sharedNames = useMemo(() => sharedNameIds(everyone), [everyone]);
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
@@ -119,7 +121,7 @@ export const PeoplePicker = ({ title, storeIds, departments, selected, onChange,
     return (
       <div className="flex flex-col gap-2">
         {!needle && groups.length > 1 && <GroupHead label={everyoneLabel} users={everyone} picked={picked} onSetAll={setPeople} />}
-        <PeopleList groups={groups} picked={picked} onToggle={toggle} onSetAll={needle ? undefined : setPeople} />
+        <PeopleList groups={groups} sharedNames={sharedNames} picked={picked} onToggle={toggle} onSetAll={needle ? undefined : setPeople} />
       </div>
     );
   };

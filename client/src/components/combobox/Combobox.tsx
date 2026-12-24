@@ -19,6 +19,8 @@ export interface ComboboxOption {
   label: string;
   hint?: string;
   group?: string;
+  /** Shown once picked, where the group heading is out of sight. */
+  pickedLabel?: string;
   keywords?: readonly string[];
   lead?: ReactNode;
 }
@@ -152,7 +154,7 @@ export const Combobox = ({
     >
       {!isLoading && selected?.value && selected.lead}
       <span className={cn('flex-1 min-w-0 text-left line-clamp-2 break-words leading-snug', selected?.label ? 'text-text' : 'text-text-light font-normal')}>
-        {isLoading ? 'Loading...' : (selected?.label || placeholder)}
+        {isLoading ? 'Loading...' : (selected?.pickedLabel || selected?.label || placeholder)}
       </span>
       {isLoading ? (
         <Loader size="sm" variant="slate" className="w-3.5 h-3.5 shrink-0" />

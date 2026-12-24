@@ -274,9 +274,12 @@ export const diffAuditLog = (
 
     const beforeText = formatDiffValue(key, beforeVal, resolvers);
     const afterText = formatDiffValue(key, afterVal, resolvers);
-    if (beforeText === afterText) continue;
-
-    rows.push({ key, label: humanizeKey(key), before: beforeText, after: afterText });
+    if (beforeText !== afterText) {
+      rows.push({ key, label: humanizeKey(key), before: beforeText, after: afterText });
+    } else if (isIdLikeKey(key) && typeof beforeVal === 'string' && typeof afterVal === 'string') {
+      // Two people can share a name: handing over from one to the other is still a change.
+      rows.push({ key, label: humanizeKey(key), before: `${beforeText} (${shortId(beforeVal)})`, after: `${afterText} (${shortId(afterVal)})` });
+    }
   }
 
   return rows;
@@ -285,7 +288,6 @@ export const diffAuditLog = (
 const asText = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
 
-const shortEntityId = (id: string) => `#${id.slice(0, 8)}`;
 
 export const entityLink = (log: Pick<AuditLog, 'entityType' | 'entityId' | 'action'>): string | null => {
   if (log.action === 'DELETE') return null;
@@ -319,7 +321,7 @@ export const resolveEntityName = (log: AuditLog, rows: DiffRow[]): EntityName =>
     return { text: `${labels.join(', ')}${extra > 0 ? ` +${extra} more` : ''}`, isId: false };
   }
 
-  return { text: shortEntityId(log.entityId), isId: true };
+  return { text: shortId(log.entityId), isId: true };
 };
 
 const STATUS_CHIP_KEYS = new Set<string>([

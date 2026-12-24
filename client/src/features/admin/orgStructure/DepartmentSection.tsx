@@ -1,6 +1,6 @@
 import { memo, useId, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, CircleOff, Crown, Layers, Store as StoreIcon, TriangleAlert, Users } from 'lucide-react';
+import { ChevronDown, CircleOff, Crown, Layers, TriangleAlert, Users } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { EntityIconTile, AvatarStack } from '../../../components';
@@ -20,13 +20,12 @@ interface DepartmentSectionProps {
   isOpen: boolean;
   forceOpen: boolean;
   onToggle: (id: string) => void;
-  showUnassignedStoreHint?: boolean;
   onDropUser?: (userId: string, patch: OrgMovePatch) => void;
   onUserDragStart?: (user: DepartmentNode['users'][number]) => void;
   onUserDragEnd?: () => void;
 }
 
-export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, showUnassignedStoreHint, onDropUser, onUserDragStart, onUserDragEnd }: DepartmentSectionProps) => {
+export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, onDropUser, onUserDragStart, onUserDragEnd }: DepartmentSectionProps) => {
   const open = isOpen || forceOpen;
   const panelId = useId();
   const [isDropTarget, setIsDropTarget] = useState(false);
@@ -83,7 +82,7 @@ export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, show
         >
           <EntityIconTile icon={Layers} tone="primary" className="size-9" iconClassName="size-4" />
           <div className="min-w-0 flex-1 flex flex-col gap-1.5">
-            <span className="t-card font-display font-bold leading-snug text-text line-clamp-2 break-words">{department.name}</span>
+            <span className="t-card font-display font-bold leading-snug text-text line-clamp-2 break-words">{department.shortName}</span>
             {isDropTarget ? (
               <span className="t-meta font-display font-semibold text-primary-600 dark:text-primary-400">Drop to move here</span>
             ) : (
@@ -94,7 +93,6 @@ export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, show
                 ) : department.headOptional ? null : (
                   <CardChip icon={TriangleAlert} tone="warning" label="No head" />
                 )}
-                {showUnassignedStoreHint && <CardChip icon={StoreIcon} tone="warning" label="No store" />}
                 {!department.isActive && <CardChip icon={CircleOff} label="Inactive" />}
               </div>
             )}

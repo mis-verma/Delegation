@@ -43,11 +43,12 @@ const UserCardComponent = ({
 }: UserCardProps) => {
   const name = fullName(user);
   const muted = !user.isActive;
+  const tone = badgeTone(departmentName ? user.departmentId : null);
   const customRoleNames = useCustomRoleNames();
 
   return (
     <IdBadge
-      tone={badgeTone(departmentName ? user.departmentId : null)}
+      tone={tone}
       muted={muted}
       busy={busy}
       band={user.departmentId && departmentName ? (
@@ -63,7 +64,7 @@ const UserCardComponent = ({
         <BadgeBandLabel icon={<MapPinOff />} label="No department" />
       )}
       actions={<UserActionsMenu user={user} isBusy={busy} isSelf={isSelf} {...actions} />}
-      lead={<Avatar name={name} src={resolveAvatarUrl(user.avatarUrl)} size="lg" online={online} className="size-14 text-base" />}
+      lead={<Avatar name={name} src={resolveAvatarUrl(user.avatarUrl)} size="lg" online={online} className={cn('size-14 text-base', tone.solid)} />}
       aside={<PresenceChip compact online={online} text={presenceText} deactivated={!user.isActive} deactivatedLabel={deactivatedLabel(user)} />}
     >
       <div className="flex min-w-0 flex-col gap-1.5">

@@ -10,8 +10,8 @@ import {
   Combobox,
   SearchField,
   ViewToggle,
+  type ComboboxOption,
   type EntityStatusFilterValue,
-  type SelectDropdownOption,
   type ViewTab,
 } from '../../../components';
 import {
@@ -34,8 +34,8 @@ interface UserToolbarProps {
   onView: (view: UserView) => void;
   hasFilters: boolean;
   onClear: () => void;
-  departmentOptions: SelectDropdownOption<string>[];
-  storeOptions: SelectDropdownOption<string>[];
+  departmentOptions: ComboboxOption[];
+  storeOptions: ComboboxOption[];
   shownCount: number;
   totalPeople: number;
   resultText: string | null;
@@ -99,21 +99,17 @@ export const UserToolbar = ({
   const phone = useMediaQuery('(max-width: 639px)');
   const [showOptions, setShowOptions] = useState(false);
 
-  const departments = departmentOptions.filter((o) => o.value !== '');
-  const stores = storeOptions.filter((o) => o.value !== '');
   const places = [
-    { key: 'department', flag: 'noDepartment', label: 'Department', icon: Building2, options: departments },
-    { key: 'store', flag: 'noStore', label: 'Store', icon: Store, options: stores },
+    { key: 'department', flag: 'noDepartment', label: 'Department', icon: Building2, options: departmentOptions },
+    { key: 'store', flag: 'noStore', label: 'Store', icon: Store, options: storeOptions },
   ] as const;
 
   const filterChips: { key: string; label: string; icon: LucideIcon; clear: () => void }[] = [
     ...(filters.role ? [{ key: 'role', label: ROLE_META[filters.role].label, icon: ShieldCheck, clear: () => onFilters({ role: '' }) }] : []),
-    ...places.filter((p) => filters[p.key]).map((p) => ({
-      key: p.key,
-      label: p.options.find((o) => o.value === filters[p.key])?.label ?? p.label,
-      icon: p.icon,
-      clear: () => onFilters({ [p.key]: '' }),
-    })),
+    ...places.filter((p) => filters[p.key]).map((p) => {
+      const picked = p.options.find((o) => o.value === filters[p.key]);
+      return { key: p.key, label: picked?.pickedLabel ?? picked?.label ?? p.label, icon: p.icon, clear: () => onFilters({ [p.key]: '' }) };
+    }),
     ...QUICK_FILTERS.filter((q) => filters[q.key]).map((q) => ({ key: q.key, label: q.label, icon: q.icon, clear: () => onFilters({ [q.key]: false }) })),
   ];
 

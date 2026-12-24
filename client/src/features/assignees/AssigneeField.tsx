@@ -10,6 +10,7 @@ import { FIELD_LABEL_CLASS, FIELD_CARD_CLASS } from '../tasks/taskFormFieldStyle
 import { useAuth } from '../../context/AuthContext';
 import { OWN_SCOPE_ROLES } from '../../api/auth';
 import { UserForm } from '../admin/users/UserForm';
+import { sharedNameIds } from '../../components/userMultiSelect/people';
 import type { AssignableUser } from '../../api/users';
 import { useDepartmentsQuery } from '../tickets/hook';
 
@@ -80,6 +81,8 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
     .filter((u): u is AssignableUser => !!u);
 
   const grouped = useMemo(() => new Set((users ?? []).map((u) => hintOf(u) ?? '')).size > 1, [users, hintOf]);
+
+  const sharedNames = useMemo(() => sharedNameIds(users ?? []), [users]);
 
   const headsFirst = useCallback((a: AssignableUser, b: AssignableUser) => (showRoles ? Number(isHead(b)) - Number(isHead(a)) : 0), [showRoles]);
 
@@ -170,7 +173,7 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
     return {
       value: u.id,
       label: name,
-      hint: grouped ? (showRoles ? roleLabel(u) : undefined) : [hintOf(u), showRoles ? roleLabel(u) : undefined].filter(Boolean).join(' · '),
+      hint: [!grouped && hintOf(u), showRoles && roleLabel(u), sharedNames.has(u.id) && u.email].filter(Boolean).join(' · '),
       group: grouped ? hintOf(u) ?? 'No department' : undefined,
       lead: (
         <span className={`flex items-center justify-center size-8 rounded-full t-meta font-bold text-white shrink-0 ${avatarColorClass(name)}`}>

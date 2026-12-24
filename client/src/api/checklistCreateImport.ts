@@ -1,10 +1,10 @@
 import { apiFetch, freshToken, refreshAccessToken } from './http';
 import { downloadBlob } from '../lib/exportTable';
 import type { ChecklistRecurrence } from './checklistDefinitions';
+import type { MatchConfidence } from './matchConfidence';
 
 export type ApiResponse<T> = { success: boolean; data: T };
 
-export type CreateImportMatchConfidence = 'exact' | 'fuzzy' | 'none';
 
 // The question type of one imported row. Mirrors ANSWER_MODES on the server.
 // YES_PHOTO_NO_REMARKS is a Yes/No with a photo on Yes and a remark on No, and is the default.
@@ -20,9 +20,9 @@ export type CreateImportMatchedRow = {
   options: string[];
   recurrence: ChecklistRecurrence | null;
   personId: string | null;
-  personMatchConfidence: CreateImportMatchConfidence;
+  personMatchConfidence: MatchConfidence;
   storeId: string | null;
-  storeMatchConfidence: CreateImportMatchConfidence;
+  storeMatchConfidence: MatchConfidence;
 };
 
 export type CreateImportGroupPreview = {

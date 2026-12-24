@@ -30,7 +30,7 @@ export type ActivityEvent = {
     id: string
     kind: ActivityKind
     at: string
-    actor: { name: string; role: string | null } | null
+    actor: { id: string | null; name: string; role: string | null } | null
     from?: string | null
     to?: string | null
     remark?: string | null
@@ -193,7 +193,7 @@ export const activityService = {
         for (const r of rows) {
             const at = r.createdAt.toISOString()
             const known = byId.get(r.actorId)
-            const actor = known ? { name: known.name, role: known.role } : r.actorName ? { name: r.actorName, role: null } : null
+            const actor = known ? { id: r.actorId, name: known.name, role: known.role } : r.actorName ? { id: r.actorId, name: r.actorName, role: null } : null
             const push = (e: Omit<ActivityEvent, "id" | "at" | "actor">, suffix: string) => events.push({ id: `${r.id}-${suffix}`, at, actor, ...e })
             const b = asSnapshot(r.before), a = asSnapshot(r.after)
 
@@ -230,7 +230,7 @@ export const activityService = {
 
         if (!sawCreate && !truncated) {
             const maker = byId.get(entity.userId)
-            events.push({ id: "created", kind: "created", at: entity.createdAt.toISOString(), actor: maker ? { name: maker.name, role: maker.role } : null })
+            events.push({ id: "created", kind: "created", at: entity.createdAt.toISOString(), actor: maker ? { id: entity.userId, name: maker.name, role: maker.role } : null })
         }
 
         events.sort((x, y) => y.at.localeCompare(x.at))
@@ -239,7 +239,7 @@ export const activityService = {
         for (const e of events) {
             const isDuplicate = e.kind === "approved" && deduped.some(
                 (prev) => prev.kind === "approved"
-                    && prev.actor?.name === e.actor?.name
+                    && prev.actor?.id === e.actor?.id
                     && Math.abs(new Date(prev.at).getTime() - new Date(e.at).getTime()) < 5000
             )
 

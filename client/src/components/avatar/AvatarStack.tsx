@@ -2,6 +2,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { Avatar } from './Avatar';
 import { SIZE_CLASS } from './avatarSize';
+import { avatarColorClass } from '../../lib/avatarColors';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -22,7 +23,7 @@ export const AvatarStack = ({ people, max = 4, size = 'sm', className }: AvatarS
   return (
     <div className={cn('flex items-center -space-x-2', className)}>
       {shown.map((person, i) => (
-        <Avatar key={i} name={person.name} src={person.src} size={size} className="ring-2 ring-surface" />
+        <Avatar key={i} name={person.name} src={person.src} size={size} className={cn('ring-2 ring-surface', avatarColorClass(person.name))} />
       ))}
       {remaining > 0 && (
         <div

@@ -15,8 +15,9 @@ const user = (over: Partial<AdminUser> & { id: string; firstName: string }): Adm
 });
 
 describe('peopleRosterRows', () => {
+  const departmentNames = new Map([['d1', 'Operations'], ['d2', 'Accounts & Billing']]);
   const lookups = {
-    departmentNames: new Map([['d1', 'Operations'], ['d2', 'Accounts & Billing']]),
+    departmentNameOf: (u: AdminUser) => (u.departmentId ? departmentNames.get(u.departmentId) : undefined),
     storeNames: new Map([['s1', 'Solan'], ['s2', 'Rohru']]),
     peopleById: new Map<string, AdminUser>(),
   };

@@ -1,5 +1,6 @@
 import type { AdminUser, UserPresence } from '../../../api/admin';
 import type { LeaveEntry } from '../../../api/leave';
+import { WHOLE_COMPANY } from '../../departments/departmentOptions';
 import { countOrg, type OrgCounts } from './orgCounts';
 
 export interface NamedRow {
@@ -20,11 +21,10 @@ export interface OrgSnapshot {
   notSignedIn: number | null;
   online: number | null;
   onlineByStore: SnapshotRow[];
-  topDepartments: SnapshotRow[];
+  /** How many departments each store has; an empty id is the whole company. */
+  departmentsByStore: SnapshotRow[];
   storeHeadcounts: SnapshotRow[];
 }
-
-const TOP_DEPARTMENTS = 4;
 
 const dayOf = (iso: string): string => iso.slice(0, 10);
 
@@ -42,7 +42,7 @@ const rowsOf = (named: readonly NamedRow[], counts: Map<string, number>): Snapsh
 
 export const buildOrgSnapshot = (
   users: AdminUser[] | undefined,
-  departments: NamedRow[] | undefined,
+  departments: (NamedRow & { storeId: string | null })[] | undefined,
   stores: NamedRow[] | undefined,
   presence: UserPresence[] | undefined,
   leave: LeaveEntry[] | undefined,
@@ -51,6 +51,8 @@ export const buildOrgSnapshot = (
   const active = (users ?? []).filter((u) => u.isActive);
   const activeIds = new Set(active.map((u) => u.id));
   const onlineIds = new Set((presence ?? []).filter((p) => p.online && activeIds.has(p.id)).map((p) => p.id));
+  const activeDepartments = (departments ?? []).filter((d) => d.isActive);
+  const companyWide = activeDepartments.filter((d) => !d.storeId).length;
   const storeOf = new Map(active.map((u) => [u.id, u.storeId]));
 
   const leaveIds = new Set(
@@ -65,7 +67,10 @@ export const buildOrgSnapshot = (
     notSignedIn: presence ? presence.filter((p) => activeIds.has(p.id) && !p.online && p.lastActiveAt === null).length : null,
     online: users && presence ? onlineIds.size : null,
     onlineByStore: rowsOf(stores ?? [], tally([...onlineIds].map((id) => storeOf.get(id) ?? null))),
-    topDepartments: rowsOf(departments ?? [], tally(active.map((u) => u.departmentId))).slice(0, TOP_DEPARTMENTS),
+    departmentsByStore: [
+      ...rowsOf(stores ?? [], tally(activeDepartments.map((d) => d.storeId))),
+      ...(companyWide > 0 ? [{ id: '', label: WHOLE_COMPANY, count: companyWide }] : []),
+    ],
     storeHeadcounts: rowsOf(stores ?? [], tally(active.map((u) => u.storeId))),
   };
 };

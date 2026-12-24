@@ -5,6 +5,8 @@ export interface PeopleCount {
   inactive: number;
 }
 
+export const NOBODY: PeopleCount = { active: 0, inactive: 0 };
+
 export const countPeopleBy = (users: AdminUser[], key: 'departmentId' | 'storeId'): Map<string, PeopleCount> => {
   const counts = new Map<string, PeopleCount>();
   users.forEach((u) => {

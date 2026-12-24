@@ -3,16 +3,18 @@ import { cn } from '@/lib/utils';
 import { EntityCardActions, Skeleton, StatusPill } from '../../../components';
 import type { Department } from '../../../api/departments';
 import type { PeopleCount } from '../orgCounts';
+import type { Face } from '../orgFaces';
+import { WHOLE_COMPANY } from '../../departments/departmentOptions';
 import type { ExplorerRow } from '../../../api/scores';
 import { ScoreCell } from '../directory/orgScores';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS, activateOnKey } from '../../../components/dataTable';
 
 interface DepartmentTableProps {
   departments: Department[];
-  storeNameById: Map<string, string> | undefined;
+  storeNameById: Map<string, string>;
   memberCounts: Map<string, PeopleCount> | undefined;
   membersFailed: boolean;
-  headByDepartment: Map<string, string> | undefined;
+  facesByDepartment: Map<string, Face[]> | undefined;
   scoreById: Map<string, ExplorerRow> | undefined;
   scoreWindow: { from: string; to: string; failed: boolean };
   updatingId: string | undefined;
@@ -23,7 +25,7 @@ interface DepartmentTableProps {
 }
 
 const DepartmentTableComponent = ({
-  departments, storeNameById, memberCounts, membersFailed, headByDepartment, scoreById, scoreWindow, updatingId, deletingId, onToggleActive, onEdit, onDelete,
+  departments, storeNameById, memberCounts, membersFailed, facesByDepartment, scoreById, scoreWindow, updatingId, deletingId, onToggleActive, onEdit, onDelete,
 }: DepartmentTableProps) => {
   return (
     <div className={TABLE_FRAME_CLASS}>
@@ -42,12 +44,12 @@ const DepartmentTableComponent = ({
         </thead>
         <tbody>
           {departments.map((d) => {
-            const store = d.storeId ? (storeNameById ? (storeNameById.get(d.storeId) ?? 'Unknown store') : undefined) : null;
+            const store = d.storeId ? (storeNameById.get(d.storeId) ?? 'Unknown store') : null;
             const count = memberCounts?.get(d.id);
             const active = memberCounts ? (count?.active ?? 0) : membersFailed ? null : undefined;
             const inactive = count?.inactive ?? 0;
             const isDeleting = deletingId === d.id;
-            const head = headByDepartment ? (headByDepartment.get(d.id) ?? null) : undefined;
+            const head = facesByDepartment ? (facesByDepartment.get(d.id)?.find((f) => f.isHead)?.name ?? null) : undefined;
 
             return (
               <tr
@@ -63,19 +65,13 @@ const DepartmentTableComponent = ({
                       className={cn('text-sm font-display font-bold line-clamp-2 leading-snug break-words min-w-0', d.isActive ? 'text-text' : 'text-text-secondary')}
                       title={d.name}
                     >
-                      {d.name}
+                      {d.shortName}
                     </span>
                   </div>
                 </td>
 
                 <td className={cn(TD_CLASS, 'whitespace-nowrap')}>
-                  {store === undefined ? (
-                    <Skeleton className="h-3 w-24" />
-                  ) : store ? (
-                    store
-                  ) : (
-                    <span className="italic text-text-light">Not set</span>
-                  )}
+                  {store ?? <span className="text-text-muted">{WHOLE_COMPANY}</span>}
                 </td>
 
                 <td className={cn(TD_CLASS, 'whitespace-nowrap')}>

@@ -2,7 +2,10 @@ import { apiFetch } from './http';
 
 export type Department = {
   id: string;
+  /** Unique everywhere, with the store in it: "Sales · Rohru". Use it where the store is not on screen. */
   name: string;
+  /** The department's own name inside its store: "Sales". */
+  shortName: string;
   isActive: boolean;
   storeId: string | null;
   headOptional?: boolean;
@@ -22,6 +25,7 @@ export type PaginatedResponse<T> = {
 };
 
 export type CreateDepartmentPayload = {
+  /** The department's own name; the server adds the store. */
   name: string;
   storeId?: string;
   headOptional?: boolean;

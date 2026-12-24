@@ -128,6 +128,7 @@ export const leaveService = {
                 id: r.id,
                 userId: r.userId,
                 userName: nameOf(r),
+                departmentId: r.departmentId,
                 departmentName: r.departmentName ?? null,
                 startDate: r.startDate,
                 endDate: r.endDate,

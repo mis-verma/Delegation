@@ -166,7 +166,7 @@ export const groupChecks = (g: EditableGroup): string[] => [
   ...(g.failure ? [`Couldn't create it: ${g.failure}`] : []),
   ...(g.exists ? ['You already have a checklist with this name'] : []),
   ...g.guesses.map((guess) => `Sheet says "${guess.text}", matched to ${guess.name}`),
-  ...(g.notFound.length ? [`Not found, so left out: ${g.notFound.join(', ')}`] : []),
+  ...(g.notFound.length ? [`No single match, so left out: ${g.notFound.join(', ')}`] : []),
   ...(g.timeConflict ? ['Its rows give different times or dates. The first one is used'] : []),
   ...(g.items.some((i) => i.conflict) ? ['Rows give a question different answer types. The first one is used'] : []),
 ];

@@ -4,6 +4,7 @@ import { Button, Combobox, Modal, Textarea } from '../../../components';
 import { cn } from '@/lib/utils';
 import type { AccessRequest, GrantableRole } from '../../../api/accessRequests';
 import { useDepartmentsQuery, useStoresQuery } from '../../tickets/hook';
+import { departmentOptions } from '../../departments/departmentOptions';
 import { ROLE_LABEL, ROLE_ORDER } from '../roleBadge';
 import { useApproveAccessMutation, useDeclineAccessMutation } from './useAccessRequests';
 import { requesterName } from './accessRequestDisplay';
@@ -68,7 +69,7 @@ const ApproveBody = ({ request, onClose }: DialogProps) => {
           isLoading={departments.isPending}
           placeholder="Search departments..."
           emptyOptionLabel="No department"
-          options={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name }))}
+          options={departmentOptions(departments.data ?? [], stores.data ?? [])}
         />
         <Combobox
           id="grant-store"

@@ -3,7 +3,7 @@ import { Loader2, Search } from 'lucide-react';
 import { useAssignableUsersQuery } from '../../features/tickets/hook';
 import type { AssignableUser } from '../../api/users';
 import { cn } from '@/lib/utils';
-import { groupByDepartment, userLabel } from './people';
+import { groupByDepartment, sharedNameIds, userLabel } from './people';
 import { UserRow } from './UserRow';
 import { usePickedPeople } from './usePickedPeople';
 
@@ -29,6 +29,7 @@ export const UserMultiSelect = ({ departmentId, storeId, storeIds, selected, onC
   const needle = query.trim().toLowerCase();
   const users = useMemo(() => (needle ? allUsers.filter((u) => userLabel(u).toLowerCase().includes(needle)) : allUsers), [allUsers, needle]);
   const groups = useMemo(() => (departments?.length ? groupByDepartment(users, departments) : null), [users, departments]);
+  const sharedNames = useMemo(() => sharedNameIds(allUsers), [allUsers]);
   const { picked, toggle } = usePickedPeople(selected, onChange);
 
   if (!all && !departmentId && !storeId && !storeIds?.length) {
@@ -39,7 +40,7 @@ export const UserMultiSelect = ({ departmentId, storeId, storeIds, selected, onC
     );
   }
 
-  const renderUserRow = (u: AssignableUser) => <UserRow key={u.id} user={u} checked={picked.has(u.id)} onToggle={toggle} />;
+  const renderUserRow = (u: AssignableUser) => <UserRow key={u.id} user={u} nameIsShared={sharedNames.has(u.id)} checked={picked.has(u.id)} onToggle={toggle} />;
 
   return (
     <div className={cn('relative flex max-h-72 flex-col overflow-hidden rounded-lg border border-border bg-surface max-sm:max-h-[min(55svh,24rem)]', growOnPhone && 'max-sm:max-h-none')}>
@@ -71,12 +72,12 @@ export const UserMultiSelect = ({ departmentId, storeId, storeIds, selected, onC
         <p className="t-meta font-display text-text-muted px-2 py-2">No one matches "{query.trim()}".</p>
       )}
       {!isLoading && groups
-        ? groups.map(([deptName, deptUsers]) => (
-            <div key={deptName} className="flex flex-col gap-0.5">
+        ? groups.map(({ id, name, users: people }) => (
+            <div key={id} className="flex flex-col gap-0.5">
               <p className="px-2 pt-2 pb-1 t-meta font-display font-bold tracking-wider text-text-light first:pt-1">
-                {deptName}
+                {name}
               </p>
-              {deptUsers.map(renderUserRow)}
+              {people.map(renderUserRow)}
             </div>
           ))
         : users.map(renderUserRow)}

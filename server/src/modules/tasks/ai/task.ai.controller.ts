@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { extractTaskFromText, resolveAssignee, resolveDueDate, priorityForCreatorRank } from "./providers/task.ai.service.js";
+import { extractTaskFromText, resolvePeopleAndDepartment, resolveDueDate, priorityForCreatorRank } from "./providers/task.ai.service.js";
 import { confirmSmartTaskSchema, parseTaskTextSchema } from "../task.validation.js";
 import { taskService } from "../task.service.js";
 import { asyncHandler } from "../../../utils/asyncHandler.js";
@@ -16,8 +16,8 @@ export const taskAiController = {
         const referenceDate = new Date();
         const extraction = await extractTaskFromText(text, referenceDate)
         
-        const [ assignee, [creator] ] = await Promise.all([
-            resolveAssignee(extraction.assigneeName, extraction.department),
+        const [ { person: { match: assignee } }, [creator] ] = await Promise.all([
+            resolvePeopleAndDepartment({ person: extraction.assigneeName, department: extraction.department }),
             db.select({ rank: users.rank }).from(users).where(eq(users.id, req.user!.sub)).limit(1),
         ]);
 
@@ -25,7 +25,7 @@ export const taskAiController = {
             title: extraction.title,
             context: extraction.context,
             category: extraction.category,
-            assignee: assignee ? { id: assignee.id, name: `${assignee.firstName} ${assignee.lastName ?? ""}`.trim() } : null,
+            assignee: assignee ? { id: assignee.id, name: assignee.name } : null,
             assigneeRaw: extraction.assigneeName,
             departmentRaw: extraction.department,
             dueDate: resolveDueDate(extraction.dueDateISO, text, referenceDate),

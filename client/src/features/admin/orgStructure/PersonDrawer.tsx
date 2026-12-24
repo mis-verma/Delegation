@@ -4,9 +4,10 @@ import { ArrowUpRight, ClipboardList, Network, Repeat, Store, Ticket, UserRound,
 import { cn } from '@/lib/utils';
 import { SheetGrabHandle } from '@/components/sheetGrabHandle';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../../../components/ui/sheet';
-import { Avatar, DepartmentChip, IconChip, InlineError, PresenceChip, RoleChip, SelectDropdown, Skeleton, StoreChip } from '../../../components';
+import { Avatar, Combobox, DepartmentChip, IconChip, InlineError, PresenceChip, RoleChip, SelectDropdown, Skeleton, StoreChip } from '../../../components';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import { useIsMobile } from '../../../lib/useMediaQuery';
+import { departmentOptions } from '../../departments/departmentOptions';
 import type { Department } from '../../../api/departments';
 import type { Store as StoreRow } from '../../../api/stores';
 import { useUpdateUserMutation } from '../hook';
@@ -80,7 +81,7 @@ export const PersonDrawer = ({ userId, tree, stores, departments, online, onClos
   }
 
   const storeOptions = [{ value: NONE, label: 'No store' }, ...stores.filter((s) => s.isActive || s.id === user?.storeId).map((s) => ({ value: s.id, label: s.name }))];
-  const departmentOptions = [{ value: NONE, label: 'No department' }, ...departments.filter((d) => d.isActive || d.id === user?.departmentId).map((d) => ({ value: d.id, label: d.name }))];
+  const departmentChoices = departmentOptions(departments.filter((d) => d.isActive || d.id === user?.departmentId), stores);
 
   const changeStore = (next: string) => user && update.mutate({ id: user.id, payload: { storeId: next || null } });
   const changeDepartment = (next: string) => {
@@ -149,7 +150,7 @@ export const PersonDrawer = ({ userId, tree, stores, departments, online, onClos
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <span className="t-meta font-display font-semibold text-text-secondary">Department</span>
-                  <SelectDropdown aria-label="Department" value={user.departmentId ?? NONE} options={departmentOptions} onChange={changeDepartment} disabled={readOnly || update.isPending} />
+                  <Combobox label="Department" value={user.departmentId ?? ''} options={departmentChoices} emptyOptionLabel="No department" placeholder="Search departments..." onChange={changeDepartment} disabled={readOnly || update.isPending} />
                 </div>
               </div>
               <p className="t-meta font-display text-text-muted">Picking a department also moves them to that department&apos;s store.</p>

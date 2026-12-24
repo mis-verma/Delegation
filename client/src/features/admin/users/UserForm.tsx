@@ -259,7 +259,6 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
     if (leave) onClose();
   };
 
-  const autoFilledStore = useRef<string | null>(null);
   const autoFilledHead = useRef<string | null>(null);
 
   const fillHeadFor = (id: string) => {
@@ -278,19 +277,21 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allUsers, departmentId, isEditing]);
 
-  const handleDepartmentChange = (id: string, apply: (value: string) => void) => {
+  const handleDepartmentChange = (id: string, apply: (value: string) => void, departmentStore = departments?.find((d) => d.id === id)?.storeId) => {
     apply(id);
     fillHeadFor(id);
-    const dept = departments?.find((d) => d.id === id);
-    if (!dept?.storeId) {
-      autoFilledStore.current = null;
-      return;
-    }
-    const current = getValues('storeId');
-    if (!current || current === autoFilledStore.current) {
-      setValue('storeId', dept.storeId, { shouldDirty: true });
-      autoFilledStore.current = dept.storeId;
-    }
+    if (departmentStore) setValue('storeId', departmentStore, { shouldDirty: true });
+  };
+
+  /** Moving someone from Rohru to Solan takes them from Sales in Rohru to Sales in Solan, or leaves the department open when Solan has none. */
+  const handleStoreChange = (id: string, apply: (value: string) => void) => {
+    apply(id);
+    const current = departments?.find((d) => d.id === getValues('departmentId'));
+    if (!id || !current?.storeId || current.storeId === id) return;
+    const wanted = current.shortName.toLowerCase();
+    const next = departments?.find((d) => d.isActive && d.storeId === id && d.shortName.toLowerCase() === wanted);
+    setValue('departmentId', next?.id ?? '', { shouldDirty: true, shouldValidate: true });
+    fillHeadFor(next?.id ?? '');
   };
 
   const onSubmit = async (data: UserFields) => {
@@ -392,6 +393,10 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
   const departmentStoreId = departments?.find((d) => d.id === departmentId)?.storeId ?? null;
   const departmentStoreName = departmentStoreId ? stores?.find((s) => s.id === departmentStoreId)?.name : undefined;
 
+  const departmentsHere = useMemo(
+    () => departments?.filter((d) => !storeId || !d.storeId || d.storeId === storeId || d.id === departmentId),
+    [departments, storeId, departmentId],
+  );
   const storeName = stores?.find((s) => s.id === storeId)?.name;
   const previewName = [firstNameValue, lastNameValue].map((v) => v?.trim()).filter(Boolean).join(' ');
 
@@ -593,7 +598,34 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
               </FormSection>
               )}
 
-              <FormSection title="Placement" icon={Building2} description="The department and store they work in.">
+              <FormSection title="Placement" icon={Building2} description="Their store, then their department in it.">
+                <FormField htmlFor="storeId" label="Store" icon={Store} warning={storeWarning}>
+                  <Controller
+                    control={control}
+                    name="storeId"
+                    render={({ field }) => (
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 min-w-0">
+                          <Combobox
+                            id="storeId"
+                            value={field.value ?? ''}
+                            onChange={(id) => handleStoreChange(id, field.onChange)}
+                            isLoading={isStoresLoading}
+                            placeholder="Search stores..."
+                            emptyOptionLabel="No store"
+                            options={(stores ?? []).map((s) => ({ value: s.id, label: s.name }))}
+                            onCreateNew={(query) => setCreatingStore(query)}
+                            createNewLabel="Create new store"
+                          />
+                        </div>
+                        {field.value && (
+                          <EditPickedButton label={`Edit ${stores?.find((s) => s.id === field.value)?.name ?? 'store'}`} onClick={() => setEditingStoreId(field.value ?? null)} />
+                        )}
+                      </div>
+                    )}
+                  />
+                </FormField>
+
                 <FormField htmlFor="departmentId" label="Department" icon={Building2} warning={departmentWarning}>
                   <Controller
                     control={control}
@@ -605,7 +637,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                             id="departmentId"
                             value={field.value ?? ''}
                             onChange={(id) => handleDepartmentChange(id, field.onChange)}
-                            departments={departments}
+                            departments={departmentsHere}
                             isLoading={isDepartmentsLoading}
                             noneLabel="No department"
                             onCreateNew={() => setCreatingDepartment('')}
@@ -613,33 +645,6 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                         </div>
                         {field.value && (
                           <EditPickedButton label={`Edit ${departmentName ?? 'department'}`} onClick={() => setEditingDepartmentId(field.value ?? null)} />
-                        )}
-                      </div>
-                    )}
-                  />
-                </FormField>
-
-                <FormField htmlFor="storeId" label="Store" icon={Store} warning={storeWarning}>
-                  <Controller
-                    control={control}
-                    name="storeId"
-                    render={({ field }) => (
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1 min-w-0">
-                          <Combobox
-                            id="storeId"
-                            value={field.value ?? ''}
-                            onChange={field.onChange}
-                            isLoading={isStoresLoading}
-                            placeholder="Search stores..."
-                            emptyOptionLabel="No store"
-                            options={(stores ?? []).map((s) => ({ value: s.id, label: s.name }))}
-                            onCreateNew={(query) => setCreatingStore(query)}
-                            createNewLabel="Create new store"
-                          />
-                        </div>
-                        {field.value && (
-                          <EditPickedButton label={`Edit ${stores?.find((s) => s.id === field.value)?.name ?? 'store'}`} onClick={() => setEditingStoreId(field.value ?? null)} />
                         )}
                       </div>
                     )}
@@ -785,7 +790,8 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
           nested
           onClose={() => setCreatingDepartment(null)}
           prefillName={creatingDepartment}
-          onCreated={(createdDept) => handleDepartmentChange(createdDept.id, (value) => setValue('departmentId', value, { shouldValidate: true, shouldDirty: true }))}
+          prefillStoreId={storeId}
+          onCreated={(createdDept) => handleDepartmentChange(createdDept.id, (value) => setValue('departmentId', value, { shouldValidate: true, shouldDirty: true }), createdDept.storeId)}
         />
       )}
 

@@ -107,13 +107,13 @@ export const LeavePage = () => {
   const listed = useMemo(() => all.filter((e) => groupOf(e, today) !== null), [all, today]);
 
   const departmentOptions = useMemo(() => {
-    const names = [...new Set(listed.map((e) => e.departmentName).filter((n): n is string => !!n))].sort((a, b) => a.localeCompare(b));
-    return names.map((n) => ({ value: n, label: n }));
+    const names = new Map(listed.flatMap((e) => (e.departmentId && e.departmentName ? [[e.departmentId, e.departmentName] as const] : [])));
+    return [...names].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
   }, [listed]);
 
   const { scoped, statusCounts, phaseCounts, hasApproved, upcoming } = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const inScope = listed.filter((e) => (!department || e.departmentName === department)
+    const inScope = listed.filter((e) => (!department || e.departmentId === department)
       && (!needle || [e.userName, e.departmentName, e.reason].some((v) => v?.toLowerCase().includes(needle))));
     const byStatus: Record<StatusFilter, number> = { all: inScope.length, pending: 0, approved: 0, declined: 0 };
     const byPhase: Record<Show, number> = { all: 0, now: 0, coming: 0, recent: 0 };

@@ -1,6 +1,7 @@
 import { db } from "../../../../config/db.js";
 import { users, departments } from "../../../../db/schema/index.js";
-import { and, eq, like, or } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { matchDepartment, matchPersonAndDepartment, personLabel } from "../../../../utils/orgMatch.js";
 import { extractWithClaude } from "./claude.provider.js";
 import { extractWithGemini } from "./gemini.provider.js";
 import { extractWithOpenAI } from "./openai.provider.js";
@@ -121,30 +122,28 @@ export function resolveDueDate(dueDateISO: string, rawInput: string, referenceDa
     return resolved;
 }
 
-export async function resolveAssignee(name: string, departmentHint?: string) {
-    if (!name) return null;
-
-    let departmentId: string | undefined;
-    if (departmentHint) {
-        const [department] = await db.select({ id: departments.id }).from(departments)
-            .where(like(departments.name, `%${departmentHint}%`))
-            .limit(1);
-        departmentId = department?.id;
-    }
-
-    const nameParts = name.trim().split(/\s+/);
-    const conditions = [
-        eq(users.isActive, true),
-        or(...nameParts.map((part) => like(users.firstName, `${part}%`))),
-    ];
-    if (departmentId) conditions.push(eq(users.departmentId, departmentId));
-
-    const [match] = await db.select({
-        id: users.id,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        departmentId: users.departmentId,
-    }).from(users).where(and(...conditions)).limit(1);
-    return match ?? null;
+/**
+ * The person and department a message names, read together so they never come from two different stores.
+ * `senderStoreId` settles a department several stores have. People are never guessed: a shared name comes back as "shared".
+ */
+export async function resolvePeopleAndDepartment(text: { person?: string; department?: string }, senderStoreId?: string | null) {
+    const [activeUsers, activeDepartments] = await Promise.all([
+        db.select({ id: users.id, firstName: users.firstName, lastName: users.lastName, email: users.email, storeId: users.storeId, departmentId: users.departmentId })
+            .from(users).where(eq(users.isActive, true)),
+        db.select({ id: departments.id, name: departments.name, shortName: departments.shortName, storeId: departments.storeId })
+            .from(departments).where(eq(departments.isActive, true)),
+    ]);
+    const people = activeUsers.map((u) => ({ ...u, name: personLabel(u) }));
+    const departmentText = (text.department ?? "").replace(/\b(department|dept|team)\b/gi, "");
+    const found = matchPersonAndDepartment({ person: text.person, department: departmentText }, people, activeDepartments);
+    if (found.department.confidence !== "shared") return found;
+    return { ...found, department: matchDepartment(departmentText, activeDepartments, senderStoreId) };
 }
 
+const MAX_CHOICES = 5;
+
+/** Asks which one was meant when several people or departments share the name. */
+export const whichOneQuestion = (name: string, among: readonly { name: string; email?: string }[]): string => {
+    const options = among.slice(0, MAX_CHOICES).map((a) => (a.email ? `${a.name}: ${a.email}` : a.name)).join("\n");
+    return `More than one match for "${name.trim()}". Reply with the ${among[0]?.email ? "email" : "full name"} of the one you mean:\n${options}`;
+}

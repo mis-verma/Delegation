@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router';
 import { Contact, Users, Building2, Store, Network, Radio, Tag, ShieldCheck, SlidersHorizontal, Ellipsis } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -42,8 +42,9 @@ const TAB_CLASS = cn(
   'sm:flex-row sm:gap-1.5 sm:min-h-11 sm:flex-[0_0_auto] sm:px-4 sm:rounded-none sm:border-b-2 sm:border-transparent sm:-mb-px sm:text-sm sm:data-[state=active]:border-primary-600 sm:dark:data-[state=active]:border-primary-400 sm:hover:border-border-hover sm:data-[state=active]:hover:border-primary-600',
 );
 
-/** Each tab's content fades and rises in as it opens; skipped under reduced motion. */
-const TAB_PANEL = 'animate-in fade-in-0 slide-in-from-bottom-1 duration-200 ease-out';
+/** Each tab's content glides in from the side it sits on in the bar; skipped under reduced motion. */
+const TAB_PANEL = 'tab-slide';
+const TAB_TRAVEL_PX = 24;
 
 const TAB_ROLES: Partial<Record<TabValue, readonly string[]>> = {
   categories: ['ADMIN', 'PC'],
@@ -58,6 +59,9 @@ export const DirectoryPage = () => {
   const tabParam = searchParams.get('tab');
   const tab: TabValue = visibleTabs.find((t) => t.value === tabParam)?.value ?? 'users';
   const setTab = (next: TabValue) => setSearchParams(new URLSearchParams({ tab: next }), { replace: true });
+  const at = visibleTabs.findIndex((t) => t.value === tab);
+  const [shown, setShown] = useState({ at, from: 0 });
+  if (shown.at !== at) setShown({ at, from: at > shown.at ? TAB_TRAVEL_PX : -TAB_TRAVEL_PX });
   const moreTabs = visibleTabs.filter((t) => !PHONE_TABS.includes(t.value));
   const moreActive = moreTabs.find((t) => t.value === tab);
 
@@ -67,7 +71,7 @@ export const DirectoryPage = () => {
 
       <DirectoryStats />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)} className="gap-4">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)} className="gap-4 overflow-x-clip" style={{ '--tab-from': `${shown.from}px` } as CSSProperties}>
         <TabsList className="grid w-full grid-cols-5 gap-1 h-auto rounded-xl p-1 [&>span[aria-hidden=true]]:hidden sm:flex sm:w-full sm:flex-wrap sm:gap-0 sm:rounded-none sm:border-b sm:border-border sm:bg-transparent sm:p-0 sm:ring-0 sm:overflow-visible">
           {visibleTabs.map(({ value, label, short, icon: Icon }) => (
             <TabsTrigger key={value} value={value} className={cn(TAB_CLASS, !PHONE_TABS.includes(value) && 'max-sm:hidden')}>

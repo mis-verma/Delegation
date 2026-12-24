@@ -40,6 +40,7 @@ describe('import files', () => {
 describe('blankLabel', () => {
   it('names what the file said when nothing matched it', () => {
     expect(blankLabel('Accounts', 'No department')).toBe('Not found: Accounts');
+    expect(blankLabel('Ravi Verma', 'Unassigned', 'shared')).toBe('Which Ravi Verma?');
     expect(blankLabel(undefined, 'No department')).toBe('No department');
     expect(blankLabel('', 'No department')).toBe('No department');
   });

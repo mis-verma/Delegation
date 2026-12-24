@@ -1,6 +1,7 @@
 import { readTable } from "../../utils/readTable.js"
 import { MAX_TAT_HOURS } from "../../utils/tatLimits.js"
-import { matchExactOrFuzzy, type MatchConfidence } from "../../utils/fuzzyMatch.js"
+import type { MatchConfidence } from "../../utils/fuzzyMatch.js"
+import { matchDepartment, matchPerson, matchPersonAndDepartment, personLabel } from "../../utils/orgMatch.js"
 import { AppError } from "../../utils/AppError.js"
 import { isDepartmentHeadRole } from "../../utils/roles.js"
 import { categoryService } from "./category.service.js"
@@ -19,8 +20,8 @@ const PRIORITY_COLUMNS = ["priority", "usual priority"]
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const
 const UNUSABLE_NAMES = new Set(["not set in source", "unclear request (no detail in source)", "n/a", "na", "-"])
 
-export type HistoryPerson = { id: string; name: string; email: string; departmentId: string | null; role?: string }
-export type HistoryDepartment = { id: string; name: string }
+export type HistoryPerson = { id: string; name: string; email: string; departmentId: string | null; storeId?: string | null; role?: string }
+export type HistoryDepartment = { id: string; name: string; shortName: string; storeId: string | null }
 export type HistoryExisting = { id: string; subcategoryKeys: Set<string> }
 export type CategoryPriorityValue = (typeof PRIORITIES)[number]
 
@@ -103,6 +104,9 @@ export const pickNameColumn = (records: Record<string, string>[], available: str
 }
 
 const peopleIn = (cell: string): string[] => cell.split(/[,;&]|\sand\s/i).map(squash).filter(Boolean)
+
+const personWarning = (name: string, confidence: MatchConfidence) =>
+    confidence === "shared" ? `Several people are called "${name}". Put their email in the file, or pick the right one here.` : `No active person matches "${name}".`
 
 export const buildCategoryProposals = (
     records: Record<string, string>[],
@@ -190,31 +194,25 @@ export const buildCategoryProposals = (
     const proposals: CategoryProposal[] = []
     for (const [key, group] of groups) {
         const topPerson = modeOf(group.people)
-        const person = topPerson
-            ? ctx.people.find((p) => p.email.toLowerCase() === topPerson.toLowerCase()) ?? matchExactOrFuzzy(topPerson, ctx.people, (p) => p.name).match
-            : null
+        const topDepartmentName = modeOf(group.departments)
+        const { person: personMatch, department: columnMatch } = matchPersonAndDepartment({ person: topPerson ?? "", department: topDepartmentName ?? "" }, ctx.people, ctx.departments)
+        const person = personMatch.match
 
         let departmentId: string | null = null
         let departmentSource: CategoryProposal["departmentSource"] = "none"
         let departmentMatch: MatchConfidence = "none"
-        const topDepartmentName = modeOf(group.departments)
-        const columnDepartment = listFormat && topDepartmentName ? matchExactOrFuzzy(topDepartmentName, ctx.departments, (d) => d.name) : null
-        if (columnDepartment?.confidence === "exact" && columnDepartment.match) {
-            departmentId = columnDepartment.match.id
+        if (listFormat && columnMatch.confidence === "exact" && columnMatch.match) {
+            departmentId = columnMatch.match.id
             departmentSource = "column"
             departmentMatch = "exact"
         } else if (person?.departmentId) {
             departmentId = person.departmentId
             departmentSource = "person"
             departmentMatch = "exact"
-        } else {
-            const topDepartment = modeOf(group.departments)
-            const found = topDepartment ? matchExactOrFuzzy(topDepartment, ctx.departments, (d) => d.name) : null
-            if (found?.match) {
-                departmentId = found.match.id
-                departmentSource = "column"
-                departmentMatch = found.confidence
-            }
+        } else if (columnMatch.match) {
+            departmentId = columnMatch.match.id
+            departmentSource = "column"
+            departmentMatch = columnMatch.confidence
         }
 
         const head = !person && departmentId ? ctx.heads?.get(departmentId) ?? null : null
@@ -223,21 +221,22 @@ export const buildCategoryProposals = (
         if (!person && departmentId && ctx.heads && !head) warnings.push("This department has no head, so nobody is assigned by default.")
         const perRow = listFormat && group.subcategories.size > 1
         if (!perRow) for (const bad of group.badPriorities) warnings.push(`Priority "${bad}" is not Low, Medium, High or Critical, so it was left empty.`)
-        if (topPerson && !person) warnings.push(`No active person matches "${topPerson}".`)
+        if (topPerson && !person) warnings.push(personWarning(topPerson, personMatch.confidence))
         const subcategories: CategoryProposalSubcategory[] = [...group.subcategories.entries()].map(([subKey, subName]) => {
             const exists = found?.subcategoryKeys.has(subKey) ?? false
             const row = group.subRows.get(subKey)
             if (!perRow || !row) return { name: subName, exists, tatHours: null, priority: null, personName: null, assigneeId: null, assigneeSource: "none", departmentName: null, departmentId: null }
             let rowDepartmentId: string | null = null
             if (row.department) {
-                const hit = matchExactOrFuzzy(row.department, ctx.departments, (d) => d.name)
+                const hit = matchDepartment(row.department, ctx.departments, person?.storeId)
                 if (hit.confidence === "exact" && hit.match) rowDepartmentId = hit.match.id
                 else warnings.push(`Row "${subName}": department "${row.department}" is not an existing department, so it uses the category's department.`)
             }
             let rowPerson: HistoryPerson | null = null
             if (row.person) {
-                rowPerson = ctx.people.find((p) => p.email.toLowerCase() === row.person.toLowerCase()) ?? matchExactOrFuzzy(row.person, ctx.people, (p) => p.name).match
-                if (!rowPerson) warnings.push(`Row "${subName}": no active person matches "${row.person}".`)
+                const hit = matchPerson(row.person, ctx.people, { departmentId: rowDepartmentId ?? departmentId })
+                rowPerson = hit.match
+                if (!rowPerson) warnings.push(`Row "${subName}": ${personWarning(row.person, hit.confidence)}`)
             }
             const rowHead = !rowPerson ? ctx.heads?.get(rowDepartmentId ?? departmentId ?? "") ?? null : null
             let rowPriority: CategoryPriorityValue | null = null
@@ -299,14 +298,15 @@ export const categoryHistoryImportService = {
         ])
         const people: HistoryPerson[] = assignable.map((u) => ({
             id: u.id,
-            name: `${u.firstName} ${u.lastName ?? ""}`.trim(),
+            name: personLabel(u),
             email: u.email,
             departmentId: u.departmentId ?? null,
+            storeId: u.storeId,
             role: u.role,
         }))
         const heads = new Map<string, HistoryPerson>()
         for (const person of people) if (person.departmentId && isDepartmentHeadRole(person.role as Parameters<typeof isDepartmentHeadRole>[0]) && !heads.has(person.departmentId)) heads.set(person.departmentId, person)
-        const departmentList: HistoryDepartment[] = departments.map((d) => ({ id: d.id, name: d.name }))
+        const departmentList: HistoryDepartment[] = departments.map((d) => ({ id: d.id, name: d.name, shortName: d.shortName, storeId: d.storeId }))
         const existingNames = new Set(existing.map((c) => keyOf(c.name)))
         const existingMap = new Map(existing.map((c) => [keyOf(c.name), { id: c.id, subcategoryKeys: new Set(c.subcategories.map((sub) => keyOf(sub.name))) }]))
         const proposals = buildCategoryProposals(records, nameColumn, { people, departments: departmentList, existingNames, existing: existingMap, heads })

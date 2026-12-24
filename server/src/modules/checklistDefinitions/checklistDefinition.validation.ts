@@ -95,6 +95,15 @@ export const applyExhibitionRosterSchema = z.object({
     if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["exhibitionRanges"], message: problem })
 })
 
+/** What one checklist can hand to others. Questions, people and stores always stay each checklist's own. */
+export const SHARED_SETTINGS = ["times", "activeWeekdays", "dayWindow", "includeOnLeave", "responseMode", "scoringMode", "reviewers"] as const
+export type SharedSetting = (typeof SHARED_SETTINGS)[number]
+
+export const shareSettingsSchema = z.object({
+    settings: z.array(z.enum(SHARED_SETTINGS)).min(1),
+    definitionIds: z.array(z.string().min(1).max(191)).min(1).max(500),
+})
+
 export const startNextExhibitionSchema = z.object({
     end: dayKeyShape,
     location: placeShape(80),
@@ -313,4 +322,5 @@ export type CreateChecklistDefinitionInput = z.infer<typeof createChecklistDefin
 export type UpdateChecklistDefinitionInput = z.infer<typeof updateChecklistDefinitionSchema>
 export type SetChecklistDefinitionActiveInput = z.infer<typeof setChecklistDefinitionActiveSchema>
 export type ApplyExhibitionRosterInput = z.infer<typeof applyExhibitionRosterSchema>
+export type ShareSettingsInput = z.infer<typeof shareSettingsSchema>
 export type StartNextExhibitionInput = z.infer<typeof startNextExhibitionSchema>

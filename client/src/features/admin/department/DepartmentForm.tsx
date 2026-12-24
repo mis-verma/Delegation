@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Building2, CalendarOff, Crown, MapPin, ShieldCheck, Store, UserCog, UserX, Users } from 'lucide-react';
+import { Building2, CalendarOff, Crown, ShieldCheck, SlidersHorizontal, Store as StoreIcon, UserCog, UserX, Users } from 'lucide-react';
 import { Input, Button, Modal, Combobox, InlineError, Skeleton, Avatar, BadgeIconTile, WeekdayPicker, badgeTone, formatWeekdays } from '../../../components';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import { useCreateDepartmentMutation, useUpdateDepartmentMutation, useUsersQuery } from '../hook';
@@ -12,27 +12,26 @@ import { ROLE_LABEL } from '../roleBadge';
 import { useDiscardGuard } from '../useDiscardGuard';
 import { useFinePointer } from '../../../lib/useMediaQuery';
 import { FormField, FormPreview, FormSection, ToggleField } from '../users/FormField';
+import { WHOLE_COMPANY } from '../../departments/departmentOptions';
 import type { Department } from '../../../api/departments';
+import type { Store } from '../../../api/stores';
 import type { AdminUser } from '../../../api/admin';
 
-const buildDepartmentSchema = (existing: Department[] | undefined, ignoreId: string | undefined) =>
+/** Two stores can both have a Sales. One store cannot have it twice. */
+const buildDepartmentSchema = (existing: Department[] | undefined, stores: Store[] | undefined, ignoreId: string | undefined) =>
   z.object({
-    name: z
-      .string()
-      .trim()
-      .min(1, 'Department name is required')
-      .max(80, 'Keep the name under 80 characters')
-      .superRefine((value, ctx) => {
-        if (isDuplicateName(existing, value, ignoreId)) {
-          ctx.addIssue({ code: 'custom', message: `A department called ${value} already exists` });
-        }
-      }),
-    storeId: z.string().optional(),
+    name: z.string().trim().min(1, 'Department name is required').max(80, 'Keep the name under 80 characters'),
+    storeId: z.string(),
     headOptional: z.boolean(),
     alarmReminders: z.boolean(),
     checklistNaAllowed: z.boolean(),
     checklistGalleryAllowed: z.boolean(),
     weekOffDays: z.array(z.number()).max(6, 'Leave at least one working day'),
+  }).superRefine(({ name, storeId }, ctx) => {
+    const besideIt = (existing ?? []).flatMap((d) => ((d.storeId ?? '') === storeId ? [{ id: d.id, name: d.shortName }] : []));
+    if (!isDuplicateName(besideIt, name, ignoreId)) return;
+    const store = stores?.find((s) => s.id === storeId)?.name;
+    ctx.addIssue({ code: 'custom', path: ['name'], message: store ? `${store} already has a department called ${name}` : `A company-wide department called ${name} already exists` });
   });
 
 type DepartmentFields = z.infer<ReturnType<typeof buildDepartmentSchema>>;
@@ -42,6 +41,7 @@ interface DepartmentFormProps {
   department?: Department;
   onCreated?: (department: Department) => void;
   prefillName?: string;
+  prefillStoreId?: string;
   nested?: boolean;
 }
 
@@ -76,7 +76,7 @@ const DepartmentHeads = ({ heads, isPending, headOptional }: { heads: AdminUser[
   </FormField>
 );
 
-export const DepartmentForm = ({ onClose, department, onCreated, prefillName }: DepartmentFormProps) => {
+export const DepartmentForm = ({ onClose, department, onCreated, prefillName, prefillStoreId }: DepartmentFormProps) => {
   const finePointer = useFinePointer();
   const isEditing = !!department;
   const createMutation = useCreateDepartmentMutation();
@@ -85,16 +85,17 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName }: 
 
   const { data: stores, isPending: isStoresLoading } = useStoresQuery();
   const { data: departments } = useDepartmentsQuery();
-  const schema = useMemo(() => buildDepartmentSchema(departments, department?.id), [departments, department?.id]);
+  const schema = useMemo(() => buildDepartmentSchema(departments, stores, department?.id), [departments, stores, department?.id]);
 
   const {
     register,
     handleSubmit,
     control,
-    formState: { errors, isDirty },
+    trigger,
+    formState: { errors, isDirty, isSubmitted },
   } = useForm<DepartmentFields>({
     resolver: zodResolver(schema),
-    defaultValues: { name: department?.name || prefillName || '', storeId: department?.storeId ?? '', headOptional: department?.headOptional ?? false, alarmReminders: department?.alarmReminders ?? false, checklistNaAllowed: department?.checklistNaAllowed ?? false, checklistGalleryAllowed: department?.checklistGalleryAllowed ?? false, weekOffDays: department?.weekOffDays ? [...department.weekOffDays] : [] }
+    defaultValues: { name: department?.shortName || prefillName || '', storeId: (department ? department.storeId : prefillStoreId) ?? '', headOptional: department?.headOptional ?? false, alarmReminders: department?.alarmReminders ?? false, checklistNaAllowed: department?.checklistNaAllowed ?? false, checklistGalleryAllowed: department?.checklistGalleryAllowed ?? false, weekOffDays: department?.weekOffDays ? [...department.weekOffDays] : [] }
   });
 
   const [headOptional, nameValue, storeIdValue, weekOffValue] = useWatch({ control, name: ['headOptional', 'name', 'storeId', 'weekOffDays'] });
@@ -102,6 +103,7 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName }: 
   const members = useMemo(() => (department ? (users ?? []).filter((u) => u.isActive && u.departmentId === department.id) : []), [users, department]);
   const heads = useMemo(() => members.filter((u) => u.role === 'MANAGER' || u.role === 'SENIOR'), [members]);
   const storeName = stores?.find((st) => st.id === storeIdValue)?.name;
+  const typedName = nameValue.trim();
   const isPending = mutation.isPending;
   const previewTone = badgeTone(department?.id ?? 'new-department');
   const requestClose = useDiscardGuard(isDirty, isPending, onClose);
@@ -141,20 +143,20 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName }: 
       title={isEditing ? 'Edit department' : 'New department'}
       description={
         isEditing
-          ? "Update this department's name and store."
-          : 'Departments group your people and decide who sees which checklists.'
+          ? 'Its name, the store it sits in, and how it works.'
+          : 'Pick the store first, then name the department inside it.'
       }
       footer={footer}
             draggable
     >
       <form id="department-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <fieldset disabled={isPending} className="flex flex-col gap-4 sm:gap-5 disabled:opacity-60">
-          {(isEditing || !!nameValue?.trim()) && <FormPreview
+          {(isEditing || !!typedName) && <FormPreview
             tone={previewTone}
             leadShape="square"
             lead={<BadgeIconTile icon={Building2} tone={previewTone} size="md" />}
-            title={nameValue?.trim() || 'New department'}
-            subtitle={storeName ? `Works from ${storeName}` : 'No store picked yet'}
+            title={typedName || 'New department'}
+            subtitle={storeName ? `In ${storeName}` : WHOLE_COMPANY}
             facts={[
               isEditing && { icon: Users, label: `${members.length} ${members.length === 1 ? 'person' : 'people'}` },
               weekOffValue.length > 0 && { icon: CalendarOff, label: `Off ${formatWeekdays(weekOffValue)}` },
@@ -162,37 +164,31 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName }: 
             ]}
           />}
 
-          <FormSection title="Basics" icon={Building2} description="What this team is called.">
-            <Input
-              id="name"
-              label="Department name"
-              icon={Building2}
-              placeholder="e.g. Customer Support"
-              autoFocus={finePointer}
-              error={errors.name?.message}
-              {...register('name')}
-            />
-          </FormSection>
-
-          <FormSection title="Placement" icon={MapPin} description="Which store it works from, and who leads it.">
-            <FormField htmlFor="storeId" label="Store (optional)" icon={Store}>
+          <FormSection title="Basics" icon={Building2} description="The store it sits in and its name there.">
+            <FormField htmlFor="storeId" label="Store" icon={StoreIcon} hint={storeIdValue ? undefined : 'Whole company suits teams like HR that serve every store.'}>
               <Controller
                 control={control}
                 name="storeId"
                 render={({ field }) => (
                   <Combobox
                     id="storeId"
-                    value={field.value ?? ''}
-                    onChange={field.onChange}
+                    value={field.value}
+                    onChange={(next) => { field.onChange(next); if (isSubmitted) void trigger('name'); }}
                     isLoading={isStoresLoading}
                     placeholder="Search stores..."
-                    emptyOptionLabel="No store"
+                    emptyOptionLabel={WHOLE_COMPANY}
                     options={(stores ?? []).map((s) => ({ value: s.id, label: s.name }))}
                   />
                 )}
               />
             </FormField>
 
+            <FormField htmlFor="name" label="Department name" icon={Building2} hint={storeName && typedName && !errors.name ? `Reads as “${typedName} · ${storeName}” wherever the store is not shown.` : undefined}>
+              <Input id="name" placeholder="e.g. Sales" autoFocus={finePointer} error={errors.name?.message} {...register('name')} />
+            </FormField>
+          </FormSection>
+
+          <FormSection title="How it works" icon={SlidersHorizontal} description="Who leads it and what its checklists allow.">
             {isEditing && <DepartmentHeads heads={heads} isPending={isUsersLoading} headOptional={headOptional} />}
 
             <Controller

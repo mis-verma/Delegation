@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button, Skeleton } from '../../../../components';
+import { sharedNameIds, userLabel } from '../../../../components/userMultiSelect/people';
 import { cn } from '@/lib/utils';
 import { avatarColorClass } from '../../../../lib/avatarColors';
 import { getInitials } from '../../../../lib/getInitials';
@@ -17,17 +18,18 @@ interface Person {
   id: string;
   name: string;
   role?: string;
+  /** Set when someone else has the same name. */
+  email?: string;
 }
 
 /** A phone shows this many names, then a button for the rest. Wider screens show everyone. */
 const PHONE_LIMIT = 6;
 
-const fullName = (u: { firstName: string; lastName: string | null }) => `${u.firstName} ${u.lastName ?? ''}`.trim();
-
-const PersonChip = memo(({ id, name, role, className, onRemove }: Person & { className?: string; onRemove?: (id: string) => void }) => (
+const PersonChip = memo(({ id, name, role, email, className, onRemove }: Person & { className?: string; onRemove?: (id: string) => void }) => (
   <li className={cn('view-enter inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-lg border border-border/60 bg-surface px-1.5 t-meta font-semibold text-text', onRemove && 'pointer-coarse:min-h-11', className)}>
     <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold leading-none text-white ${avatarColorClass(name)}`} aria-hidden="true">{getInitials(name).slice(0, 1)}</span>
     <span className="min-w-0 truncate">{name}</span>
+    {email && <span className="min-w-0 truncate font-medium text-text-muted">{email}</span>}
     {role === 'PC' && <span className="font-medium text-text-muted">PC</span>}
     {onRemove && (
       <button
@@ -51,19 +53,20 @@ export const SelectedPeopleChips = ({ ids, onRemove, label, groupByDepartment = 
   const groups = useMemo(() => {
     const byId = new Map((everyone.data ?? []).map((u) => [u.id, u]));
     const deptName = new Map(departments.map((d) => [d.id, d.name]));
-    const map = new Map<string, Person[]>();
+    const sharedNames = sharedNameIds(everyone.data ?? []);
+    const map = new Map<string | null, { name: string; people: Person[] }>();
     for (const id of ids) {
       const person = byId.get(id);
-      const group = groupByDepartment ? (person?.departmentId ? deptName.get(person.departmentId) ?? 'Other' : 'No department') : '';
-      const list = map.get(group) ?? [];
-      list.push({ id, name: person ? fullName(person) : 'Person', role: person?.role });
-      map.set(group, list);
+      const departmentId = groupByDepartment ? person?.departmentId ?? null : null;
+      const group = map.get(departmentId) ?? { name: (departmentId && deptName.get(departmentId)) || 'No department', people: [] };
+      group.people.push({ id, name: person ? userLabel(person) : 'Person', role: person?.role, email: person && sharedNames.has(id) ? person.email : undefined });
+      map.set(departmentId, group);
     }
     let before = 0;
-    return [...map.entries()].map(([group, people]) => {
+    return [...map.entries()].map(([departmentId, { name, people }]) => {
       const start = before;
       before += people.length;
-      return { group, people, start };
+      return { departmentId, name, people, start };
     });
   }, [ids, everyone.data, departments, groupByDepartment]);
 
@@ -86,16 +89,16 @@ export const SelectedPeopleChips = ({ ids, onRemove, label, groupByDepartment = 
 
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-3">
-      {groups.map(({ group, people, start }) => (
-        <div key={group || 'all'} className={cn('flex flex-col gap-1.5', beyondPhone(start))}>
+      {groups.map(({ departmentId, name, people, start }) => (
+        <div key={departmentId} className={cn('flex flex-col gap-1.5', beyondPhone(start))}>
           {groupByDepartment && (
             <span className="t-meta text-text-muted">
-              {group} <span className="tabular-nums">({people.length})</span>
+              {name} <span className="tabular-nums">({people.length})</span>
             </span>
           )}
           <ul className="flex flex-wrap gap-1.5 pointer-coarse:gap-2">
             {people.map((p, i) => (
-              <PersonChip key={p.id} id={p.id} name={p.name} role={p.role} onRemove={onRemove && remove} className={beyondPhone(start + i) || undefined} />
+              <PersonChip key={p.id} {...p} onRemove={onRemove && remove} className={beyondPhone(start + i) || undefined} />
             ))}
           </ul>
         </div>

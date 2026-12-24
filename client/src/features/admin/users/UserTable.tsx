@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { DepartmentNameOf } from './userDisplay';
 import type { AdminUser, UserPresence } from '../../../api/admin';
 import { presenceLabel } from '../presenceDisplay';
 import { UserRow } from './UserRow';
@@ -10,7 +11,7 @@ import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS } from '../../../component
 
 interface UserTableProps extends UserActionHandlers {
   users: AdminUser[];
-  departmentNames: Map<string, string>;
+  departmentNameOf: DepartmentNameOf;
   storeNames: Map<string, string>;
   presenceById: Map<string, UserPresence>;
   selectedIds: Set<string>;
@@ -49,7 +50,7 @@ const SortHeader = ({ label, active, dir, onClick }: { label: string; active: bo
 };
 
 const UserTableComponent = ({
-  users, departmentNames, storeNames, presenceById, selectedIds, canSelect, busyId, selfId, sort, dir,
+  users, departmentNameOf, storeNames, presenceById, selectedIds, canSelect, busyId, selfId, sort, dir,
   onSort, onToggleSelect, onTogglePage, onEdit, onResetPassword, onDeactivate, onReactivate, onDelete,
 }: UserTableProps) => {
   const selectable = users.filter(canSelect);
@@ -103,7 +104,7 @@ const UserTableComponent = ({
               <UserRow
                 key={u.id}
                 user={u}
-                departmentName={u.departmentId ? departmentNames.get(u.departmentId) : undefined}
+                departmentName={departmentNameOf(u)}
                 storeName={u.storeId ? storeNames.get(u.storeId) : undefined}
                 online={presence?.online}
                 presenceText={presenceLabel(presence)}

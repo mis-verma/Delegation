@@ -45,7 +45,7 @@ const MatchCell = memo(function MatchCell({ row, field, options, onChange }: {
         value={value}
         onChange={(v) => onChange(row.rowIndex, { [field.value]: v, [field.confidence]: 'exact' })}
         options={options}
-        placeholder={blankLabel(text, `Pick a ${field.label.toLowerCase()}`)}
+        placeholder={blankLabel(text, `Pick a ${field.label.toLowerCase()}`, row[field.confidence])}
         disabled={row.excluded}
         className={FIELD_RING[row.excluded ? 'ok' : state]}
       />

@@ -1,5 +1,6 @@
 import type { SheetColumn } from '../../../../components/importDialog';
-import type { BulkImportMatchConfidence, BulkImportMatchedRow } from '../../../../api/checklistBulkImport';
+import type { BulkImportMatchedRow } from '../../../../api/checklistBulkImport';
+import type { MatchConfidence } from '../../../../api/matchConfidence';
 
 // Matches HEADER_ALIASES in the server's checklistBulkImport.service.ts.
 export const ASSIGN_COLUMNS: readonly SheetColumn[] = [
@@ -13,11 +14,11 @@ export type AssignRow = {
   rowIndex: number;
   raw: BulkImportMatchedRow['raw'];
   checklistDefinitionId: string;
-  checklistConfidence: BulkImportMatchConfidence;
+  checklistConfidence: MatchConfidence;
   storeId: string;
-  storeConfidence: BulkImportMatchConfidence;
+  storeConfidence: MatchConfidence;
   userId: string;
-  userConfidence: BulkImportMatchConfidence;
+  userConfidence: MatchConfidence;
   excluded: boolean;
 };
 

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { cn } from '@/lib/utils';
 import { EntityCardActions, Skeleton, StatusPill } from '../../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS, activateOnKey } from '../../../components/dataTable';
+import type { Department } from '../../../api/departments';
 import type { Store } from '../../../api/stores';
 import type { PeopleCount } from '../orgCounts';
 import type { ExplorerRow } from '../../../api/scores';
@@ -11,7 +12,7 @@ interface StoreTableProps {
   stores: Store[];
   memberCounts: Map<string, PeopleCount> | undefined;
   membersFailed: boolean;
-  departmentCountByStore: Map<string, number> | undefined;
+  departmentsByStore: ReadonlyMap<string | null, readonly Department[]> | undefined;
   scoreById: Map<string, ExplorerRow> | undefined;
   scoreWindow: { from: string; to: string; failed: boolean };
   updatingId: string | undefined;
@@ -22,7 +23,7 @@ interface StoreTableProps {
 }
 
 const StoreTableComponent = ({
-  stores, memberCounts, membersFailed, departmentCountByStore, scoreById, scoreWindow, updatingId, deletingId, onToggleActive, onEdit, onDelete,
+  stores, memberCounts, membersFailed, departmentsByStore, scoreById, scoreWindow, updatingId, deletingId, onToggleActive, onEdit, onDelete,
 }: StoreTableProps) => {
   return (
     <div className={TABLE_FRAME_CLASS}>
@@ -45,7 +46,7 @@ const StoreTableComponent = ({
             const count = memberCounts?.get(s.id);
             const active = memberCounts ? (count?.active ?? 0) : membersFailed ? null : undefined;
             const inactive = count?.inactive ?? 0;
-            const deptCount = departmentCountByStore ? (departmentCountByStore.get(s.id) ?? 0) : undefined;
+            const deptCount = departmentsByStore ? (departmentsByStore.get(s.id)?.length ?? 0) : undefined;
             const isDeleting = deletingId === s.id;
 
             return (

@@ -62,9 +62,8 @@ export const BuilderAssignPanel = ({ storeIds, assigneeIds, onAssigneeIdsChange,
 
   const departmentTotal = useMemo(() => {
     const picked = new Set(shown);
-    const names = new Map(departments.map((d) => [d.id, d.name]));
-    return new Set((storeUsers.data ?? []).filter((u) => picked.has(u.id)).map((u) => (u.departmentId ? names.get(u.departmentId) ?? 'Other' : 'No department'))).size;
-  }, [shown, storeUsers.data, departments]);
+    return new Set((storeUsers.data ?? []).filter((u) => picked.has(u.id)).map((u) => u.departmentId)).size;
+  }, [shown, storeUsers.data]);
 
   const peopleTotal = shown.length;
   const copies = peopleTotal === 0 ? 0 : COPIES[responseMode]({ people: peopleTotal, departments: departmentTotal, stores: storeIds.length });

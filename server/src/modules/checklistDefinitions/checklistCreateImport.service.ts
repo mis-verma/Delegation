@@ -5,7 +5,8 @@ import { CHECKLIST_RECURRENCES, MAX_EARLY_LATE_DAYS, type ChecklistRecurrence, t
 import { env } from "../../config/env.js"
 import { AppError } from "../../utils/AppError.js"
 import { parseSheetRecords, type SheetRecord } from "../../utils/sheetRows.js"
-import { matchExactOrFuzzy, matchPerson, personLabel, type MatchConfidence } from "../../utils/fuzzyMatch.js"
+import { matchExactOrFuzzy, type MatchConfidence } from "../../utils/fuzzyMatch.js"
+import { matchPerson, personLabel } from "../../utils/orgMatch.js"
 import { checklistDefinitionService } from "./checklistDefinition.service.js"
 import type { CreateChecklistDefinitionInput } from "./checklistDefinition.validation.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
@@ -364,16 +365,17 @@ export const checklistCreateImportService = {
         const names = [...new Set(rawRows.map((r) => r.checklistName.trim()).filter(Boolean))]
         const [allStores, allUsers, existing] = await Promise.all([
             db.select({ id: stores.id, name: stores.name }).from(stores),
-            db.select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.isActive, true)),
+            db.select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName, storeId: users.storeId }).from(users).where(eq(users.isActive, true)),
             names.length
                 ? db.selectDistinct({ name: checklistDefinitions.name }).from(checklistDefinitions).where(and(inArray(checklistDefinitions.name, names), isNull(checklistDefinitions.deletedAt)))
                 : [],
         ])
 
+        const people = allUsers.map(({ firstName, lastName, ...u }) => ({ ...u, name: personLabel({ firstName, lastName }) }))
         const unknownAnswers: string[] = []
         const rows: CreateImportMatchedRow[] = rawRows.map((raw) => {
             const storeMatch = matchExactOrFuzzy(raw.storeName, allStores, (s) => s.name)
-            const personMatch = matchPerson(raw.personName, allUsers)
+            const personMatch = matchPerson(raw.personName, people, { storeId: storeMatch.match?.id })
 
             const recurrence = parseRecurrenceText(raw.recurrenceText)
             const answer = readAnswerMode(raw.answerText)
@@ -398,7 +400,7 @@ export const checklistCreateImportService = {
             groups: buildGroupPreviews(rows),
             existingNames: existing.map((d) => d.name.trim().toLowerCase()),
             stores: allStores,
-            users: allUsers.map((u) => ({ id: u.id, name: personLabel(u), email: u.email })),
+            users: people.map(({ id, name, email }) => ({ id, name, email })),
             warnings: unknownAnswers.length
                 ? [`Unknown type, set to Y/N + proof: ${unknownAnswers.slice(0, 5).join(", ")}${unknownAnswers.length > 5 ? ` and ${unknownAnswers.length - 5} more` : ""}.`]
                 : [],
