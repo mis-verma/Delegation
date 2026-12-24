@@ -6,7 +6,7 @@ import { FILL_SORTS, FILL_SORT_OPTIONS, sortByScore, type FillSort } from '../ch
 import { fillFilterCounts, fillFilterOptions, matchesFillFilter, type FillFilter } from './fillFilter';
 import { exportPct, exportTitle, type TableRows } from '../../lib/exportTable';
 import { FillFigures, type FillFigure } from '../checklist/instance/FillFigures';
-import { COMPLETION_TONE, ON_TIME_TONE } from '../checklist/instance/fillFigureTones';
+import { COMPLETION_LOOK, ON_TIME_LOOK } from '../checklist/instance/fillFigureLooks';
 import { countText } from '../checklist/instance/fillCount';
 import { ApiError } from '../../api/http';
 import { useAuth } from '../../context/AuthContext';
@@ -133,12 +133,12 @@ export const FillHeatmapPage = () => {
   const completionChange = changeOf(daySummary.completion, previous.data?.completionPct);
 
   const completionFigure = (pct: number | null, note?: string | null): FillFigure<PeriodKey> => (
-    { key: 'completion', kind: 'total', tone: COMPLETION_TONE, label: 'Completion', help: 'Checklists filled, on time or late, out of checklists due', count: 0, pct, note: note ?? undefined }
+    { key: 'completion', kind: 'total', look: COMPLETION_LOOK, label: 'Completion', help: 'Checklists filled, on time or late, out of checklists due', count: 0, pct, note: note ?? undefined }
   );
   const figures: FillFigure<PeriodKey>[] = isDayScope
     ? [
       completionFigure(daySummary.completion, completionChange),
-      { key: 'onTime', kind: 'total', tone: ON_TIME_TONE, label: 'On time', help: 'Out of the filled ones, how many were filled before the deadline', count: 0, pct: daySummary.onTime, note: changeOf(daySummary.onTime, previous.data?.onTimePct) ?? undefined },
+      { key: 'onTime', kind: 'total', look: ON_TIME_LOOK, label: 'On time', help: 'Out of the filled ones, how many were filled before the deadline', count: 0, pct: daySummary.onTime, note: changeOf(daySummary.onTime, previous.data?.onTimePct) ?? undefined },
       { key: 'notFilled', kind: 'late', label: 'Missed', help: 'Checklists due in this period that were not filled', count: daySummary.missed },
       { key: 'people', kind: 'total', label: 'People', help: 'People with a checklist due in this period', count: daySummary.people },
     ]

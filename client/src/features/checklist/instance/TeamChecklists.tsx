@@ -11,8 +11,6 @@ import { ChecklistCadenceTabs, ChecklistScopeTabs } from './ChecklistListTabs';
 import { useCadenceTab } from './useCadenceTab';
 import { ChecklistInstanceBoard } from './ChecklistInstanceBoard';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
-import { StatusPhoneStrip } from '../../dashboard/StatusPhoneStrip';
-import { CHECKLIST_PHONE_ITEMS } from './checklistPhoneItems';
 import { RunStatusChips } from './RunStatusChips';
 import { assigneeNames } from './assigneeNames';
 import { PANEL_CLASS } from '../../../components/entityCard';
@@ -195,18 +193,6 @@ export const TeamChecklists = () => {
 
   const tabCounts: Record<Tab, number> = { pending: s?.pending ?? 0, due: s?.due ?? 0, overdue: s?.missed ?? 0, completed: s?.completed ?? 0, all: s?.total ?? 0 };
   const toggleTab = (key: Tab) => patch({ status: key === 'pending' ? null : key });
-  const figures = (
-    <StatusFigureStats
-      items={TAB_ITEMS}
-      counts={tabCounts}
-      active={tab}
-      onToggle={toggleTab}
-      isLoading={summary.isPending && !s}
-      error={!s && summary.isError}
-      onRetry={() => void summary.refetch()}
-      label="Team checklist numbers"
-    />
-  );
 
   return (
     <div className="mx-auto flex w-full max-w-(--container-width) flex-col gap-4 pt-2.5">
@@ -217,19 +203,16 @@ export const TeamChecklists = () => {
         <ChecklistCadenceTabs value={cadenceTab} onChange={setCadenceTab} />
       </div>
 
-      {!s && summary.isError ? figures : (
-        <>
-          <StatusPhoneStrip
-            items={CHECKLIST_PHONE_ITEMS}
-            counts={tabCounts}
-            active={tab === 'all' ? null : tab}
-            onToggle={toggleTab}
-            isLoading={summary.isPending && !s}
-            label="Team checklist numbers"
-          />
-          <div className="hidden sm:block">{figures}</div>
-        </>
-      )}
+      <StatusFigureStats
+        items={TAB_ITEMS}
+        counts={tabCounts}
+        active={tab}
+        onToggle={toggleTab}
+        isLoading={summary.isPending && !s}
+        error={!s && summary.isError}
+        onRetry={() => void summary.refetch()}
+        label="Team checklist numbers"
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchField

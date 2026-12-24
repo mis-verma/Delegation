@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { AlarmClock, BellDot, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SheetGrabHandle } from '@/components/sheetGrabHandle';
@@ -42,6 +42,7 @@ const saveDismissal = (value: object) => {
 export const ReminderPill = ({ badges }: { badges: NavBadgeMap }) => {
   const today = useOrgToday();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const sheetRef = useRef<HTMLDivElement>(null);
   const [dismissal, setDismissal] = useState(readDismissal);
   const [open, setOpen] = useState(false);
@@ -51,11 +52,13 @@ export const ReminderPill = ({ badges }: { badges: NavBadgeMap }) => {
 
   const totals = reminderTotals(badges);
   const tone = reminderTone(totals);
-  if (!tone || isDismissed(dismissal, today, totals)) return null;
+  const rows = reminderRows(badges);
+  // Nothing waits anywhere but on this very page, whose own figures already say so.
+  const allHere = rows.every((row) => pathname.startsWith(row.to));
+  if (!tone || allHere || isDismissed(dismissal, today, totals)) return null;
 
   const look = TONE[tone];
   const Icon = look.icon;
-  const rows = reminderRows(badges);
 
   const dismiss = () => {
     haptic('tap');

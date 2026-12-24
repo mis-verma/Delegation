@@ -253,7 +253,6 @@ export const MyChecklists = () => {
     setQuickFilter((prev) => (prev === key ? null : key));
     setPage(1);
   }, []);
-  const clearQuickFilter = useCallback(() => setQuickFilter(null), []);
 
   const clearAllFilters = () => { clearOptions(); setQuickFilter(null); setCadenceTab('ALL'); };
 
@@ -416,9 +415,7 @@ export const MyChecklists = () => {
           counts={shownCounts}
           active={quickFilter}
           onToggle={toggleQuickFilter}
-          onClear={clearQuickFilter}
           isLoading={summaryPending}
-          total={summary?.total}
           error={summaryFailed}
           onRetry={retrySummaries}
         />

@@ -1,6 +1,6 @@
 import { CalendarClock, Check, MoreVertical, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { TatState } from '../../lib/tat';
-import { TatText, WORK_CARD_TITLE_CLASS, WORK_META_CLASS, WORK_TITLE_CLASS } from '../../components/workCard';
+import { TatText, WORK_META_CLASS, WORK_TITLE_CLASS } from '../../components/workCard';
 import { PriorityChip } from '../../components/priorityChip';
 import { StatusChip } from '../../components/statusChip';
 import { TagChips } from '../../components/tagChip';
@@ -14,7 +14,6 @@ import type { TodoActions } from './todoActions';
 import type { Todo } from '../../api/todos';
 
 const ACTION_CLASS = 'flex size-8 items-center justify-center rounded-lg text-text-muted outline-none transition-colors duration-150 cursor-pointer hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:size-11';
-
 
 const TAT_OF: Record<TodoStatusKey, TatState> = { done: 'none', overdue: 'late', today: 'due_today', open: 'on_track' };
 
@@ -39,11 +38,11 @@ export const TodoCheck = ({ todo, onToggle, className }: { todo: Todo; onToggle:
   </button>
 );
 
-export const TodoTitle = ({ todo, card = false }: { todo: Todo; card?: boolean }) => (
+export const TodoTitle = ({ todo }: { todo: Todo }) => (
   <p
     title={todo.text}
     className={cn(
-      card ? WORK_CARD_TITLE_CLASS : WORK_TITLE_CLASS,
+      WORK_TITLE_CLASS,
       'transition-colors duration-200',
       todo.completed && 'font-medium text-text-muted line-through decoration-text-muted/60',
     )}
@@ -64,18 +63,6 @@ export const TodoRowActions = ({ todo, actions, className }: TodoRowActionsProps
       onClick={stop}
       className={cn('hidden sm:flex shrink-0 items-center gap-0.5 transition-opacity duration-150 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100', className)}
     >
-      <button
-        type="button"
-        onClick={() => actions.onComplete(todo)}
-        aria-label={todo.completed ? `Reopen "${todo.text}"` : `Mark "${todo.text}" as done`}
-        title={todo.completed ? 'Reopen' : 'Mark as done'}
-        className={ACTION_CLASS}
-      >
-        {todo.completed ? <RotateCcw size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
-      </button>
-      <button type="button" onClick={() => actions.onEdit(todo)} aria-label={`Edit "${todo.text}"`} title="Edit" className={ACTION_CLASS}>
-        <Pencil size={16} aria-hidden="true" />
-      </button>
       <DatePicker
         due
         commitOnClose
@@ -93,7 +80,7 @@ export const TodoRowActions = ({ todo, actions, className }: TodoRowActionsProps
         title="Delete"
         className={cn(ACTION_CLASS, 'hover:bg-danger/10 hover:text-danger')}
       >
-        <Trash2 size={15} aria-hidden="true" />
+        <Trash2 size={16} aria-hidden="true" />
       </button>
     </div>
 
@@ -126,7 +113,7 @@ export const TodoFacts = ({ todo }: { todo: Todo }) => (
 );
 
 export const TodoMeta = ({ todo, status, className }: { todo: Todo; status: TodoStatusKey; className?: string }) => (
-  <div className={cn('flex min-w-0 flex-wrap items-center gap-2 pt-1', className)}>
+  <div className={cn('flex min-w-0 flex-wrap items-center gap-1 sm:gap-1.5', className)}>
     {todo.completed
       ? <StatusChip status="completed" label="Done" />
       : <PriorityChip meta={PRIORITY_MAP[todo.priority]} />}

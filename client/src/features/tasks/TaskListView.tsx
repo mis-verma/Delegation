@@ -21,7 +21,7 @@ interface TaskListViewProps {
   newlyAssignedTaskIds?: Set<string>;
 }
 
-const TaskTat = ({ task }: { task: Task }) => <TatText state={taskTat(task, useSharedNow()).state} />;
+const TaskTat = ({ task }: { task: Task }) => <TatText state={taskTat(task, useSharedNow()).state} className="ml-auto" />;
 
 const TaskListViewComponent = ({
   tasks,

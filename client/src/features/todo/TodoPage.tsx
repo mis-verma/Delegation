@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Flag, ArrowUpDown, FileSpreadsheet, Plus, SquarePen, X } from 'lucide-react';
-import { Button, Fab, SearchField, PageBackButton, ViewToggle } from '../../components';
+import { Flag, ArrowUpDown, FileSpreadsheet, Plus } from 'lucide-react';
+import { AppliedFilters, Fab, SearchField, SlidingTabs, PageBackButton, ViewToggle, type AppliedFilter } from '../../components';
+import { CreateButton } from '../../components/createButton';
 import { useAuth } from '@/context/AuthContext';
 import { CreatedRangeBanner, CreatedRangePicker } from '../../components/createdRangeBanner';
 import { useCreatedRange, useDueRange } from '../../lib/createdRange';
@@ -11,7 +12,6 @@ import {
 import { PRIORITY_MAP } from '../tasks/taskDisplay';
 import { TodoList } from './TodoList';
 import { TodoQuickStats, type TodoQuickFilterKey } from './TodoQuickStats';
-import { TodoViewTabs } from './TodoViewTabs';
 import { TODO_SORT_LABEL, TODO_SORT_ICON, sortTodos, type TodoPriorityFilter, type TodoSortKey } from './todoSort';
 import { TODO_QUICK_FILTER_PREDICATES, countTodosByFilter } from './todoQuickFilters';
 import { DEFAULT_TODO_VIEW, TODO_VIEW_KEYS, TODO_VIEW_TABS, type TodoViewKey } from './todoViews';
@@ -26,7 +26,7 @@ import type { Todo, TodoPriority } from '../../api/todos';
 const QUICK_FILTER_VALUES = ['pending', 'completed', 'due', 'delayed'] as const;
 const PRIORITIES: TodoPriority[] = ['high', 'medium', 'low'];
 const SORT_KEYS = Object.keys(TODO_SORT_LABEL) as TodoSortKey[];
-const ADD_BUTTON_CLASS = 'h-11 shrink-0 gap-1.5 rounded-xl px-3 font-display lg:px-4';
+const IMPORT_HINT = 'Add many from an Excel or CSV file';
 
 export const TodoPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -88,22 +88,30 @@ export const TodoPage = () => {
     setSearch('');
   };
 
+  const applied: AppliedFilter[] = [
+    ...(dueRange.range ? [{ key: 'due', label: `Due ${dueRange.range.label}`, onRemove: dueRange.clear }] : []),
+    ...(priority === 'all' ? [] : [{ key: 'priority', label: `${PRIORITY_MAP[priority].label} priority`, onRemove: () => setPriority('all') }]),
+  ];
+
+  const openForm = () => setShowForm(true);
+  const openImport = () => setShowImport(true);
+
   return (
-    <div className="flex flex-col gap-4 pt-2.5 mx-auto w-full max-w-(--container-width)">
+    <div className="flex flex-col gap-3 sm:gap-4 pt-2.5 mx-auto w-full max-w-(--container-width)">
       <h1 className="sr-only">To-Do</h1>
       <PageBackButton />
       <CreatedRangeBanner range={createdRange.range} onClear={createdRange.clear} noun="to-dos" />
 
       <Fab
+        sheetTitle="Add to-dos"
         actions={[
-          { key: 'add', label: 'Add to-do', icon: Plus, onClick: () => setShowForm(true) },
-          { key: 'import', label: 'Add from Excel or CSV', icon: FileSpreadsheet, description: 'Many to-dos at once from a sheet', onClick: () => setShowImport(true) },
+          { key: 'add', label: 'New to-do', icon: Plus, onClick: openForm },
+          { key: 'import', label: 'Bulk import', icon: FileSpreadsheet, tone: 'bg-success-strong', description: IMPORT_HINT, onClick: openImport },
         ]}
       />
 
       <TodoQuickStats
         counts={quickCounts}
-        total={todos.length}
         active={quickFilter}
         onToggle={toggleQuickFilter}
         isLoading={isPending}
@@ -111,40 +119,37 @@ export const TodoPage = () => {
         onRetry={() => void refetch()}
       />
 
-      <div className="flex items-start gap-2 max-sm:hidden">
-        <div className="min-w-0 flex-1">
-          <TodoQuickAdd />
-        </div>
-        <Button type="button" variant="outline" onClick={() => setShowForm(true)} className={ADD_BUTTON_CLASS} aria-label="Add a to-do with details" title="Add a to-do with details">
-          <SquarePen size={16} aria-hidden="true" />
-          <span className="hidden lg:inline">With details</span>
-        </Button>
-        <Button type="button" variant="outline" onClick={() => setShowImport(true)} className={ADD_BUTTON_CLASS} aria-label="Add to-dos from an Excel or CSV file" title="Add to-dos from an Excel or CSV file">
-          <FileSpreadsheet size={16} aria-hidden="true" />
-          <span className="hidden lg:inline">Import</span>
-        </Button>
+      <div className="max-sm:hidden">
+        <TodoQuickAdd />
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="max-sm:hidden flex items-center gap-3">
-          <ViewToggle tabs={TODO_VIEW_TABS} value={view} onChange={setView} storageKey={viewFromUrl ? undefined : `view:todos:${user?.id ?? 'anon'}`} />
-          <TodoViewTabs
-            counts={{ all: todos.length, pending: quickCounts.pending, completed: quickCounts.completed }}
-            filter={quickFilter}
-            onSelect={setQuickFilter}
-          />
-        </div>
-
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:min-w-80">
+      <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
           <SearchField
             value={search}
             onChange={setSearch}
             label="Search your to-dos"
             placeholder="Search to-dos"
-            className="sm:max-w-64 sm:flex-none sm:basis-64"
+            className="sm:basis-44 lg:max-w-xs"
+          />
+          <SlidingTabs
+            label="Show to-dos"
+            pressed
+            size="sm"
+            className="shrink-0 max-sm:hidden"
+            options={[
+              { value: 'all', label: 'All', badge: todos.length },
+              { value: 'pending', label: 'Pending', badge: quickCounts.pending },
+              { value: 'completed', label: 'Done', badge: quickCounts.completed },
+            ]}
+            value={quickFilter ?? 'all'}
+            onChange={(next) => setQuickFilter(next === 'all' ? null : next)}
           />
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="shrink-0 max-sm:hidden">
+              <ViewToggle iconOnly tabs={TODO_VIEW_TABS} value={view} onChange={setView} storageKey={viewFromUrl ? undefined : `view:todos:${user?.id ?? 'anon'}`} />
+            </div>
             <CreatedRangePicker createdRange={dueRange} label="Due date" className="hidden sm:inline-flex shrink-0" />
             <OptionsSheet
               isOpen={showOptions}
@@ -154,6 +159,8 @@ export const TodoPage = () => {
               onReset={() => { setPriority('all'); setSort('created'); }}
               canReset={priority !== 'all' || sort !== 'created'}
               showLabel={`Show ${shownCount} ${shownCount === 1 ? 'to-do' : 'to-dos'}`}
+              triggerLabel="Filter"
+              iconOnly
             >
               <OptionSection icon={Flag} label="Priority" aside={priority !== 'all' && <ChoiceClear onClick={() => setPriority('all')} />}>
                 <ChoiceWrap>
@@ -178,23 +185,17 @@ export const TodoPage = () => {
                 />
               </OptionSection>
             </OptionsSheet>
+            <CreateButton
+              label="New to-do"
+              onClick={openForm}
+              className="hidden md:inline-flex"
+              menu={[{ key: 'import', label: 'Bulk import', hint: IMPORT_HINT, icon: FileSpreadsheet, tone: 'bg-success-strong', onSelect: openImport }]}
+              menuLabel="More ways to add to-dos"
+            />
           </div>
         </div>
+        <AppliedFilters items={applied} />
       </div>
-
-      {dueRange.range && (
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={dueRange.clear}
-            className="inline-flex w-fit min-h-8 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border border-primary-500/30 bg-primary-500/10 py-1 pl-3 pr-2 t-meta font-display font-semibold text-primary-700 transition-colors duration-150 ease-out hover:bg-primary-500/15 active:scale-[0.985] outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 cursor-pointer dark:text-primary-300"
-            aria-label={`Clear the due date filter: ${dueRange.range.label}`}
-          >
-            Due {dueRange.range.label}
-            <X size={14} aria-hidden="true" />
-          </button>
-        </div>
-      )}
 
       <TodoList
         todos={visible}

@@ -104,11 +104,6 @@ export const useTicketViewState = (user: AuthUser) => {
     setPage(1);
   };
 
-  const clearQuickFilter = () => {
-    setQuickFilter(null);
-    setPage(1);
-  };
-
   const handleResetFilters = () => {
     setSearch('');
     setFilters(DEFAULT_TICKET_FILTERS);
@@ -171,7 +166,7 @@ export const useTicketViewState = (user: AuthUser) => {
     search, setSearch,
     groupBy, setGroupBy,
     page, setPage,
-    quickFilter, toggleQuickFilter, clearQuickFilter,
+    quickFilter, toggleQuickFilter,
     handleResetFilters,
     activeCount, hasActiveFilters,
     assigneeIdFilter, searchParams, setSearchParams,

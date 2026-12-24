@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { Clock3, History } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ENTITY_CARD_CLASS, EntityCardActions, IconChip } from '../../components';
+import { COMPACT_CARD_NAME, COMPACT_CARD_TITLE, COMPACT_GRID, CompactCard, EntityCardActions, IconChip, LoadIn } from '../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, FIRST_COL_WIDTH_CLASS, activateOnKey } from '../../components/dataTable';
 import type { Event } from '@/api/events';
-import { EVENT_GRID_CLASS, EVENT_TYPE_GRADIENT, EVENT_TYPE_ICONS, EVENT_TYPE_LABELS, EVENT_TYPE_SOLID, whenLabel } from './eventDisplay';
+import { EVENT_TYPE_ICONS, EVENT_TYPE_LABELS, EVENT_TYPE_SOLID, whenLabel } from './eventDisplay';
 
 export interface EventViewProps {
   items: readonly Event[];
@@ -32,92 +32,80 @@ const Actions = ({ event, deleting, onEdit, onDelete }: ActionsProps) => (
   />
 );
 
-const TILE_SIZE = {
-  lg: { box: 'size-10 rounded-xl', icon: 18 },
-  md: { box: 'size-9 rounded-lg', icon: 16 },
-  sm: { box: 'size-8 rounded-lg', icon: 15 },
-} as const;
-
-const TypeTile = ({ event, size, faded }: { event: Event; size: keyof typeof TILE_SIZE; faded?: boolean }) => {
+const TypeTile = ({ event, faded, compact }: { event: Event; faded?: boolean; compact?: boolean }) => {
   const Icon = EVENT_TYPE_ICONS[event.type];
   return (
     <span
-      className={cn('flex shrink-0 items-center justify-center text-white ring-1 ring-inset ring-white/20', TILE_SIZE[size].box, faded && 'opacity-70')}
-      style={{ background: EVENT_TYPE_GRADIENT[event.type] }}
+      className={cn('flex shrink-0 items-center justify-center text-white', compact ? 'size-8 rounded-lg' : 'size-10 rounded-xl', EVENT_TYPE_SOLID[event.type], faded && 'opacity-60')}
       aria-hidden="true"
     >
-      <Icon size={TILE_SIZE[size].icon} strokeWidth={2.25} />
+      <Icon className={compact ? 'size-4' : 'size-5'} />
     </span>
   );
 };
 
+const TypeChip = ({ type }: { type: Event['type'] }) => <IconChip disc icon={EVENT_TYPE_ICONS[type]} tone={EVENT_TYPE_SOLID[type]} label={EVENT_TYPE_LABELS[type]} />;
+
 const WhenChip = ({ iso, isPast }: { iso: string; isPast: boolean }) => (
   <IconChip
+    disc
     icon={isPast ? History : Clock3}
-    tone={isPast ? 'bg-surface-hover/80' : 'bg-primary-600 dark:bg-primary-400'}
-    label={isPast ? `Past · ${whenLabel(iso)}` : whenLabel(iso)}
+    tone={isPast ? 'bg-text-light' : 'bg-primary-600'}
+    label={whenLabel(iso)}
     labelClassName="tabular-nums"
   />
 );
 
 export const EventCards = memo(({ items, isPast, canManage, deletingId, onEdit, onDelete }: EventViewProps) => (
-  <div className={EVENT_GRID_CLASS}>
+  <LoadIn className={COMPACT_GRID}>
     {items.map((event) => {
-      const Icon = EVENT_TYPE_ICONS[event.type];
+      const deleting = deletingId === event.id;
+      const tone = isPast ? 'text-text-secondary' : 'text-text';
+      return (
+        <CompactCard
+          key={event.id}
+          busy={deleting}
+          lead={<TypeTile event={event} faded={isPast} />}
+          title={canManage ? (
+            <button type="button" onClick={() => onEdit(event)} className={cn(COMPACT_CARD_TITLE, tone, 'group-hover:text-primary-600 dark:group-hover:text-primary-300')}>{event.title}</button>
+          ) : (
+            <span className={cn(COMPACT_CARD_NAME, tone)}>{event.title}</span>
+          )}
+          tags={<><TypeChip type={event.type} /><WhenChip iso={event.eventDate} isPast={isPast} /></>}
+          phoneLine={[whenLabel(event.eventDate), EVENT_TYPE_LABELS[event.type]]}
+          menu={canManage && <Actions event={event} deleting={deleting} onEdit={onEdit} onDelete={onDelete} />}
+        >
+          {event.description && <p className="line-clamp-2 text-sm leading-relaxed text-text-muted" title={event.description}>{event.description}</p>}
+        </CompactCard>
+      );
+    })}
+  </LoadIn>
+));
+EventCards.displayName = 'EventCards';
+
+export const EventRows = memo(({ items, isPast, canManage, deletingId, onEdit, onDelete }: EventViewProps) => (
+  <LoadIn className="flex flex-col gap-2">
+    {items.map((event) => {
       const deleting = deletingId === event.id;
       return (
         <article
           key={event.id}
           aria-busy={deleting || undefined}
-          className={cn(ENTITY_CARD_CLASS, 'min-w-0 gap-3', isPast && 'bg-surface-hover/30', deleting && 'pointer-events-none opacity-40')}
+          className={cn('flex items-center gap-3 rounded-xl border border-border bg-surface p-2.5 transition-colors duration-150 hover:border-border-hover sm:px-3', deleting && 'pointer-events-none opacity-40')}
         >
-          <div className="flex items-start justify-between gap-2">
-            <TypeTile event={event} size="lg" faded={isPast} />
-            {canManage && (
-              <div className="-mr-2 -mt-2 shrink-0">
-                <Actions event={event} deleting={deleting} onEdit={onEdit} onDelete={onDelete} />
-              </div>
-            )}
+          <TypeTile event={event} faded={isPast} />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className={cn('line-clamp-2 t-card font-display font-bold leading-snug', isPast ? 'text-text-secondary' : 'text-text')}>{event.title}</span>
+            <span className="truncate t-meta tabular-nums text-text-muted sm:hidden">{whenLabel(event.eventDate)} · {EVENT_TYPE_LABELS[event.type]}</span>
+            {event.description && <span className="hidden truncate t-meta text-text-muted sm:block">{event.description}</span>}
           </div>
-          <div className="flex min-w-0 flex-col gap-1">
-            <h3 className={cn('line-clamp-2 t-card font-display font-bold leading-snug', isPast ? 'text-text-secondary' : 'text-text')}>{event.title}</h3>
-            {event.description && <p className="line-clamp-3 text-sm leading-relaxed text-text-muted">{event.description}</p>}
-          </div>
-          <div className="mt-auto flex flex-wrap items-center gap-1.5">
-            <IconChip icon={Icon} tone={EVENT_TYPE_SOLID[event.type]} label={EVENT_TYPE_LABELS[event.type]} />
-            <WhenChip iso={event.eventDate} isPast={isPast} />
-          </div>
+          <span className="hidden shrink-0 sm:inline-flex"><TypeChip type={event.type} /></span>
+          <span className="hidden shrink-0 md:inline-flex"><WhenChip iso={event.eventDate} isPast={isPast} /></span>
+          {canManage && <Actions event={event} deleting={deleting} onEdit={onEdit} onDelete={onDelete} />}
         </article>
       );
     })}
-  </div>
-));
-EventCards.displayName = 'EventCards';
-
-export const EventRows = memo(({ items, isPast, canManage, deletingId, onEdit, onDelete }: EventViewProps) => (
-  <ul className="flex flex-col gap-2">
-    {items.map((event) => {
-      const Icon = EVENT_TYPE_ICONS[event.type];
-      const deleting = deletingId === event.id;
-      return (
-        <li
-          key={event.id}
-          aria-busy={deleting || undefined}
-          className={cn('flex items-center gap-3 rounded-lg border border-border/60 bg-surface p-2.5 transition-colors duration-150 hover:border-border-hover sm:px-3', isPast && 'bg-surface-hover/30', deleting && 'pointer-events-none opacity-40')}
-        >
-          <TypeTile event={event} size="md" faded={isPast} />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className={cn('line-clamp-2 t-card font-display font-bold leading-snug', isPast ? 'text-text-secondary' : 'text-text')}>{event.title}</span>
-            <span className="truncate t-meta text-text-muted sm:hidden">{EVENT_TYPE_LABELS[event.type]} · <span className="tabular-nums">{whenLabel(event.eventDate)}</span></span>
-            {event.description && <span className="hidden truncate t-meta text-text-muted sm:block">{event.description}</span>}
-          </div>
-          <span className="hidden shrink-0 sm:inline-flex"><IconChip icon={Icon} tone={EVENT_TYPE_SOLID[event.type]} label={EVENT_TYPE_LABELS[event.type]} /></span>
-          <span className="hidden shrink-0 md:inline-flex"><WhenChip iso={event.eventDate} isPast={isPast} /></span>
-          {canManage && <Actions event={event} deleting={deleting} onEdit={onEdit} onDelete={onDelete} />}
-        </li>
-      );
-    })}
-  </ul>
+  </LoadIn>
 ));
 EventRows.displayName = 'EventRows';
 
@@ -136,20 +124,19 @@ export const EventTable = memo(({ items, isPast, canManage, deletingId, onEdit, 
       </thead>
       <tbody>
         {items.map((event) => {
-          const Icon = EVENT_TYPE_ICONS[event.type];
           const deleting = deletingId === event.id;
           const rowProps = canManage
             ? { tabIndex: 0, onClick: () => onEdit(event), onKeyDown: activateOnKey(() => onEdit(event)) }
             : {};
           return (
-            <tr key={event.id} {...rowProps} className={cn(TR_CLASS, isPast && 'bg-surface-hover/30', deleting && 'pointer-events-none opacity-40')}>
+            <tr key={event.id} {...rowProps} className={cn(TR_CLASS, deleting && 'pointer-events-none opacity-40')}>
               <td className={cn(TD_CLASS, TD_STICKY_CLASS, FIRST_COL_WIDTH_CLASS)}>
                 <div className="flex min-w-0 items-center gap-2">
-                  <TypeTile event={event} size="sm" />
+                  <TypeTile event={event} compact />
                   <span className={cn('line-clamp-2 min-w-0 break-words text-sm font-display font-bold leading-snug', isPast ? 'text-text-secondary' : 'text-text')} title={event.title}>{event.title}</span>
                 </div>
               </td>
-              <td className={TD_CLASS}><IconChip icon={Icon} tone={EVENT_TYPE_SOLID[event.type]} label={EVENT_TYPE_LABELS[event.type]} /></td>
+              <td className={TD_CLASS}><TypeChip type={event.type} /></td>
               <td className={cn(TD_CLASS, 'whitespace-nowrap tabular-nums')}>{whenLabel(event.eventDate)}</td>
               <td className={cn(TD_CLASS, 'max-w-64 truncate')} title={event.description ?? undefined}>{event.description || <span className="text-text-muted">None</span>}</td>
               {canManage && (

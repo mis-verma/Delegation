@@ -463,7 +463,6 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
   const shownQuickCounts = paged && pagedMeta?.counts
     ? { pending: pagedMeta.counts.pending, completed: pagedMeta.counts.completed, due: pagedMeta.counts.due, delayed: pagedMeta.counts.delayed }
     : quickCounts;
-  const optionsTotal = paged ? pagedMeta?.counts?.options ?? 0 : optionFiltered.length;
   const scopeTotal = paged ? pagedMeta?.counts?.scope ?? 0 : scopeFiltered.length;
   const resultTotal = paged ? pagedMeta?.total ?? 0 : localSorted.length;
   const loadedRemaining = paged && pagedMeta ? Math.max(0, pagedMeta.total - sorted.length) : 0;
@@ -593,10 +592,8 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
 
             <TaskQuickStats
               counts={shownQuickCounts}
-              total={optionsTotal}
               active={quickFilter}
               onToggle={toggleQuickFilter}
-              onClear={() => setQuickFilter(null)}
               isLoading={isPending}
               error={isError && loadedTasks === undefined}
               onRetry={() => void refetchTasks()}

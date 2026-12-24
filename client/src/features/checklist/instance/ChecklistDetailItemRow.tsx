@@ -125,8 +125,8 @@ export const DetailItemRow = memo(({
   const showPhotoRule = item.requiredImageCount > 0 && !item.isNotApplicable && (!canEdit || item.isDone) && !isPhotoRating(item);
   const suggestedReasons = itemProblems(item);
   const showPickedPanel = selecting && picked && !!onNoteChange;
-  const showActionRow = selecting || canRaiseTicket || !!item.reviewTicketId;
   const showWaive = canWaive && (!!item.waivedAt || countsAgainstCompliance(item));
+  const showActionRow = selecting || canRaiseTicket || !!item.reviewTicketId || showWaive;
   // While reviewing, the add-remark button joins the action row instead of taking a row of its own.
   const remarkInRow = showActionRow && !inlineRemark;
   return (
@@ -198,11 +198,6 @@ export const DetailItemRow = memo(({
             </div>
           </div>
         )}
-        {showWaive && !showActionRow && (
-          <div className="flex justify-end">
-            <WaiveAction instanceId={instanceId} item={item} />
-          </div>
-        )}
         <div className={cn('overflow-hidden rounded-2xl border bg-surface [&>*:first-child]:rounded-none [&>*:first-child]:border-0 max-sm:[&>*:first-child]:gap-2.5 max-sm:[&>*:first-child]:p-3', selecting && '[&>*:first-child]:opacity-100', sentBack ? 'border-danger/30' : 'border-border/60')}>
           {item.isNotApplicable ? (
             <NotApplicableItemCard item={item} instanceId={instanceId} canEdit={canEdit} />
@@ -255,7 +250,7 @@ export const DetailItemRow = memo(({
               ) : <span />}
               <div className="flex items-center gap-2">
                 {remarkInRow && <RemarkAddControl item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} className="rounded-full border-border bg-transparent" />}
-                {showWaive && <WaiveAction instanceId={instanceId} item={item} inRow />}
+                {showWaive && <WaiveAction instanceId={instanceId} item={item} />}
                 {(canRaiseTicket || item.reviewTicketId) && <RaiseTicketAction item={item} canRaise={canRaiseTicket} />}
               </div>
             </div>

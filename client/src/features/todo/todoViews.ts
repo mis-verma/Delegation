@@ -28,9 +28,3 @@ export const TODO_VIEW_GROUPED: Record<TodoViewKey, boolean> = {
   list: true,
   table: false,
 };
-
-export const TODO_VIEW_SPLIT: Record<TodoViewKey, boolean> = {
-  cards: false,
-  list: true,
-  table: false,
-};

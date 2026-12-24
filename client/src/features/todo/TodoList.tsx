@@ -7,7 +7,7 @@ import { useUpdateTodoMutation, useDeleteTodoMutation, useClearCompletedMutation
 import { useConfirm } from '../../components/confirmDialog/ConfirmDialog';
 import { groupTodosByDue } from './todoGroups';
 import { EditTodoModal } from './EditTodoModal';
-import { TODO_VIEW_BODY, TODO_VIEW_GROUPED, TODO_VIEW_SPLIT, type TodoViewKey } from './todoViews';
+import { TODO_VIEW_BODY, TODO_VIEW_GROUPED, type TodoViewKey } from './todoViews';
 import type { TodoActions } from './todoActions';
 import type { TodoQuickFilterKey } from './TodoQuickStats';
 import type { TodoSortKey } from './todoSort';
@@ -118,10 +118,8 @@ export const TodoList = ({ todos, view, sort, quickFilter, filtered, isPending, 
     </button>
   ) : undefined;
 
-  const split = showPending && showCompleted && TODO_VIEW_SPLIT[view];
-
   return (
-    <div className={cn('flex flex-col gap-6', split && 'xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] xl:items-start')}>
+    <div className="flex flex-col gap-4 sm:gap-6">
       {showPending && (
         <TodoSection label="Pending" dotClassName="bg-primary-500" count={pending.length}>
           {caughtUp ? (
@@ -241,21 +239,21 @@ const TodoSection = ({ label, dotClassName, count, open = true, onToggle, action
             {title}
           </button>
         ) : (
-          <div className="flex items-center gap-2 xl:min-h-9">{title}</div>
+          <div className="flex items-center gap-2">{title}</div>
         )}
         {action && <div className="ml-auto">{action}</div>}
       </header>
-      {open && <div className="flex flex-col gap-2">{children}</div>}
+      {open && <div className={cn('@container flex flex-col gap-2', onToggle && 'view-enter')}>{children}</div>}
     </section>
   );
 };
 
 const TodoRowSkeleton = () => (
-  <div className="flex items-start gap-2 p-2.5 sm:px-3 rounded-2xl border border-border/60 dark:border-white/[0.06] bg-surface">
+  <div className="flex items-start gap-2 rounded-xl border border-border/60 bg-surface p-3">
     <Skeleton className="size-6 rounded-full shrink-0" />
     <div className="flex-1 min-w-0 flex flex-col gap-2">
       <Skeleton className="h-4 w-2/3" />
-      <Skeleton className="h-7 w-1/2 rounded-lg" />
+      <Skeleton className="h-4 w-1/3" />
     </div>
   </div>
 );

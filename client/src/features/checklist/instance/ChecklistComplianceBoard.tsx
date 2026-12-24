@@ -23,7 +23,7 @@ import { ChecklistInstanceCard } from './ChecklistInstanceCard';
 import { ChecklistScoringGaps } from './ChecklistScoringGaps';
 import { ComplianceTrend } from './ComplianceTrend';
 import { FillFigures, type FillFigure } from './FillFigures';
-import { COMPLIANCE_TONE } from './fillFigureTones';
+import { COMPLIANCE_LOOK } from './fillFigureLooks';
 import { COMPLIANCE_HELP, formatCount } from './fillCount';
 import { assigneeProgress } from './assigneeNames';
 import type { ChecklistInstanceStatus } from '../../../api/checklistInstances';
@@ -134,7 +134,7 @@ export const ChecklistComplianceBoard = () => {
     includeDeleted,
   });
   const figures: FillFigure<FigureKey>[] = [
-    { key: 'compliance', kind: 'total', tone: COMPLIANCE_TONE, label: 'Compliance', help: COMPLIANCE_HELP, count: 0, pct: complianceQuery.data?.[0]?.complianceRate ?? null, fixed: true },
+    { key: 'compliance', kind: 'total', look: COMPLIANCE_LOOK, label: 'Compliance', help: COMPLIANCE_HELP, count: 0, pct: complianceQuery.data?.[0]?.complianceRate ?? null, fixed: true },
     { key: 'completed', kind: 'completed', label: 'Filled', help: 'Checklists filled, on time or late', count: counts?.completed ?? 0 },
     { key: 'due', kind: 'due', label: 'Still open', help: 'Checklists that can still be filled', count: counts?.due ?? 0 },
     { key: 'overdue', kind: 'late', label: 'Missed', help: 'Checklists that came due and were not filled', count: counts?.missed ?? 0 },
