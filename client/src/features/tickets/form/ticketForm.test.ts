@@ -19,6 +19,17 @@ describe('ticket form rules', () => {
     expect(errorsOf({ assignmentMode: 'AUTO' })).toContain('categoryId');
   });
 
+  it('asks for the subcategory of an optional Manual category', () => {
+    expect(errorsOf({ assignmentMode: 'MANUAL', categoryId: 'withSub' })).toContain('subcategoryId');
+    expect(errorsOf({ assignmentMode: 'MANUAL', categoryId: 'plain' })).not.toContain('subcategoryId');
+  });
+
+  it('leaves the Auto due time optional, but refuses one that has passed', () => {
+    const auto = { assignmentMode: 'AUTO', categoryId: 'plain', title: 'Printer down', dueTime: '18:00' };
+    expect(errorsOf(auto)).toEqual([]);
+    expect(errorsOf({ ...auto, dueDate: '2020-01-01' })).toEqual(['dueDate']);
+  });
+
   it('accepts a short category name as the filled-in title', () => {
     expect(autoTitleFor('IT')).toBe('IT problem');
     expect(autoTitleFor('Wi-Fi')).toBe('Wi-Fi');

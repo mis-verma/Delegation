@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { TagChip } from '../../components';
+import { TagChips } from '../../components';
 import {
   TatText, WORK_CARD_CLASS, WORK_CARD_TITLE_CLASS, WORK_CODE_CLASS, WORK_GRID_CLASS, WORK_META_CLASS, WORK_NUMBER_CLASS, workNumber,
 } from '../../components/workCard';
@@ -71,7 +71,7 @@ const TaskListViewComponent = ({
 
             <div className="flex min-w-0 flex-wrap items-center gap-2 pt-1">
               {fields.priority && <PriorityChip meta={PRIORITY_MAP[task.priority]} muted={task.status === 'done' || task.status === 'pending_approval'} />}
-              {task.tags?.slice(0, 2).map((tag) => <TagChip key={tag.id} tag={tag} />)}
+              <TagChips tags={task.tags} max={2} />
               {fields.dueDate && <TaskTat task={task} />}
             </div>
           </div>

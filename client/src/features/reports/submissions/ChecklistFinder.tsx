@@ -1,7 +1,7 @@
 import { Fragment, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronRight, ClipboardCheck, ClipboardList, Eye, FileDown, Layers, ListChecks, Search, SlidersHorizontal, Store as StoreIcon, UsersRound, X, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { AppliedFilters, Button, CountBadge, EmptyState, InlineError, Segmented, ToggleChip } from '../../../components';
+import { AppliedFilters, Button, CountBadge, EmptyState, InlineError, Segmented, StatePill, ToggleChip } from '../../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TD_CLASS, TR_CLASS, NUM_CLASS, TableSkeleton, activateOnKey } from '../../../components/dataTable';
 import { PickerShell } from '../../../components/dateTime/PickerShell';
 import type { SubmissionChecklistOption } from '../../../api/checklistReports';
@@ -34,7 +34,7 @@ interface ChecklistFinderProps {
 
 const STATE_OPTIONS = [
   { value: 'all', label: 'All' },
-  { value: 'live', label: 'Live' },
+  { value: 'live', label: 'Active' },
   { value: 'paused', label: 'Paused' },
 ] as const;
 
@@ -424,7 +424,7 @@ const FrequencyToggle = ({ on, dim = false, onClick, children }: { on: boolean; 
   </button>
 );
 
-const StateBadge = ({ active }: { active: boolean }) => <ReportBadge tone={active ? 'good' : 'muted'} label={active ? 'Live' : 'Paused'} />;
+const StateBadge = ({ active }: { active: boolean }) => <StatePill tone={active ? 'live' : 'paused'} label={active ? 'Active' : 'Paused'} />;
 
 export const ChecklistFinder = ({
   checklists, isPending, isError, onRetry, search, onSearch, frequency, onFrequency, state, onState, role, onRole, onOpen, onPerson,
@@ -454,7 +454,7 @@ export const ChecklistFinder = ({
   const applied = [
     ...(query ? [{ key: 'q', label: `"${query}"`, onRemove: () => onSearch('') }] : []),
     ...(frequency ? [{ key: 'freq', label: frequencyLabel(frequency), onRemove: () => onFrequency(null) }] : []),
-    ...(state !== 'all' ? [{ key: 'state', label: state === 'live' ? 'Live only' : 'Paused only', onRemove: () => onState('all') }] : []),
+    ...(state !== 'all' ? [{ key: 'state', label: state === 'live' ? 'Active only' : 'Paused only', onRemove: () => onState('all') }] : []),
     ...(personRole ? [{ key: 'role', label: role === 'fills' ? 'Fills' : 'Reviews', onRemove: () => onRole('any') }] : []),
   ];
   const clearAll = () => {

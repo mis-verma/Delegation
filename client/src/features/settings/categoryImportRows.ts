@@ -1,5 +1,5 @@
-import type { CategoryHistoryPreview, CategoryProposal, ProposalSubcategory } from '../../api/categories';
-import { readCategorySettings } from './categorySettings';
+import type { CategoryHistoryPreview, CategoryPriority, CategoryProposal, ProposalSubcategory } from '../../api/categories';
+import type { CategoryDefaults } from './hook';
 
 export type CategoryRow = CategoryProposal & { selected: boolean; hours: string };
 
@@ -14,30 +14,34 @@ export interface RowOptions {
   fillHead: boolean;
   defaultHours: string;
   mapping: Record<string, string>;
+  /** Used for rows that name no team or priority of their own. */
+  blankDepartmentId: string;
+  blankPriority: CategoryPriority | null;
 }
 
-export const EMPTY_OPTIONS: RowOptions = { departmentId: '', fillHead: true, defaultHours: '', mapping: {} };
+export const EMPTY_OPTIONS: RowOptions = { departmentId: '', fillHead: true, defaultHours: '', mapping: {}, blankDepartmentId: '', blankPriority: null };
 
-export const defaultOptions = (data: CategoryHistoryPreview): RowOptions => {
-  const saved = readCategorySettings();
-  return {
-    departmentId: data.departments.some((d) => d.id === saved.defaultDepartmentId) ? saved.defaultDepartmentId : '',
-    fillHead: saved.fillHead,
-    defaultHours: saved.defaultHours,
-    mapping: {},
-  };
-};
+export const defaultOptions = (defaults: CategoryDefaults): RowOptions => ({
+  departmentId: '',
+  fillHead: defaults.headWhenBlank,
+  defaultHours: defaults.tatHours ? String(defaults.tatHours) : '',
+  mapping: {},
+  blankDepartmentId: defaults.departmentId,
+  blankPriority: defaults.priority,
+});
 
 export const toRows = (data: CategoryHistoryPreview, options: RowOptions): CategoryRow[] => {
   const minRows = data.isList ? 1 : MIN_ROWS_BY_DEFAULT;
   const headNames = new Map(data.heads.map((h) => [h.departmentId, h]));
   return data.proposals.map((p) => {
     const mapped = p.departmentText ? options.mapping[p.departmentText] : undefined;
-    const departmentId = options.departmentId || mapped || p.departmentId;
+    const blankTeam = !p.departmentText && data.departments.some((d) => d.id === options.blankDepartmentId) ? options.blankDepartmentId : null;
+    const departmentId = options.departmentId || mapped || p.departmentId || blankTeam;
     const keepsPerson = p.assigneeSource === 'column';
     const head = !keepsPerson && options.fillHead && departmentId ? headNames.get(departmentId) : undefined;
     return {
       ...p,
+      priority: p.priority ?? options.blankPriority,
       departmentId,
       assigneeId: keepsPerson ? p.assigneeId : (head?.personId ?? null),
       personName: keepsPerson ? p.personName : (head?.name ?? null),

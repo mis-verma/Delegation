@@ -217,6 +217,7 @@ export const categories = mysqlTable(
     departmentId: varchar('departmentId', { length: 191 }).notNull().references(() => departments.id),
     tatHours: float('tatHours'),
     priority: mysqlEnum('priority', ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
+    icon: varchar('icon', { length: 32 }),
     createdAt: datetime('createdAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
     updatedAt: datetime('updatedAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
   },
@@ -292,6 +293,10 @@ export const settings = mysqlTable('Settings', {
   autoCloseDays: int('autoCloseDays').notNull().default(3),
   employeeIdPrefix: varchar('employeeIdPrefix', { length: 16 }).notNull().default('EMP'),
   employeeIdNext: int('employeeIdNext').notNull().default(1),
+  categoryDepartmentId: varchar('categoryDepartmentId', { length: 191 }).references(() => departments.id, { onDelete: 'set null' }),
+  categoryPriority: mysqlEnum('categoryPriority', ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
+  categoryTatHours: float('categoryTatHours'),
+  categoryHeadWhenBlank: boolean('categoryHeadWhenBlank').notNull().default(true),
   createdAt: datetime('createdAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
   updatedAt: datetime('updatedAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
 });

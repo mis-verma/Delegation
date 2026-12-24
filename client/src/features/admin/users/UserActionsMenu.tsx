@@ -1,10 +1,11 @@
 import { memo, useMemo } from 'react';
-import { Eye, KeyRound, MailCheck, MoreVertical, Pencil, Trash2, UserCheck, UserMinus } from 'lucide-react';
+import { Eye, KeyRound, Mail, MailCheck, MoreVertical, Pencil, Phone, Share2, Trash2, UserCheck, UserMinus } from 'lucide-react';
 import { Dropdown, Loader, type DropdownAction } from '../../../components';
 import type { AdminUser } from '../../../api/admin';
 import { useAuth } from '../../../context/AuthContext';
 import { useSendPasswordCodeMutation } from '../hook';
 import { useStartPreview } from '../../viewAs/useStartPreview';
+import { whatsAppAppLink } from './userDisplay';
 
 export interface UserActionHandlers {
   onEdit: (user: AdminUser) => void;
@@ -26,7 +27,13 @@ const UserActionsMenuComponent = ({ user, isBusy, isSelf, onEdit, onResetPasswor
   const lockedAdmin = me?.role === 'PC' && (user.role === 'ADMIN' || user.role === 'OWNER');
   const { mutate: sendCode } = useSendPasswordCodeMutation();
   const items = useMemo<DropdownAction[]>(() => {
-    const list: DropdownAction[] = [{ label: 'Edit', icon: Pencil, onClick: () => onEdit(user) }];
+    const { phone, email, firstName } = user;
+    const list: DropdownAction[] = [
+      ...(phone ? [{ label: 'Call', hint: phone, icon: Phone, onClick: () => window.location.assign(`tel:${phone}`) }] : []),
+      { label: 'Email', icon: Mail, onClick: () => window.location.assign(`mailto:${email}`) },
+      ...(phone && user.isActive ? [{ label: 'Send the app link', icon: Share2, onClick: () => void window.open(whatsAppAppLink(phone, firstName), '_blank', 'noopener') }] : []),
+      { label: 'Edit', icon: Pencil, separatorBefore: true, onClick: () => onEdit(user) },
+    ];
     if (!isSelf && realUser?.role === 'ADMIN' && user.isActive && user.role !== 'ADMIN') {
       list.push({ label: `Preview as ${user.firstName}`, icon: Eye, onClick: () => void startPreview(user.id) });
     }

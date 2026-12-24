@@ -1,11 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useSearchParams } from 'react-router';
-import { Contact, Users, Building2, Store, Network, Radio, Tag, ShieldCheck, SlidersHorizontal, Ellipsis } from 'lucide-react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Contact, Users, Building2, Store, Network, Radio, Tag, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { COMPACT_GRID, CompactCardSkeleton, PageHeader, PageTabPanel, PageTabs, Skeleton } from '../../../components';
 import { cn } from '@/lib/utils';
-import { PageHeader, Skeleton } from '../../../components';
-import { Dropdown } from '../../../components/dropdown';
-import { useSlideFrom } from '../../../lib/useSlideFrom';
+import { preloadWhenIdle } from '../../../lib/preloadWhenIdle';
 import { useAuth } from '../../../context/AuthContext';
 import { UserList } from '../users';
 import { AccessRequestsPanel } from '../accessRequests/AccessRequestsPanel';
@@ -14,10 +12,13 @@ import { DepartmentList } from '../department';
 import { StoreList } from '../store';
 
 const PresenceOverview = lazy(() => import('../presence').then((m) => ({ default: m.PresenceOverview })));
-const RolesPage = lazy(() => import('../customRoles/RolesPage').then((m) => ({ default: m.RolesPage })));
+const loadRoles = () => import('../customRoles/RolesPage');
+const loadCategories = () => import('../../settings/CategoryList');
+const loadSettings = () => import('./PeopleSettings');
+const RolesPage = lazy(() => loadRoles().then((m) => ({ default: m.RolesPage })));
 const OrgStructurePage = lazy(() => import('../orgStructure').then((m) => ({ default: m.OrgStructurePage })));
-const CategoryList = lazy(() => import('../../settings/CategoryList').then((m) => ({ default: m.CategoryList })));
-const PeopleSettings = lazy(() => import('./PeopleSettings').then((m) => ({ default: m.PeopleSettings })));
+const CategoryList = lazy(() => loadCategories().then((m) => ({ default: m.CategoryList })));
+const PeopleSettings = lazy(() => loadSettings().then((m) => ({ default: m.PeopleSettings })));
 
 const TABS = [
   { value: 'users', label: 'Users', short: 'People', icon: Users },
@@ -35,16 +36,8 @@ type TabValue = (typeof TABS)[number]['value'];
 /** Phones show these four as tabs; the rest sit behind "More" so the bar stays one row. */
 const PHONE_TABS: readonly TabValue[] = ['users', 'departments', 'stores', 'structure'];
 
-const PHONE_ACTIVE = 'bg-primary-500/10 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300 [&_svg]:stroke-[2.4]';
-
-const TAB_CLASS = cn(
-  'flex-col gap-0.5 min-h-12 px-1 py-1.5 rounded-lg t-meta font-display font-semibold',
-  'max-sm:data-[state=active]:bg-primary-500/10 max-sm:dark:data-[state=active]:bg-primary-500/15 max-sm:data-[state=active]:text-primary-700 max-sm:dark:data-[state=active]:text-primary-300 max-sm:data-[state=active]:[&_svg]:stroke-[2.4]',
-  'sm:flex-row sm:gap-1.5 sm:min-h-11 sm:flex-[0_0_auto] sm:px-3 lg:px-4 sm:rounded-none sm:border-b-2 sm:border-transparent sm:-mb-px sm:text-sm sm:data-[state=active]:border-primary-600 sm:dark:data-[state=active]:border-primary-400 sm:hover:border-border-hover sm:data-[state=active]:hover:border-primary-600',
-);
-
-/** Each tab's content glides in from the side it sits on in the bar; skipped under reduced motion. */
-const TAB_PANEL = 'tab-slide';
+/** The counts say nothing about the other tabs, so phones give that room to the list. */
+const COUNTED_TABS: readonly TabValue[] = [...PHONE_TABS, 'online'];
 
 const TAB_ROLES: Partial<Record<TabValue, readonly string[]>> = {
   categories: ['ADMIN', 'PC'],
@@ -52,93 +45,66 @@ const TAB_ROLES: Partial<Record<TabValue, readonly string[]>> = {
   settings: ['ADMIN'],
 };
 
+const CardsLoading = () => (
+  <div className={COMPACT_GRID} role="status" aria-label="Loading">
+    {Array.from({ length: 6 }, (_, i) => <CompactCardSkeleton key={i} square />)}
+  </div>
+);
+
 export const DirectoryPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const visibleTabs = TABS.filter((t) => !TAB_ROLES[t.value] || (!!user && TAB_ROLES[t.value]!.includes(user.role)));
   const tabParam = searchParams.get('tab');
   const tab: TabValue = visibleTabs.find((t) => t.value === tabParam)?.value ?? 'users';
+  const isAdmin = user?.role === 'ADMIN';
+  // The other tabs are fetched while nothing else is going on, so switching to one shows it at once.
+  useEffect(() => (isAdmin ? preloadWhenIdle(loadCategories, loadRoles, loadSettings) : undefined), [isAdmin]);
   const setTab = (next: TabValue) => setSearchParams(new URLSearchParams({ tab: next }), { replace: true });
-  const at = visibleTabs.findIndex((t) => t.value === tab);
-  const slideFrom = useSlideFrom(at);
-  const moreTabs = visibleTabs.filter((t) => !PHONE_TABS.includes(t.value));
-  const moreActive = moreTabs.find((t) => t.value === tab);
 
   return (
-    <div className="flex flex-col gap-5 w-full">
+    <div className="flex flex-col gap-3 sm:gap-5 w-full">
       <PageHeader icon={Contact} title="People & Teams" />
 
-      <DirectoryStats />
+      <DirectoryStats className={cn(!COUNTED_TABS.includes(tab) && 'max-sm:hidden')} />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)} className="gap-4 overflow-x-clip" style={slideFrom}>
-        <TabsList className="grid w-full grid-cols-5 gap-1 h-auto rounded-xl p-1 [&>span[aria-hidden=true]]:hidden sm:flex sm:w-full sm:flex-wrap sm:gap-0 sm:rounded-none sm:border-b sm:border-border sm:bg-transparent sm:p-0 sm:ring-0 sm:overflow-visible">
-          {visibleTabs.map(({ value, label, short, icon: Icon }) => (
-            <TabsTrigger key={value} value={value} className={cn(TAB_CLASS, !PHONE_TABS.includes(value) && 'max-sm:hidden')}>
-              <Icon className="size-4 sm:hidden" aria-hidden />
-              <span className="sm:hidden">{short}</span>
-              <span className="hidden sm:inline">{label}</span>
-            </TabsTrigger>
-          ))}
-          {moreTabs.length > 0 && (
-            <div className="sm:hidden">
-              <Dropdown
-                title="More"
-                items={moreTabs.map((t) => ({ label: t.label, icon: t.icon, onClick: () => setTab(t.value) }))}
-                trigger={
-                  <button
-                    type="button"
-                    aria-label={moreActive ? `More: ${moreActive.label}` : 'More tabs'}
-                    className={cn(
-                      'flex w-full flex-col items-center justify-center gap-0.5 min-h-12 px-1 py-1.5 rounded-lg t-meta font-display font-semibold text-text-muted cursor-pointer outline-none transition-colors duration-200 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/50 active:scale-[0.97]',
-                      moreActive && PHONE_ACTIVE,
-                    )}
-                  >
-                    {moreActive ? <moreActive.icon className="size-4" aria-hidden /> : <Ellipsis className="size-4" aria-hidden />}
-                    <span className="max-w-full truncate">{moreActive ? moreActive.short : 'More'}</span>
-                  </button>
-                }
-              />
-            </div>
-          )}
-        </TabsList>
-
-        <TabsContent value="users" className={cn(TAB_PANEL, 'flex flex-col gap-4 max-md:pb-20')}>
+      <PageTabs label="People and teams" tabs={visibleTabs} value={tab} onChange={setTab} phoneTabs={PHONE_TABS}>
+        <PageTabPanel value="users" className="flex flex-col gap-4 max-md:pb-20">
           <AccessRequestsPanel />
           <UserList />
-        </TabsContent>
-        <TabsContent value="departments" className={cn(TAB_PANEL, 'max-md:pb-20')}>
+        </PageTabPanel>
+        <PageTabPanel value="departments" className="max-md:pb-20">
           <DepartmentList />
-        </TabsContent>
-        <TabsContent value="stores" className={cn(TAB_PANEL, 'max-md:pb-20')}>
+        </PageTabPanel>
+        <PageTabPanel value="stores" className="max-md:pb-20">
           <StoreList />
-        </TabsContent>
-        <TabsContent value="online" className={TAB_PANEL}>
+        </PageTabPanel>
+        <PageTabPanel value="online">
           <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
             <PresenceOverview />
           </Suspense>
-        </TabsContent>
-        <TabsContent value="categories" className={TAB_PANEL}>
-          <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
+        </PageTabPanel>
+        <PageTabPanel value="categories">
+          <Suspense fallback={<CardsLoading />}>
             <CategoryList />
           </Suspense>
-        </TabsContent>
-        <TabsContent value="roles" className={TAB_PANEL}>
-          <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
+        </PageTabPanel>
+        <PageTabPanel value="roles">
+          <Suspense fallback={<CardsLoading />}>
             <RolesPage />
           </Suspense>
-        </TabsContent>
-        <TabsContent value="settings" className={TAB_PANEL}>
-          <Suspense fallback={<Skeleton className="h-48 max-w-xl rounded-2xl" />}>
+        </PageTabPanel>
+        <PageTabPanel value="settings">
+          <Suspense fallback={<Skeleton className="h-80 rounded-2xl" />}>
             <PeopleSettings />
           </Suspense>
-        </TabsContent>
-        <TabsContent value="structure" className={TAB_PANEL}>
+        </PageTabPanel>
+        <PageTabPanel value="structure">
           <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
             <OrgStructurePage embedded />
           </Suspense>
-        </TabsContent>
-      </Tabs>
-
+        </PageTabPanel>
+      </PageTabs>
     </div>
   );
 };

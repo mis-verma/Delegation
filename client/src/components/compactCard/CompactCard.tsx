@@ -1,0 +1,95 @@
+import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Skeleton } from '../skeleton';
+
+// Cards far down a long list are skipped until they come near the screen, so scrolling stays smooth with hundreds of them.
+const CARD = 'relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface [content-visibility:auto] [contain-intrinsic-size:auto_15rem] max-sm:[contain-intrinsic-size:auto_4.25rem]';
+
+interface CompactCardProps {
+  lead: ReactNode;
+  title: ReactNode;
+  /** Chips or a short line under the title. */
+  tags?: ReactNode;
+  /** Phones show one plain line in place of the tags, the facts and the footer. */
+  phoneLine: readonly (string | null | undefined | false)[];
+  /** The one figure a phone keeps, beside the menu. */
+  phoneAside?: ReactNode;
+  menu?: ReactNode;
+  footer?: ReactNode;
+  busy?: boolean;
+  selected?: boolean;
+  children?: ReactNode;
+}
+
+/** A full card from sm up; on a phone, a single quiet row whose other actions live in its menu. */
+export const CompactCard = ({ lead, title, tags, phoneLine, phoneAside, menu, footer, busy = false, selected = false, children }: CompactCardProps) => (
+  <article
+    className={cn(
+      CARD,
+      'group transition-[border-color,background-color,opacity] duration-150 ease-out hover:border-border-hover',
+      selected && 'border-primary-500 bg-primary-500/5 hover:border-primary-500',
+      busy && 'pointer-events-none opacity-60',
+    )}
+  >
+    <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
+      <div className="flex items-center gap-3 sm:items-start">
+        {lead}
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:gap-1">
+          <h3 className="min-w-0">{title}</h3>
+          <p className="line-clamp-2 t-meta font-display text-text-muted sm:hidden">{phoneLine.filter(Boolean).join(' · ')}</p>
+          {tags && <div className="flex flex-wrap items-center gap-1.5 max-sm:hidden">{tags}</div>}
+        </div>
+        {phoneAside && <div className="relative z-10 shrink-0 sm:hidden">{phoneAside}</div>}
+        {menu && <div className="relative z-10 -mr-2 shrink-0 sm:-mt-1.5">{menu}</div>}
+      </div>
+      {children && <div className="flex flex-1 flex-col gap-3 max-sm:hidden">{children}</div>}
+    </div>
+    {footer && <div className="border-t border-border max-sm:hidden">{footer}</div>}
+  </article>
+);
+
+export const CardFacts = ({ children }: { children: ReactNode }) => <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">{children}</dl>;
+
+interface CardFactProps {
+  icon: LucideIcon;
+  /** Read out in place of the icon. */
+  name: string;
+  /** For something that is missing. */
+  quiet?: boolean;
+  /** Takes the whole row. */
+  wide?: boolean;
+  title?: string;
+  className?: string;
+  children: ReactNode;
+}
+
+export const CardFact = ({ icon: Icon, name, quiet = false, wide = false, title, className, children }: CardFactProps) => (
+  <div className={cn('flex min-w-0 items-center gap-1.5', wide && 'col-span-2')} title={title}>
+    <dt className="shrink-0">
+      <Icon className="size-4 text-text-muted" aria-hidden />
+      <span className="sr-only">{name}</span>
+    </dt>
+    <dd className={cn('min-w-0 truncate t-meta font-display font-medium', quiet ? 'text-text-light' : 'text-text-secondary', className)}>{children}</dd>
+  </div>
+);
+
+/** The same height as a finished card, so nothing jumps when the list arrives. */
+export const CompactCardSkeleton = ({ square = false, facts = 4, score = true }: { square?: boolean; facts?: number; score?: boolean }) => (
+  <div className={CARD} aria-hidden>
+    <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
+      <div className="flex items-center gap-3 sm:items-start">
+        <Skeleton className={cn('size-12 shrink-0', square ? 'rounded-xl' : 'rounded-full')} />
+        <div className="flex flex-1 flex-col gap-1.5">
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-4 w-24 sm:h-6 sm:w-20 sm:rounded-full" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 max-sm:hidden">
+        {Array.from({ length: facts }, (_, i) => <Skeleton key={i} className="h-4" />)}
+      </div>
+      {score && <Skeleton className="h-11 max-sm:hidden" />}
+    </div>
+    <div className="h-11 border-t border-border max-sm:hidden" />
+  </div>
+);

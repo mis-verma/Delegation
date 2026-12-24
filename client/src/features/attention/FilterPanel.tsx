@@ -49,7 +49,7 @@ export const FilterPanel = ({ label, count, onReset, step, children }: FilterPan
           <CountBadge count={count} label={`${count} filters applied`} />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" collisionPadding={16} className="w-[min(20rem,calc(100vw-2rem))] p-0 data-[state=open]:slide-in-from-top-2 duration-200 ease-out motion-reduce:animate-none">
+      <PopoverContent align="start" className="w-[min(20rem,calc(100vw-2rem))] p-0">
         <div className="flex max-h-[min(80svh,40rem,var(--radix-popover-content-available-height))] flex-col">
           <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5">
             <h2 className="t-card font-display font-bold text-text">Filters</h2>

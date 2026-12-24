@@ -28,7 +28,7 @@ export const HintPopover = ({ label, children }: HintPopoverProps) => (
         <CircleHelp className="size-4" aria-hidden="true" />
       </button>
     </PopoverTrigger>
-    <PopoverContent align="start" collisionPadding={16} className="flex max-h-[min(70svh,var(--radix-popover-content-available-height))] w-[min(19rem,calc(100vw-2rem))] flex-col gap-2 overflow-y-auto p-3 t-meta leading-relaxed text-text-secondary">
+    <PopoverContent align="start" className="flex max-h-[min(70svh,var(--radix-popover-content-available-height))] w-[min(19rem,calc(100vw-2rem))] flex-col gap-2 overflow-y-auto p-3 t-meta leading-relaxed text-text-secondary">
       {children}
     </PopoverContent>
   </Popover>

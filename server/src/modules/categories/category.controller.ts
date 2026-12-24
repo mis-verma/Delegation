@@ -1,6 +1,6 @@
 import { type Request, type Response } from "express";
 import { categoryService } from "./category.service.js";
-import { createCategorySchema , updateCategorySchema, createSubcategorySchema, updateSubcategorySchema } from "./category.validation.js";
+import { bulkUpdateCategoriesSchema, createCategorySchema , updateCategorySchema, createSubcategorySchema, updateSubcategorySchema } from "./category.validation.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { isOwnScopeRole } from "../../utils/roles.js";
 import { routeParam } from "../../utils/routeParam.js"
@@ -65,6 +65,11 @@ export const categoryController = {
         const input = updateCategorySchema.parse(req.body)
         const category = await categoryService.update(routeParam(req, "id"), input, req.user!.sub)
         res.json({ success : true , data : category})
+    }),
+
+    bulkUpdate : asyncHandler(async (req : Request, res : Response) => {
+        const input = bulkUpdateCategoriesSchema.parse(req.body)
+        res.json({ success : true, data : await categoryService.bulkUpdate(input, req.user!.sub) })
     }),
 
     createSubcategory : asyncHandler(async (req : Request, res : Response) => {

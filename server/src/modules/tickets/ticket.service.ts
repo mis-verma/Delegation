@@ -166,7 +166,7 @@ export const ticketService = {
     if (input.assignmentMode === "AUTO" && !input.categoryId && !input.departmentId && !input.assigneeId) {
       throw AppError.badRequest("Pick a category or a department.")
     }
-    const assigneeId = input.assigneeId ?? defaults.assigneeId
+    const assigneeId = input.assigneeId === undefined ? defaults.assigneeId : input.assigneeId
     if (assigneeId) await assertAssignableUser(assigneeId)
     const tatHours = input.tatHours ?? defaults.tatHours ?? settingsService.getCached().defaultTatHours
     const tagIds = [...new Set(input.tagIds ?? [])]

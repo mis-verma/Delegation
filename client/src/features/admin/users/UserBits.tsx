@@ -18,23 +18,12 @@ export const RolePill = ({ role, label }: { role: Role; label: string }) => {
   );
 };
 
-/** Gold crown badge. Phones show the crown alone so the badge row stays on one line. */
-export const DepartmentHeadChip = () => (
-  <span title="Department head" className={cn(PILL, WORK_PILL_TONE.review, 'max-sm:justify-center max-sm:size-7 max-sm:p-0')}>
-    <span className={cn(DOT, 'bg-gold-deep dark:bg-gold')} aria-hidden><Crown className="size-3" strokeWidth={2.5} /></span>
-    <span className="max-sm:sr-only">Department head</span>
-  </span>
-);
+const CROWN_ONLY = 'size-7 justify-center p-0';
 
-/** One field on a staff card, label over value, like the printed lines on an ID badge. */
-export const BadgeFact = ({ label, value, missing, mono = false }: { label: string; value: string | null | undefined; missing: string; mono?: boolean }) => (
-  <div className="flex min-w-0 flex-col items-center gap-0.5 px-2">
-    <dt className="max-w-full truncate t-meta text-text-light">{label}</dt>
-    <dd
-      title={value ?? undefined}
-      className={cn('max-w-full truncate t-meta font-semibold', value ? 'text-text' : 'text-text-light', value && mono && 'font-mono tracking-wide')}
-    >
-      {value || missing}
-    </dd>
-  </div>
+/** Gold crown badge. Phones, and cards that ask for it, show the crown alone so the badge row stays on one line. */
+export const DepartmentHeadChip = ({ compact = false }: { compact?: boolean }) => (
+  <span title="Department head" className={cn(PILL, WORK_PILL_TONE.review, compact ? CROWN_ONLY : 'max-sm:size-7 max-sm:justify-center max-sm:p-0')}>
+    <span className={cn(DOT, 'bg-gold-deep dark:bg-gold')} aria-hidden><Crown className="size-3" strokeWidth={2.5} /></span>
+    <span className={compact ? 'sr-only' : 'max-sm:sr-only'}>Department head</span>
+  </span>
 );

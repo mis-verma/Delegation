@@ -149,7 +149,7 @@ export const ChecklistComplianceBoard = () => {
     <div className="flex w-full flex-col gap-4">
       <section aria-label="Filters" className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <DateRangePicker value={shownRange} onChange={changeRange} placeholder="This month" placeholderIsValue pastPresets className="min-w-0 flex-1 sm:w-64 sm:flex-none" triggerClassName="min-h-11 w-full" />
+          <DateRangePicker value={shownRange} onChange={changeRange} placeholder="This month" placeholderIsValue className="min-w-0 flex-1 sm:w-64 sm:flex-none" triggerClassName="min-h-11 w-full" />
           <span className="hidden sm:block sm:flex-1" aria-hidden />
           <FilterPanel label="Filters" count={applied.length} onReset={clearPanel}>
             <FilterSection title="Store">

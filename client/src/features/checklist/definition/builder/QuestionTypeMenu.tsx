@@ -78,7 +78,7 @@ export const QuestionTypeMenu = ({ draft, onPick, variant = 'pill' }: QuestionTy
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align="start" collisionPadding={16} className="w-[min(16rem,calc(100vw-2rem))] max-h-[min(70vh,28rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto">
+      <DropdownMenuContent align="start" className="w-[min(16rem,calc(100vw-2rem))] max-h-[min(70vh,28rem,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto">
         {QUESTION_GROUPS.map((group, gi) => (
           <div key={group.id}>
             {gi > 0 && <DropdownMenuSeparator />}

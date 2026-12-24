@@ -9,7 +9,7 @@ import {
   Camera, Image as ImageIcon, RotateCcw, ListChecks, AlertCircle, Library,
 } from 'lucide-react';
 import {
-  Button,
+  Button, Combobox,
   ChecklistItemDraftRow, emptyChecklistItemDraft, moveDraftItem, type ChecklistItemDraft,
 } from '../../components';
 import { DETAIL_SECTION_HEADING, DETAIL_SECTION_TILE } from './detail/detailConstants';
@@ -443,17 +443,15 @@ export const ChecklistPanel = ({ ticketId, checklists, workerIds = [] }: Checkli
                 Start from a template
               </div>
               <div className="flex items-center gap-2">
-                <select
-                  aria-label="Apply a checklist template"
+                <Combobox
                   value={templateId}
-                  onChange={e => setTemplateId(e.target.value)}
-                  className="field-box flex-1 min-w-0 sm:w-56 sm:flex-none cursor-pointer"
-                >
-                  <option value="">Select a template…</option>
-                  {templates.map(t => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
+                  onChange={setTemplateId}
+                  options={templates.map((t) => ({ value: t.id, label: t.name }))}
+                  placeholder="Choose a template"
+                  label="Checklist template"
+                  searchPlaceholder="Search templates…"
+                  className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+                />
                 <Button
                   size="sm"
                   variant="secondary"

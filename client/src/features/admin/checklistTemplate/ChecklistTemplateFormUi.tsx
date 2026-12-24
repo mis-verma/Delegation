@@ -14,13 +14,16 @@ import {
   ArrowLeft,
   ArrowRight,
 } from 'lucide-react';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Button, Input, Modal, ChecklistItemDraftRow, emptyChecklistItemDraft, moveDraftItem, type ChecklistItemDraft } from '../../../components';
+import { Button, Combobox, Input, Modal, SelectDropdown, ChecklistItemDraftRow, emptyChecklistItemDraft, moveDraftItem, type ChecklistItemDraft } from '../../../components';
 import { useAssignableUsersQuery } from '../../tickets/hook';
 import type { ChecklistTemplateTarget, CreateChecklistTemplateItemPayload } from '../../../api/checklistTemplates';
 import { Stepper } from './Stepper';
 
-const NO_DEPARTMENT = '__none__';
+const APPLIES_TO: { value: ChecklistTemplateTarget; label: string }[] = [
+  { value: 'TASK', label: 'Tasks' },
+  { value: 'TICKET', label: 'Tickets' },
+];
+
 const STEP_LABELS = ['Basics', 'Procedure', 'Review'];
 
 export interface ChecklistTemplateFormPayload {
@@ -56,7 +59,7 @@ export const ChecklistTemplateFormUI = ({ departments, isSaving, saveError, onSu
   }, []);
 
   const handleDepartmentChange = (id: string) => {
-    setDepartmentId(id === NO_DEPARTMENT ? '' : id);
+    setDepartmentId(id);
     setItemDrafts(drafts => drafts.map(d => ({ ...d, assigneeId: '' })));
   };
 
@@ -148,19 +151,16 @@ export const ChecklistTemplateFormUI = ({ departments, isSaving, saveError, onSu
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="template-applies-to" className="flex items-center gap-1.5 t-label">
+              <span className="flex items-center gap-1.5 t-label">
                 <Layers className="w-3.5 h-3.5 text-text-light" strokeWidth={2.5} />
-                Applies To
-              </label>
-              <Select value={appliesTo} onValueChange={v => setAppliesTo(v as ChecklistTemplateTarget)}>
-                <SelectTrigger id="template-applies-to" className="w-full h-11 px-3 bg-surface border border-border rounded-lg text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="TASK">Tasks</SelectItem>
-                  <SelectItem value="TICKET">Tickets</SelectItem>
-                </SelectContent>
-              </Select>
+                Applies to
+              </span>
+              <SelectDropdown
+                value={appliesTo}
+                onChange={setAppliesTo}
+                options={APPLIES_TO}
+                aria-label="Applies to"
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -168,17 +168,15 @@ export const ChecklistTemplateFormUI = ({ departments, isSaving, saveError, onSu
                 <Building2 className="w-3.5 h-3.5 text-text-light" strokeWidth={2.5} />
                 Owning Department
               </label>
-              <Select value={departmentId || NO_DEPARTMENT} onValueChange={handleDepartmentChange}>
-                <SelectTrigger id="template-department" className="w-full h-11 px-3 bg-surface border border-border rounded-lg text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all">
-                  <SelectValue placeholder="Global (No Department)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_DEPARTMENT}>Global (No Department)</SelectItem>
-                  {departments.map(d => (
-                    <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Combobox
+                id="template-department"
+                value={departmentId}
+                onChange={handleDepartmentChange}
+                options={departments.map((d) => ({ value: d.id, label: d.name }))}
+                emptyOptionLabel="Every department"
+                label="Department"
+                searchPlaceholder="Search departments…"
+              />
             </div>
           </div>
         </>

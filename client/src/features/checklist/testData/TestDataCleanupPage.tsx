@@ -179,7 +179,7 @@ export const TestDataCleanupPage = () => {
             <ChecklistMultiPicker checklists={checklists ?? []} selectedIds={definitionIds} onChange={setDefinitionIds} isLoading={loadingChecklists} />
           </Field>
           <Field icon={CalendarRange} label="Days">
-            <DateRangePicker value={range} onChange={setRange} placeholder="Every day" pastPresets />
+            <DateRangePicker value={range} onChange={setRange} placeholder="Every day" />
           </Field>
           <Field icon={Store} label="Store">
             <Combobox

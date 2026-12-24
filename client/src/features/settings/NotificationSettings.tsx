@@ -88,8 +88,8 @@ export const NotificationSettings = () => {
             </div>
             {quietOn && (
               <div className="grid grid-cols-2 gap-3">
-                <TimePicker prefix="From" value={p?.quietStart ?? ''} onChange={(v) => update({ quietStart: v })} popover />
-                <TimePicker prefix="Until" value={p?.quietEnd ?? ''} onChange={(v) => update({ quietEnd: v })} popover />
+                <TimePicker prefix="From" value={p?.quietStart ?? ''} onChange={(v) => update({ quietStart: v })} />
+                <TimePicker prefix="Until" value={p?.quietEnd ?? ''} onChange={(v) => update({ quietEnd: v })} />
               </div>
             )}
           </div>

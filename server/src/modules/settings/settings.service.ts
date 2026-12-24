@@ -1,10 +1,11 @@
 import { db } from "../../config/db.js"
-import { settings } from "../../db/schema/core.js"
+import { departments, settings } from "../../db/schema/core.js"
 import { tickets, tasks } from "../../db/schema/index.js"
 import { and, eq, isNull } from "drizzle-orm"
 import { createId } from "@paralleldrive/cuid2"
 import type { UpdateSettingsInput } from "./settings.validation.js"
 import { env } from "../../config/env.js"
+import { AppError } from "../../utils/AppError.js"
 import { auditService } from "../audit/audit.service.js";
 import { verifyLoginCode } from "../../middleware/auth/loginCode.service.js";
 import { assertLoginCodeChangeAllowed, turningLoginCodeOn } from "./loginCodeGuard.js";
@@ -57,6 +58,10 @@ export const settingsService = {
         const { loginCodeProof, ...fields } = input;
         assertLoginCodeChangeAllowed(input, cache!, !!env.SMTP_HOST);
         if (turningLoginCodeOn(input, cache!)) await verifyLoginCode(actorId, loginCodeProof!);
+        if (fields.categoryDepartmentId) {
+            const [team] = await db.select({ id: departments.id }).from(departments).where(eq(departments.id, fields.categoryDepartmentId)).limit(1);
+            if (!team) throw AppError.badRequest("That department no longer exists. Pick another one.");
+        }
         const id = cache!.id;
         const before = cache!;
         await db.update(settings).set({ ...fields, updatedAt: new Date() }).where(eq(settings.id, id));

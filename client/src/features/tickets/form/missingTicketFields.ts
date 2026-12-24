@@ -6,9 +6,10 @@ type ProgressFields = Partial<Pick<TicketFields, 'title' | 'description' | 'assi
 export const missingTicketFields = (fields: ProgressFields, subcategoryRequired: (categoryId: string | undefined) => boolean): string[] => {
   const missing: string[] = [];
   const isAuto = fields.assignmentMode === 'AUTO';
+  const subcategoryMissing = !fields.subcategoryId && subcategoryRequired(fields.categoryId || undefined);
+  if (subcategoryMissing) missing.push('subcategory');
   if (isAuto) {
     if (!fields.categoryId) missing.push('category');
-    else if (!fields.subcategoryId && subcategoryRequired(fields.categoryId)) missing.push('subcategory');
   } else {
     if (!fields.categoryId && !fields.departmentId) missing.push('department');
     if (!fields.dueDate || !fields.dueTime) missing.push('due date');

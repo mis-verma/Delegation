@@ -40,7 +40,7 @@ function DialogOverlay({
       ref={exitRef}
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-[70] bg-black/50",
+        "fixed inset-0 z-[80] bg-black/50",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:fill-mode-forwards data-[state=open]:duration-350 data-[state=closed]:duration-250 sm:data-[state=open]:duration-250 sm:data-[state=closed]:duration-180",
         className,
       )}
@@ -70,7 +70,7 @@ function DialogContent({
         ref={contentRef}
         data-slot="dialog-content"
         className={cn(
-          "fixed z-[70] grid w-full gap-5 bg-surface text-text p-6 sm:p-7 border border-border outline-none max-h-[90dvh] overflow-y-auto no-scrollbar",
+          "fixed z-[80] grid w-full gap-5 bg-surface text-text p-6 sm:p-7 border border-border outline-none max-h-[90dvh] overflow-y-auto no-scrollbar",
           "data-[state=open]:animate-in data-[state=closed]:animate-out ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=closed]:fill-mode-forwards",
           // A sheet travels its whole height on a phone, so it stays solid and takes longer than the small zoom and fade on a wide screen.
           "data-[state=open]:duration-350 data-[state=closed]:duration-250 sm:data-[state=open]:duration-250 sm:data-[state=closed]:duration-180",

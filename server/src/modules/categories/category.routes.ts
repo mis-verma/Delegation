@@ -14,6 +14,7 @@ categoryRouter.post("/history-import/preview", requireRole("ADMIN", "PC"), check
 categoryRouter.get("/:id", categoryController.getOne)
 
 categoryRouter.post("/", requireRole("ADMIN", "PC"), categoryController.create)
+categoryRouter.patch("/bulk", requireRole("ADMIN", "PC"), categoryController.bulkUpdate)
 categoryRouter.patch("/:id", requireRole("ADMIN", "PC"), categoryController.update)
 categoryRouter.post("/:id/subcategories", requireRole("ADMIN", "PC"), categoryController.createSubcategory)
 categoryRouter.patch("/:id/subcategories/:subId", requireRole("ADMIN", "PC"), categoryController.updateSubcategory)

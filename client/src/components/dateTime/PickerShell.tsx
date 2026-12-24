@@ -10,10 +10,11 @@ import { PICKER_SHEET_QUERY } from './calendarCore';
 
 const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 
-const focusSearchInput = (container: HTMLElement | null) => {
-  if (!container) return;
-  if (isCoarsePointer()) return;
-  container.querySelector<HTMLInputElement>('input[type="search"], input[type="text"]')?.focus();
+/** A calendar starts on its day, a list on its search box. */
+const focusFirstControl = (container: HTMLElement | null) => {
+  if (!container || isCoarsePointer()) return;
+  const day = container.querySelector<HTMLElement>('button[data-day][tabindex="0"]');
+  (day ?? container.querySelector<HTMLElement>('input[type="search"], input[type="text"]'))?.focus({ preventScroll: true });
 };
 
 interface PickerShellProps {
@@ -26,12 +27,12 @@ interface PickerShellProps {
   title: string;
   sheetFooter?: ReactNode;
   popoverClassName?: string;
-  collisionBoundary?: HTMLElement | null;
+  align?: 'start' | 'center' | 'end';
   children: ReactNode;
 }
 
 export const PickerShell = ({
-  open, onOpenChange, trigger, triggerAside, wrapperClassName, bare = false, title, sheetFooter, popoverClassName, collisionBoundary, children,
+  open, onOpenChange, trigger, triggerAside, wrapperClassName, bare = false, title, sheetFooter, popoverClassName, align = 'start', children,
 }: PickerShellProps) => {
   const sheet = useMediaQuery(PICKER_SHEET_QUERY);
   useCloseOnBack(open && sheet, () => onOpenChange(false));
@@ -55,7 +56,7 @@ export const PickerShell = ({
           showCloseButton={false}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            focusSearchInput(bodyRef.current);
+            focusFirstControl(bodyRef.current);
           }}
           // A finger closed the sheet: handing focus back to the field would leave it ringed in blue as if it were in error or still open.
           onCloseAutoFocus={(e) => { if (isCoarsePointer()) e.preventDefault(); }}
@@ -98,13 +99,10 @@ export const PickerShell = ({
       )}
       <PopoverContent
         ref={popoverRef}
-        align="start"
-        sideOffset={6}
-        collisionPadding={12}
-        collisionBoundary={collisionBoundary ?? undefined}
+        align={align}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
-          focusSearchInput(popoverRef.current);
+          focusFirstControl(popoverRef.current);
         }}
         className={cn(
           'w-auto max-w-[calc(100vw-1.5rem)] max-h-[min(36rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain custom-scrollbar p-3',

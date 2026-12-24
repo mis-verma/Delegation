@@ -32,7 +32,7 @@ export const NewChecklistMenu = ({ onBlank, onFromSheet, onContinue, unfinished 
               <ChevronDown size={16} className="transition-transform duration-150 ease-out group-data-[state=open]:rotate-180" aria-hidden />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={6} className="w-72">
+          <DropdownMenuContent align="end" className="w-72">
             {ways.map((way) => (
               <DropdownMenuItem key={way.key} onClick={way.onClick} className={MENU_ROW}>
                 <MenuActionContent label={way.label} hint={way.description} icon={way.icon} tone={way.tone} />

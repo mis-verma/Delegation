@@ -39,7 +39,7 @@ export const ChecklistToolsMenu = ({ onAssign, onExport, onSelect }: ChecklistTo
             <ChevronDown size={16} className="text-text-muted transition-transform duration-150 ease-out group-data-[state=open]:rotate-180" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={6} className="w-72">
+        <DropdownMenuContent align="end" className="w-72">
           {tools.map((tool) => (
             <DropdownMenuItem key={tool.key} onClick={tool.run} className={MENU_ROW}>
               <MenuActionContent label={tool.label} hint={tool.hint} icon={tool.icon} tone={tool.tone} />

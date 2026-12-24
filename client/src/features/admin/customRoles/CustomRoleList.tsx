@@ -1,35 +1,53 @@
-import { useMemo, useState } from 'react';
-import { Plus, Tag } from 'lucide-react';
+import { useCallback, useState, type ReactNode } from 'react';
+import { ArrowDownAZ, Plus, SearchX, ShieldCheck, Tag, Users, type LucideIcon } from 'lucide-react';
 import { useCustomRolesQuery, useUpdateCustomRoleMutation, useDeleteCustomRoleMutation } from '../hook';
 import { CustomRoleForm } from './CustomRoleForm';
 import { CustomRoleCard } from './CustomRoleCard';
 import {
-  Button,
+  COMPACT_GRID,
+  CompactCardSkeleton,
   EmptyState,
-  IdBadgeSkeleton,
   InlineError,
+  LoadIn,
+  PageNav,
   useConfirm,
 } from '../../../components';
+import { OptionSection, OptionSelect } from '../../../components/optionsSheet';
 import type { CustomRole } from '../../../api/customRoles';
+import { OrgStatusSection, OrgToolbar } from '../directory/OrgToolbar';
+import { useOrgList } from '../directory/useOrgList';
+import { ROLE_META, ROLE_ORDER } from '../roleBadge';
 
-const SKELETON_ROWS = 3;
-const GRID_CLASS = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>li>*]:flex-1';
+type SortKey = 'name' | 'people' | 'access';
+const SORT_LABEL: Record<SortKey, string> = { name: 'Name A-Z', people: 'People, most first', access: 'Behaves like' };
+const SORT_ICON: Record<SortKey, LucideIcon> = { name: ArrowDownAZ, people: Users, access: ShieldCheck };
+const SORTERS: Record<SortKey, ((a: CustomRole, b: CustomRole) => number) | null> = {
+  name: null,
+  people: (a, b) => b.peopleCount - a.peopleCount,
+  access: (a, b) => ROLE_ORDER.indexOf(a.baseRole) - ROLE_ORDER.indexOf(b.baseRole),
+};
 
-export const CustomRoleList = () => {
+const NOUN = ['role', 'roles'] as const;
+const NO_ROLES: readonly CustomRole[] = [];
+const SKELETON_COUNT = 6;
+const matches = (role: CustomRole, needle: string) => [role.name, role.description, ROLE_META[role.baseRole].label].some((v) => (v ?? '').toLowerCase().includes(needle));
+
+export const CustomRoleList = ({ tabs }: { tabs: ReactNode }) => {
   const { data, isPending, isError, refetch } = useCustomRolesQuery();
-  const roles = useMemo(() => data ?? [], [data]);
+  const roles = data ?? NO_ROLES;
   const updateMut = useUpdateCustomRoleMutation();
   const deleteMut = useDeleteCustomRoleMutation();
+  const { mutate: updateRole } = updateMut;
+  const { mutate: deleteRole } = deleteMut;
   const confirm = useConfirm();
+  const list = useOrgList({ items: roles, matches, sorters: SORTERS, noun: NOUN });
 
   const [showForm, setShowForm] = useState(false);
   const [editingRole, setEditingRole] = useState<CustomRole | null>(null);
 
-  const toggleActive = (role: CustomRole) => {
-    updateMut.mutate({ id: role.id, payload: { isActive: !role.isActive } });
-  };
+  const toggleActive = useCallback((role: CustomRole) => updateRole({ id: role.id, payload: { isActive: !role.isActive } }), [updateRole]);
 
-  const handleDelete = async (role: CustomRole) => {
+  const handleDelete = useCallback(async (role: CustomRole) => {
     if (role.peopleCount > 0) {
       await confirm({
         title: `${role.name} still has people`,
@@ -45,56 +63,58 @@ export const CustomRoleList = () => {
       confirmLabel: 'Delete',
       variant: 'danger',
     });
-    if (ok) deleteMut.mutate(role.id);
+    if (ok) deleteRole(role.id);
+  }, [confirm, deleteRole]);
+
+  const renderContent = () => {
+    if (isPending) return (
+      <div className={COMPACT_GRID}>
+        {Array.from({ length: SKELETON_COUNT }, (_, i) => <CompactCardSkeleton key={i} square facts={2} score={false} />)}
+      </div>
+    );
+    if (!data) return <InlineError message="Couldn't load roles. Check your connection and try again." onRetry={() => refetch()} />;
+    if (roles.length === 0) return (
+      <EmptyState
+        icon={Tag}
+        title="No custom roles yet"
+        description="Create a role to give someone a job title of their own, like Billing Executive, while it quietly behaves like Cashier underneath."
+        action={{ label: 'New role', icon: Plus, onClick: () => setShowForm(true) }}
+      />
+    );
+    if (list.filtered.length === 0) return (
+      <EmptyState icon={SearchX} title="No roles match" description="Try a different search or clear the filters." action={{ label: 'Clear filters', onClick: list.toolbar.onClearFilters }} />
+    );
+    return (
+      <LoadIn className={COMPACT_GRID}>
+        {list.pageItems.map((r) => (
+          <CustomRoleCard
+            key={r.id}
+            role={r}
+            isUpdating={updateMut.isPending && updateMut.variables?.id === r.id}
+            isDeleting={deleteMut.isPending && deleteMut.variables === r.id}
+            onEdit={setEditingRole}
+            onDelete={handleDelete}
+            onToggleActive={toggleActive}
+          />
+        ))}
+      </LoadIn>
+    );
   };
 
-  const activeModal = showForm || editingRole;
-
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="t-meta font-display text-text-muted">
-          Give people a role name of your own, built on an existing role's access.
-        </p>
-        <Button size="sm" onClick={() => setShowForm(true)} className="gap-1.5 shrink-0">
-          <Plus size={16} aria-hidden />
-          New role
-        </Button>
-      </div>
+    <div className="flex flex-col gap-3 max-md:pb-20">
+      <OrgToolbar before={tabs} searchLabel="Search roles" searchPlaceholder="Search roles" {...list.toolbar} newLabel="New role" onNew={() => setShowForm(true)}>
+        <OrgStatusSection value={list.status} onChange={list.changeStatus} counts={list.statusCounts} />
+        <OptionSection icon={ArrowDownAZ} label="Sort by">
+          <OptionSelect labels={SORT_LABEL} icons={SORT_ICON} value={list.sort} onChange={list.changeSort} />
+        </OptionSection>
+      </OrgToolbar>
 
-      {isError && !data && (
-        <InlineError message="Couldn't load roles. Check your connection and try again." onRetry={() => refetch()} />
-      )}
+      {isError && data && <InlineError message="Couldn't refresh roles. Showing the last list we loaded." onRetry={() => refetch()} />}
+      {renderContent()}
+      {list.pageNav.totalPages > 1 && <PageNav {...list.pageNav} className="pt-1" />}
 
-      {isPending ? (
-        <div className={GRID_CLASS}>
-          {Array.from({ length: SKELETON_ROWS }).map((_, i) => <IdBadgeSkeleton key={i} leadShape="square" lines={1} />)}
-        </div>
-      ) : roles.length === 0 ? (
-        <EmptyState
-          icon={Tag}
-          title="No custom roles yet"
-          description="Create a role to give someone a job title of their own, like Billing Executive, while it quietly behaves like Cashier underneath."
-          action={{ label: 'New role', icon: Plus, onClick: () => setShowForm(true) }}
-        />
-      ) : (
-        <ul className={GRID_CLASS} aria-label="Custom roles">
-          {roles.map((r) => (
-            <li key={r.id} className="flex">
-              <CustomRoleCard
-                role={r}
-                isUpdating={updateMut.isPending && updateMut.variables?.id === r.id}
-                isDeleting={deleteMut.isPending && deleteMut.variables === r.id}
-                onEdit={setEditingRole}
-                onDelete={handleDelete}
-                onToggleActive={toggleActive}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {activeModal && (
+      {(showForm || editingRole) && (
         <CustomRoleForm
           onClose={() => { setShowForm(false); setEditingRole(null); }}
           customRole={editingRole ?? undefined}

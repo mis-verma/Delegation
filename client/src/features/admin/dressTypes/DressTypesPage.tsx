@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { ClipboardCheck, Pencil, Plus, Shirt, Trash2, UserRound, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button, EmptyState, IconChip, InlineError, PageHeader, PANEL_CLASS, Skeleton, Switch, useConfirm } from '../../../components';
+import { Button, EmptyState, IconChip, InlineError, PageHeader, PANEL_CLASS, Skeleton, StatePill, Switch, useConfirm } from '../../../components';
 import { useDeleteDressTypeMutation, useDressTypesQuery, useUpdateDressTypeMutation } from './hook';
 import { DressTypeFormDialog } from './DressTypeFormDialog';
 import type { DressType } from '../../../api/dressTypes';
@@ -45,7 +45,7 @@ const DressTypeRow = memo(({ type, busy, onToggleActive, onEdit, onDelete }: Row
     <div className="flex items-center justify-between sm:justify-end gap-3">
       <label htmlFor={`active-${type.id}`} className="flex items-center gap-2.5 min-h-11 sm:min-h-0 cursor-pointer">
         <Switch id={`active-${type.id}`} checked={type.isActive} onChange={() => onToggleActive(type)} disabled={busy} />
-        <span className="t-meta font-display font-medium text-text-secondary">{type.isActive ? 'Active' : 'Off'}</span>
+        <StatePill tone={type.isActive ? 'live' : 'off'} label={type.isActive ? 'Active' : 'Inactive'} />
       </label>
       <div className="flex items-center gap-2">
         <Button

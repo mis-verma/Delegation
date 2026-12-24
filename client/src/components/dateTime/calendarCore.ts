@@ -1,3 +1,5 @@
+import { formatClock12, formatDayMonthYear } from '../../lib/dateFormat';
+
 
 export const WEEKDAY_LABELS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 export const MONTH_LABELS = [
@@ -25,7 +27,7 @@ export const buildMonthGrid = (monthDate: Date) => {
   return Array.from({ length: rows * 7 }, (_, i) => new Date(year, month, 1 - startOffset + i));
 };
 
-export { formatDayMonthYear as formatDay, formatClock12 as formatClock } from '../../lib/dateFormat';
+export { formatDayMonthYear as formatDay, formatClock12 as formatClock };
 
 export const fullDayLabel = (d: Date) =>
   d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -36,6 +38,20 @@ export const withClock = (day: Date, hour: number, minute: number) =>
 export const roundUpToQuarter = (d: Date) => {
   const next = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), Math.ceil(d.getMinutes() / 15) * 15);
   return next;
+};
+
+const isEndOfDay = (d: Date) => (d.getHours() === 0 && d.getMinutes() === 0) || (d.getHours() === 23 && d.getMinutes() === 59);
+
+/** A due time as people say it: midnight and 11:59 PM both mean the end of that day. */
+export const dueClock = (d: Date) => (isEndOfDay(d) ? 'End of day' : formatClock12(d));
+
+/** How far a day is from today: "today", "tomorrow", "in 3 days", "2 days ago". */
+export const dayDistance = (day: Date, today: Date): string => {
+  const days = Math.round((startOfDay(day).getTime() - startOfDay(today).getTime()) / 86_400_000);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  return days > 0 ? `in ${days} days` : `${-days} days ago`;
 };
 
 export const DEFAULT_START_HOUR = 9;

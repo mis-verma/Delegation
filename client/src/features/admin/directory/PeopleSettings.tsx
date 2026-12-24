@@ -3,54 +3,64 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { IdCard } from 'lucide-react';
-import { Button, InlineError, Input, Skeleton } from '../../../components';
+import { InlineError, Input, LoadIn, Skeleton } from '../../../components';
+import type { Settings } from '../../../api/settings';
 import { SettingsCard } from '../../settings/SettingsCard';
 import { useSettingsQuery, useUpdateSettingsMutation } from '../hook';
 import { CategorySettingsCard } from './CategorySettingsCard';
+import { SettingsSave } from './SettingsSave';
 
-const schema = z.object({
-  employeeIdPrefix: z.string().trim().regex(/^[A-Za-z0-9]{1,12}$/, 'Use 1 to 12 letters or numbers'),
-});
-
+const PREFIX = /^[A-Za-z0-9]{1,12}$/;
+const schema = z.object({ employeeIdPrefix: z.string().trim().regex(PREFIX, 'Use 1 to 12 letters or numbers') });
 type Fields = z.infer<typeof schema>;
 
-export const PeopleSettings = () => {
-  const { data: settings, isPending, isError, refetch } = useSettingsQuery();
+const GRID = 'grid grid-cols-1 items-stretch gap-3 lg:grid-cols-3 [&_section]:h-full';
+const WIDE = 'lg:col-span-2';
+
+const EmployeeIdCard = ({ settings }: { settings: Settings }) => {
   const mutation = useUpdateSettingsMutation();
-  const {
-    register,
-    handleSubmit,
-    control,
-    reset,
-    formState: { errors, isDirty },
-  } = useForm<Fields>({ resolver: zodResolver(schema), defaultValues: { employeeIdPrefix: '' } });
+  const saved = settings.employeeIdPrefix;
+  const { register, handleSubmit, control, reset, formState: { errors, isDirty } } = useForm<Fields>({ resolver: zodResolver(schema), defaultValues: { employeeIdPrefix: saved } });
 
-  const prefixValue = useWatch({ control, name: 'employeeIdPrefix' });
-  const examplePrefix = /^[A-Za-z0-9]{1,12}$/.test(prefixValue?.trim() ?? '') ? prefixValue.trim().toUpperCase() : 'EMP';
+  useEffect(() => reset({ employeeIdPrefix: saved }, { keepDirtyValues: true }), [saved, reset]);
 
-  useEffect(() => {
-    if (settings) reset({ employeeIdPrefix: settings.employeeIdPrefix }, { keepDirtyValues: true });
-  }, [settings, reset]);
-
-  if (isError && !settings) return <InlineError message="Could not load the people settings. Check your connection and try again." onRetry={() => void refetch()} />;
-  if (isPending) return <Skeleton className="h-48 w-full max-w-xl rounded-2xl" />;
-
-  const onSubmit = (data: Fields) => mutation.mutate({ employeeIdPrefix: data.employeeIdPrefix.toUpperCase() }, { onSuccess: (updated) => reset({ employeeIdPrefix: updated.employeeIdPrefix }) });
+  const typed = useWatch({ control, name: 'employeeIdPrefix' }).trim();
+  const example = PREFIX.test(typed) ? typed.toUpperCase() : 'EMP';
+  const save = (data: Fields) => mutation.mutate(
+    { employeeIdPrefix: data.employeeIdPrefix.toUpperCase() },
+    { onSuccess: (updated) => reset({ employeeIdPrefix: updated.employeeIdPrefix }) },
+  );
 
   return (
-    <div className="flex w-full max-w-xl flex-col gap-4">
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex w-full flex-col gap-4">
+    <form onSubmit={handleSubmit(save)} noValidate>
       <SettingsCard icon={IdCard} title="Employee IDs">
-        <p className="t-meta font-display text-text-muted leading-relaxed">
-          Every person gets an ID like <span className="font-semibold text-text tabular-nums">{examplePrefix}-0001</span> when they are added. A new prefix only applies to people added after the change; existing IDs stay as they are.
-        </p>
+        <p className="t-meta font-display leading-relaxed text-text-muted">Everyone gets an ID when they are added. A new prefix is used from then on; IDs already given stay as they are.</p>
         <Input id="employeeIdPrefix" label="ID prefix" placeholder="EMP" autoComplete="off" error={errors.employeeIdPrefix?.message} {...register('employeeIdPrefix')} />
-        <div className="flex justify-end">
-          <Button type="submit" variant="primary" size="sm" isLoading={mutation.isPending} disabled={!isDirty}>Save changes</Button>
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-hover/60 px-4 py-3">
+          <span className="t-meta font-display text-text-muted">The next person looks like</span>
+          <span className="min-w-0 break-all text-right t-card font-display font-bold tabular-nums text-text">{example}-0001</span>
         </div>
+        <SettingsSave dirty={isDirty} saving={mutation.isPending} onUndo={() => reset({ employeeIdPrefix: saved })} />
       </SettingsCard>
     </form>
-    <CategorySettingsCard />
-    </div>
+  );
+};
+
+const SettingsSkeleton = () => (
+  <div className={GRID} role="status" aria-label="Loading">
+    <Skeleton className="h-80 rounded-2xl" />
+    <Skeleton className={`h-80 rounded-2xl ${WIDE}`} />
+  </div>
+);
+
+export const PeopleSettings = () => {
+  const { data: settings, isPending, refetch } = useSettingsQuery();
+  if (isPending) return <SettingsSkeleton />;
+  if (!settings) return <InlineError message="Could not load the people settings. Check your connection and try again." onRetry={() => void refetch()} />;
+  return (
+    <LoadIn className={GRID}>
+      <EmployeeIdCard settings={settings} />
+      <CategorySettingsCard settings={settings} className={WIDE} />
+    </LoadIn>
   );
 };

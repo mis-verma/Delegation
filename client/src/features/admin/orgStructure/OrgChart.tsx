@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from 'react';
 import { Building2, ChevronDown, Network, Store, TriangleAlert, UserX } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Avatar, ColorIconTile, RoleChip } from '../../../components';
+import { Avatar, ColorIconTile, RoleChip, StatePill } from '../../../components';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import { useCustomRoleNames } from '../customRoles/useCustomRoleNames';
 import { WHOLE_COMPANY } from '../../departments/departmentOptions';
@@ -176,7 +176,7 @@ const PersonCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'person
         <span className="flex flex-wrap items-center gap-1">
           <RoleChip role={user.role} label={user.customRoleId ? customRoleNames.get(user.customRoleId) : undefined} compact />
           {isDepartmentHead(user) && <span className="t-meta font-display font-semibold text-primary-700 dark:text-primary-300">Head</span>}
-          {!user.isActive && <span className="t-meta font-display text-text-muted">Deactivated</span>}
+          {!user.isActive && <StatePill tone="off" label="Deactivated" />}
         </span>
       </span>
     </button>

@@ -30,6 +30,7 @@ import { ThumbImage } from "../../components/thumbImage";
 import { avatarColorClass } from "../../lib/avatarColors";
 import { StatusChip } from "../../components/statusChip";
 import { PriorityChip } from "../../components/priorityChip";
+import { TagChips } from "../../components/tagChip";
 import { DepartmentChip } from "../../components/departmentChip";
 import { IconChip } from "../../components/iconChip";
 import { getInitials } from "../../lib/getInitials";
@@ -212,12 +213,14 @@ export const TaskCard = ({ task, assigneeNames = [], raisedByName, departmentNam
         <DeclinedNote reason={task.declineReason} by={task.decliner?.firstName} />
       )}
 
-      {(fields.department || fields.priority || showCategory || showScoreBadge || flow.awaiting || flow.headApproved) && (
+      {(fields.department || fields.priority || showCategory || showScoreBadge || flow.awaiting || flow.headApproved || !!task.tags?.length) && (
         <div className="flex flex-wrap items-center gap-1.5">
           <TaskFlowChips task={task} />
           {fields.department && departmentName && <DepartmentChip name={departmentName} />}
 
           {fields.priority && priority && <PriorityChip meta={priority} />}
+
+          <TagChips tags={task.tags} max={2} />
 
           {showCategory && (() => {
             const cat = CATEGORY_CONFIG[task.category];

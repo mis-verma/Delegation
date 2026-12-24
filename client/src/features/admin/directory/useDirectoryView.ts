@@ -1,7 +1,14 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router';
+import { LayoutGrid, Table2 } from 'lucide-react';
+import type { ViewTab } from '../../../components';
 
 export type DirectoryView = 'cards' | 'table';
+
+export const DIRECTORY_VIEW_TABS: ViewTab<DirectoryView>[] = [
+  { key: 'cards', label: 'Cards', icon: LayoutGrid },
+  { key: 'table', label: 'Table', icon: Table2, mobileHidden: true },
+];
 
 export const useDirectoryView = (): [DirectoryView, (view: DirectoryView) => void] => {
   const [searchParams, setSearchParams] = useSearchParams();

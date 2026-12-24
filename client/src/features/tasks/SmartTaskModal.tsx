@@ -12,8 +12,9 @@ import {
 import { useDepartmentsQuery } from "../tickets/hook";
 import { toast } from "sonner";
 import { Calendar, Sparkles, Send, Bot, UserPlus, User as UserIcon, History as HistoryIcon, ArrowLeft, Inbox, Trash2 } from "lucide-react";
+import { dayKey, keyToDate } from "../../lib/dayKey";
 import { formatShortDateTime } from "./cardFields";
-import { Button, Input, Modal, Textarea } from "@/components";
+import { Button, DatePicker, Input, Modal, Textarea } from "@/components";
 import { Badge } from "@/components/ui/badge";
 import { useConfirm } from "@/components/confirmDialog";
 import { useAuth } from "../../context/AuthContext";
@@ -340,8 +341,6 @@ const buildDraftFromParse = (
     };
 };
 
-const localDayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
 const endOfLocalDay = (key: string) => {
     const [y, m, d] = key.split('-').map(Number);
     return new Date(y, m - 1, d, 23, 59, 59, 999);
@@ -352,7 +351,7 @@ const mapDraftToReview = (draft: Draft): ReviewState => ({
     context: draft.context,
     category: draft.category,
     priority: draft.priority,
-    dueDate: localDayKey(draft.dueDate ?? new Date()),
+    dueDate: dayKey(draft.dueDate ?? new Date()),
     assigneeId: draft.assigneeId,
     departmentId: draft.departmentId,
 });
@@ -912,16 +911,17 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
                             onChange={(v) => setReview({ ...review, priority: v })}
                         />
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                            <Input
-                                id="smart-due-date"
-                                type="date"
-                                label="Due Date"
-                                icon={Calendar}
-                                iconClassName={FIELD_LABEL_ICON_CLASS}
-                                labelClassName={FIELD_LABEL_CLASS}
-                                value={review.dueDate}
-                                onChange={(e) => setReview({ ...review, dueDate: e.target.value })}
-                            />
+                            <div className="flex flex-col gap-2">
+                                <span className={FIELD_LABEL_CLASS}>
+                                    <Calendar size={14} className={FIELD_LABEL_ICON_CLASS} aria-hidden />
+                                    Due date
+                                </span>
+                                <DatePicker
+                                    value={review.dueDate ? keyToDate(review.dueDate) : null}
+                                    onChange={(day) => setReview({ ...review, dueDate: day ? dayKey(day) : "" })}
+                                    placeholder="Choose a due day"
+                                />
+                            </div>
                             <TaskFormDepartmentField
                                 value={review.departmentId}
                                 onChange={(v) => setReview({ ...review, departmentId: v })}

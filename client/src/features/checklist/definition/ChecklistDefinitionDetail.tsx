@@ -2,8 +2,7 @@ import { memo, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarPlus, ClipboardX, Copy, ListTodo, Pencil } from 'lucide-react';
 import { Link, useParams, useNavigate } from 'react-router';
 import { Skeleton, Breadcrumbs, Button, EmptyState, InlineError, Loader, Switch, PANEL_CLASS } from '../../../components';
-import { definitionState, STATE_LABEL, addPeoplePath } from './definitionState';
-import { Badge } from '@/components/ui/badge';
+import { definitionState, addPeoplePath } from './definitionState';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../../../context/AuthContext';
 import { useChecklistDefinitionQuery, useInstancesForDefinitionQuery, useStoresQuery, useSetChecklistDefinitionActiveMutation } from '../hook';
@@ -235,9 +234,7 @@ export const ChecklistDefinitionDetail = () => {
             </div>
           ) : canManage ? (
             <label className="flex items-center gap-2 min-h-11 sm:min-h-9 shrink-0 cursor-pointer">
-              <span className={cn('t-meta font-display font-semibold', definition.isActive ? 'text-text-secondary' : 'text-text-muted')}>
-                {STATE_LABEL[definitionState(definition)]}
-              </span>
+              <DefinitionStatePill state={definitionState(definition)} />
               {setActiveMutation.isPending ? (
                 <span className="flex h-6 w-11 items-center justify-center"><Loader size="sm" variant="slate" className="size-4" /></span>
               ) : (
@@ -246,9 +243,7 @@ export const ChecklistDefinitionDetail = () => {
               <span className="sr-only">{definition.isActive ? 'Pause' : 'Resume'} {definition.name}</span>
             </label>
           ) : (
-            <Badge variant={definition.isActive ? 'success' : 'neutral'} className="shrink-0">
-              {STATE_LABEL[definitionState(definition)]}
-            </Badge>
+            <DefinitionStatePill state={definitionState(definition)} />
           )}
         </div>
 

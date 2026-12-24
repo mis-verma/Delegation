@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Check, ChartNoAxesColumn } from 'lucide-react';
-import { Button, EmptyState, InlineError, Skeleton, useConfirm, ExportMenu, ENTITY_CARD_CLASS } from '../../components';
+import { Button, EmptyState, InlineError, Skeleton, useConfirm, ExportMenu, COMPACT_GRID } from '../../components';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
 import { exportTitle } from '../../lib/exportTable';
 import type { CategoryTatRow, TatSummary, TatWindowDays } from '../../api/categories';
@@ -12,7 +12,7 @@ type WindowKey = (typeof WINDOW_OPTIONS)[number];
 
 const WINDOW_LABELS: Record<WindowKey, string> = { '30': '30 days', '90': '90 days', '180': '6 months', '365': '1 year', '0': 'All time' };
 
-const TILE_CLASS = 'flex flex-col gap-1 rounded-2xl border border-border/60 bg-surface p-3 sm:p-4';
+const TILE_CLASS = 'flex flex-col gap-1 rounded-xl border border-border bg-surface p-4';
 
 interface MetricProps {
   label: string;
@@ -24,7 +24,7 @@ const Metric = ({ label, summary, avgOnly }: MetricProps) => (
   <div className="flex min-w-0 flex-col gap-0.5">
     <span className="t-meta font-display font-medium text-text-muted">{label}</span>
     <span className="t-card font-display font-bold tabular-nums text-text">{formatMinutes(summary ? summary.median : (avgOnly ?? null))}</span>
-    <span className="t-meta tabular-nums text-text-muted">{summary ? `Slowest 1 in 10: ${formatMinutes(summary.p90)}` : 'Average'}</span>
+    <span className="t-meta tabular-nums text-text-muted max-sm:hidden">{summary ? `Slowest 1 in 10: ${formatMinutes(summary.p90)}` : 'Average'}</span>
   </div>
 );
 
@@ -34,13 +34,18 @@ interface TatRowCardProps {
   onApply: (row: CategoryTatRow) => void;
 }
 
+const dueLabel = ({ categoryId, configuredTatHours: hours }: CategoryTatRow): string => {
+  if (categoryId === null) return 'No due time';
+  return hours === null ? 'Default due time' : `Due in ${formatTatHours(hours)}`;
+};
+
 const TatRowCard = ({ row, applying, onApply }: TatRowCardProps) => {
   const tone = slaTone(row.slaMetPct);
   const suggested = row.suggestedTatHours;
   const differs = suggested !== null && suggested !== row.configuredTatHours;
 
   return (
-    <article className={`${ENTITY_CARD_CLASS} justify-start gap-3`}>
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4">
       <header className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="line-clamp-2 break-words t-card font-display font-bold leading-snug text-text" title={row.name}>{row.name}</h3>
@@ -53,23 +58,23 @@ const TatRowCard = ({ row, applying, onApply }: TatRowCardProps) => {
       </header>
 
       <div className="h-1.5 overflow-hidden rounded-full bg-surface-hover" role="img" aria-label={row.slaMetPct === null ? 'No on-time data yet' : `${row.slaMetPct} percent finished on time`}>
-        <div className={`h-full rounded-full transition-all duration-300 ease-out ${SLA_BAR[tone]}`} style={{ width: `${row.slaMetPct ?? 0}%` }} />
+        <div className={`h-full rounded-full origin-left transition-transform duration-200 ease-out ${SLA_BAR[tone]}`} style={{ transform: `scaleX(${(row.slaMetPct ?? 0) / 100})` }} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         <Metric label="First reply" summary={row.response} />
         <Metric label="Finished" summary={row.completion} />
         <Metric label="Closed" summary={row.closure} />
         <Metric label="On hold" avgOnly={row.onHoldAvg} />
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/50 pt-3">
-        <p className="t-meta tabular-nums text-text-muted">
+      <footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mt-auto border-t border-border pt-3">
+        <p className="t-meta tabular-nums text-text-muted max-sm:hidden">
           {row.total} {row.total === 1 ? 'ticket' : 'tickets'}, {row.closed} closed, {row.rejected} declined, {row.open} open
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <span className="t-label">
-            {row.categoryId === null ? 'No due time' : `Due in ${formatTatHours(row.configuredTatHours)}`}
+            {dueLabel(row)}
           </span>
           {row.categoryId !== null && differs && (
             <Button variant="outline" size="sm" className="min-h-9 pointer-coarse:min-h-11 font-display font-semibold" isLoading={applying} onClick={() => onApply(row)}>
@@ -78,7 +83,7 @@ const TatRowCard = ({ row, applying, onApply }: TatRowCardProps) => {
           )}
           {row.categoryId !== null && suggested !== null && !differs && (
             <span className="inline-flex items-center gap-1 t-meta font-display font-semibold text-vivid-green-text">
-              <Check className="size-3.5" aria-hidden />
+              <Check className="size-4" aria-hidden />
               Fits the data
             </span>
           )}
@@ -91,15 +96,15 @@ const TatRowCard = ({ row, applying, onApply }: TatRowCardProps) => {
 const PanelSkeleton = () => (
   <div className="flex flex-col gap-3" aria-hidden>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}
+      {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
     </div>
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-52 rounded-2xl" />)}
+    <div className={COMPACT_GRID}>
+      {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-52 rounded-xl" />)}
     </div>
   </div>
 );
 
-export const CategoryTatPanel = () => {
+export const CategoryTatPanel = ({ tabs }: { tabs: ReactNode }) => {
   const confirm = useConfirm();
   const [windowKey, setWindowKey] = useState<WindowKey>('90');
   const days = Number(windowKey) as TatWindowDays;
@@ -127,7 +132,8 @@ export const CategoryTatPanel = () => {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <PeriodTabControl value={windowKey} options={WINDOW_OPTIONS} labels={WINDOW_LABELS} onChange={setWindowKey} />
+        {tabs}
+        <PeriodTabControl value={windowKey} options={WINDOW_OPTIONS} labels={WINDOW_LABELS} onChange={setWindowKey} className="max-sm:min-w-0 max-sm:flex-1" />
         <ExportMenu
           className="sm:ml-auto"
           filename="ticket-category-tat"
@@ -167,7 +173,7 @@ export const CategoryTatPanel = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className={COMPACT_GRID}>
             {rows.map((row) => (
               <TatRowCard
                 key={row.categoryId ?? 'none'}

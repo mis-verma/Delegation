@@ -4,11 +4,13 @@ import { haptic } from '../../lib/haptics';
 import { clearKept, readKept, writeKept } from '../../lib/keptForm';
 import { useAuth } from '../../context/AuthContext';
 import { ListTodo, Check, CalendarDays, Lock, Flag, Trash2, CircleCheck } from 'lucide-react';
-import { Button, Modal, DateRangePicker, type DateRangeValue } from '../../components';
+import { Button, Modal, DatePicker } from '../../components';
 import { FormField } from '../tickets/form/FormField';
 import { QuickDueOptions } from '../tickets/form/QuickDueOptions';
 import { cn } from '@/lib/utils';
 import { TaskPriorityChipPicker } from '../tasks/TaskPriorityChipPicker';
+import { LabelsField } from '../tags/LabelsField';
+import { useTagsQuery } from '../tags/hook';
 import { useCreateTodoMutation, useUpdateTodoMutation, useDeleteTodoMutation } from './hook';
 import type { Todo, TodoPriority } from '../../api/todos';
 
@@ -25,6 +27,7 @@ interface KeptTodo {
   text?: string;
   priority?: TodoPriority;
   dueDate?: string | null;
+  tagIds?: string[];
 }
 
 export const TodoFormModal = ({ todo, defaultDueDate, onClose }: TodoFormModalProps) => {
@@ -36,6 +39,8 @@ export const TodoFormModal = ({ todo, defaultDueDate, onClose }: TodoFormModalPr
   const [dueDate, setDueDate] = useState<Date | null>(todo?.dueDate ? new Date(todo.dueDate) : defaultDueDate ?? (kept?.dueDate ? new Date(kept.dueDate) : null));
   const [priority, setPriority] = useState<TodoPriority>(todo?.priority ?? kept?.priority ?? 'medium');
   const [completed, setCompleted] = useState(todo?.completed ?? false);
+  const [tagIds, setTagIds] = useState<string[]>(todo?.tags?.map((tag) => tag.id) ?? kept?.tagIds ?? []);
+  const { data: tags = [] } = useTagsQuery();
   const [error, setError] = useState<string | null>(null);
 
   const createMut = useCreateTodoMutation();
@@ -51,11 +56,11 @@ export const TodoFormModal = ({ todo, defaultDueDate, onClose }: TodoFormModalPr
   useEffect(() => {
     if (isEdit) return undefined;
     const timer = setTimeout(() => {
-      if (text.trim()) writeKept(keptKey, { text, priority, dueDate: dueDate ? dueDate.toISOString() : null });
+      if (text.trim()) writeKept(keptKey, { text, priority, dueDate: dueDate ? dueDate.toISOString() : null, tagIds });
       else clearKept(keptKey);
     }, 400);
     return () => clearTimeout(timer);
-  }, [isEdit, keptKey, text, priority, dueDate]);
+  }, [isEdit, keptKey, text, priority, dueDate, tagIds]);
 
   useEffect(() => {
     if (!kept?.text) return;
@@ -67,6 +72,7 @@ export const TodoFormModal = ({ todo, defaultDueDate, onClose }: TodoFormModalPr
           setText('');
           setDueDate(null);
           setPriority('medium');
+          setTagIds([]);
         },
       },
     });
@@ -74,8 +80,9 @@ export const TodoFormModal = ({ todo, defaultDueDate, onClose }: TodoFormModalPr
 
   const dueIso = dueDate?.toISOString() ?? null;
   const savedDue = todo?.dueDate ? new Date(todo.dueDate).toISOString() : null;
+  const labelsChanged = tagIds.length !== (todo?.tags?.length ?? 0) || !!todo?.tags?.some((tag) => !tagIds.includes(tag.id));
   const isDirty = todo
-    ? text.trim() !== todo.text || priority !== todo.priority || completed !== todo.completed || dueIso !== savedDue
+    ? text.trim() !== todo.text || priority !== todo.priority || completed !== todo.completed || dueIso !== savedDue || labelsChanged
     : text.trim().length > 0 || (dueDate?.getTime() ?? null) !== (defaultDueDate?.getTime() ?? null);
 
   const handleDelete = () => {
@@ -94,12 +101,12 @@ export const TodoFormModal = ({ todo, defaultDueDate, onClose }: TodoFormModalPr
     }
     if (todo) {
       updateMut.mutate(
-        { id: todo.id, payload: { text: trimmed, priority, completed, dueDate: dueIso } },
+        { id: todo.id, payload: { text: trimmed, priority, completed, dueDate: dueIso, ...(labelsChanged ? { tagIds } : {}) } },
         { onSuccess: finish },
       );
     } else {
       createMut.mutate(
-        { text: trimmed, priority, dueDate: dueIso ?? undefined },
+        { text: trimmed, priority, dueDate: dueIso ?? undefined, tagIds },
         { onSuccess: () => { haptic('success'); finish(); } },
       );
     }
@@ -180,13 +187,11 @@ export const TodoFormModal = ({ todo, defaultDueDate, onClose }: TodoFormModalPr
           error={dueOverdue ? 'This time has already passed.' : undefined}
         >
           <QuickDueOptions value={dueDate} onPick={setDueDate} />
-          <DateRangePicker
-            tiles
-            showTime
-            hidePresets
-            dueOnly
-            value={{ from: null, to: dueDate }}
-            onChange={(range: DateRangeValue) => setDueDate(range.to)}
+          <DatePicker
+            due
+            hideQuickPicks
+            value={dueDate}
+            onChange={setDueDate}
             minDate={new Date()}
             invalid={dueOverdue}
             placeholder="Pick a day and time"
@@ -196,6 +201,8 @@ export const TodoFormModal = ({ todo, defaultDueDate, onClose }: TodoFormModalPr
         <FormField label="Priority" icon={<Flag className="text-text-light" />}>
           <TaskPriorityChipPicker value={priority} onChange={setPriority} fullWidth />
         </FormField>
+
+        <LabelsField tags={tags} selectedIds={tagIds} onChange={setTagIds} canCreate={user?.role === 'ADMIN' || user?.role === 'PC'} />
 
         <p className="flex items-center gap-1.5 t-meta text-text-muted sm:hidden">
           <Lock size={12} aria-hidden="true" />

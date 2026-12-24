@@ -1,33 +1,38 @@
 import { useState, type ReactNode } from 'react';
-import { CreateButton } from '../../../components/createButton';
-import { CheckCircle2, CircleOff, LayoutGrid, ListFilter, Plus, Table2, X } from 'lucide-react';
+import { CheckCircle2, CircleOff, ListFilter, Plus, X } from 'lucide-react';
 import {
   Button,
+  CreateButton,
   Fab,
   SearchField,
   Skeleton,
   ViewToggle,
+  type CreateMenuItem,
   type EntityStatusFilterValue,
+  type FabAction,
   type ViewTab,
 } from '../../../components';
 import { OptionSection, OptionSegmented, OptionsSheet } from '../../../components/optionsSheet';
 import type { DirectoryView } from './useDirectoryView';
 
-const VIEW_TABS: ViewTab<DirectoryView>[] = [
-  { key: 'cards', label: 'Cards', icon: LayoutGrid },
-  { key: 'table', label: 'Table', icon: Table2, mobileHidden: true },
-];
-
-interface OrgToolbarProps {
+interface OrgToolbarProps<V extends string> {
+  /** Sits before the search box, such as the page's own tabs. */
+  before?: ReactNode;
+  /** Sits after the filter button, such as a menu of rarer actions. */
+  extra?: ReactNode;
   searchLabel: string;
   searchPlaceholder: string;
   searchText: string;
   onSearchText: (value: string) => void;
-  view: DirectoryView;
-  onView: (view: DirectoryView) => void;
+  /** Left out when the list has only one look. */
+  views?: { tabs: ViewTab<V>[]; value: V; onChange: (view: V) => void; storageKey: string };
   newLabel: string;
   onNew: () => void;
-  onPreloadForm: () => void;
+  onPreloadForm?: () => void;
+  /** More ways to add, offered beside the main button and in the phone's Create sheet. */
+  createMenu?: readonly (CreateMenuItem & { hint: string })[];
+  /** Clears the phone's floating button away while something else sits at the bottom. */
+  hideFab?: boolean;
   activeCount: number;
   subtitle: string;
   showLabel: string;
@@ -38,15 +43,22 @@ interface OrgToolbarProps {
   children: ReactNode;
 }
 
-export const OrgToolbar = ({
-  searchLabel, searchPlaceholder, searchText, onSearchText, view, onView, newLabel, onNew, onPreloadForm,
+const NO_MENU: readonly never[] = [];
+
+export const OrgToolbar = <V extends string = DirectoryView>({
+  before, extra, searchLabel, searchPlaceholder, searchText, onSearchText, views, newLabel, onNew, onPreloadForm, createMenu = NO_MENU, hideFab = false,
   activeCount, subtitle, showLabel, canReset, onReset, resultText, onClearFilters, children,
-}: OrgToolbarProps) => {
+}: OrgToolbarProps<V>) => {
   const [showOptions, setShowOptions] = useState(false);
+  const fabActions: FabAction[] = [
+    { key: 'new', label: newLabel, icon: Plus, onClick: onNew },
+    ...createMenu.map(({ key, label, hint, icon, onSelect }) => ({ key, label, description: hint, icon, onClick: onSelect })),
+  ];
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
+        {before && <div className="contents md:max-xl:flex md:max-xl:basis-full">{before}</div>}
         <SearchField
           value={searchText}
           onChange={onSearchText}
@@ -56,7 +68,7 @@ export const OrgToolbar = ({
         />
 
         <div className="hidden sm:ml-auto sm:block">
-          <ViewToggle iconOnly tabs={VIEW_TABS} value={view} onChange={onView} storageKey="view:directory" />
+          {views && <ViewToggle iconOnly tabs={views.tabs} value={views.value} onChange={views.onChange} storageKey={views.storageKey} />}
         </div>
 
         <OptionsSheet
@@ -71,9 +83,11 @@ export const OrgToolbar = ({
           {children}
         </OptionsSheet>
 
+        {extra}
+
         {/* Phones add through the floating button, the same as People, so the search row keeps its room. */}
-        <CreateButton label={newLabel} onClick={onNew} onPreload={onPreloadForm} className="hidden md:inline-flex" />
-        <Fab aria-label={newLabel} actions={[{ key: 'new', label: newLabel, icon: Plus, onClick: onNew }]} />
+        <CreateButton label={newLabel} onClick={onNew} onPreload={onPreloadForm} menu={createMenu} className="hidden md:inline-flex" />
+        {!hideFab && <Fab aria-label={newLabel} sheetTitle="Create" sheetOnTap={fabActions.length > 1} actions={fabActions} />}
       </div>
 
       <span className="sr-only" aria-live="polite">{resultText ?? ''}</span>
@@ -98,9 +112,9 @@ export const OrgStatusSection = ({ value, onChange, counts }: {
   <OptionSection icon={ListFilter} label="Status">
     <OptionSegmented
       options={[
-        { value: 'all', label: `All ${counts.all}`, icon: ListFilter },
-        { value: 'active', label: `Active ${counts.active}`, icon: CheckCircle2 },
-        { value: 'inactive', label: `Deactivated ${counts.inactive}`, icon: CircleOff },
+        { value: 'all', label: `All ${counts.all}`, icon: ListFilter, tone: 'bg-primary-600' },
+        { value: 'active', label: `Active ${counts.active}`, icon: CheckCircle2, tone: 'bg-success-strong' },
+        { value: 'inactive', label: `Inactive ${counts.inactive}`, icon: CircleOff, tone: 'bg-text-muted' },
       ]}
       value={value}
       onChange={onChange}

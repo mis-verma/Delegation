@@ -2,6 +2,7 @@ import { z } from "zod"
 import { asyncHandler } from "../../utils/asyncHandler.js"
 import { requireRole } from "../../middleware/auth/auth.js"
 import { deleteUnusedTags, mergeTags, tagCleanupReport } from "./tagAdmin.service.js"
+import { LABEL_ICON_KEYS } from "./labelIcons.js"
 import { count, eq } from "drizzle-orm"
 import { invalidate } from "../../config/queryCache.js"
 import { createLookupRouter } from "../../utils/lookupModule.js";
@@ -12,6 +13,7 @@ const LABEL_COLOR_KEYS = ["indigo", "violet", "fuchsia", "rose", "orange", "ambe
 const tagBodySchema = z.object({
   name: z.string().min(1).max(191),
   color: z.enum(LABEL_COLOR_KEYS).nullable().optional(),
+  icon: z.enum(LABEL_ICON_KEYS).nullable().optional(),
 })
 
 export const tagRouter = createLookupRouter(tags, tagBodySchema, {

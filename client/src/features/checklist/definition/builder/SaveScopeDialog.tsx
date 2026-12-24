@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { ChevronDown, FileCheck, Layers, ListChecks, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ChecklistRecurrence, ChecklistSibling } from '../../../../api/checklistDefinitions';
-import { Button, Collapse, InlineError, Modal, RadioCards, SearchField, Skeleton } from '../../../../components';
+import { Button, Collapse, InlineError, Modal, RadioCards, SearchField, Skeleton, StatePill } from '../../../../components';
 import { useDepartmentsQuery, useStoresQuery } from '../../hook';
 import { RECURRENCE_LABEL, plural } from '../../checklistDisplay';
 import { SettingChips } from './SettingChips';
@@ -84,7 +84,7 @@ const PlacePicker = ({ siblings, ownStoreIds, picked, onPick }: PlacePickerProps
               {department.checklists.map((checklist) => (
                 <TickRow key={checklist.id} {...tick([checklist.id])} className="pl-12 [contain-intrinsic-size:auto_2.75rem] [content-visibility:auto]">
                   <span className="min-w-0 flex-1 break-words text-sm text-text">{checklist.name}</span>
-                  {!checklist.isActive && <span className="shrink-0 t-meta text-text-muted">Paused</span>}
+                  {!checklist.isActive && <StatePill tone="paused" label="Paused" />}
                 </TickRow>
               ))}
             </div>

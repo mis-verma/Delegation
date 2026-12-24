@@ -34,6 +34,7 @@ import { exportTitle, type TableRows } from '../../../lib/exportTable';
 import { peopleRosterRows, type PeopleExportOrder } from './peopleExport';
 import { TableSkeleton } from '../../../components/dataTable';
 import {
+  COMPACT_GRID,
   EmptyState,
   ExportMenu,
   FormChunkFallback,
@@ -46,7 +47,6 @@ import {
 
 const PAGE_SIZE = 24;
 const BULK_LIMIT = 100;
-const CARD_GRID = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[112rem]:grid-cols-4 gap-3';
 
 type Place = 'department' | 'store';
 
@@ -60,7 +60,7 @@ const UserForm = lazy(() =>
 );
 
 const UserGridSkeleton = () => (
-  <div className={CARD_GRID} role="status" aria-label="Loading people">
+  <div className={COMPACT_GRID} role="status" aria-label="Loading people">
     {Array.from({ length: 6 }).map((_, i) => <UserCardSkeleton key={i} />)}
   </div>
 );
@@ -101,7 +101,9 @@ export const UserList = () => {
   const scoreWindow = useMemo(() => ({ from: scores.from, to: scores.to, failed: scores.failed }), [scores.from, scores.to, scores.failed]);
 
   const list = useFilteredUsers({ users, departmentNames, storeNames, presenceById, pageSize: PAGE_SIZE });
-  const { filters, filtered, pageRows, view } = list;
+  const { filters, filtered, pageRows } = list;
+  // On a phone the cards are already a list, so only the by-team view stays separate.
+  const view = phone && list.view !== 'group' ? 'cards' : list.view;
 
   const departmentChoices = useMemo(() => departmentOptions(departments ?? [], stores ?? []), [departments, stores]);
   const storeChoices = useMemo(() => (stores ?? []).map(s => ({ value: s.id, label: s.name })), [stores]);
@@ -306,7 +308,7 @@ export const UserList = () => {
           {...actions}
         />
       ),
-      cards: () => <LoadIn className={CARD_GRID}>{pageRows.map(renderCard)}</LoadIn>,
+      cards: () => <LoadIn className={COMPACT_GRID}>{pageRows.map(renderCard)}</LoadIn>,
     };
 
     return (

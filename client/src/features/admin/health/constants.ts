@@ -1,7 +1,7 @@
 import { CheckCircle2, CircleDashed, TriangleAlert, XCircle, type LucideIcon } from 'lucide-react';
 import type { HealthJob, HealthJobStatus, HealthLevel, SystemHealth } from '../../../api/systemHealth';
 
-type ChipLevel = HealthLevel | 'idle';
+export type ChipLevel = HealthLevel | 'idle';
 
 export const LEVEL_CHIP: Record<ChipLevel, { tone: string; icon: LucideIcon; label: string }> = {
   ok: { tone: 'bg-success', icon: CheckCircle2, label: 'Healthy' },
@@ -11,9 +11,9 @@ export const LEVEL_CHIP: Record<ChipLevel, { tone: string; icon: LucideIcon; lab
 };
 
 export const LEVEL_TILE: Record<HealthLevel, string> = {
-  ok: 'bg-success/12 text-success',
-  warn: 'bg-warning/12 text-warning',
-  down: 'bg-danger/12 text-danger',
+  ok: 'bg-success-strong',
+  warn: 'bg-alert',
+  down: 'bg-alert',
 };
 
 export const JOB_STATUS: Record<HealthJobStatus, { level: ChipLevel; label: string }> = {
@@ -28,14 +28,6 @@ export const OVERALL: Record<SystemHealth['overall'], { tone: 'success' | 'warni
   attention: { tone: 'warning', icon: TriangleAlert, title: (n) => `${n} ${n === 1 ? 'thing needs' : 'things need'} a look` },
   down: { tone: 'danger', icon: XCircle, title: () => 'The system is down' },
 };
-
-const LEVEL_RANK: Record<ChipLevel, number> = { idle: 0, ok: 1, warn: 2, down: 3 };
-
-export const worstJobLevel = (jobs: HealthJob[]): HealthLevel =>
-  jobs.reduce<HealthLevel>((worst, job) => {
-    const level = JOB_STATUS[job.status].level;
-    return level !== 'idle' && LEVEL_RANK[level] > LEVEL_RANK[worst] ? level : worst;
-  }, 'ok');
 
 const MINUTE = 60;
 const HOUR = 3600;
@@ -65,7 +57,7 @@ export const formatMs = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000)
 
 export const formatMb = (mb: number) => (mb < 1024 ? `${mb} MB` : `${(mb / 1024).toFixed(1)} GB`);
 
-export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
 
 export const jobTitle = (name: string) => name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
@@ -77,5 +69,5 @@ export const jobLastRun = (job: HealthJob) =>
 export const photoSyncText = (health: SystemHealth) => {
   if (!health.backups.offsite) return 'Photos and uploaded files are not copied anywhere off this server.';
   if (!health.photoSync.lastRunAt) return 'Photos have not been copied to S3 yet. The first copy runs tonight.';
-  return `Photos: ${health.photoSync.syncedFiles.toLocaleString()} files copied to S3, last run ${timeAgo(health.photoSync.lastRunAt)}.`;
+  return `Photos: ${health.photoSync.syncedFiles.toLocaleString('en-IN')} files copied to S3, last run ${timeAgo(health.photoSync.lastRunAt)}.`;
 };

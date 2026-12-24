@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { ArrowLeft, CalendarRange, ClipboardList, Hash, Store as StoreIcon, UsersRound } from 'lucide-react';
-import { Button, DateRangePicker, EmptyState, ExportMenu, InlineError, PageHeader, PageNav, SelectDropdown, Skeleton, ToggleChip, type DateRangeValue } from '../../../components';
+import { Button, DateRangePicker, EmptyState, ExportMenu, InlineError, PageHeader, PageNav, SelectDropdown, Skeleton, StatePill, ToggleChip, type DateRangeValue } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
 import { handleQueryRetry } from '../../../lib/queryHelpers';
 import { exportTitle, type CellValue } from '../../../lib/exportTable';
@@ -193,7 +193,7 @@ export const ChecklistSubmissionsPage = () => {
                   <FrequencyBadge recurrence={picked.recurrence} />
                   <ReportBadge tone="plain" icon={StoreIcon} label={`${picked.storeCount} ${picked.storeCount === 1 ? 'store' : 'stores'}`} />
                   <ReportBadge tone="plain" icon={UsersRound} label={peopleLabel(picked.people.filter((p) => p.role === 'assignee').length)} />
-                  <ReportBadge tone={picked.isActive ? 'good' : 'muted'} label={picked.isActive ? 'Live' : 'Paused'} />
+                  <StatePill tone={picked.isActive ? 'live' : 'paused'} label={picked.isActive ? 'Active' : 'Paused'} />
                 </>
               ) : definitionId && checklists.isPending ? (
                 <Skeleton className="h-6 w-48 rounded-full" />

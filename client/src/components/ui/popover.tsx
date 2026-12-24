@@ -2,6 +2,7 @@ import * as React from "react"
 import * as PopoverPrimitive from "@radix-ui/react-popover"
 
 import { cn } from "@/lib/utils"
+import { FLOATING_EDGE, FLOATING_GAP, FLOATING_MOTION, FLOATING_SURFACE } from "./floating"
 
 function Popover({
   modal = false,
@@ -25,7 +26,8 @@ function PopoverTrigger({
 function PopoverContent({
   className,
   align = "start",
-  sideOffset = 6,
+  sideOffset = FLOATING_GAP,
+  collisionPadding = FLOATING_EDGE,
   container,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content> & { container?: HTMLElement | null }) {
@@ -35,10 +37,11 @@ function PopoverContent({
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
-          "z-[80] w-(--radix-popover-trigger-width) min-w-[12rem] origin-(--radix-popover-content-transform-origin) outline-none",
-          "bg-surface rounded-2xl border border-border p-3",
-          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-97 data-[state=open]:zoom-in-97 data-[side=bottom]:slide-in-from-top-1.5 data-[side=top]:slide-in-from-bottom-1.5 data-[state=open]:duration-200 data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:duration-150 data-[state=closed]:ease-out data-[state=closed]:fill-mode-forwards",
+          FLOATING_SURFACE,
+          "w-(--radix-popover-trigger-width) min-w-[12rem] origin-(--radix-popover-content-transform-origin) p-3",
+          FLOATING_MOTION,
           className,
         )}
         {...props}

@@ -1,41 +1,37 @@
-import { memo, type ReactNode } from 'react';
+import { memo } from 'react';
 import { cn } from '@/lib/utils';
-import { LabelNameChip, LabelStatus, SelectBox, type LabelItemProps } from './labelParts';
-import { LIST_COLS, isUnused, itemShell, usageText } from './labelUsage';
+import { LabelMark, TwoSpellings } from './labelParts';
+import { itemButtonProps, type LabelItemProps } from './labelItem';
+import { LIST_COLS, USAGE_KINDS, isUnused, usageText } from './labelUsage';
 
-const Count = ({ value }: { value: number }) => (
-  <span className={cn(LIST_COLS.count, 't-card font-display font-semibold tabular-nums', value > 0 ? 'text-text' : 'text-text-light')}>
-    {value.toLocaleString('en-IN')}
-  </span>
-);
-
-export const LabelRow = memo(({ tag, selected, selectable, duplicate, onToggle }: LabelItemProps) => {
-  const unused = isUnused(tag);
-  const body: ReactNode = (
-    <>
-      {selectable && <SelectBox selected={selected} />}
-      <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-        <span className="flex"><LabelNameChip tag={tag} /></span>
-        <span className={cn('t-meta font-display sm:hidden', unused ? 'text-text-muted' : 'text-text-secondary')}>{usageText(tag)}</span>
-      </span>
-      <Count value={tag.tickets} />
-      <Count value={tag.tasks} />
-      <span className={LIST_COLS.status}><LabelStatus tag={tag} duplicate={duplicate} /></span>
-      <span className="flex shrink-0 sm:hidden">
-        {(duplicate || unused) && <LabelStatus tag={tag} duplicate={duplicate} />}
-      </span>
-    </>
-  );
-  const frame = cn('flex min-h-14 items-center gap-3 px-3 py-2 sm:min-h-12 sm:px-4', selectable && !selected && 'hover:bg-surface-hover', itemShell(selectable, selected));
+export const LabelRow = memo((props: LabelItemProps) => {
+  const { tag, selected, duplicate } = props;
   return (
     <li>
-      {selectable ? (
-        <button type="button" role="checkbox" aria-checked={selected} aria-label={tag.name} onClick={() => onToggle(tag.id)} className={frame}>
-          {body}
-        </button>
-      ) : (
-        <div className={frame}>{body}</div>
-      )}
+      <button
+        {...itemButtonProps(props)}
+        className={cn(
+          'flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/40 sm:min-h-12 sm:px-4',
+          selected ? 'bg-primary-500/5 dark:bg-primary-500/10' : 'hover:bg-surface-hover',
+        )}
+      >
+        <LabelMark tag={tag} selected={selected} className="size-8 sm:size-7" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="line-clamp-2 break-words text-sm font-semibold leading-snug text-text">{tag.name}</span>
+          <span className="t-meta text-text-muted sm:hidden">{usageText(tag)}</span>
+        </span>
+        {USAGE_KINDS.map(({ key }) => (
+          <span key={key} className={cn(LIST_COLS.count, 'text-sm font-semibold tabular-nums', tag[key] > 0 ? 'text-text' : 'text-text-light')}>
+            {tag[key].toLocaleString('en-IN')}
+          </span>
+        ))}
+        <span className={LIST_COLS.status}>
+          {duplicate
+            ? <span className="t-meta font-semibold text-danger">2 spellings</span>
+            : <span className="t-meta text-text-muted">{isUnused(tag) ? 'Not used' : 'In use'}</span>}
+        </span>
+        {duplicate && <span className="shrink-0 sm:hidden"><TwoSpellings /></span>}
+      </button>
     </li>
   );
 });
