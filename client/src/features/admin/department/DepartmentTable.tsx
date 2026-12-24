@@ -4,7 +4,7 @@ import { EntityCardActions, Skeleton, StatusPill } from '../../../components';
 import type { Department } from '../../../api/departments';
 import type { PeopleCount } from '../orgCounts';
 import type { Face } from '../orgFaces';
-import { WHOLE_COMPANY } from '../../departments/departmentOptions';
+import { WHOLE_COMPANY, departmentPath } from '../../departments/departmentOptions';
 import type { ExplorerRow } from '../../../api/scores';
 import { ScoreCell } from '../directory/orgScores';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS, activateOnKey } from '../../../components/dataTable';
@@ -65,7 +65,7 @@ const DepartmentTableComponent = ({
                       className={cn('text-sm font-display font-bold line-clamp-2 leading-snug break-words min-w-0', d.isActive ? 'text-text' : 'text-text-secondary')}
                       title={d.name}
                     >
-                      {d.shortName}
+                      {departmentPath(d)}
                     </span>
                   </div>
                 </td>

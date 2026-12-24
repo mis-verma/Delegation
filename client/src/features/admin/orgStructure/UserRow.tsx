@@ -5,6 +5,7 @@ import { twMerge } from 'tailwind-merge';
 import { Avatar, RoleChip, StateChip } from '../../../components';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import type { AdminUser } from '../../../api/admin';
+import { OccupationTag } from '../users/UserBits';
 import { MoveToMenu } from './MoveToMenu';
 import { useOrgMove } from './orgMoveContext';
 import { ScorePill } from '../directory/orgScores';
@@ -68,6 +69,7 @@ export const UserRow = memo(({ user, isHead, storeMismatch, onDragStart, onDragE
         {reportsToName && <p className="t-meta font-display text-text-muted line-clamp-1">Reports to <span className="font-semibold text-text-secondary">{reportsToName}</span></p>}
         <div className="flex flex-wrap items-center gap-1">
           <RoleChip role={user.role} label={roleLabel} className="@sm:hidden" />
+          <OccupationTag id={user.occupationId} />
           {isHead && (
             <span className={cn(CHIP, 'border-primary-500/30 bg-primary-500/10 text-primary-700 dark:text-primary-300')}>
               <Crown className="size-3" aria-hidden />

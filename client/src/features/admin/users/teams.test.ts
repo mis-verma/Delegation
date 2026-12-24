@@ -20,4 +20,28 @@ describe('buildTeams', () => {
     ]);
     expect(unplaced.map((p) => p.id)).toEqual(['u5']);
   });
+
+  it('nests sub-departments, counts them into their department, and keeps store people without one under their store', () => {
+    const gold = { ...dept('d5', 'Gold', 's1'), parentId: 'd1' };
+    const quiet = { ...dept('d6', 'Silver', 's1'), parentId: 'd1' };
+    const { stores: groups, unplaced } = buildTeams([person('u1', 'd1'), person('u2', 'd5', 'MANAGER'), { ...person('u3', null), storeId: 's1' }], [...departments, gold, quiet], stores);
+    expect(unplaced).toEqual([]);
+    expect(groups).toHaveLength(1);
+    const [rohru] = groups;
+    expect([rohru.headcount, rohru.loose.map((p) => p.id)]).toEqual([3, ['u3']]);
+    expect(rohru.teams.map((t) => [t.department.id, t.headcount, t.heads.length, t.subs.map((s) => [s.department.id, s.heads.map((h) => h.id)])])).toEqual([['d1', 2, 0, [['d5', ['u2']]]]]);
+  });
+
+  it('names the head even when a search left them out', () => {
+    const everyone = [person('u1', 'd1', 'MANAGER'), person('u2', 'd1')];
+    const { stores: groups } = buildTeams([everyone[1]], departments, stores, everyone);
+    expect(groups[0].teams[0].heads.map((p) => p.id)).toEqual(['u1']);
+    expect(groups[0].teams[0].headcount).toBe(1);
+  });
+
+  it('still shows a sub-department when only it has people', () => {
+    const gold = { ...dept('d5', 'Gold', 's1'), parentId: 'd4' };
+    const { stores: groups } = buildTeams([person('u1', 'd5')], [...departments, gold], stores);
+    expect(groups[0].teams.map((t) => [t.department.id, t.people.length, t.subs.map((s) => s.department.id)])).toEqual([['d4', 0, ['d5']]]);
+  });
 });

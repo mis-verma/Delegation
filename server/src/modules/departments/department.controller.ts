@@ -1,6 +1,6 @@
 import { type Request , type Response } from "express";
 import { departmentService } from "./department.service.js";
-import { createDepartmentSchema , updateDepartmentSchema, listDepartmentsQuerySchema } from "./department.validation.js";
+import { addOccupationSchema, createDepartmentSchema , updateDepartmentSchema, listDepartmentsQuerySchema } from "./department.validation.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { routeParam } from "../../utils/routeParam.js"
 
@@ -32,6 +32,12 @@ export const departmentController = {
         const department = await departmentService.update(routeParam(req, "id"), input, req.user!.sub)
         res.json({success : true, data : department})
 
+    }),
+
+    addOccupation : asyncHandler(async (req : Request , res : Response) => {
+        const { name } = addOccupationSchema.parse(req.body)
+        const occupation = await departmentService.addOccupation(routeParam(req, "id"), name, req.user!.sub)
+        res.status(201).json({ success : true, data : occupation })
     }),
 
     remove : asyncHandler(async (req : Request, res : Response) => {

@@ -1,6 +1,7 @@
 import type { AdminUser } from '../../../api/admin';
 import type { Department } from '../../../api/departments';
 import type { Store } from '../../../api/stores';
+import { nestDepartments } from '../../departments/departmentOptions';
 import { ROLE_LABEL } from '../roleBadge';
 import { fullName, isDepartmentHead } from './orgStructureDisplay';
 
@@ -15,6 +16,8 @@ export interface DepartmentBranch {
   id: string;
   department: Department;
   leads: PersonNode[];
+  subs: DepartmentBranch[];
+  /** Everyone in it and its sub-departments. */
   headcount: number;
 }
 
@@ -80,6 +83,9 @@ const buildBranch = (members: AdminUser[], nodes: Map<string, PersonNode>): Pers
   return roots;
 };
 
+const sortBranches = (list: DepartmentBranch[]) => list.sort((a, b) => a.department.name.localeCompare(b.department.name));
+const countIn = (list: readonly DepartmentBranch[]) => list.reduce((n, d) => n + d.headcount, 0);
+
 export const buildPeopleTree = (stores: readonly Store[], departments: readonly Department[], users: readonly AdminUser[], includeInactive: boolean): PeopleTree => {
   const people = includeInactive ? users : users.filter((u) => u.isActive);
   const nodes = new Map<string, PersonNode>();
@@ -96,24 +102,25 @@ export const buildPeopleTree = (stores: readonly Store[], departments: readonly 
   }
 
   const branches = new Map<string, DepartmentBranch[]>();
-  for (const department of departments) {
-    if (!department.isActive && !includeInactive) continue;
+  const toBranch = (department: Department, inside: readonly Department[]): DepartmentBranch => {
     const members = byDepartment.get(department.id) ?? [];
-    const branch: DepartmentBranch = { id: department.id, department, leads: buildBranch(members, nodes), headcount: members.length };
+    const subs = inside.map((sub) => toBranch(sub, []));
+    return { id: department.id, department, leads: buildBranch(members, nodes), subs: sortBranches(subs), headcount: members.length + countIn(subs) };
+  };
+  for (const { department, subs } of nestDepartments(departments.filter((d) => d.isActive || includeInactive))) {
+    const branch = toBranch(department, subs);
     const key = department.storeId ?? '';
     branches.set(key, [...(branches.get(key) ?? []), branch]);
   }
-  const sortBranches = (list: DepartmentBranch[]) => list.sort((a, b) => a.department.name.localeCompare(b.department.name));
-
   const storeBranches: StoreBranch[] = stores
     .filter((s) => s.isActive || includeInactive)
     .map((store) => {
       const list = sortBranches(branches.get(store.id) ?? []);
-      return { id: store.id, store, departments: list, headcount: list.reduce((n, d) => n + d.headcount, 0) };
+      return { id: store.id, store, departments: list, headcount: countIn(list) };
     })
     .sort((a, b) => (a.store?.name ?? '').localeCompare(b.store?.name ?? ''));
   const noStore = sortBranches(branches.get('') ?? []);
-  if (noStore.length) storeBranches.push({ id: 'none', store: null, departments: noStore, headcount: noStore.reduce((n, d) => n + d.headcount, 0) });
+  if (noStore.length) storeBranches.push({ id: 'none', store: null, departments: noStore, headcount: countIn(noStore) });
 
   const floating = buildBranch(loose, nodes);
 
@@ -128,14 +135,19 @@ export const buildPeopleTree = (stores: readonly Store[], departments: readonly 
       }
     }
   };
+  const linkDepartments = (list: DepartmentBranch[], parent: string) => {
+    for (const d of list) {
+      const key = deptKey(d.id);
+      parentOf.set(key, parent);
+      if (d.leads.length || d.subs.length) hasChildren.add(key);
+      linkPeople(d.leads, key);
+      linkDepartments(d.subs, key);
+    }
+  };
   for (const s of storeBranches) {
     parentOf.set(storeKey(s.store?.id ?? null), '');
     hasChildren.add(storeKey(s.store?.id ?? null));
-    for (const d of s.departments) {
-      parentOf.set(deptKey(d.id), storeKey(s.store?.id ?? null));
-      if (d.leads.length) hasChildren.add(deptKey(d.id));
-      linkPeople(d.leads, deptKey(d.id));
-    }
+    linkDepartments(s.departments, storeKey(s.store?.id ?? null));
   }
   linkPeople(floating, '');
 

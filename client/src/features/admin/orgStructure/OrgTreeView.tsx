@@ -44,12 +44,20 @@ const findHead = (branch: DepartmentBranch): PersonNode | null => {
   return walk(branch.leads);
 };
 
+const departmentEntry = (branch: DepartmentBranch): ChartEntry => ({
+  kind: 'dept',
+  key: deptKey(branch.id),
+  branch,
+  head: findHead(branch),
+  children: [...branch.leads.map(personEntry), ...branch.subs.map(departmentEntry)],
+});
+
 const buildChart = (tree: PeopleTree, orgName: string): ChartEntry => {
   const storeEntries: ChartEntry[] = tree.stores.map((branch) => ({
     kind: 'store',
     key: storeKey(branch.store?.id ?? null),
     branch,
-    children: branch.departments.map((d) => ({ kind: 'dept', key: deptKey(d.id), branch: d, head: findHead(d), children: d.leads.map(personEntry) })),
+    children: branch.departments.map(departmentEntry),
   }));
   const loose: ChartEntry[] = tree.floating.length
     ? [{ kind: 'loose', key: LOOSE_KEY, count: tree.floating.length, children: tree.floating.map(personEntry) }]
@@ -63,7 +71,7 @@ const defaultOpenKeys = (tree: PeopleTree): Set<string> => {
   const people = tree.userNodes.size;
   for (const store of tree.stores) {
     keys.add(storeKey(store.store?.id ?? null));
-    if (people <= OPEN_TEAMS_UP_TO) for (const d of store.departments) keys.add(deptKey(d.id));
+    if (people <= OPEN_TEAMS_UP_TO) for (const d of store.departments) for (const { id } of [d, ...d.subs]) keys.add(deptKey(id));
   }
   return keys;
 };

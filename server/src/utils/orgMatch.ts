@@ -23,7 +23,7 @@ export const matchPerson = <T extends MatchablePerson>(text: string, people: rea
     return matchExactOrFuzzy(text, people, (p) => p.name, (p) => fitOf(p, place) === best)
 }
 
-const words = (text: string) => text.toLowerCase().split(/[\s\-–—·|/,:()]+/).filter(Boolean)
+const words = (text: string) => text.toLowerCase().split(/[\s\-–—·›|/,:()]+/).filter(Boolean)
 /** Neither the dash nor the word order matters: "Rohru - Sales" is "Sales · Rohru". */
 const wordKey = (text: string) => words(text).sort().join(" ")
 

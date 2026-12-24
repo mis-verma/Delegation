@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { CreateButton } from '../../../components/createButton';
 import { AppliedFilters, Fab, SlidingTabs, type FabAction } from '../../../components';
 import {
-  ArrowDownAZ, ArrowUpDown, Building2, Clock, Crown, LayoutGrid, MapPinOff, ShieldCheck, Store, Table2,
+  ArrowDownAZ, ArrowUpDown, BriefcaseBusiness, Building2, Clock, Crown, LayoutGrid, MapPinOff, ShieldCheck, Store, Table2,
   UserCheck, Activity, Upload, FileSpreadsheet, Layers, MailCheck, List as ListIcon, Plus, Eye, Download, type LucideIcon,
 } from 'lucide-react';
 import {
@@ -37,6 +37,7 @@ interface UserToolbarProps {
   onClear: () => void;
   departmentOptions: ComboboxOption[];
   storeOptions: ComboboxOption[];
+  occupationOptions: ComboboxOption[];
   shownCount: number;
   totalPeople: number;
   resultText: string | null;
@@ -47,15 +48,15 @@ interface UserToolbarProps {
 }
 
 const VIEW_TABS: ViewTab<UserView>[] = [
+  { key: 'group', label: 'By store', icon: Store },
   { key: 'cards', label: 'Cards', icon: LayoutGrid },
-  { key: 'group', label: 'Teams', icon: Building2 },
   { key: 'list', label: 'List', icon: ListIcon },
   { key: 'table', label: 'Table', icon: Table2, mobileHidden: true },
 ];
 
 type PhoneView = Extract<UserView, 'cards' | 'group'>;
-const PHONE_VIEW_LABEL: Record<PhoneView, string> = { cards: 'Everyone', group: 'By team' };
-const PHONE_VIEW_ICON: Record<PhoneView, LucideIcon> = { cards: ListIcon, group: Building2 };
+const PHONE_VIEW_LABEL: Record<PhoneView, string> = { group: 'By store', cards: 'Everyone' };
+const PHONE_VIEW_ICON: Record<PhoneView, LucideIcon> = { group: Store, cards: ListIcon };
 
 const SORT_LABEL: Record<UserSortKey, string> = {
   name: 'Name',
@@ -94,7 +95,7 @@ const STATUS_TABS: { value: EntityStatusFilterValue; label: string; shortLabel?:
 
 export const UserToolbar = ({
   searchText, onSearchText, filters, onFilters, counts, sort, onSort, view, onView, hasFilters, onClear,
-  departmentOptions, storeOptions, shownCount, totalPeople, resultText, onNew, onImport, onPreloadForm, exportMenu,
+  departmentOptions, storeOptions, occupationOptions, shownCount, totalPeople, resultText, onNew, onImport, onPreloadForm, exportMenu,
 }: UserToolbarProps) => {
   const phone = useMediaQuery('(max-width: 639px)');
   // Below 1536px the button shows its icon alone, so search, status and actions still share one row.
@@ -102,9 +103,10 @@ export const UserToolbar = ({
   const [showOptions, setShowOptions] = useState(false);
 
   const places = [
-    { key: 'department', flag: 'noDepartment', label: 'Department', icon: Building2, options: departmentOptions },
     { key: 'store', flag: 'noStore', label: 'Store', icon: Store, options: storeOptions },
-  ] as const;
+    { key: 'department', flag: 'noDepartment', label: 'Department', icon: Building2, options: departmentOptions },
+    { key: 'occupation', label: 'Occupation', icon: BriefcaseBusiness, options: occupationOptions },
+  ] satisfies { key: 'store' | 'department' | 'occupation'; flag?: FlagKey; label: string; icon: LucideIcon; options: ComboboxOption[] }[];
 
   const filterChips: { key: string; label: string; icon: LucideIcon; clear: () => void }[] = [
     ...(phone && filters.status !== 'all' ? [{ key: 'status', label: filters.status === 'active' ? 'Active' : 'Inactive', icon: UserCheck, clear: () => onFilters({ status: 'all' }) }] : []),
@@ -150,7 +152,7 @@ export const UserToolbar = ({
 
         <div className="flex items-center gap-2 shrink-0 ml-auto">
         <div className="hidden sm:block shrink-0">
-          <ViewToggle iconOnly tabs={VIEW_TABS} value={view} onChange={onView} storageKey="view:people" />
+          <ViewToggle iconOnly tabs={VIEW_TABS} value={view} onChange={onView} storageKey="view:people-by" />
         </div>
         <OptionsSheet
           isOpen={showOptions}
@@ -197,7 +199,7 @@ export const UserToolbar = ({
                 id={`user-filter-${key}`}
                 label={label}
                 value={filters[key] || ''}
-                onChange={(v) => onFilters({ [key]: v, [flag]: false })}
+                onChange={(v) => onFilters({ [key]: v, ...(flag && { [flag]: false }) })}
                 options={options}
                 emptyOptionLabel={`Any ${label.toLowerCase()}`}
                 placeholder={`Search ${label.toLowerCase()}...`}

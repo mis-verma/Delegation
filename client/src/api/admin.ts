@@ -11,6 +11,7 @@ export type AdminUser = {
     role: Role;
     customRoleId?: string | null;
     departmentId: string | null;
+    occupationId?: string | null;
     storeId: string | null;
     isActive: boolean;
     deactivatedAt?: string | null;
@@ -36,6 +37,7 @@ export type CreateUserPayload = {
     role: Role;
     customRoleId?: string;
     departmentId?: string;
+    occupationId?: string | null;
     storeId?: string;
     gender?: Gender;
     dressTypeId?: string | null;

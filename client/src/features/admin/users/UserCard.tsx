@@ -12,7 +12,8 @@ import { ScoreDial, ScoreLine } from '../directory/orgScores';
 import { scoresHref } from '../directory/orgScoreData';
 import { ROLE_META, isDepartmentHead } from '../roleBadge';
 import { UserActionsMenu, type UserActionHandlers } from './UserActionsMenu';
-import { DepartmentHeadChip, RolePill } from './UserBits';
+import { useOccupationNames } from '../department/useOccupationNames';
+import { DepartmentHeadChip, OccupationTag, RolePill } from './UserBits';
 import { deactivatedLabel, fullName, whatsAppAppLink } from './userDisplay';
 
 interface UserCardProps extends UserActionHandlers {
@@ -32,6 +33,7 @@ const UserCardComponent = ({
 }: UserCardProps) => {
   const name = fullName(user);
   const customRoleNames = useCustomRoleNames();
+  const occupation = useOccupationNames().get(user.occupationId ?? '');
   const inDepartment = !!user.departmentId && !!departmentName;
   const roleLabel = (user.customRoleId && customRoleNames.get(user.customRoleId)) || ROLE_META[user.role].label;
 
@@ -60,9 +62,10 @@ const UserCardComponent = ({
         <>
           <RolePill role={user.role} label={roleLabel} />
           {isDepartmentHead(user.role) && <DepartmentHeadChip compact />}
+          <OccupationTag id={user.occupationId} />
         </>
       }
-      phoneLine={[roleLabel, user.isActive ? (inDepartment ? departmentName : 'No department') : 'Deactivated', storeName]}
+      phoneLine={[occupation ?? roleLabel, user.isActive ? (inDepartment ? departmentName : 'No department') : 'Deactivated', storeName]}
       phoneAside={<ScoreDial kind="person" id={user.id} name={name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />}
       menu={<UserActionsMenu user={user} isBusy={busy} isSelf={isSelf} {...actions} />}
       footer={(

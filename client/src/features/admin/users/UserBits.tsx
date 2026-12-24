@@ -1,8 +1,9 @@
-import { Crown } from 'lucide-react';
+import { BriefcaseBusiness, Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ROLE_LOOK } from '../../../components/roleChip/roleLook';
 import { WORK_PILL_TONE } from '../../../components/workCard/workPillTone';
 import type { Role } from '../../../api/auth';
+import { useOccupationNames } from '../department/useOccupationNames';
 
 const PILL = 'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full pl-1 pr-3 t-meta font-display font-bold whitespace-nowrap';
 const DOT = 'flex size-5 shrink-0 items-center justify-center rounded-full text-white';
@@ -16,6 +17,18 @@ export const RolePill = ({ role, label }: { role: Role; label: string }) => {
       {label}
     </span>
   );
+};
+
+/** What the person does, like Cashier. Nothing when it is not set. */
+export const OccupationTag = ({ id }: { id: string | null | undefined }) => {
+  const name = useOccupationNames().get(id ?? '');
+  return name ? (
+    <span className="inline-flex min-w-0 items-center gap-1 t-meta font-display font-semibold text-text-secondary">
+      <BriefcaseBusiness className="size-3.5 shrink-0 text-text-muted" aria-hidden />
+      <span className="sr-only">Occupation: </span>
+      <span className="min-w-0 break-words">{name}</span>
+    </span>
+  ) : null;
 };
 
 const CROWN_ONLY = 'size-7 justify-center p-0';

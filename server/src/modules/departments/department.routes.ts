@@ -11,6 +11,7 @@ departmentRouter.get("/with-active-head", departmentController.withActiveHead)
 departmentRouter.get("/:id" , departmentController.getOne)
 
 departmentRouter.post("/", requireRole("ADMIN", "PC"), departmentController.create)
+departmentRouter.post("/:id/occupations", requireRole("ADMIN", "PC"), departmentController.addOccupation)
 departmentRouter.patch("/:id", requireRole("ADMIN", "PC"), departmentController.update)
 departmentRouter.delete("/:id", requireRole("ADMIN"), departmentController.remove)
 

@@ -17,7 +17,7 @@ import { StoreSection } from './StoreSection';
 import { DepartmentSection } from './DepartmentSection';
 import { UserRow } from './UserRow';
 import { OrgMoveContext, type MoveTarget, type OrgMoveApi } from './orgMoveContext';
-import { WHOLE_COMPANY, byShortName, groupByStore } from '../../departments/departmentOptions';
+import { WHOLE_COMPANY, departmentPath, departmentsInOrder } from '../../departments/departmentOptions';
 import { OrgScoresContext, useAllMonthScores } from '../directory/orgScoreData';
 import {
   buildOrgTree,
@@ -26,6 +26,7 @@ import {
   isLeavingDropTarget,
   needsDepartment,
   readDraggedUser,
+  withSubs,
   type OrgMovePatch,
 } from './orgStructureDisplay';
 
@@ -180,8 +181,8 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
   );
 
   const moveTargets = useMemo<MoveTarget[]>(
-    () => groupByStore((departments ?? []).filter((d) => d.isActive).sort(byShortName), stores ?? [])
-      .flatMap((group) => group.departments.map((d) => ({ id: d.id, name: d.shortName, storeId: d.storeId, group: group.name }))),
+    () => departmentsInOrder((departments ?? []).filter((d) => d.isActive), stores ?? [])
+      .flatMap((group) => group.departments.map((d) => ({ id: d.id, name: departmentPath(d), storeId: d.storeId, group: group.name }))),
     [departments, stores],
   );
   const nameOf = useCallback(
@@ -198,12 +199,7 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
 
   const expandAll = () => {
     setExpandedStores(new Set(tree.stores.map((s) => s.store.id)));
-    setExpandedDepts(
-      new Set([
-        ...tree.stores.flatMap((s) => s.departments.map((d) => d.department.id)),
-        ...tree.unassignedDepartments.map((d) => d.department.id),
-      ])
-    );
+    setExpandedDepts(new Set(withSubs([...tree.stores.flatMap((s) => s.departments), ...tree.unassignedDepartments]).map((d) => d.department.id)));
   };
   const collapseAll = () => {
     setExpandedStores(new Set());
@@ -273,6 +269,7 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
                   node={d}
                   isOpen={expandedDepts.has(d.department.id)}
                   forceOpen={forceOpen}
+                  isDeptOpen={isDeptOpen}
                   onToggle={toggleDept}
                   onDropUser={moveUser}
                   onUserDragStart={handleUserDragStart}

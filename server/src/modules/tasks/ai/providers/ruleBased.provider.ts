@@ -27,7 +27,7 @@ export async function extractWithRules(rawInput: string, _referenceDate: Date): 
     if (assigneeName) confidence += 0.25;
 
     const named = departments.filter((d) => says(d.shortName))
-    const department = named.find((d) => d.name.split(" · ").every(says))?.name ?? named[0]?.shortName
+    const department = named.find((d) => d.name.split(/ [·›] /).every(says))?.name ?? named[0]?.shortName
     if (department) confidence += 0.15;
 
     if (DATE_HINT_PATTERN.test(rawInput)) confidence += 0.15;

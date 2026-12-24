@@ -25,6 +25,7 @@ export const createUserSchema = z.object({
     role: z.enum(ROLES),
     customRoleId: objectId.nullable().optional(),
     departmentId: objectId.optional(),
+    occupationId: objectId.nullable().optional(),
     storeId: objectId.optional(),
     gender: z.enum(GENDERS).optional(),
     dressTypeId: z.string().min(1).max(191).nullable().optional(),
