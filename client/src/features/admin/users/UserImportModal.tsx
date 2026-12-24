@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Building2, Download, Store, UploadCloud, UserRound } from 'lucide-react';
-import { Button, IconChip, Modal, ToggleChip } from '../../../components';
-import { ImportFooter, ImportIssue, ImportNote, ImportPickBar, ImportPickRow, ImportResult, ImportUpload, type SheetColumn } from '../../../components/importDialog';
+import { Building2, Download, Mail, Store, UserRound } from 'lucide-react';
+import { Button, IconChip } from '../../../components';
+import { ImportFooter, ImportModal, ImportIssue, ImportNote, ImportPickBar, ImportPickRow, ImportResult, ImportUpload, type SheetColumn } from '../../../components/importDialog';
 import { csvBlob, downloadBlob } from '../../../lib/exportTable';
 import type { UserImportPreview, UserImportResult, UserImportRow } from '../../../api/admin';
 import { useImportUsersMutation, useUserImportPreviewMutation } from '../hook';
+import { ToggleField, ToggleList } from './FormField';
 import { ROLE_LABEL } from './userImportDisplay';
 
 interface UserImportModalProps {
@@ -102,12 +103,11 @@ export const UserImportModal = ({ onClose }: UserImportModalProps) => {
   ) : undefined;
 
   return (
-    <Modal hideDescriptionOnPhone
-      open
+    <ImportModal
       onClose={onClose}
       title="Add people from a file"
       description={result ? 'Import finished' : description}
-      icon={<UploadCloud size={18} aria-hidden="true" />}
+      step={result ? 2 : loaded ? 1 : 0}
       size="xl"
       dirty={!!loaded && !result}
       footer={result ? <Button onClick={onClose} className="max-sm:h-11 max-sm:w-full">Done</Button> : reviewFooter}
@@ -149,9 +149,16 @@ export const UserImportModal = ({ onClose }: UserImportModalProps) => {
             onPickAll={setAll}
           />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <ToggleChip on={sendSetupCode} onClick={() => setSendSetupCode((v) => !v)}>Email each person a setup code</ToggleChip>
-          </div>
+          <ToggleList>
+            <ToggleField
+              id="import-send-setup-code"
+              icon={Mail}
+              label="Email each person a setup code"
+              description="They use it to set their own password."
+              checked={sendSetupCode}
+              onChange={setSendSetupCode}
+            />
+          </ToggleList>
 
           {(loaded.truncated || loaded.skippedEmpty > 0 || loaded.unknownColumns.length > 0) && (
             <ImportNote>
@@ -179,6 +186,6 @@ export const UserImportModal = ({ onClose }: UserImportModalProps) => {
           </ul>
         </div>
       )}
-    </Modal>
+    </ImportModal>
   );
 };

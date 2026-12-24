@@ -513,7 +513,7 @@ export const CategoryList = () => {
                 </div>
               )}
               <div className="sm:ml-auto">
-                <ViewToggle tabs={VIEW_TABS} value={view} onChange={setView} storageKey="view:categories" />
+                <ViewToggle iconOnly tabs={VIEW_TABS} value={view} onChange={setView} storageKey="view:categories" />
               </div>
             </div>
           )}

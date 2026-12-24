@@ -55,8 +55,8 @@ export const OrgToolbar = ({
           className="basis-40 sm:basis-56 sm:max-w-sm"
         />
 
-        <div className="hidden sm:block">
-          <ViewToggle tabs={VIEW_TABS} value={view} onChange={onView} storageKey="view:directory" />
+        <div className="hidden sm:ml-auto sm:block">
+          <ViewToggle iconOnly tabs={VIEW_TABS} value={view} onChange={onView} storageKey="view:directory" />
         </div>
 
         <OptionsSheet

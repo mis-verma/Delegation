@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { UserPlus, UserPen, ClipboardCheck, ShieldCheck, Building2, Store, KeyRound, User, Mail, Phone, CalendarOff, Copy, Wand2, Pencil, Shirt, Network, AlertCircle, IdCard } from 'lucide-react';
+import { UserPlus, UserPen, ClipboardCheck, ShieldCheck, Building2, Store, KeyRound, User, Mail, Phone, CalendarOff, Copy, Wand2, Pencil, Shirt, Network, AlertCircle, IdCard, CheckCheck, ListChecks } from 'lucide-react';
 import { Input, Button, Modal, Combobox, Avatar, AvatarUpload, WeekdayPicker, InlineError, useConfirm, ROLE_LOOK, RadioCards, Segmented, badgeTone, formatWeekdays, type RadioCardOption } from '../../../components';
 import {
   useCreateUserMutation,
@@ -13,6 +13,7 @@ import {
   useUploadUserAvatarMutation,
   useRemoveUserAvatarMutation,
 } from '../hook';
+import { cn } from '@/lib/utils';
 import { useStoresQuery } from '../../tickets/hook';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import { ApiError } from '../../../api/http';
@@ -25,7 +26,7 @@ import { ROLE_META, ROLE_ORDER, isDepartmentHead } from '../roleBadge';
 import { useCustomRolesQuery } from '../hook';
 import type { CustomRole } from '../../../api/customRoles';
 import { useAuth } from '../../../context/AuthContext';
-import { FormField, FormPreview, FormSection, ToggleField } from './FormField';
+import { FormField, FormPreview, FormSection, ToggleField, ToggleList } from './FormField';
 import { roleRadioOption } from '../customRoles/roleLookTone';
 import { PasswordSharedPanel, PasswordVisibilityToggle, ResetPasswordSection } from './PasswordPanels';
 import { MIN_PASSWORD_LENGTH, copyText, generatePassword } from './passwordTools';
@@ -85,7 +86,7 @@ const EditPickedButton = ({ label, onClick }: { label: string; onClick: () => vo
     onClick={onClick}
     title={label}
     aria-label={label}
-    className="flex items-center justify-center size-11 sm:size-10 shrink-0 rounded-xl border border-border bg-surface text-text-muted hover:text-text hover:border-primary-400/60 transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+    className="flex items-center justify-center size-11 sm:size-10 shrink-0 rounded-lg border border-border bg-surface text-text-muted hover:text-text hover:border-border-hover transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
   >
     <Pencil size={16} aria-hidden />
   </button>
@@ -443,7 +444,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
       ) : (
         <>
           <form id="user-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-            <fieldset disabled={isPending} className="flex flex-col gap-4 sm:gap-5 disabled:opacity-70">
+            <fieldset disabled={isPending} className="load-in flex flex-col gap-5 disabled:opacity-60">
               <FormPreview
                 tone={badgeTone(departmentName ? departmentId : null)}
                 lead={
@@ -466,7 +467,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                 facts={[
                   { icon: ROLE_LOOK[role].icon, label: pickedCustomRole?.name ?? ROLE_META[role].label },
                   departmentName ? { icon: Building2, label: departmentName } : isDepartmentHead(role) && { icon: AlertCircle, label: 'No department', warn: true },
-                  !!storeName && { icon: Store, label: storeName },
+                  !!storeName && departmentStoreId !== storeId && { icon: Store, label: storeName },
                   weekOffValue.length > 0
                     ? { icon: CalendarOff, label: `Off ${formatWeekdays(weekOffValue)}` }
                     : inheritedOff && { icon: CalendarOff, label: `Off ${formatWeekdays(inheritedOff.days)} (${inheritedOff.from})` },
@@ -474,33 +475,35 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
               />
 
               <FormSection title="Basics" icon={User} description="Who they are and how to reach them.">
-                <div className="grid grid-cols-2 items-end gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-2 items-end gap-3">
                   <Input id="firstName" label="First name" icon={User} autoComplete="off" error={errors.firstName?.message} {...register('firstName')} />
-                  <Input id="lastName" label="Last name (optional)" icon={User} autoComplete="off" error={errors.lastName?.message} {...register('lastName')} />
+                  <Input id="lastName" label="Last name (optional)" autoComplete="off" error={errors.lastName?.message} {...register('lastName')} />
                 </div>
 
                 <Input id="email" label="Email address" type="email" icon={Mail} autoComplete="off" error={errors.email?.message} {...register('email')} />
 
-                <Input id="phone" label="Phone (optional)" type="tel" inputMode="tel" icon={Phone} autoComplete="off" error={errors.phone?.message} {...register('phone')} />
-
-                {isEditing ? (
-                  <Input
-                    id="employeeId"
-                    label="Employee ID"
-                    icon={IdCard}
-                    autoComplete="off"
-                    readOnly={me?.role !== 'ADMIN'}
-                    placeholder={user?.employeeId ? undefined : 'Given automatically'}
-                    error={errors.employeeId?.message}
-                    {...register('employeeId')}
-                  />
-                ) : (
-                  <p className="flex items-center gap-1.5 t-meta text-text-muted"><IdCard size={14} aria-hidden />An employee ID is given automatically when you create this person.</p>
+                <div className={cn('grid grid-cols-1 gap-4 sm:gap-3', isEditing && 'sm:grid-cols-2')}>
+                  <Input id="phone" label="Phone (optional)" type="tel" inputMode="tel" icon={Phone} autoComplete="off" error={errors.phone?.message} {...register('phone')} />
+                  {isEditing && (
+                    <Input
+                      id="employeeId"
+                      label="Employee ID"
+                      icon={IdCard}
+                      autoComplete="off"
+                      readOnly={me?.role !== 'ADMIN'}
+                      placeholder={user?.employeeId ? undefined : 'Given automatically'}
+                      error={errors.employeeId?.message}
+                      {...register('employeeId')}
+                    />
+                  )}
+                </div>
+                {!isEditing && (
+                  <p className="flex items-center gap-1.5 t-meta text-text-muted"><IdCard className="size-4 shrink-0" aria-hidden />An employee ID is given automatically.</p>
                 )}
               </FormSection>
 
               {!isPcEditing && (
-              <FormSection title="Access" icon={ShieldCheck} description="How they sign in and what they can see.">
+              <FormSection title="Access" icon={ShieldCheck} tone="bg-gold-deep" description="How they sign in and what they can see.">
                 {!isEditing && (
                   <div className="flex flex-col gap-2">
                     <Controller
@@ -533,7 +536,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                           setShowPassword(true);
                         }}
                       >
-                        <Wand2 size={13} aria-hidden />
+                        <Wand2 aria-hidden />
                         Generate
                       </Button>
                       <Button
@@ -543,21 +546,24 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                         onClick={() => copyText(passwordValue ?? '')}
                         disabled={!passwordValue}
                       >
-                        <Copy size={14} aria-hidden />
+                        <Copy aria-hidden />
                         Copy
                       </Button>
                     </div>
-                    <ToggleField
-                      id="send-setup-code"
-                      label="Email them a code to set their own password"
-                      description="A 6-digit code, good for 24 hours. The password above still works too."
-                      checked={emailCode}
-                      onChange={setEmailCode}
-                    />
+                    <ToggleList>
+                      <ToggleField
+                        id="send-setup-code"
+                        icon={Mail}
+                        label="Email them a code to set their own password"
+                        description="A 6-digit code, good for 24 hours. The password above works too."
+                        checked={emailCode}
+                        onChange={setEmailCode}
+                      />
+                    </ToggleList>
                   </div>
                 )}
 
-                <FormField label="Role" icon={ShieldCheck} hint={pickedCustomRole ? pickedCustomRole.description ?? undefined : ROLE_META[role].description}>
+                <FormField label="Role" hint={pickedCustomRole ? pickedCustomRole.description ?? undefined : ROLE_META[role].description}>
                   <Controller
                     control={control}
                     name="role"
@@ -585,21 +591,24 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                     control={control}
                     name="canCompleteAll"
                     render={({ field }) => (
-                      <ToggleField
-                        id="can-complete-all"
-                        label="Can use Complete all"
-                        description="Close every open question on checklists they review, with a reason. Not on their own."
-                        checked={field.value}
-                        onChange={field.onChange}
-                      />
+                      <ToggleList>
+                        <ToggleField
+                          id="can-complete-all"
+                          icon={CheckCheck}
+                          label="Can use Complete all"
+                          description="Close every open question on checklists they review, with a reason."
+                          checked={field.value}
+                          onChange={field.onChange}
+                        />
+                      </ToggleList>
                     )}
                   />
                 )}
               </FormSection>
               )}
 
-              <FormSection title="Placement" icon={Building2} description="Their store, then their department in it.">
-                <FormField htmlFor="storeId" label="Store" icon={Store} warning={storeWarning}>
+              <FormSection title="Placement" icon={Building2} tone="bg-status-approve" description="Their store, their department in it, and who they report to.">
+                <FormField htmlFor="storeId" label="Store" warning={storeWarning}>
                   <Controller
                     control={control}
                     name="storeId"
@@ -608,6 +617,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                         <div className="flex-1 min-w-0">
                           <Combobox
                             id="storeId"
+                            icon={Store}
                             value={field.value ?? ''}
                             onChange={(id) => handleStoreChange(id, field.onChange)}
                             isLoading={isStoresLoading}
@@ -626,7 +636,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                   />
                 </FormField>
 
-                <FormField htmlFor="departmentId" label="Department" icon={Building2} warning={departmentWarning}>
+                <FormField htmlFor="departmentId" label="Department" warning={departmentWarning}>
                   <Controller
                     control={control}
                     name="departmentId"
@@ -650,25 +660,74 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                     )}
                   />
                 </FormField>
+
+                <FormField
+                  htmlFor="reportsToId"
+                  label="Reports to"
+                  hint={
+                    autoPicked
+                      ? `Set from ${departmentName}. A late approval in their area is flagged to this person as well.`
+                      : departmentId && !departmentHead && !reportsToPerson
+                        ? `${departmentName} has no head yet, so pick someone or leave it empty.`
+                        : 'Their own head. A late approval in their area is flagged to this person as well.'
+                  }
+                >
+                  {showHeadSummary ? (
+                    <div className="flex items-center gap-2 rounded-xl border border-border px-3 py-2">
+                      <Avatar name={fullName(reportsToPerson!)} src={resolveAvatarUrl(reportsToPerson!.avatarUrl)} size="sm" />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate t-card font-display font-semibold text-text">{fullName(reportsToPerson!)}</span>
+                        <span className="truncate t-meta text-text-muted">{ROLE_META[reportsToPerson!.role].label}{autoPicked ? ` · ${departmentName} head` : ''}</span>
+                      </span>
+                      <Button type="button" variant="outline" size="sm" onClick={() => setOverrideReportsTo(true)}>
+                        Change
+                      </Button>
+                    </div>
+                  ) : (
+                    <Controller
+                      control={control}
+                      name="reportsToId"
+                      render={({ field }) => (
+                        <Combobox
+                          id="reportsToId"
+                          icon={Network}
+                          value={field.value}
+                          onChange={(value) => {
+                            field.onChange(value);
+                            autoFilledHead.current = null;
+                          }}
+                          label="Reports to"
+                          isLoading={isUsersLoading}
+                          placeholder="Nobody"
+                          emptyOptionLabel="Nobody"
+                          options={reportsToOptions}
+                        />
+                      )}
+                    />
+                  )}
+                </FormField>
               </FormSection>
 
-              <FormSection title="Checklist settings" icon={ClipboardCheck} description="Used by audits and daily checklists.">
+              <FormSection title="Checklist settings" icon={ClipboardCheck} tone="bg-success-strong" description="Used by audits and daily checklists.">
                 {canSetQuestionView && (
                   <Controller
                     control={control}
                     name="checklistQuestionView"
                     render={({ field }) => (
-                      <ToggleField
-                        id="checklist-question-view"
-                        label="Show questions, not checklist names"
-                        description="Their questions show under Daily, Weekly, Monthly and Quarterly instead of by checklist. Suits people who fill many."
-                        checked={field.value}
-                        onChange={field.onChange}
-                      />
+                      <ToggleList>
+                        <ToggleField
+                          id="checklist-question-view"
+                          icon={ListChecks}
+                          label="Show questions, not checklist names"
+                          description="Suits people who fill many checklists."
+                          checked={field.value}
+                          onChange={field.onChange}
+                        />
+                      </ToggleList>
                     )}
                   />
                 )}
-                <FormField label="Gender (optional)" icon={User} hint="Used to pick the right uniform checklist in audits.">
+                <FormField label="Gender (optional)" hint="Used to pick the right uniform checklist in audits.">
                   <Controller
                     control={control}
                     name="gender"
@@ -693,7 +752,6 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                 <FormField
                   htmlFor="dressTypeId"
                   label="Dress type (optional)"
-                  icon={Shirt}
                   hint="An audit checks them against this type's list. No type uses their gender's list."
                 >
                   <Controller
@@ -702,6 +760,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                     render={({ field }) => (
                       <Combobox
                         id="dressTypeId"
+                        icon={Shirt}
                         value={field.value}
                         onChange={field.onChange}
                         isLoading={isDressTypesLoading}
@@ -716,54 +775,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                 </FormField>
 
                 <FormField
-                  htmlFor="reportsToId"
-                  label="Reports to"
-                  icon={Network}
-                  hint={
-                    autoPicked
-                      ? `Set from ${departmentName}. A late approval in their area is flagged to this person as well.`
-                      : departmentId && !departmentHead && !reportsToPerson
-                        ? `${departmentName} has no head yet, so pick someone or leave it empty.`
-                        : 'Their own head. A late approval in their area is flagged to this person as well.'
-                  }
-                >
-                  {showHeadSummary ? (
-                    <div className="flex items-center gap-2 rounded-xl border border-border/60 bg-surface-hover/40 px-2.5 py-2">
-                      <Avatar name={fullName(reportsToPerson!)} src={resolveAvatarUrl(reportsToPerson!.avatarUrl)} size="sm" />
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate t-meta font-display font-semibold text-text">{fullName(reportsToPerson!)}</span>
-                        <span className="truncate t-meta text-text-muted">{ROLE_META[reportsToPerson!.role].label}{autoPicked ? ` · ${departmentName} head` : ''}</span>
-                      </span>
-                      <Button type="button" variant="outline" size="sm" onClick={() => setOverrideReportsTo(true)}>
-                        Change
-                      </Button>
-                    </div>
-                  ) : (
-                    <Controller
-                      control={control}
-                      name="reportsToId"
-                      render={({ field }) => (
-                        <Combobox
-                          id="reportsToId"
-                          value={field.value}
-                          onChange={(value) => {
-                            field.onChange(value);
-                            autoFilledHead.current = null;
-                          }}
-                          label="Reports to"
-                          isLoading={isUsersLoading}
-                          placeholder="Nobody"
-                          emptyOptionLabel="Nobody"
-                          options={reportsToOptions}
-                        />
-                      )}
-                    />
-                  )}
-                </FormField>
-
-                <FormField
                   label="Week off"
-                  icon={CalendarOff}
                   hint={inheritedOff && weekOffValue.length === 0 ? `No week off set here, so they follow ${inheritedOff.from}: off ${formatWeekdays(inheritedOff.days)}. Pick days to override it.` : 'No daily checklists for them on these days.'}
                   error={errors.weekOffDays?.message}
                 >

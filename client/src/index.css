@@ -577,7 +577,7 @@ body {
     font-weight: 500;
     line-height: 1.4;
     outline: none;
-    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+    transition: border-color 150ms ease-out, box-shadow 150ms ease-out, background-color 150ms ease-out;
   }
   .field-box::placeholder {
     color: var(--color-text-light);
@@ -590,13 +590,13 @@ body {
   .field-box[aria-expanded='true'],
   .field-box[data-state='open'] {
     border-color: var(--color-primary-500);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary-500) 20%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary-500) 16%, transparent);
   }
   .field-box[aria-invalid='true'] {
     border-color: var(--color-danger);
   }
   .field-box[aria-invalid='true']:focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-danger) 20%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 16%, transparent);
   }
   .field-box:disabled {
     background-color: var(--color-surface-hover);
@@ -619,6 +619,12 @@ body {
       min-height: 2.5rem;
     }
   }
+}
+
+/* A closing popup's copy only leaves: nothing inside it starts over. */
+[data-exit-ghost] * {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* Sentences inside a dialog are body text, not captions. */

@@ -1,10 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import { Button, InlineError } from '../../../../components';
-import { ImportPaste, ImportUpload, type SheetColumn } from '../../../../components/importDialog';
+import { ImportPaste, ImportUpload, STEP_SCROLL, type SheetColumn } from '../../../../components/importDialog';
 import { notifyError } from '../../../../lib/queryHelpers';
 import { pastedRowsToCsv } from './pastedTable';
-import { STEP_SCROLL } from './sheetSteps';
 
 const ACCEPTED = ['.csv', '.xlsx', '.xls', '.pdf'];
 

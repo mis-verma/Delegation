@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ShieldCheck, Tag } from 'lucide-react';
+import { Power, ShieldCheck, Tag } from 'lucide-react';
 import { Input, Textarea, Button, Modal, InlineError, ROLE_LOOK, BadgeIconTile, RadioCards } from '../../../components';
 import { roleBadgeTone, roleRadioOption } from './roleLookTone';
 import { useCreateCustomRoleMutation, useUpdateCustomRoleMutation, useCustomRolesQuery } from '../hook';
@@ -11,7 +11,7 @@ import { ROLE_META, ROLE_ORDER } from '../roleBadge';
 const ROLE_OPTIONS = ROLE_ORDER.map(roleRadioOption);
 import { useDiscardGuard } from '../useDiscardGuard';
 import { useFinePointer } from '../../../lib/useMediaQuery';
-import { FormField, FormPreview, FormSection, ToggleField } from '../users/FormField';
+import { FormField, FormPreview, FormSection, ToggleField, ToggleList } from '../users/FormField';
 import type { CustomRole } from '../../../api/customRoles';
 import type { Role } from '../../../api/admin';
 
@@ -98,7 +98,7 @@ export const CustomRoleForm = ({ onClose, customRole }: CustomRoleFormProps) => 
       draggable
     >
       <form id="custom-role-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <fieldset disabled={isPending} className="flex flex-col gap-4 sm:gap-5 disabled:opacity-60">
+        <fieldset disabled={isPending} className="load-in flex flex-col gap-5 disabled:opacity-60">
           <FormPreview
             tone={roleBadgeTone(baseRoleValue)}
             leadShape="square"
@@ -112,8 +112,8 @@ export const CustomRoleForm = ({ onClose, customRole }: CustomRoleFormProps) => 
             <Textarea id="description" label="Description (optional)" rows={3} placeholder="What they do" error={errors.description?.message} {...register('description')} />
           </FormSection>
 
-          <FormSection title="Permissions" icon={ShieldCheck} description="Pick the existing role whose access this one copies. You can't fine-tune individual permissions yet, only pick which role it mirrors.">
-            <FormField label="Behaves like" icon={ShieldCheck} hint={ROLE_META[baseRoleValue].description}>
+          <FormSection title="Permissions" icon={ShieldCheck} tone="bg-gold-deep" description="Pick the role whose access this one copies.">
+            <FormField label="Behaves like" hint={ROLE_META[baseRoleValue].description}>
               <Controller
                 control={control}
                 name="baseRole"
@@ -127,7 +127,7 @@ export const CustomRoleForm = ({ onClose, customRole }: CustomRoleFormProps) => 
               control={control}
               name="isActive"
               render={({ field }) => (
-                <ToggleField id="isActive" label="Active" description="Turn off to hide it from the role picker. People already on it keep it." checked={field.value} onChange={field.onChange} />
+                <ToggleList><ToggleField id="isActive" icon={Power} label="Active" description="Turn off to hide it from the role picker. People already on it keep it." checked={field.value} onChange={field.onChange} /></ToggleList>
               )}
             />
           </FormSection>

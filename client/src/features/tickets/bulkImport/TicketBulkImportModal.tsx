@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Download, UploadCloud } from 'lucide-react';
-import { Button, Combobox, Modal } from '../../../components';
+import { Download } from 'lucide-react';
+import { Button, Combobox } from '../../../components';
 import {
   FIELD_RING,
   IMPORT_INPUT,
   ImportCards,
   ImportFooter,
+  ImportModal,
   ImportIssue,
   ImportLabels,
   ImportLegend,
@@ -288,13 +289,11 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
   ) : undefined;
 
   return (
-    <Modal hideDescriptionOnPhone
-      open
+    <ImportModal
       onClose={onClose}
       title="Bulk import tickets"
       description="Download the template, fill one ticket per row, then upload it."
-      icon={<UploadCloud size={18} aria-hidden="true" />}
-      size="3xl"
+      step={summary ? 2 : lists ? 1 : 0}
       dirty={!!lists && !summary}
       footer={summary ? <Button onClick={onClose} className="max-sm:h-11 max-sm:w-full">Done</Button> : reviewFooter}
     >
@@ -353,6 +352,6 @@ export const TicketBulkImportModal = ({ onClose }: TicketBulkImportModalProps) =
           failed={summary.failed.map((f) => ({ key: f.rowIndex, label: `Row ${f.rowIndex}`, message: f.message }))}
         />
       )}
-    </Modal>
+    </ImportModal>
   );
 };

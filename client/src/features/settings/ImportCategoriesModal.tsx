@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Building2, ChevronDown, Clock, Download, FileUp, User } from 'lucide-react';
-import { Button, Combobox, IconChip, Modal, PriorityChip, Switch, ToggleChip } from '../../components';
+import { Building2, ChevronDown, Clock, Download, User } from 'lucide-react';
+import { Button, Combobox, IconChip, PriorityChip, Switch, ToggleChip } from '../../components';
 import {
   FIELD_RING,
   IMPORT_INPUT,
   ImportFooter,
+  ImportModal,
   ImportIssue,
   ImportPickBar,
   ImportTable,
@@ -291,13 +292,12 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
   const blocker = needsTeam > 0 ? `${needsTeam} ${needsTeam === 1 ? 'needs' : 'need'} a team.` : 'Check the due hours.';
 
   return (
-    <Modal
-      open
+    <ImportModal
       onClose={onClose}
-      icon={<FileUp size={18} aria-hidden="true" />}
+      step={preview ? 1 : 0}
+      steps={['Add rows', 'Check']}
       title="Add categories from a file"
       description="Upload a list of categories. Check the list, then add the ones you want."
-      size="3xl"
       dirty={!!preview}
       footer={preview ? (
         <ImportFooter
@@ -409,6 +409,6 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
           </p>
         </div>
       )}
-    </Modal>
+    </ImportModal>
   );
 };

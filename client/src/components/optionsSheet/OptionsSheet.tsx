@@ -186,9 +186,7 @@ export const OptionsSheet = ({
         showCloseButton={false}
         overlayClassName="bg-black/30"
         className={
-          'bg-surface sm:max-w-2xl flex flex-col gap-0 p-0 sm:p-0 overflow-hidden max-h-[88dvh] sm:max-h-[85vh] ' +
-          'data-[state=open]:duration-150 data-[state=closed]:duration-100 ' +
-          'data-[state=open]:ease-[cubic-bezier(0.16,1,0.3,1)] data-[state=closed]:ease-[cubic-bezier(0.7,0,0.84,0)]' +
+          'bg-surface sm:max-w-2xl flex flex-col gap-0 p-0 sm:p-0 overflow-hidden max-h-[88dvh] sm:max-h-[85vh]' +
           (isDragging ? ' select-none' : '')
         }
       >

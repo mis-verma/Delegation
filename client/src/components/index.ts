@@ -123,3 +123,4 @@ export type {
   ApprovalStatusMeta,
 } from './verificationChips';
 
+export { ResultHero } from './resultHero';

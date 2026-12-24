@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { StepFooter } from '../../../../components/importDialog';
 import { useMediaQuery } from '../../../../lib/useMediaQuery';
 import { useStoresQuery } from '../../../tickets/hook';
 import { useChecklistCreateImportPreviewMutation, useChecklistCreateImportPublishMutation } from '../../hook';
 import { checklistCreateImportApi, type CreateImportPreviewResponse, type CreateImportSummary } from '../../../../api/checklistCreateImport';
 import { ImportUploadStep } from './ImportUploadStep';
 import { QuestionTypesGuide } from './QuestionTypesGuide';
-import { SheetFooter, SheetImportModal } from './SheetImportModal';
+import { SheetImportModal } from './SheetImportModal';
 import { showInStep, type SheetStep } from './sheetSteps';
 import { CreateImportReviewStep } from './CreateImportReviewStep';
 import { CreateImportDoneStep, CreateImportScheduleStep } from './CreateImportFinishSteps';
@@ -135,7 +136,7 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
     const editing = !wide && !single && activeKey !== null;
     const checkNote = toCheck > 0 ? { tone: 'check' as const, text: `${plural(toCheck, 'checklist')} worth a look, marked in amber` } : null;
     return (
-      <SheetFooter
+      <StepFooter
         back={editing ? { label: 'All checklists', onClick: () => setOpenKey(null) } : { label: 'Change file', onClick: () => setStep('upload') }}
         next={toFix > 0
           ? { label: `Show what to fix (${toFix})`, onClick: showNextToFix }
@@ -159,7 +160,7 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
         />
       ),
       // Coming back to change the file keeps the current one until a new one is read.
-      footer: groups.length > 0 && <SheetFooter next={{ label: `Keep the current ${plural(groups.length, 'checklist')}`, onClick: () => setStep('review'), disabled: previewMutation.isPending }} />,
+      footer: groups.length > 0 && <StepFooter next={{ label: `Keep the current ${plural(groups.length, 'checklist')}`, onClick: () => setStep('review'), disabled: previewMutation.isPending }} />,
     }),
     review: () => ({
       body: (
@@ -187,7 +188,7 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
         />
       ),
       footer: (
-        <SheetFooter
+        <StepFooter
           back={{ label: 'Back', onClick: () => setStep('review'), disabled: publishMutation.isPending }}
           next={{
             label: `Create ${plural(included.length, 'checklist')}`,
@@ -201,8 +202,8 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
     done: () => ({
       body: summary && <CreateImportDoneStep summary={summary} />,
       footer: groups.length > 0
-        ? <SheetFooter back={{ label: 'Close', onClick: close }} next={{ label: `Fix the ${groups.length} that failed`, onClick: () => showGroups(groups) }} />
-        : <SheetFooter next={{ label: 'Done', onClick: close }} />,
+        ? <StepFooter back={{ label: 'Close', onClick: close }} next={{ label: `Fix the ${groups.length} that failed`, onClick: () => showGroups(groups) }} />
+        : <StepFooter next={{ label: 'Done', onClick: close }} />,
     }),
   };
   const { body, footer } = views[step]();

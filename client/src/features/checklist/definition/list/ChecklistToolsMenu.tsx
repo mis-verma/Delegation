@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, Download, ListChecks, MoreVertical, UserPlus, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Download, ListChecks, MoreVertical, UserPlus, type LucideIcon } from 'lucide-react';
 import { Button, Modal } from '../../../../components';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { RoundIcon } from '../builder/BuilderSection';
+import { MENU_ROW, MenuActionContent, SHEET_ROW } from '@/components/dropdown/MenuActionContent';
 
 interface ChecklistToolsMenuProps {
   onAssign: () => void;
@@ -41,12 +41,8 @@ export const ChecklistToolsMenu = ({ onAssign, onExport, onSelect }: ChecklistTo
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={6} className="w-72">
           {tools.map((tool) => (
-            <DropdownMenuItem key={tool.key} onClick={tool.run} className="cursor-pointer items-center gap-3 py-2 pointer-coarse:min-h-11">
-              <RoundIcon icon={tool.icon} tone={tool.tone} className="[&>svg]:text-white!" />
-              <span className="flex min-w-0 flex-col">
-                <span className="text-sm font-display font-semibold text-text">{tool.label}</span>
-                <span className="t-meta text-text-muted">{tool.hint}</span>
-              </span>
+            <DropdownMenuItem key={tool.key} onClick={tool.run} className={MENU_ROW}>
+              <MenuActionContent label={tool.label} hint={tool.hint} icon={tool.icon} tone={tool.tone} />
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -57,14 +53,9 @@ export const ChecklistToolsMenu = ({ onAssign, onExport, onSelect }: ChecklistTo
             key={tool.key}
             type="button"
             onClick={() => { setSheetOpen(false); tool.run(); }}
-            className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-2 text-left outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] active:bg-surface-hover [-webkit-tap-highlight-color:transparent]"
+            className={SHEET_ROW}
           >
-            <RoundIcon icon={tool.icon} tone={tool.tone} className="size-9" />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="t-card font-display font-semibold text-text">{tool.label}</span>
-              <span className="t-meta text-text-muted">{tool.hint}</span>
-            </span>
-            <ChevronRight size={16} className="shrink-0 text-text-light" aria-hidden />
+            <MenuActionContent label={tool.label} hint={tool.hint} icon={tool.icon} tone={tool.tone} size="sheet" />
           </button>
         ))}
       </Modal>

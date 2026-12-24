@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CreateButton } from '../../components/createButton';
 import { useSearchParams } from 'react-router';
-import { Plus, Upload, AlertCircle, Inbox, LayoutList, Kanban, Table2, GanttChartSquare, UserCheck, PenLine, FileClock, Hand, Layers } from 'lucide-react';
+import { Plus, FileSpreadsheet, AlertCircle, Inbox, LayoutList, Kanban, Table2, GanttChartSquare, UserCheck, PenLine, FileClock, Hand, Layers } from 'lucide-react';
 import { PageNav, Fab, ViewToggle, EmptyState, InlineError, Button, SearchField, type ViewTab, PageBackButton } from '../../components';
 import { CreatedRangeBanner, CreatedRangePicker, ScoreDrillBanner } from '../../components/createdRangeBanner';
 import { useCreatedRange } from '../../lib/createdRange';
@@ -261,14 +261,14 @@ export const TicketList = () => {
               label="New ticket"
               onClick={() => setShowForm(true)}
               className="hidden md:inline-flex"
-              menu={isVerifier ? [{ key: 'bulk', label: 'Bulk import', hint: 'Add many from an Excel sheet', icon: Upload, onSelect: () => setShowBulkImport(true) }] : undefined}
+              menu={isVerifier ? [{ key: 'bulk', label: 'Bulk import', hint: 'Add many from an Excel or CSV file', icon: FileSpreadsheet, tone: 'bg-success-strong', onSelect: () => setShowBulkImport(true) }] : undefined}
               menuLabel="More ways to add tickets"
             />
             <Fab
               sheetTitle="Create"
               actions={[
                 { key: 'create', label: 'New ticket', description: 'Report an issue or ask for help', icon: Plus, onClick: () => setShowForm(true) },
-                ...(isVerifier ? [{ key: 'bulk-import', label: 'Bulk import', description: 'Add many from an Excel sheet', icon: Upload, onClick: () => setShowBulkImport(true) }] : []),
+                ...(isVerifier ? [{ key: 'bulk-import', label: 'Bulk import', description: 'Add many from an Excel or CSV file', icon: FileSpreadsheet, tone: 'bg-success-strong', onClick: () => setShowBulkImport(true) }] : []),
               ]}
             />
           </div>

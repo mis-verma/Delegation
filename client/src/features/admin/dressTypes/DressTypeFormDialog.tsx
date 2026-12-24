@@ -1,15 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Shirt } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Input, Button, Modal, InlineError } from '../../../components';
+import { Input, Button, Modal, InlineError, Segmented } from '../../../components';
 import { useCreateDressTypeMutation, useDressTypesQuery, useUpdateDressTypeMutation } from './hook';
 import { isDuplicateName } from '../orgCounts';
 import { useDiscardGuard } from '../useDiscardGuard';
 import { FormField } from '../users/FormField';
 import type { DressType, DressTypeGender } from '../../../api/dressTypes';
 
-const GENDER_OPTIONS: { value: DressTypeGender | null; label: string }[] = [
-  { value: null, label: 'Anyone' },
+const GENDER_OPTIONS: { value: DressTypeGender | ''; label: string }[] = [
+  { value: '', label: 'Anyone' },
   { value: 'FEMALE', label: 'Women' },
   { value: 'MALE', label: 'Men' },
 ];
@@ -23,10 +22,6 @@ interface DressTypeFormDialogProps {
 }
 
 const NAME_MAX = 80;
-
-const CHIP_BASE =
-  'inline-flex items-center gap-1.5 min-h-11 sm:min-h-8 px-3 rounded-full border t-meta font-display font-medium cursor-pointer ' +
-  'transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40';
 
 const GENDER_NOUN = { FEMALE: 'women', MALE: 'men' } as const;
 
@@ -121,37 +116,13 @@ export const DressTypeFormDialog = ({ onClose, dressType, onCreated, prefillName
           />
 
           <FormField label="Who wears it" hint="Women and Men types only show for people of that gender." warning={genderWarning}>
-            <div role="radiogroup" aria-label="Who wears it" className="flex flex-wrap gap-2">
-              {GENDER_OPTIONS.map((option, index) => {
-                const checked = gender === option.value;
-                return (
-                  <button
-                    key={option.label}
-                    type="button"
-                    role="radio"
-                    aria-checked={checked}
-                    tabIndex={checked ? 0 : -1}
-                    onClick={() => setGender(option.value)}
-                    onKeyDown={(e) => {
-                      const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-                      if (!step) return;
-                      e.preventDefault();
-                      const next = GENDER_OPTIONS[(index + step + GENDER_OPTIONS.length) % GENDER_OPTIONS.length];
-                      setGender(next.value);
-                      (e.currentTarget.parentElement?.children[GENDER_OPTIONS.indexOf(next)] as HTMLElement | undefined)?.focus();
-                    }}
-                    className={cn(
-                      CHIP_BASE,
-                      checked
-                        ? 'border-primary-500/50 bg-primary-500/10 text-primary-700 dark:text-primary-300'
-                        : 'border-border bg-surface text-text-secondary hover:border-border-hover hover:text-text',
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
+            <Segmented
+              label="Who wears it"
+              options={GENDER_OPTIONS}
+              className="w-full [&>button]:flex-1"
+              value={gender ?? ''}
+              onChange={(value) => setGender(value || null)}
+            />
           </FormField>
         </fieldset>
 

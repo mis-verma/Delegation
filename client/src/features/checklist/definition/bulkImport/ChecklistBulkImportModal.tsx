@@ -2,14 +2,14 @@ import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button, Combobox, DatePicker, InlineError, TimePicker, useConfirm } from '../../../../components';
 import {
-  FIELD_RING, ImportCard, ImportLegend, ImportNote, ImportPickBar, ImportResult, ImportTable, blankLabel, matchState, type ImportColumn,
+  FIELD_RING, ImportCard, ImportLegend, ImportNote, ImportPickBar, ImportResult, ImportTable, STEP_SCROLL, StepFooter, blankLabel, matchState, type ImportColumn,
 } from '../../../../components/importDialog';
 import { plural } from '../../checklistDisplay';
 import { useChecklistBulkImportPreviewMutation, useChecklistBulkImportPublishMutation } from '../../hook';
 import { checklistBulkImportApi, type BulkImportSummary } from '../../../../api/checklistBulkImport';
 import { ImportUploadStep } from './ImportUploadStep';
-import { SheetFooter, SheetImportModal } from './SheetImportModal';
-import { STEP_SCROLL, showInStep, type SheetStep } from './sheetSteps';
+import { SheetImportModal } from './SheetImportModal';
+import { showInStep, type SheetStep } from './sheetSteps';
 import {
   ASSIGN_COLUMNS, ASSIGN_FIELDS, assignFieldId, firstUnmatchedField, isGuessed, isUnmatched, parseDateStr, toAssignRow, toDateStr,
   type AssignFieldKey, type AssignRow,
@@ -157,7 +157,7 @@ export const ChecklistBulkImportModal = ({ open, onClose, onCreateInstead }: Che
           error={previewMutation.isError ? errorText(previewMutation.error, "We couldn't read that file. Check the columns and try again.") : null}
         />
       ),
-      footer: rows.length > 0 && <SheetFooter next={{ label: `Keep the current ${plural(rows.length, 'row')}`, onClick: () => setStep('review'), disabled: previewMutation.isPending }} />,
+      footer: rows.length > 0 && <StepFooter next={{ label: `Keep the current ${plural(rows.length, 'row')}`, onClick: () => setStep('review'), disabled: previewMutation.isPending }} />,
     }),
     review: () => ({
       body: (
@@ -193,7 +193,7 @@ export const ChecklistBulkImportModal = ({ open, onClose, onCreateInstead }: Che
         </div>
       ),
       footer: (
-        <SheetFooter
+        <StepFooter
           back={{ label: 'Change file', onClick: () => setStep('upload') }}
           next={toFix > 0
             ? { label: `Show what to fix (${toFix})`, onClick: () => showInStep(firstUnmatchedField(rows)) }
@@ -230,7 +230,7 @@ export const ChecklistBulkImportModal = ({ open, onClose, onCreateInstead }: Che
         </div>
       ),
       footer: (
-        <SheetFooter
+        <StepFooter
           back={{ label: 'Back', onClick: () => setStep('review'), disabled: publishMutation.isPending }}
           next={{ label: `Assign ${plural(included.length, 'row')}`, onClick: () => void handlePublish(), isLoading: publishMutation.isPending }}
         />
@@ -247,7 +247,7 @@ export const ChecklistBulkImportModal = ({ open, onClose, onCreateInstead }: Che
           />
         </div>
       ),
-      footer: <SheetFooter next={{ label: 'Done', onClick: close }} />,
+      footer: <StepFooter next={{ label: 'Done', onClick: close }} />,
     }),
   };
   const { body, footer } = views[step]();

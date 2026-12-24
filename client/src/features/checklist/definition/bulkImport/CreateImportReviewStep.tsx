@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { ImportNote } from '../../../../components/importDialog';
+import { ImportNote, STEP_SCROLL } from '../../../../components/importDialog';
 import { cn } from '@/lib/utils';
 import { useCloseOnBack } from '../../../../lib/useCloseOnBack';
 import { CreateImportEditor } from './CreateImportEditor';
 import { CreateImportList } from './CreateImportList';
-import { STEP_SCROLL } from './sheetSteps';
 import type { EditableGroup } from './createImportModel';
 import type { ReviewActions } from './reviewActions';
 

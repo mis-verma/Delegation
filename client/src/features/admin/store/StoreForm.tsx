@@ -141,7 +141,7 @@ export const StoreForm = ({ onClose, store, onCreated, prefillName }: StoreFormP
       draggable
     >
       <form id="store-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <fieldset disabled={isPending} className="flex flex-col gap-4 sm:gap-5 disabled:opacity-60">
+        <fieldset disabled={isPending} className="load-in flex flex-col gap-5 disabled:opacity-60">
           {(isEditing || !!nameValue?.trim()) && <FormPreview
             tone={previewTone}
             leadShape="square"
@@ -156,15 +156,15 @@ export const StoreForm = ({ onClose, store, onCreated, prefillName }: StoreFormP
             ]}
           />}
 
-          <FormSection title="Basics" icon={StoreIcon} tone="coral" description="The name and code used across checklists.">
+          <FormSection title="Basics" icon={StoreIcon} description="The name and code used across checklists.">
             <Input id="name" label="Store name" icon={StoreIcon} placeholder="e.g. Karol Bagh" autoFocus={finePointer} error={errors.name?.message} {...nameField} />
             <div className="flex flex-col gap-1">
-              <Input id="code" label="Code (optional)" icon={Hash} placeholder="e.g. KB01" autoCapitalize="characters" className="" error={errors.code?.message} {...register('code')} />
-              {codeIsSuggested && <p className="px-1 t-meta font-display text-text-muted">Filled in from the name. Type over it to use your own.</p>}
+              <Input id="code" label="Code (optional)" icon={Hash} placeholder="e.g. KB01" autoCapitalize="characters" error={errors.code?.message} {...register('code')} />
+              {codeIsSuggested && <p className="t-meta font-display text-text-muted">Filled in from the name. Type over it to use your own.</p>}
             </div>
           </FormSection>
 
-          <FormSection title="Location" icon={MapPin} tone="coral" description="Where the store is.">
+          <FormSection title="Location" icon={MapPin} tone="bg-status-approve" description="Where the store is.">
             <div className="flex flex-col gap-1.5">
               <Input id="address" label="Address (optional)" icon={MapPin} placeholder="e.g. 12 Main Market, Karol Bagh" error={errors.address?.message} {...register('address')} />
               {address && (
@@ -172,7 +172,7 @@ export const StoreForm = ({ onClose, store, onCreated, prefillName }: StoreFormP
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex w-fit items-center gap-1.5 min-h-9 px-1 t-meta font-display font-semibold text-primary-600 dark:text-primary-400 hover:underline outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 rounded-md"
+                  className="inline-flex w-fit items-center gap-1.5 min-h-9 t-meta font-display font-semibold text-primary-600 dark:text-primary-400 hover:underline outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 rounded-md"
                 >
                   <ExternalLink className="size-3.5" aria-hidden />
                   Check it on Google Maps
@@ -181,8 +181,8 @@ export const StoreForm = ({ onClose, store, onCreated, prefillName }: StoreFormP
             </div>
           </FormSection>
 
-          <FormSection title="Week off" icon={CalendarOff} tone="coral" description="Days this store is closed for the team.">
-            <FormField label="Weekly days off" icon={CalendarOff} hint="For anyone here without a week off of their own. A person's own days come first, then the store's, then the department's." error={errors.weekOffDays?.message}>
+          <FormSection title="Week off" icon={CalendarOff} tone="bg-gold-deep" description="Days this store is closed for the team.">
+            <FormField label="Weekly days off" hint="For anyone here without a week off of their own." error={errors.weekOffDays?.message}>
               <Controller
                 control={control}
                 name="weekOffDays"
