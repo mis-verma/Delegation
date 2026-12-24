@@ -26,8 +26,9 @@ interface OrgToolbarProps<V extends string> {
   onSearchText: (value: string) => void;
   /** Left out when the list has only one look. */
   views?: { tabs: ViewTab<V>[]; value: V; onChange: (view: V) => void; storageKey: string };
-  newLabel: string;
-  onNew: () => void;
+  /** Left out on pages where nothing is created. */
+  newLabel?: string;
+  onNew?: () => void;
   onPreloadForm?: () => void;
   /** More ways to add, offered beside the main button and in the phone's Create sheet. */
   createMenu?: readonly (CreateMenuItem & { hint: string })[];
@@ -50,7 +51,7 @@ export const OrgToolbar = <V extends string = DirectoryView>({
   activeCount, subtitle, showLabel, canReset, onReset, resultText, onClearFilters, children,
 }: OrgToolbarProps<V>) => {
   const [showOptions, setShowOptions] = useState(false);
-  const fabActions: FabAction[] = [
+  const fabActions: FabAction[] = !newLabel || !onNew ? [] : [
     { key: 'new', label: newLabel, icon: Plus, onClick: onNew },
     ...createMenu.map(({ key, label, hint, icon, onSelect }) => ({ key, label, description: hint, icon, onClick: onSelect })),
   ];
@@ -86,8 +87,8 @@ export const OrgToolbar = <V extends string = DirectoryView>({
         {extra}
 
         {/* Phones add through the floating button, the same as People, so the search row keeps its room. */}
-        <CreateButton label={newLabel} onClick={onNew} onPreload={onPreloadForm} menu={createMenu} className="hidden md:inline-flex" />
-        {!hideFab && <Fab aria-label={newLabel} sheetTitle="Create" sheetOnTap={fabActions.length > 1} actions={fabActions} />}
+        {newLabel && onNew && <CreateButton label={newLabel} onClick={onNew} onPreload={onPreloadForm} menu={createMenu} className="hidden md:inline-flex" />}
+        {newLabel && !hideFab && <Fab aria-label={newLabel} sheetTitle="Create" sheetOnTap={fabActions.length > 1} actions={fabActions} />}
       </div>
 
       <span className="sr-only" aria-live="polite">{resultText ?? ''}</span>

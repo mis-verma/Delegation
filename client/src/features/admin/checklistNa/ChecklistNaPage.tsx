@@ -1,191 +1,175 @@
-import { memo, useMemo, useState } from 'react';
-import { Ban, Building2, MessageSquareOff, MessageSquareText, Store, type LucideIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Button, EmptyState, InlineError, PageHeader, PANEL_CLASS, Skeleton, SlidingTabs, Switch } from '../../../components';
+import { useCallback, useMemo, useState } from 'react';
+import { Ban, Building2, CheckCircle2, CircleOff, ListChecks, ListFilter, MessageSquareOff, MessageSquareText, SearchX, Store, type LucideIcon } from 'lucide-react';
+import { Button, COMPACT_GRID, CompactCardSkeleton, EmptyState, InlineError, LoadIn, PageHeader, PageNav, SelectBar, SlidingTabs } from '../../../components';
+import { OptionSection, OptionSegmented } from '../../../components/optionsSheet';
+import { usePicked } from '../../../lib/usePicked';
 import { useDepartmentsQuery, useStoresQuery } from '../../tickets/hook';
-import { useUpdateNaPolicyMutation } from './hook';
+import { OrgToolbar } from '../directory/OrgToolbar';
+import { useOrgList } from '../directory/useOrgList';
+import { usePendingNaChanges, useUpdateNaPolicyMutation } from './hook';
+import { NaPlaceCard } from './NaPlaceCard';
+import { withPending, type NaChange, type NaPlace, type PlaceKind } from './naPlace';
 
-type Kind = 'department' | 'store';
-
-interface Place {
-  id: string;
-  name: string;
-  naAllowed: boolean;
-  commentRequired: boolean;
-}
-
-const KIND_LOOK: Record<Kind, { label: string; plural: string; icon: LucideIcon }> = {
-  department: { label: 'department', plural: 'Departments', icon: Building2 },
-  store: { label: 'store', plural: 'Stores', icon: Store },
+const KINDS = ['department', 'store'] as const;
+const LOOK: Record<PlaceKind, { one: string; plural: string; noun: readonly [string, string]; icon: LucideIcon }> = {
+  department: { one: 'department', plural: 'Departments', noun: ['department', 'departments'], icon: Building2 },
+  store: { one: 'store', plural: 'Stores', noun: ['store', 'stores'], icon: Store },
 };
 
-const COLUMN = 'flex w-14 shrink-0 justify-center sm:w-20';
-const CHECKBOX = 'size-4 cursor-pointer rounded border-border accent-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50';
+type RuleFilter = 'all' | 'on' | 'off';
+const SORTERS = { name: null };
+const matches = (place: NaPlace, needle: string) => place.name.toLowerCase().includes(needle);
 
-interface RowProps {
-  place: Place;
-  selected: boolean;
-  busy: boolean;
-  onSelect: (id: string) => void;
-  onChange: (ids: string[], patch: { naAllowed?: boolean; naCommentRequired?: boolean }) => void;
-}
-
-const PlaceRow = memo(({ place, selected, busy, onSelect, onChange }: RowProps) => (
-  <li className={cn('flex min-h-14 items-center gap-2 px-1 py-1.5 transition-colors duration-150 sm:px-2', selected && 'bg-primary-500/5')}>
-    <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
-      <input type="checkbox" checked={selected} onChange={() => onSelect(place.id)} aria-label={`Select ${place.name}`} className={CHECKBOX} />
-    </label>
-    <span className="min-w-0 flex-1 t-card font-display font-semibold leading-snug text-text line-clamp-2">{place.name}</span>
-    <span className={COLUMN}>
-      <label htmlFor={`na-${place.id}`} className="sr-only">N/A allowed for {place.name}</label>
-      <Switch id={`na-${place.id}`} checked={place.naAllowed} disabled={busy} onChange={(on) => onChange([place.id], { naAllowed: on })} />
-    </span>
-    <span className={COLUMN} title={place.naAllowed ? undefined : 'Turn N/A on first'}>
-      <label htmlFor={`comment-${place.id}`} className="sr-only">
-        Comment needed when {place.name} marks N/A{place.naAllowed ? '' : ' (turn N/A on first)'}
-      </label>
-      <Switch
-        id={`comment-${place.id}`}
-        checked={place.naAllowed && place.commentRequired}
-        disabled={busy || !place.naAllowed}
-        onChange={(on) => onChange([place.id], { naCommentRequired: on })}
-      />
-    </span>
-  </li>
-));
-PlaceRow.displayName = 'PlaceRow';
-
-const RowsSkeleton = () => (
-  <div className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3')} aria-hidden>
-    {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}
-  </div>
-);
+type Row = { id: string; name: string; isActive: boolean; checklistNaAllowed?: boolean; checklistNaCommentRequired?: boolean };
+const toPlaces = (rows: readonly Row[] | undefined): NaPlace[] => (rows ?? []).filter((r) => r.isActive).map((r) => ({
+  id: r.id,
+  name: r.name,
+  isActive: true,
+  naAllowed: r.checklistNaAllowed ?? false,
+  commentRequired: r.checklistNaCommentRequired ?? true,
+}));
 
 export const ChecklistNaPage = () => {
-  const [kind, setKind] = useState<Kind>('department');
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [kind, setKind] = useState<PlaceKind>('department');
+  const [rule, setRule] = useState<RuleFilter>('all');
   const departments = useDepartmentsQuery();
   const stores = useStoresQuery();
-  const mutation = useUpdateNaPolicyMutation();
+  const { mutate, isPending: saving } = useUpdateNaPolicyMutation();
+  const pending = usePendingNaChanges();
+  const selection = usePicked();
 
-  const lists = useMemo<Record<Kind, Place[]>>(() => {
-    const toPlace = (p: { id: string; name: string; isActive: boolean; checklistNaAllowed?: boolean; checklistNaCommentRequired?: boolean }): Place => ({
-      id: p.id,
-      name: p.name,
-      naAllowed: p.checklistNaAllowed ?? false,
-      commentRequired: p.checklistNaCommentRequired ?? true,
-    });
-    const active = <T extends { isActive: boolean; name: string }>(rows: T[] | undefined) =>
-      (rows ?? []).filter((r) => r.isActive).sort((a, b) => a.name.localeCompare(b.name));
-    return { department: active(departments.data).map(toPlace), store: active(stores.data).map(toPlace) };
-  }, [departments.data, stores.data]);
+  const saved = useMemo<Record<PlaceKind, NaPlace[]>>(() => ({ department: toPlaces(departments.data), store: toPlaces(stores.data) }), [departments.data, stores.data]);
+  const places = useMemo<Record<PlaceKind, NaPlace[]>>(() => ({
+    department: saved.department.map((p) => withPending(p, 'department', pending)),
+    store: saved.store.map((p) => withPending(p, 'store', pending)),
+  }), [saved, pending]);
 
   const query = kind === 'department' ? departments : stores;
-  const places = lists[kind];
-  const look = KIND_LOOK[kind];
-  const chosen = places.filter((p) => selected.has(p.id));
-  const allChosen = places.length > 0 && chosen.length === places.length;
-
-  const switchKind = (next: Kind) => {
-    setKind(next);
-    setSelected(new Set());
-  };
-
-  const toggle = (id: string) => setSelected((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
+  const look = LOOK[kind];
+  const all = places[kind];
+  const onCount = all.filter((p) => p.naAllowed).length;
+  const list = useOrgList({
+    items: useMemo(() => (rule === 'all' ? all : all.filter((p) => p.naAllowed === (rule === 'on'))), [all, rule]),
+    matches,
+    sorters: SORTERS,
+    noun: look.noun,
+    scope: { active: rule !== 'all', clear: () => setRule('all'), total: all.length },
   });
 
-  const toggleAll = () => setSelected(allChosen ? new Set() : new Set(places.map((p) => p.id)));
+  const picked = all.filter((p) => selection.ids.has(p.id)).map((p) => p.id);
+  const allShown = list.filtered.length > 0 && list.filtered.every((p) => selection.ids.has(p.id));
 
-  const save = (ids: string[], patch: { naAllowed?: boolean; naCommentRequired?: boolean }) => {
-    if (!ids.length) return;
-    mutation.mutate({ departmentIds: kind === 'department' ? ids : [], storeIds: kind === 'store' ? ids : [], ...patch });
+  const save = useCallback((ids: string[], change: NaChange) => {
+    if (ids.length) mutate({ departmentIds: kind === 'department' ? ids : [], storeIds: kind === 'store' ? ids : [], ...change });
+  }, [kind, mutate]);
+  const saveOne = useCallback((id: string, change: NaChange) => save([id], change), [save]);
+
+  const switchKind = (next: PlaceKind) => {
+    setKind(next);
+    selection.stop();
   };
 
-  const chosenIds = chosen.map((p) => p.id);
-  const busyIds = new Set(mutation.isPending ? [...(mutation.variables?.departmentIds ?? []), ...(mutation.variables?.storeIds ?? [])] : []);
+  const renderContent = () => {
+    if (query.isPending) return (
+      <div className={COMPACT_GRID}>
+        {Array.from({ length: 9 }, (_, i) => <CompactCardSkeleton key={i} square facts={0} score={false} />)}
+      </div>
+    );
+    if (!query.data) return <InlineError message={`We couldn't load the ${look.noun[1]}. Check your connection and try again.`} onRetry={() => void query.refetch()} />;
+    if (all.length === 0) return <EmptyState icon={look.icon} title={`No active ${look.noun[1]}`} description={`Add ${look.noun[1]} on People & Teams first.`} />;
+    if (list.filtered.length === 0) return (
+      <EmptyState icon={SearchX} title={`No ${look.noun[1]} match`} description="Try a different search or clear the filters." action={{ label: 'Clear filters', onClick: list.toolbar.onClearFilters }} />
+    );
+    return (
+      <LoadIn key={kind} className={COMPACT_GRID}>
+        {list.pageItems.map((place) => (
+          <NaPlaceCard key={place.id} place={place} icon={look.icon} selected={selection.active ? selection.ids.has(place.id) : undefined} onSelect={selection.toggle} onChange={saveOne} />
+        ))}
+      </LoadIn>
+    );
+  };
+
+  const bulkButton = (label: string, icon: LucideIcon, change: NaChange) => {
+    const Icon = icon;
+    return (
+      <Button type="button" variant="outline" size="sm" disabled={saving || picked.length === 0} onClick={() => save(picked, change)}>
+        <Icon aria-hidden />
+        {label}
+      </Button>
+    );
+  };
 
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-4 pt-2.5 sm:gap-6">
-      <PageHeader
-        icon={Ban}
-        title="N/A rules"
-        subtitle="Choose where people may mark a checklist question N/A (not applicable), and whether they must write why."
-      />
+    <div className="flex w-full flex-col gap-3 pt-2.5">
+      <PageHeader icon={Ban} title="N/A rules" />
 
-      <SlidingTabs
-        label="Set the rule by"
-        value={kind}
-        onChange={switchKind}
-        fill="phone"
-        options={(['department', 'store'] as const).map((k) => ({
-          value: k,
-          label: KIND_LOOK[k].plural,
-          icon: KIND_LOOK[k].icon,
-          badge: lists[k].filter((p) => p.naAllowed).length,
-        }))}
-      />
+      <OrgToolbar
+        before={
+          <SlidingTabs
+            label="Set the rule by"
+            value={kind}
+            onChange={switchKind}
+            fill="phone"
+            className="max-sm:basis-full"
+            options={KINDS.map((k) => ({ value: k, label: LOOK[k].plural, shortLabel: k === 'department' ? 'Depts' : undefined, icon: LOOK[k].icon, badge: places[k].filter((p) => p.naAllowed).length }))}
+          />
+        }
+        searchLabel={`Search ${look.noun[1]}`}
+        searchPlaceholder={`Search ${look.noun[1]}`}
+        {...list.toolbar}
+        extra={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-pressed={selection.active}
+            aria-label={selection.active ? 'Stop picking' : 'Pick several'}
+            onClick={selection.active ? selection.stop : selection.start}
+            className="h-9 pointer-coarse:h-11 max-sm:size-11 max-sm:p-0"
+          >
+            <ListChecks aria-hidden />
+            <span className="max-sm:hidden">{selection.active ? 'Stop picking' : 'Pick several'}</span>
+          </Button>
+        }
+      >
+        <OptionSection icon={ListFilter} label="Rule">
+          <OptionSegmented
+            options={[
+              { value: 'all', label: `All ${all.length}`, icon: ListFilter, tone: 'bg-primary-600' },
+              { value: 'on', label: `N/A on ${onCount}`, icon: CheckCircle2, tone: 'bg-success-strong' },
+              { value: 'off', label: `N/A off ${all.length - onCount}`, icon: CircleOff, tone: 'bg-text-muted' },
+            ]}
+            value={rule}
+            onChange={setRule}
+          />
+        </OptionSection>
+      </OrgToolbar>
 
-      {query.isError && !query.data ? (
-        <InlineError message={`We couldn't load the ${look.plural.toLowerCase()}. Check your connection and try again.`} onRetry={() => void query.refetch()} />
-      ) : query.isPending ? (
-        <RowsSkeleton />
-      ) : places.length === 0 ? (
-        <EmptyState icon={look.icon} title={`No active ${look.plural.toLowerCase()}`} description={`Add ${look.plural.toLowerCase()} on People & Teams first.`} />
+      {renderContent()}
+      {list.pageNav.totalPages > 1 && <PageNav {...list.pageNav} className="pt-1" />}
+
+      {selection.active ? (
+        <SelectBar
+          label="Rules for the picked places"
+          count={picked.length}
+          allShown={allShown}
+          busy={saving}
+          onToggleAll={() => selection.replace(allShown ? [] : list.filtered.map((p) => p.id))}
+          onClose={selection.stop}
+          columns={2}
+        >
+          {bulkButton('N/A on', CheckCircle2, { naAllowed: true })}
+          {bulkButton('N/A off', CircleOff, { naAllowed: false })}
+          {bulkButton('Must say why', MessageSquareText, { naCommentRequired: true })}
+          {bulkButton('No reason', MessageSquareOff, { naCommentRequired: false })}
+        </SelectBar>
       ) : (
-        <section aria-label={`${look.plural} N/A rules`} className={cn(PANEL_CLASS, 'flex flex-col overflow-hidden')}>
-          <div className="flex items-center gap-2 border-b border-border/60 bg-surface-hover/50 px-1 py-1 sm:px-2">
-            <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-0">
-              <span className="flex size-11 shrink-0 items-center justify-center">
-                <input
-                  type="checkbox"
-                  checked={allChosen}
-                  ref={(el) => { if (el) el.indeterminate = chosen.length > 0 && !allChosen; }}
-                  onChange={toggleAll}
-                  className={CHECKBOX}
-                />
-              </span>
-              <span className="truncate t-meta font-display font-semibold text-text-secondary">
-                {chosen.length > 0 ? `${chosen.length} of ${places.length} selected` : `Select all ${places.length}`}
-              </span>
-            </label>
-            <span className={cn(COLUMN, 't-meta font-display font-semibold text-text-secondary')}>N/A</span>
-            <span className={cn(COLUMN, 't-meta font-display font-semibold text-text-secondary')}>Comment</span>
-          </div>
-
-          {chosen.length > 0 && (
-            <div role="group" aria-label={`Change ${chosen.length} selected`} className="grid grid-cols-2 gap-2 border-b border-border/60 p-3 sm:flex sm:flex-wrap">
-              <Button size="sm" variant="outline" disabled={mutation.isPending} onClick={() => save(chosenIds, { naAllowed: true })} className="pointer-coarse:min-h-11">
-                <Ban size={14} aria-hidden /> N/A on
-              </Button>
-              <Button size="sm" variant="outline" disabled={mutation.isPending} onClick={() => save(chosenIds, { naAllowed: false })} className="pointer-coarse:min-h-11">
-                N/A off
-              </Button>
-              <Button size="sm" variant="outline" disabled={mutation.isPending} onClick={() => save(chosenIds, { naCommentRequired: true })} className="pointer-coarse:min-h-11">
-                <MessageSquareText size={14} aria-hidden /> Comment needed
-              </Button>
-              <Button size="sm" variant="outline" disabled={mutation.isPending} onClick={() => save(chosenIds, { naCommentRequired: false })} className="pointer-coarse:min-h-11">
-                <MessageSquareOff size={14} aria-hidden /> No comment
-              </Button>
-            </div>
-          )}
-
-          <ul className="flex flex-col divide-y divide-border/60" aria-label={look.plural}>
-            {places.map((p) => (
-              <PlaceRow key={p.id} place={p} selected={selected.has(p.id)} busy={busyIds.has(p.id)} onSelect={toggle} onChange={save} />
-            ))}
-          </ul>
-        </section>
+        <ul className="flex max-w-prose list-disc flex-col gap-1 pl-4 pt-1 t-meta text-text-muted">
+          <li>With N/A on, every question on that {look.one}&apos;s checklists can be marked N/A. With it off, only questions set to allow it can.</li>
+          <li>If a person&apos;s department and store disagree, &quot;Must say why&quot; wins.</li>
+          <li>Open checklists follow the new rule within a minute. Questions already answered stay as they are.</li>
+        </ul>
       )}
-
-      <ul className="flex flex-col gap-1.5 t-meta text-text-muted">
-        <li><span className="font-semibold text-text-secondary">N/A on:</span> every question on that {look.label}&apos;s checklists can be marked N/A. With it off, only questions set to allow N/A in the checklist itself can.</li>
-        <li><span className="font-semibold text-text-secondary">Comment off:</span> N/A is one tap, no reason asked. With it on, people must write why.</li>
-        <li>When a person&apos;s department and store disagree, comment needed wins. Open checklists pick up the change within a minute; questions already answered keep their answer.</li>
-      </ul>
     </div>
   );
 };

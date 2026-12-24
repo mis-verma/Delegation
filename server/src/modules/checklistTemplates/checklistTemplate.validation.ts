@@ -10,6 +10,15 @@ const templateItemShape = z.object({
     defaultAssigneeId: z.string().min(1).optional(),
 })
 
+const savedItemShape = z.object({
+    id: z.string().min(1).optional(),
+    label: z.string().trim().min(1).max(191),
+    requiredImageCount: z.number().int().min(0),
+    maxImageCount: z.number().int().min(0).nullable(),
+    requiresLivePhoto: z.boolean(),
+    defaultAssigneeId: z.string().min(1).nullable(),
+})
+
 export const createChecklistTemplateSchema = z.object({
     name: z.string().trim().min(1).max(191),
     appliesTo: z.enum(CHECKLIST_TEMPLATE_TARGETS),
@@ -20,6 +29,10 @@ export const createChecklistTemplateSchema = z.object({
 export const updateChecklistTemplateSchema = z.object({
     name: z.string().trim().min(1).max(191).optional(),
     departmentId: z.string().min(1).nullable().optional(),
+    /** Every step to keep or add, in order. A step with an id is changed; one without is new. */
+    items: z.array(savedItemShape).max(200).optional(),
+    /** Steps to delete. Left alone when missing from both lists, so a step someone else just added is never lost. */
+    removedItemIds: z.array(z.string().min(1)).max(200).optional(),
 })
 
 export const createChecklistTemplateItemSchema = templateItemShape

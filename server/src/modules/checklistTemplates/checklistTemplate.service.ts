@@ -77,18 +77,30 @@ export const checklistTemplateService = {
         return created
     },
 
-    async update(id: string, input: UpdateChecklistTemplateInput, actorId: string) {
-        const [existing] = await db.select().from(checklistTemplates).where(and(eq(checklistTemplates.id, id), NOT_DELETED)).limit(1)
-        if (!existing) throw AppError.notFound("Checklist template not found")
+    async update(id: string, input: UpdateChecklistTemplateInput, user: AccessTokenPayload) {
+        const { items, removedItemIds = [], ...fields } = input
+        if (removedItemIds.length && user.role !== "ADMIN") throw AppError.forbidden("Only an admin can delete a step.")
+        const before = await getTemplateWithItems(id)
+        if (!before) throw AppError.notFound("Checklist template not found")
 
-        const patch: Partial<typeof checklistTemplates.$inferInsert> = { updatedAt: new Date() }
-        if (input.name !== undefined) patch.name = input.name
-        if (input.departmentId !== undefined) patch.departmentId = input.departmentId
+        const known = new Set(before.items.map((item) => item.id))
+        if (items?.some((item) => item.id && !known.has(item.id))) throw AppError.conflict("A step was deleted while you were editing. Open the template again.")
 
-        await db.update(checklistTemplates).set(patch).where(eq(checklistTemplates.id, id))
-        const [template] = await db.select().from(checklistTemplates).where(eq(checklistTemplates.id, id)).limit(1)
-        await auditService.record({ entityType: "ChecklistTemplate", entityId: id, action: "UPDATE", actorId, before: existing, after: template })
-        return template
+        const updatedAt = new Date()
+        await db.transaction(async (tx) => {
+            await tx.update(checklistTemplates).set({ ...fields, updatedAt }).where(eq(checklistTemplates.id, id))
+            if (removedItemIds.length) {
+                await tx.delete(checklistTemplateItems).where(and(eq(checklistTemplateItems.templateId, id), inArray(checklistTemplateItems.id, removedItemIds)))
+            }
+            for (const [order, { id: itemId, ...step }] of (items ?? []).entries()) {
+                if (itemId) await tx.update(checklistTemplateItems).set({ ...step, order, updatedAt }).where(eq(checklistTemplateItems.id, itemId))
+                else await tx.insert(checklistTemplateItems).values({ id: createId(), templateId: id, order, ...step })
+            }
+        })
+
+        const after = await getTemplateWithItems(id)
+        await auditService.record({ entityType: "ChecklistTemplate", entityId: id, action: "UPDATE", actorId: user.sub, before, after })
+        return after
     },
 
     async remove(id: string, actorId: string) {

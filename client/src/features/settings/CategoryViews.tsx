@@ -1,7 +1,7 @@
 import { memo } from 'react';
-import { Check, CircleOff, CirclePower, Users } from 'lucide-react';
+import { CircleOff, CirclePower, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ColorIconTile, EntityCardActions, PriorityChip, StateChip } from '../../components';
+import { ColorIconTile, EntityCardActions, PriorityChip, SelectMark, StateChip } from '../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS, activateOnKey } from '../../components/dataTable';
 import type { Category, CategoryTatRow } from '../../api/categories';
 import { categoryIconOf } from '../../lib/labelIcons';
@@ -15,19 +15,6 @@ export interface CategorySelection {
   ids: ReadonlySet<string>;
   toggle: (id: string) => void;
 }
-
-/** The tick of a row or card. The button around it carries the name and the state. */
-export const SelectMark = ({ selected }: { selected: boolean }) => (
-  <span
-    aria-hidden
-    className={cn(
-      'flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors duration-150',
-      selected ? 'border-primary-600 bg-primary-600 text-white' : 'border-border-hover text-transparent',
-    )}
-  >
-    <Check className="size-4" />
-  </span>
-);
 
 const CategoryTile = ({ category: c }: { category: Category }) => (
   <ColorIconTile icon={categoryIconOf(c)} name={c.name} size="sm" className={c.isActive ? undefined : 'bg-text-muted'} />
