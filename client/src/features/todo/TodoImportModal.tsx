@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { CalendarDays, Download, UploadCloud } from 'lucide-react';
-import { Button, IconChip, Modal, PriorityChip, StatusChip } from '../../components';
-import { ImportFooter, ImportIssue, ImportNote, ImportPickBar, ImportPickRow, ImportUpload, type SheetColumn } from '../../components/importDialog';
+import { CalendarDays, Download } from 'lucide-react';
+import { Button, IconChip, PriorityChip, StatusChip } from '../../components';
+import { ImportFooter, ImportModal, ImportIssue, ImportNote, ImportPickBar, ImportPickRow, ImportUpload, type SheetColumn } from '../../components/importDialog';
 import { downloadBlob, xlsxBlob } from '../../lib/exportTable';
 import { PRIORITY_MAP } from '../tasks/taskDisplay';
 import { dueLabel } from './todoDate';
@@ -80,12 +80,12 @@ export const TodoImportModal = ({ onClose }: TodoImportModalProps) => {
   };
 
   return (
-    <Modal hideDescriptionOnPhone
-      open
+    <ImportModal
       onClose={onClose}
       title="Add to-dos from a file"
       description={loaded ? loaded.fileName : 'Upload an Excel (.xlsx) or CSV file. You check every row before anything is added.'}
-      icon={<UploadCloud size={18} aria-hidden="true" />}
+      step={loaded ? 1 : 0}
+      steps={['Add rows', 'Check']}
       size="xl"
       dirty={!!loaded && !importMut.isSuccess}
       footer={loaded ? (
@@ -148,6 +148,6 @@ export const TodoImportModal = ({ onClose }: TodoImportModalProps) => {
           </ul>
         </div>
       )}
-    </Modal>
+    </ImportModal>
   );
 };

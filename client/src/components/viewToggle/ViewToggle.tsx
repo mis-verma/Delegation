@@ -18,6 +18,8 @@ interface ViewToggleProps<V extends string> {
   onChange: (key: V) => void;
   storageKey?: string;
   shortcuts?: boolean;
+  /** Icons alone at every width, for a toolbar with a lot beside it. The name stays in the tooltip. */
+  iconOnly?: boolean;
 }
 
 const isTypingTarget = (el: EventTarget | null) => {
@@ -25,7 +27,7 @@ const isTypingTarget = (el: EventTarget | null) => {
   return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
 };
 
-export function ViewToggle<V extends string>({ tabs, value, onChange, storageKey, shortcuts = true }: ViewToggleProps<V>) {
+export function ViewToggle<V extends string>({ tabs, value, onChange, storageKey, shortcuts = true, iconOnly = false }: ViewToggleProps<V>) {
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pillId = useId();
 
@@ -120,7 +122,7 @@ export function ViewToggle<V extends string>({ tabs, value, onChange, storageKey
           {value === tab.key && <TogglePill id={`${pillId}-pill`} />}
           <span className="relative z-10 inline-flex items-center gap-1.5">
             {Icon && <Icon size={16} strokeWidth={2.25} className={value === tab.key ? 'text-primary-700 dark:text-primary-300' : 'text-text-muted'} />}
-            <span className="hidden md:inline">{tab.label}</span>
+            {!iconOnly && <span className="hidden md:inline">{tab.label}</span>}
           </span>
         </button>
         );

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Building2, CalendarOff, Crown, ShieldCheck, SlidersHorizontal, Store as StoreIcon, UserCog, UserX, Users } from 'lucide-react';
+import { BellRing, Building2, CalendarOff, CircleSlash, Crown, Images, ShieldCheck, SlidersHorizontal, Store as StoreIcon, UserX, Users, type LucideIcon } from 'lucide-react';
 import { Input, Button, Modal, Combobox, InlineError, Skeleton, Avatar, BadgeIconTile, WeekdayPicker, badgeTone, formatWeekdays } from '../../../components';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import { useCreateDepartmentMutation, useUpdateDepartmentMutation, useUsersQuery } from '../hook';
@@ -11,7 +11,7 @@ import { isDuplicateName } from '../orgCounts';
 import { ROLE_LABEL } from '../roleBadge';
 import { useDiscardGuard } from '../useDiscardGuard';
 import { useFinePointer } from '../../../lib/useMediaQuery';
-import { FormField, FormPreview, FormSection, ToggleField } from '../users/FormField';
+import { FormField, FormPreview, FormSection, ToggleField, ToggleList } from '../users/FormField';
 import { WHOLE_COMPANY } from '../../departments/departmentOptions';
 import type { Department } from '../../../api/departments';
 import type { Store } from '../../../api/stores';
@@ -36,6 +36,13 @@ const buildDepartmentSchema = (existing: Department[] | undefined, stores: Store
 
 type DepartmentFields = z.infer<ReturnType<typeof buildDepartmentSchema>>;
 
+const SETTINGS = [
+  { name: 'headOptional', icon: UserX, label: 'No head needed', description: 'Admin or PC approve its work.' },
+  { name: 'alarmReminders', icon: BellRing, label: 'Checklist alarms', description: 'Rings their phones at the alarm times in Settings, and 30 minutes before a daily one closes.' },
+  { name: 'checklistNaAllowed', icon: CircleSlash, label: 'Allow N/A on checklists', description: 'Staff can mark a question as not applicable.' },
+  { name: 'checklistGalleryAllowed', icon: Images, label: 'Allow gallery photos', description: 'Staff can add a photo from the gallery, not only take one.' },
+] as const satisfies readonly { name: keyof DepartmentFields; icon: LucideIcon; label: string; description: string }[];
+
 interface DepartmentFormProps {
   onClose: () => void;
   department?: Department;
@@ -46,24 +53,24 @@ interface DepartmentFormProps {
 }
 
 const DepartmentHeads = ({ heads, isPending, headOptional }: { heads: AdminUser[]; isPending: boolean; headOptional: boolean }) => (
-  <FormField label="Department head" icon={UserCog}>
+  <FormField label="Department head">
     {isPending ? (
-      <Skeleton className="h-11 w-full rounded-xl" />
+      <Skeleton className="h-12 w-full rounded-xl" />
     ) : heads.length === 0 && headOptional ? (
-      <span className="px-1 t-meta font-display text-text-muted">No head, and that is fine for this department.</span>
+      <span className="t-meta font-display text-text-muted">No head, and that is fine for this department.</span>
     ) : heads.length === 0 ? (
-      <p className="flex items-start gap-1.5 px-1 t-meta font-display text-text-muted">
+      <p className="flex items-start gap-1.5 t-meta font-display text-text-muted">
         <UserX className="size-3.5 shrink-0 translate-y-0.5 text-warning" aria-hidden />
         <span><span className="font-semibold text-warning">No head yet.</span> Give a Manager or Senior this department on the People page.</span>
       </p>
     ) : (
-      <ul className="flex flex-col divide-y divide-border/60 rounded-xl border border-border/60">
+      <ul className="flex flex-col divide-y divide-border/60 rounded-xl border border-border">
         {heads.map((h) => {
           const name = `${h.firstName} ${h.lastName ?? ''}`.trim();
           return (
-            <li key={h.id} className="flex min-h-11 items-center gap-2.5 px-3 py-2">
+            <li key={h.id} className="flex min-h-12 items-center gap-3 px-3 py-2">
               <Avatar name={name} src={resolveAvatarUrl(h.avatarUrl)} size="sm" />
-              <span className="min-w-0 flex-1 truncate t-card font-display font-semibold text-text">{name}</span>
+              <span className="min-w-0 flex-1 break-words line-clamp-2 t-card font-display font-semibold text-text">{name}</span>
               <span className="flex shrink-0 items-center gap-1 t-meta font-display font-semibold text-gold-deep dark:text-gold">
                 <Crown className="size-3.5" aria-hidden />
                 {ROLE_LABEL[h.role]}
@@ -147,10 +154,10 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
           : 'Pick the store first, then name the department inside it.'
       }
       footer={footer}
-            draggable
+      draggable
     >
       <form id="department-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <fieldset disabled={isPending} className="flex flex-col gap-4 sm:gap-5 disabled:opacity-60">
+        <fieldset disabled={isPending} className="load-in flex flex-col gap-5 disabled:opacity-60">
           {(isEditing || !!typedName) && <FormPreview
             tone={previewTone}
             leadShape="square"
@@ -165,13 +172,14 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
           />}
 
           <FormSection title="Basics" icon={Building2} description="The store it sits in and its name there.">
-            <FormField htmlFor="storeId" label="Store" icon={StoreIcon} hint={storeIdValue ? undefined : 'Whole company suits teams like HR that serve every store.'}>
+            <FormField htmlFor="storeId" label="Store" hint={storeIdValue ? undefined : 'Whole company suits teams like HR that serve every store.'}>
               <Controller
                 control={control}
                 name="storeId"
                 render={({ field }) => (
                   <Combobox
                     id="storeId"
+                    icon={StoreIcon}
                     value={field.value}
                     onChange={(next) => { field.onChange(next); if (isSubmitted) void trigger('name'); }}
                     isLoading={isStoresLoading}
@@ -183,49 +191,28 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
               />
             </FormField>
 
-            <FormField htmlFor="name" label="Department name" icon={Building2} hint={storeName && typedName && !errors.name ? `Reads as “${typedName} · ${storeName}” wherever the store is not shown.` : undefined}>
-              <Input id="name" placeholder="e.g. Sales" autoFocus={finePointer} error={errors.name?.message} {...register('name')} />
+            <FormField htmlFor="name" label="Department name" hint={storeName && typedName && !errors.name ? `Reads as “${typedName} · ${storeName}” wherever the store is not shown.` : undefined}>
+              <Input id="name" icon={Building2} placeholder="e.g. Sales" autoFocus={finePointer} error={errors.name?.message} {...register('name')} />
             </FormField>
           </FormSection>
 
-          <FormSection title="How it works" icon={SlidersHorizontal} description="Who leads it and what its checklists allow.">
+          <FormSection title="How it works" icon={SlidersHorizontal} tone="bg-status-approve" description="Who leads it and what its checklists allow.">
             {isEditing && <DepartmentHeads heads={heads} isPending={isUsersLoading} headOptional={headOptional} />}
 
-            <Controller
-              control={control}
-              name="headOptional"
-              render={({ field }) => (
-                <ToggleField id="headOptional" checked={field.value} onChange={field.onChange} label="This department does not need a head" description={'Admin or PC approve its work, so it is left out of the "no head" warning.'} />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="alarmReminders"
-              render={({ field }) => (
-                <ToggleField id="alarmReminders" checked={field.value} onChange={field.onChange} label="Checklist alarms" description="Rings on their phones for each open checklist at the alarm times in Settings, and 30 minutes before a daily one closes. They can snooze it." />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="checklistNaAllowed"
-              render={({ field }) => (
-                <ToggleField id="checklistNaAllowed" checked={field.value} onChange={field.onChange} label="Allow N/A on checklists" description="Staff can mark a question as not applicable." />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="checklistGalleryAllowed"
-              render={({ field }) => (
-                <ToggleField id="checklistGalleryAllowed" checked={field.value} onChange={field.onChange} label="Allow gallery photos" description="Staff can add a photo from the gallery, not only take one." />
-              )}
-            />
+            <ToggleList>
+              {SETTINGS.map(({ name, ...row }) => (
+                <Controller
+                  key={name}
+                  control={control}
+                  name={name}
+                  render={({ field }) => <ToggleField id={name} checked={field.value} onChange={field.onChange} {...row} />}
+                />
+              ))}
+            </ToggleList>
           </FormSection>
 
-          <FormSection title="Week off" icon={CalendarOff} description="Days this team does not work.">
-            <FormField label="Weekly days off" icon={CalendarOff} hint="For anyone here without a week off of their own." error={errors.weekOffDays?.message}>
+          <FormSection title="Week off" icon={CalendarOff} tone="bg-gold-deep" description="Days this team does not work.">
+            <FormField label="Weekly days off" hint="For anyone here without a week off of their own." error={errors.weekOffDays?.message}>
               <Controller
                 control={control}
                 name="weekOffDays"

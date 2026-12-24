@@ -81,7 +81,7 @@ export const RadioCards = <T extends string>({ label, options, value, onChange, 
                 <span className={cn('t-meta font-display font-bold leading-snug break-words sm:t-card', state === 'on' ? 'text-text' : 'text-text-secondary')}>{o.label}</span>
                 {o.description && <span className="t-meta leading-snug text-text-muted line-clamp-1 max-sm:hidden">{o.description}</span>}
               </span>
-              <span className={cn('flex size-5 shrink-0 items-center justify-center self-start rounded-full border-2 transition-colors duration-150 ease-out', CHECK_STATE[state])} aria-hidden>
+              <span className={cn('hidden size-5 shrink-0 items-center justify-center self-start rounded-full border-2 transition-colors duration-150 ease-out', CHECK_STATE[state], '@[18rem]:flex')} aria-hidden>
                 <Check className="size-3" strokeWidth={3.5} />
               </span>
             </button>

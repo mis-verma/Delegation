@@ -1,7 +1,7 @@
 import { ChevronDown, FilePen, FileSpreadsheet, Plus } from 'lucide-react';
 import { Button, Fab, type FabAction } from '../../../../components';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { RoundIcon } from '../builder/BuilderSection';
+import { MENU_ROW, MenuActionContent } from '@/components/dropdown/MenuActionContent';
 
 interface NewChecklistMenuProps {
   onBlank: () => void;
@@ -11,14 +11,12 @@ interface NewChecklistMenuProps {
   unfinished: number;
 }
 
-const TONE: Record<string, string> = { blank: 'bg-primary-600', sheet: 'bg-status-verify', continue: 'bg-late' };
-
 /** Every way to make a checklist in one place: a split button on wide screens, the floating + with a sheet elsewhere. */
 export const NewChecklistMenu = ({ onBlank, onFromSheet, onContinue, unfinished }: NewChecklistMenuProps) => {
   const ways: FabAction[] = [
-    { key: 'blank', label: 'Start fresh', description: 'Build it step by step', icon: Plus, onClick: onBlank },
-    { key: 'sheet', label: 'From an Excel sheet', description: 'Many at once, one row per question', icon: FileSpreadsheet, onClick: onFromSheet },
-    ...(unfinished > 0 ? [{ key: 'continue', label: 'Continue an unfinished one', description: `${unfinished} started and not saved`, icon: FilePen, onClick: onContinue }] : []),
+    { key: 'blank', label: 'Start fresh', description: 'Build it step by step', icon: Plus, tone: 'bg-primary-600', onClick: onBlank },
+    { key: 'sheet', label: 'From an Excel sheet', description: 'Many at once, one row per question', icon: FileSpreadsheet, tone: 'bg-success-strong', onClick: onFromSheet },
+    ...(unfinished > 0 ? [{ key: 'continue', label: 'Continue an unfinished one', description: `${unfinished} started and not saved`, icon: FilePen, tone: 'bg-late', onClick: onContinue }] : []),
   ];
 
   return (
@@ -36,12 +34,8 @@ export const NewChecklistMenu = ({ onBlank, onFromSheet, onContinue, unfinished 
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={6} className="w-72">
             {ways.map((way) => (
-              <DropdownMenuItem key={way.key} onClick={way.onClick} className="cursor-pointer items-center gap-3 py-2 pointer-coarse:min-h-11">
-                <RoundIcon icon={way.icon} tone={TONE[way.key]} className="[&>svg]:text-white!" />
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-sm font-display font-semibold text-text">{way.label}</span>
-                  <span className="t-meta text-text-muted">{way.description}</span>
-                </span>
+              <DropdownMenuItem key={way.key} onClick={way.onClick} className={MENU_ROW}>
+                <MenuActionContent label={way.label} hint={way.description} icon={way.icon} tone={way.tone} />
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>

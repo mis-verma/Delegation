@@ -2,7 +2,7 @@ import { DepartmentField } from '../departments/DepartmentField';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Tag, Building2, Users, Clock, Route, Flag, ListTree, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { Tag, Building2, Users, Clock, Route, ListTree, SlidersHorizontal } from 'lucide-react';
 import { Input, Button, UserMultiSelect, Modal, DepartmentChip, IconChip, PriorityChip } from '../../components';
 import { PRIORITY_CONFIG } from '../tickets/ticketDisplay';
 import { cn } from '@/lib/utils';
@@ -41,11 +41,10 @@ const PILL = 'h-9 pointer-coarse:h-10 px-3 rounded-lg border t-meta font-display
 const PILL_ON = 'border-primary-500/50 bg-primary-500/10 text-primary-700 dark:text-primary-300';
 const PILL_OFF = 'border-border/60 bg-surface text-text-secondary hover:border-border-hover';
 
-const FieldLabel = ({ icon: Icon, htmlFor, children, optional }: { icon: LucideIcon; htmlFor?: string; children: string; optional?: boolean }) => (
-  <label htmlFor={htmlFor} className="flex items-center gap-1.5 t-label">
-    <Icon className="size-3.5 text-text-light" strokeWidth={2.5} aria-hidden />
+const FieldLabel = ({ htmlFor, children, optional }: { htmlFor?: string; children: string; optional?: boolean }) => (
+  <label htmlFor={htmlFor} className="t-label">
     {children}
-    {optional && <span className="font-medium text-text-light">(optional)</span>}
+    {optional && <span className="font-normal"> (optional)</span>}
   </label>
 );
 
@@ -141,27 +140,27 @@ export const CategoryForm = ({ onClose, category, onCreated }: CategoryFormProps
       footer={footer}
       draggable
     >
-      <form id="category-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 sm:gap-5" noValidate>
+      <form id="category-form" onSubmit={handleSubmit(onSubmit)} className="load-in flex flex-col gap-5" noValidate>
         <FormSection title="Basics" icon={Tag} description="What people pick on a ticket.">
         <div className="flex flex-col gap-1.5">
-          <FieldLabel icon={Tag} htmlFor="category-name">Name</FieldLabel>
-          <Input id="category-name" placeholder="e.g. Fan not working" autoComplete="off" error={errors.name?.message} {...register('name')} />
+          <FieldLabel htmlFor="category-name">Name</FieldLabel>
+          <Input id="category-name" icon={Tag} placeholder="e.g. Fan not working" autoComplete="off" error={errors.name?.message} {...register('name')} />
         </div>
 
         {isEditing && category ? (
           <SubcategoriesEditor categoryId={category.id} categoryDepartmentId={category.departmentId?.id} subcategories={liveSubcategories} />
         ) : (
           <div className="flex flex-col gap-1.5">
-            <FieldLabel icon={ListTree} htmlFor="category-subcategory" optional>Subcategory</FieldLabel>
-            <Input id="category-subcategory" placeholder="e.g. Ceiling fan" autoComplete="off" {...register('subcategory')} />
+            <FieldLabel htmlFor="category-subcategory" optional>Subcategory</FieldLabel>
+            <Input id="category-subcategory" icon={ListTree} placeholder="e.g. Ceiling fan" autoComplete="off" {...register('subcategory')} />
             <span className="t-meta text-text-muted">Add more from Edit after saving.</span>
           </div>
         )}
         </FormSection>
 
-        <FormSection title="Routing" icon={Route} description="Which team and people it goes to.">
+        <FormSection title="Routing" icon={Route} tone="bg-status-approve" description="Which team and people it goes to.">
         <div className="flex flex-col gap-1.5">
-          <FieldLabel icon={Building2} htmlFor="departmentId">Handled by</FieldLabel>
+          <FieldLabel htmlFor="departmentId">Handled by</FieldLabel>
           <Controller
             control={control}
             name="departmentId"
@@ -180,7 +179,7 @@ export const CategoryForm = ({ onClose, category, onCreated }: CategoryFormProps
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <FieldLabel icon={Users} optional>Who gets it</FieldLabel>
+          <FieldLabel optional>Who gets it</FieldLabel>
           <Controller
             control={control}
             name="assigneeIds"
@@ -192,10 +191,10 @@ export const CategoryForm = ({ onClose, category, onCreated }: CategoryFormProps
         </div>
         </FormSection>
 
-        <FormSection title="Defaults" icon={SlidersHorizontal} description="Filled in on new tickets for this category.">
+        <FormSection title="Defaults" icon={SlidersHorizontal} tone="bg-gold-deep" description="Filled in on new tickets for this category.">
 
         <div className="flex flex-col gap-2">
-          <FieldLabel icon={Flag} optional>Usual priority</FieldLabel>
+          <FieldLabel optional>Usual priority</FieldLabel>
           <div role="radiogroup" aria-label="Usual priority" className="flex flex-wrap gap-1.5">
             <button type="button" role="radio" aria-checked={!priority} onClick={() => setValue('priority', '', { shouldDirty: true })} className={cn(PILL, !priority ? PILL_ON : PILL_OFF)}>
               Not set
@@ -213,7 +212,7 @@ export const CategoryForm = ({ onClose, category, onCreated }: CategoryFormProps
         </div>
 
         <div className="flex flex-col gap-2">
-          <FieldLabel icon={Clock}>Due within</FieldLabel>
+          <FieldLabel>Due within</FieldLabel>
           <div role="radiogroup" aria-label="Due within" className="flex flex-wrap gap-1.5">
             {TAT_PRESETS.map(p => {
               const on = tatHours === p.hours;
@@ -229,6 +228,7 @@ export const CategoryForm = ({ onClose, category, onCreated }: CategoryFormProps
           </div>
           <Input
             id="tatHours"
+            icon={Clock}
             inputMode="numeric"
             placeholder="Or type hours, e.g. 36"
             aria-label="Due within, in hours"

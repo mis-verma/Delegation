@@ -3,7 +3,7 @@ import { CreateButton } from '../../../components/createButton';
 import { AppliedFilters, Fab, SlidingTabs, type FabAction } from '../../../components';
 import {
   ArrowDownAZ, ArrowUpDown, Building2, Clock, Crown, LayoutGrid, MapPinOff, ShieldCheck, Store, Table2,
-  UserCheck, Activity, Upload, Layers, MailCheck, List as ListIcon, Plus, Eye, Download, type LucideIcon,
+  UserCheck, Activity, Upload, FileSpreadsheet, Layers, MailCheck, List as ListIcon, Plus, Eye, Download, type LucideIcon,
 } from 'lucide-react';
 import {
   Button,
@@ -85,18 +85,19 @@ const QUICK_FILTERS: { key: FlagKey; label: string; icon: LucideIcon; tone: stri
   { key: 'invited', label: 'Not signed in yet', icon: MailCheck, tone: 'bg-primary-600' },
 ];
 
-const STATUS_TABS: { value: EntityStatusFilterValue; label: string; count: keyof UserToolbarProps['counts'] }[] = [
+const STATUS_TABS: { value: EntityStatusFilterValue; label: string; shortLabel?: string; count: keyof UserToolbarProps['counts'] }[] = [
   { value: 'all', label: 'All', count: 'all' },
   { value: 'active', label: 'Active', count: 'active' },
-  { value: 'inactive', label: 'Deactivated', count: 'inactive' },
+  { value: 'inactive', label: 'Deactivated', shortLabel: 'Inactive', count: 'inactive' },
 ];
 
 export const UserToolbar = ({
   searchText, onSearchText, filters, onFilters, counts, sort, onSort, view, onView, hasFilters, onClear,
   departmentOptions, storeOptions, shownCount, totalPeople, resultText, onNew, onImport, onPreloadForm, exportMenu,
 }: UserToolbarProps) => {
-  // Phones fit the toolbar on one row only with an icon-only Filter button.
   const phone = useMediaQuery('(max-width: 639px)');
+  // Below 1536px the button shows its icon alone, so search, status and actions still share one row.
+  const compact = useMediaQuery('(max-width: 1535px)');
   const [showOptions, setShowOptions] = useState(false);
 
   const places = [
@@ -120,23 +121,19 @@ export const UserToolbar = ({
 
   const fabActions: FabAction[] = [
     ...(onNew ? [{ key: 'new', label: 'New user', description: 'Add one person and send their invite', icon: Plus, onClick: onNew }] : []),
-    ...(onImport ? [{ key: 'import', label: 'Bulk import', description: 'Add many from an Excel sheet', icon: Upload, onClick: onImport }] : []),
+    ...(onImport ? [{ key: 'import', label: 'Bulk import', description: 'Add many from an Excel or CSV file', icon: FileSpreadsheet, tone: 'bg-success-strong', onClick: onImport }] : []),
   ];
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Same toolbar as Tickets and Delegation: views, search and scope in one row from 640px up; search and Filter, then scope, on phones. */}
+      {/* Same toolbar as Tickets and Delegation: search and scope on the left, views and actions on the right, in one row where there is room; search and Filter, then scope, on phones. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
-        <div className="hidden sm:block shrink-0">
-          <ViewToggle tabs={VIEW_TABS} value={view} onChange={onView} storageKey="view:people" />
-        </div>
-
         <SearchField
           value={searchText}
           onChange={onSearchText}
           label="Search people by name, email, phone or employee ID"
           placeholder="Search name, email, phone or ID"
-          className="order-1 sm:order-none sm:basis-56 lg:max-w-xs"
+          className="order-1 sm:order-none sm:basis-44 lg:max-w-xs"
         />
 
         <SlidingTabs
@@ -144,13 +141,16 @@ export const UserToolbar = ({
           pressed
           size="sm"
           fill="phone"
-          className="order-3 max-sm:basis-full sm:w-auto sm:flex-none sm:shrink-0"
-          options={STATUS_TABS.map(({ value, label, count }) => ({ value, label, badge: counts[count] }))}
+          className="order-3 sm:order-none max-sm:basis-full sm:w-auto sm:flex-none sm:shrink-0"
+          options={STATUS_TABS.map(({ count, ...tab }) => ({ ...tab, badge: counts[count] }))}
           value={filters.status}
           onChange={(status) => onFilters({ status })}
         />
 
         <div className="order-2 sm:order-none flex items-center gap-2 shrink-0 ml-auto">
+        <div className="hidden sm:block shrink-0">
+          <ViewToggle iconOnly tabs={VIEW_TABS} value={view} onChange={onView} storageKey="view:people" />
+        </div>
         <OptionsSheet
           isOpen={showOptions}
           setIsOpen={setShowOptions}
@@ -160,7 +160,7 @@ export const UserToolbar = ({
           canReset={hasFilters || sort !== 'name'}
           showLabel={`Show ${shownCount} ${shownCount === 1 ? 'person' : 'people'}`}
           triggerLabel="Filter"
-          iconOnly={phone}
+          iconOnly={compact}
         >
           {phone && (
             <OptionSection icon={Eye} label="View">
@@ -230,7 +230,7 @@ export const UserToolbar = ({
             onClick={onNew}
             onPreload={onPreloadForm}
             className="hidden md:inline-flex"
-            menu={onImport ? [{ key: 'import', label: 'Bulk import', hint: 'Add many from an Excel sheet', icon: Upload, onSelect: onImport }] : undefined}
+            menu={onImport ? [{ key: 'import', label: 'Bulk import', hint: 'Add many from an Excel or CSV file', icon: FileSpreadsheet, tone: 'bg-success-strong', onSelect: onImport }] : undefined}
             menuLabel="More ways to add people"
           />
         ) : onImport && (

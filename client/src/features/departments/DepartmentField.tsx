@@ -92,7 +92,7 @@ export const DepartmentField = ({
     <>
       <DepartmentTile name={picked?.shortName ?? null} size="sm" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn('truncate text-sm font-medium', picked ? 'text-text' : 'text-text-muted')}>
+        <span className={cn('truncate text-sm font-medium leading-tight', picked ? 'text-text' : 'text-text-muted')}>
           {isLoading ? 'Loading…' : picked ? (multiple ? pickedList.map((d) => d.name).join(', ') : hintOf(picked) ? picked.shortName : picked.name) : noneLabel ?? 'Choose a department'}
         </span>
         {picked && subLine && <span className="truncate t-meta leading-tight text-text-muted">{subLine}</span>}
@@ -177,15 +177,12 @@ export const DepartmentField = ({
       aria-label={picked ? `Department: ${pickedList.map((d) => d.name).join(', ')}. Change` : 'Choose a department'}
       title="Change department"
       className={cn(
-        'group/dept flex h-10 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface pl-1.5 pr-3 text-left outline-none transition-colors duration-150 ease-out hover:border-border-hover focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-primary-500/20 [-webkit-tap-highlight-color:transparent] pointer-coarse:h-11',
+        'group/dept field-box flex min-w-0 cursor-pointer items-center gap-2 py-0.5 pl-1.5 text-left [-webkit-tap-highlight-color:transparent]',
         className,
       )}
     >
       {body}
-      <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-600 dark:text-primary-300">
-        {picked ? 'Change' : 'Pick'}
-        <ChevronDown size={16} strokeWidth={2.5} className="transition-transform duration-150 group-aria-expanded/dept:rotate-180" aria-hidden="true" />
-      </span>
+      <ChevronDown size={16} className="shrink-0 text-text-muted transition-transform duration-150 group-aria-expanded/dept:rotate-180" aria-hidden="true" />
     </button>
   );
 

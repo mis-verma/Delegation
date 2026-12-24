@@ -2,6 +2,8 @@ import * as React from "react"
 import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 
+import { mergeRefs } from "@/lib/mergeRefs"
+import { useExitGhost } from "@/lib/useExitGhost"
 import { cn } from "@/lib/utils"
 import { useCloseOnBack } from "@/lib/useCloseOnBack"
 
@@ -33,12 +35,14 @@ function SheetOverlay({
   className,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
+  const exitRef = useExitGhost<HTMLDivElement>()
   return (
     <SheetPrimitive.Overlay
+      ref={exitRef}
       data-slot="sheet-overlay"
       className={cn(
         "fixed inset-0 z-60 bg-black/50",
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:duration-200 data-[state=closed]:duration-150",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:duration-300 data-[state=closed]:duration-220 data-[state=closed]:fill-mode-forwards",
         className,
       )}
       {...props}
@@ -51,20 +55,24 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  ref,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
+  const exitRef = useExitGhost<HTMLDivElement>()
+  const contentRef = React.useMemo(() => mergeRefs(exitRef, ref), [exitRef, ref])
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
+        ref={contentRef}
         data-slot="sheet-content"
         className={cn(
           "fixed z-60 flex flex-col bg-surface text-text shadow-2xl shadow-black/10 outline-none",
           "transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]",
-          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-200 data-[state=closed]:duration-150",
+          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-300 data-[state=closed]:duration-220 data-[state=closed]:fill-mode-forwards",
 
           side === "right" &&
             "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-full sm:max-w-md border-l border-border",

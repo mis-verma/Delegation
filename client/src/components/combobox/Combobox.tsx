@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Check, ChevronDown, CornerDownLeft, Plus, Search, SearchX, X } from 'lucide-react';
+import { Check, ChevronDown, CornerDownLeft, Plus, Search, SearchX, X, type LucideIcon } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { Loader } from '../loaders/Loader';
@@ -42,6 +42,8 @@ interface ComboboxProps {
   createNewLabel?: string;
   label?: string;
   searchPlaceholder?: string;
+  /** Sits inside the field, at its start, unless the chosen option brings its own picture. */
+  icon?: LucideIcon;
 }
 
 export const Combobox = ({
@@ -58,6 +60,7 @@ export const Combobox = ({
   createNewLabel = 'Create new',
   label,
   searchPlaceholder,
+  icon: Icon,
 }: ComboboxProps) => {
   const isPhone = useMediaQuery('(max-width: 639px)');
   const allOptions = useMemo<ComboboxOption[]>(
@@ -148,11 +151,13 @@ export const Combobox = ({
       disabled={disabled || isLoading}
       aria-expanded={open}
       className={cn(
-        'field-box flex items-center gap-2 cursor-pointer',
+        'group/combo field-box flex items-center gap-2 cursor-pointer',
         className,
       )}
     >
-      {!isLoading && selected?.value && selected.lead}
+      {!isLoading && selected?.value && selected.lead ? selected.lead : Icon && (
+        <Icon className="size-4 shrink-0 text-text-light transition-colors duration-150 group-aria-expanded/combo:text-primary-600 dark:group-aria-expanded/combo:text-primary-300" aria-hidden />
+      )}
       <span className={cn('flex-1 min-w-0 text-left line-clamp-2 break-words leading-snug', selected?.label ? 'text-text' : 'text-text-light font-normal')}>
         {isLoading ? 'Loading...' : (selected?.pickedLabel || selected?.label || placeholder)}
       </span>

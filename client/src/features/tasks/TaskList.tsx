@@ -5,7 +5,7 @@ import { TaskTeamStrip } from './TaskTeamStrip';
 import { useSearchParams } from "react-router";
 import { readKept, writeKept } from "../../lib/keptForm";
 import { toast } from "sonner";
-import { Wand2, Save, Inbox, X, Plus, Upload, Layers, UserCheck, PenLine } from "lucide-react";
+import { Wand2, Save, Inbox, X, Plus, FileSpreadsheet, Layers, UserCheck, PenLine } from "lucide-react";
 import { Skeleton, Fab, ViewToggle, EmptyState, InlineError, Button, SearchField, type ViewTab } from "../../components";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import { TableSkeleton } from "../../components/dataTable";
@@ -557,8 +557,8 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
                   onClick={() => setShowForm(true)}
                   className="hidden md:inline-flex"
                   menu={isVerifier ? [
-                    { key: 'smart', label: 'Smart Add', hint: 'Type it in plain words, the form fills itself', icon: Wand2, onSelect: () => setShowSmartModal(true) },
-                    { key: 'bulk', label: 'Bulk import', hint: 'Upload a sheet, create many at once', icon: Upload, onSelect: () => setShowBulkImport(true) },
+                    { key: 'smart', label: 'Smart Add', hint: 'Type it in plain words, the form fills itself', icon: Wand2, tone: 'bg-status-verify', onSelect: () => setShowSmartModal(true) },
+                    { key: 'bulk', label: 'Bulk import', hint: 'Add many from an Excel or CSV file', icon: FileSpreadsheet, tone: 'bg-success-strong', onSelect: () => setShowBulkImport(true) },
                   ] : undefined}
                 />
 
@@ -570,8 +570,8 @@ export const TaskList = ({ userId, hideHeader = false, lockCategory, title, empt
                   actions={[
                     { key: 'new', label: 'New delegation', description: 'Give someone a piece of work', icon: Plus, onClick: () => setShowForm(true) },
                     ...(isVerifier ? [
-                      { key: 'smart', label: 'Smart Add', description: 'Type or say it, the details fill in', icon: Wand2, onClick: () => setShowSmartModal(true) },
-                      { key: 'bulk-import', label: 'Bulk import', description: 'Add many from an Excel sheet', icon: Upload, onClick: () => setShowBulkImport(true) },
+                      { key: 'smart', label: 'Smart Add', description: 'Type or say it, the details fill in', icon: Wand2, tone: 'bg-status-verify', onClick: () => setShowSmartModal(true) },
+                      { key: 'bulk-import', label: 'Bulk import', description: 'Add many from an Excel or CSV file', icon: FileSpreadsheet, tone: 'bg-success-strong', onClick: () => setShowBulkImport(true) },
                     ] : []),
                   ]}
                 />

@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { CheckCircle2, Copy, Eye, EyeOff, KeyRound, Wand2 } from 'lucide-react';
-import { Button, Input, NoticeBanner } from '../../../components';
+import { ChevronRight, Copy, Eye, EyeOff, KeyRound, Wand2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button, Input, ResultHero } from '../../../components';
+import { MenuActionContent } from '../../../components/dropdown/MenuActionContent';
 import { useResetUserPasswordMutation } from '../hook';
 import { MIN_PASSWORD_LENGTH, copyText, generatePassword } from './passwordTools';
 
@@ -23,34 +25,25 @@ interface PasswordSharedPanelProps {
 }
 
 export const PasswordSharedPanel = ({ password, email, codeSent = false, onDone }: PasswordSharedPanelProps) => (
-  <NoticeBanner tone="success" icon={CheckCircle2} className="flex-col">
-    <div className="flex flex-col gap-3">
-      <p className="font-semibold">Temporary password ready. Share it with them.</p>
-      <div className="flex flex-col gap-1.5">
-        {email && <p className="text-text-secondary">{email}</p>}
-        <div className="flex items-center gap-2">
-          <code className="flex-1 min-w-0 truncate px-3 py-2 rounded-md border border-border bg-surface text-text text-sm font-mono select-all">
-            {password}
-          </code>
-          <Button type="button" variant="outline" size="sm" onClick={() => copyText(password)}>
-            <Copy size={14} aria-hidden />
-            Copy
-          </Button>
-        </div>
-      </div>
+  <div className="flex flex-col gap-4 duration-200 ease-out animate-in fade-in slide-in-from-bottom-2">
+    <ResultHero title="Temporary password ready" detail={email} className="pt-4 pb-0" />
+    <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-hover/50 py-2 pl-4 pr-2">
+      <code className="min-w-0 flex-1 break-all font-mono text-base font-semibold text-text select-all">{password}</code>
+      <Button type="button" variant="outline" size="sm" onClick={() => copyText(password)}>
+        <Copy aria-hidden />
+        Copy
+      </Button>
+    </div>
+    <div className="flex flex-col gap-2 text-sm leading-relaxed text-text-secondary">
       {codeSent && (
-        <p className="font-medium text-text">
+        <p>
           We also emailed {email ?? 'them'} a 6-digit code. They can use it on the sign-in page under "Have a code? Set password" instead of this password.
         </p>
       )}
-      <p className="text-text-secondary">
-        They choose their own password the first time they sign in, so only they will ever know it. You will not be able to see this one again after you close this.
-      </p>
-      <div>
-        <Button type="button" variant="primary" size="sm" onClick={onDone}>Done</Button>
-      </div>
+      <p>Share it now: you will not see it again after you close this. They choose their own password the first time they sign in.</p>
     </div>
-  </NoticeBanner>
+    <Button type="button" variant="primary" size="sm" onClick={onDone} className="w-full sm:w-auto sm:self-end">Done</Button>
+  </div>
 );
 
 interface ResetPasswordSectionProps {
@@ -59,6 +52,8 @@ interface ResetPasswordSectionProps {
   defaultExpanded?: boolean;
   onFinished?: () => void;
 }
+
+const PANEL = 'flex flex-col gap-3 duration-200 ease-out animate-in fade-in slide-in-from-top-1';
 
 export const ResetPasswordSection = ({ userId, email, defaultExpanded = false, onFinished }: ResetPasswordSectionProps) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -104,24 +99,26 @@ export const ResetPasswordSection = ({ userId, email, defaultExpanded = false, o
 
   if (!expanded) {
     return (
-      <div className="pt-3 border-t border-border">
-        <Button type="button" variant="ghost" size="sm" onClick={() => setExpanded(true)}>
-          <KeyRound className="size-3.5" aria-hidden />
-          Reset password
-        </Button>
-      </div>
+      <button
+        type="button"
+        onClick={() => setExpanded(true)}
+        className="flex min-h-14 w-full shrink-0 cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 outline-none transition-[border-color,scale] duration-150 ease-out hover:border-border-hover active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40"
+      >
+        <MenuActionContent size="sheet" icon={KeyRound} tone="bg-primary-600" label="Reset password" hint="Make a temporary one to share" />
+        <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden />
+      </button>
     );
   }
 
   if (!manual) {
     return (
-      <div className={defaultExpanded ? 'flex flex-col gap-3' : 'flex flex-col gap-3 pt-3 border-t border-border'}>
+      <div className={cn(PANEL, !defaultExpanded && 'rounded-xl border border-border p-4')}>
         <p className="text-sm font-display text-text-secondary leading-relaxed">
           Make a temporary password and share it with them. They will be asked to choose their own the first time they sign in, so nobody else ever knows it.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="primary" size="sm" onClick={createTemporary} isLoading={resetMutation.isPending}>
-            <Wand2 size={13} aria-hidden />
+            <Wand2 aria-hidden />
             Create temporary password
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => setManual(true)} disabled={resetMutation.isPending}>
@@ -138,7 +135,7 @@ export const ResetPasswordSection = ({ userId, email, defaultExpanded = false, o
 
   return (
     <form
-      className={defaultExpanded ? 'flex flex-col gap-3' : 'flex flex-col gap-3 pt-3 border-t border-border'}
+      className={cn(PANEL, !defaultExpanded && 'rounded-xl border border-border p-4')}
       onSubmit={(e) => { e.preventDefault(); handleReset(); }}
       noValidate
     >
@@ -157,11 +154,11 @@ export const ResetPasswordSection = ({ userId, email, defaultExpanded = false, o
       />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={generate} disabled={resetMutation.isPending}>
-          <Wand2 size={13} aria-hidden />
+          <Wand2 aria-hidden />
           Generate
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={() => copyText(password)} disabled={!password || resetMutation.isPending}>
-          <Copy size={14} aria-hidden />
+          <Copy aria-hidden />
           Copy
         </Button>
         <span className="flex-1" />

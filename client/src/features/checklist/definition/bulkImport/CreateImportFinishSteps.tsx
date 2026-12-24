@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import { DatePicker, InlineError } from '../../../../components';
-import { ImportCard, ImportResult } from '../../../../components/importDialog';
+import { ImportCard, ImportResult, STEP_SCROLL } from '../../../../components/importDialog';
 import { RadioCards, type RadioCardOption } from '../../../../components/radioCards';
 import type { CreateImportSummary } from '../../../../api/checklistCreateImport';
 import { TimeFields } from './TimeFields';
-import { STEP_SCROLL } from './sheetSteps';
 import { describeGroup, plural, shortList, toDayKey, usesBatchTimes, usesStartDate, type EditableGroup, type ResponseMode, type ScheduleState } from './createImportModel';
 
 const RESPONSE_MODES: readonly RadioCardOption<ResponseMode>[] = [

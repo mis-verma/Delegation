@@ -3,6 +3,7 @@ import { haptic } from '../../lib/haptics';
 import { createPortal } from 'react-dom';
 import { MoreHorizontal, Plus, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { MenuActionContent, SHEET_ROW } from '../dropdown/MenuActionContent';
 import { useCloseOnBack } from '../../lib/useCloseOnBack';
 import { useHideOnScroll } from '../../lib/useHideOnScroll';
 
@@ -10,6 +11,8 @@ export interface FabAction {
   key: string;
   label: string;
   icon: LucideIcon;
+  /** Solid fill for its round icon. */
+  tone?: string;
   onClick: () => void;
   description?: string;
   disabled?: boolean;
@@ -144,20 +147,15 @@ export const Fab = ({ actions, icon, sheetTitle = 'Create', 'aria-label': ariaLa
                     type="button"
                     onClick={() => runAction(action)}
                     disabled={action.disabled}
-                    className="w-full flex items-center gap-3 min-h-16 px-1 py-2 rounded-xl text-left cursor-pointer transition-colors duration-150 ease-out pointer-fine:hover:bg-surface-hover active:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]"
+                    className={SHEET_ROW}
                   >
-                    <span className="flex items-center justify-center size-11 shrink-0 rounded-xl bg-primary-500/10 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">
-                      <action.icon className="size-5" strokeWidth={2.25} aria-hidden />
-                    </span>
-                    <span className="flex flex-col min-w-0">
-                      <span className="flex items-center gap-1.5 t-card font-display font-semibold text-text">
-                        {action.label}
-                        {action.badge && (
-                          <span className="t-meta font-semibold px-1.5 rounded-md bg-surface-hover text-text-muted">{action.badge}</span>
-                        )}
-                      </span>
-                      {action.description && <span className="t-meta text-text-muted">{action.description}</span>}
-                    </span>
+                    <MenuActionContent
+                      label={action.badge ? <span className="flex items-center gap-1.5">{action.label}<span className="rounded-md bg-surface-hover px-1.5 t-meta font-semibold text-text-muted">{action.badge}</span></span> : action.label}
+                      hint={action.description}
+                      icon={action.icon}
+                      tone={action.tone ?? 'bg-primary-600'}
+                      size="sheet"
+                    />
                   </button>
                 </li>
               ))}

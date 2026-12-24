@@ -12,6 +12,7 @@ import {
   usePresenceQuery,
 } from '../hook';
 import { useStoresQuery } from '../../tickets/hook';
+import { useMediaQuery } from '../../../lib/useMediaQuery';
 import { useAuth } from '../../../context/AuthContext';
 import { UserCard, UserCardSkeleton } from './UserCard';
 import { UserTable } from './UserTable';
@@ -86,6 +87,7 @@ export const UserList = () => {
   const confirm = useConfirm();
   const { user: me } = useAuth();
   const isPc = me?.role === 'PC';
+  const phone = useMediaQuery('(max-width: 639px)');
 
   const departmentsById = useMemo(() => new Map((departments ?? []).map(d => [d.id, d])), [departments]);
   const departmentNames = useMemo(() => new Map((departments ?? []).map(d => [d.id, d.name])), [departments]);
@@ -342,6 +344,7 @@ export const UserList = () => {
         onPreloadForm={preloadForm}
         exportMenu={
           <ExportMenu
+            iconOnly={!phone}
             disabled={filtered.length === 0}
             aria-label="Export the people in this list"
             filename="people-by-department"

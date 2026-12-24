@@ -11,6 +11,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: ReactNode;
   error?: string;
   suffix?: ReactNode;
+  /** Sits inside the field, at its start. */
   icon?: LucideIcon;
   iconClassName?: string;
   containerClassName?: string;
@@ -45,16 +46,17 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               labelClassName
             )}
           >
-            {Icon && (
-              <Icon
-                className={cn("size-4 text-text-light group-focus-within/input:text-primary-500 transition-colors", iconClassName)}
-              />
-            )}
             {label}
           </label>
         )}
 
         <div className="relative flex items-center group">
+          {Icon && (
+            <Icon
+              aria-hidden
+              className={cn("pointer-events-none absolute left-3 size-4 text-text-light transition-colors duration-150 group-focus-within:text-primary-600 dark:group-focus-within:text-primary-300", iconClassName)}
+            />
+          )}
           <input
             id={id}
             ref={ref}
@@ -62,6 +64,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-describedby={errorId}
             className={cn(
               "field-box",
+              Icon && "pl-9",
               suffix && "pr-11",
               className
             )}

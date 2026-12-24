@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router';
-import { Copy, MoreVertical, PauseCircle, Pencil, PlayCircle, Trash2, UserPlus } from 'lucide-react';
+import { Copy, MoreVertical, Pause, Pencil, Play, Trash2, UserPlus } from 'lucide-react';
 import { Dropdown, Switch } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
 import { useSetChecklistDefinitionActiveMutation } from '../hook';
@@ -52,6 +52,11 @@ const DefinitionToggle = ({ definition }: DefinitionProps) => {
   );
 };
 
+const SWITCH_LOOK = {
+  pause: { label: 'Pause', hint: "Take it off everyone's list", icon: Pause, tone: 'bg-gold-deep' },
+  resume: { label: 'Resume', hint: "Put it back on people's lists", icon: Play, tone: 'bg-success-strong' },
+} as const;
+
 export const DefinitionMenu = ({ definition, onDelete, deleting, withPause = false }: DefinitionMenuProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -66,17 +71,17 @@ export const DefinitionMenu = ({ definition, onDelete, deleting, withPause = fal
         align="end"
         title={name}
         items={[
-          { label: 'Edit in builder', icon: Pencil, onClick: () => navigate(`/admin/scheduled-checklists/builder/${id}`) },
-          ...(canPause ? [{ label: isActive ? 'Pause' : 'Resume', icon: isActive ? PauseCircle : PlayCircle, onClick: () => setActive.mutate({ id, isActive: !isActive }) }] : []),
-          { label: 'Duplicate', icon: Copy, onClick: () => navigate(`/admin/scheduled-checklists/builder?copyFrom=${id}`) },
-          ...(user?.role === 'ADMIN' ? [{ label: 'Delete', icon: Trash2, variant: 'destructive' as const, separatorBefore: true, onClick: onDelete }] : []),
+          { label: 'Edit in builder', hint: 'Questions, people and times', icon: Pencil, tone: 'bg-primary-600', onClick: () => navigate(`/admin/scheduled-checklists/builder/${id}`) },
+          ...(canPause ? [{ ...SWITCH_LOOK[isActive ? 'pause' : 'resume'], onClick: () => setActive.mutate({ id, isActive: !isActive }) }] : []),
+          { label: 'Duplicate', hint: 'Start a new one from this', icon: Copy, tone: 'bg-status-approve', onClick: () => navigate(`/admin/scheduled-checklists/builder?copyFrom=${id}`) },
+          ...(user?.role === 'ADMIN' ? [{ label: 'Delete', hint: 'Its past runs go too', icon: Trash2, tone: 'bg-alert', variant: 'destructive' as const, separatorBefore: true, onClick: onDelete }] : []),
         ]}
         trigger={
           <button
             type="button"
             aria-label={`More actions for ${name}`}
             disabled={deleting}
-            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-muted outline-none transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 sm:size-9 pointer-coarse:size-11"
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-muted outline-none transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 data-[state=open]:bg-surface-hover data-[state=open]:text-text sm:size-9 pointer-coarse:size-11"
           >
             <MoreVertical size={16} aria-hidden />
           </button>
