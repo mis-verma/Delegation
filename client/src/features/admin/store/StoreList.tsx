@@ -5,10 +5,11 @@ import { Plus, Store as StoreIcon, ArrowDownAZ, Users, Building2, type LucideIco
 import { OptionSection, OptionSelect } from '../../../components/optionsSheet';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
 import { OrgStatusSection, OrgTableSkeleton, OrgToolbar } from '../directory/OrgToolbar';
-import { useDirectoryView } from '../directory/useDirectoryView';
+import { DIRECTORY_VIEW_TABS, useDirectoryView } from '../directory/useDirectoryView';
 import { useOrgList } from '../directory/useOrgList';
 import { useMonthScores } from '../directory/orgScoreData';
 import {
+  COMPACT_GRID,
   EmptyState,
   FormChunkFallback,
   FormLoadError,
@@ -31,7 +32,6 @@ const SORT_LABEL: Record<SortKey, string> = { name: 'Name A-Z', staff: 'Staff, m
 const SORT_ICON: Record<SortKey, LucideIcon> = { name: ArrowDownAZ, staff: Users, departments: Building2 };
 
 const SKELETON_COUNT = 6;
-const GRID_CLASS = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[112rem]:grid-cols-4 gap-3';
 const NOUN = ['store', 'stores'] as const;
 const matches = (st: Store, needle: string) => [st.name, st.code, st.address].some((v) => (v ?? '').toLowerCase().includes(needle));
 
@@ -144,7 +144,7 @@ export const StoreList = () => {
 
   const renderContent = () => {
     if (isPending) return showTable ? <OrgTableSkeleton /> : (
-      <div className={GRID_CLASS}>
+      <div className={COMPACT_GRID}>
         {Array.from({ length: SKELETON_COUNT }).map((_, i) => <StoreCardSkeleton key={i} />)}
       </div>
     );
@@ -190,7 +190,7 @@ export const StoreList = () => {
     }
 
     return (
-      <LoadIn className={GRID_CLASS}>
+      <LoadIn className={COMPACT_GRID}>
         {pageStores.map(s => {
           const count = memberCounts?.get(s.id);
           return (
@@ -221,8 +221,7 @@ export const StoreList = () => {
         searchLabel="Search stores"
         searchPlaceholder="Search stores"
         {...list.toolbar}
-        view={view}
-        onView={setView}
+        views={{ tabs: DIRECTORY_VIEW_TABS, value: view, onChange: setView, storageKey: 'view:directory' }}
         newLabel="New store"
         onNew={() => setShowForm(true)}
         onPreloadForm={loadStoreForm}

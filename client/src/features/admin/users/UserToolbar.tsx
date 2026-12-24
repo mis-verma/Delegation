@@ -18,6 +18,7 @@ import {
   OptionsSheet, OptionSection, OptionSelect, ChoiceChip, ChoiceIcon, ChoiceWrap, ChoiceClear,
 } from '../../../components/optionsSheet';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
+import { OrgStatusSection } from '../directory/OrgToolbar';
 import { ROLE_META, ROLE_ORDER } from '../roleBadge';
 import type { SortDir, UserFilters, UserSortKey, UserView } from './useFilteredUsers';
 
@@ -52,9 +53,9 @@ const VIEW_TABS: ViewTab<UserView>[] = [
   { key: 'table', label: 'Table', icon: Table2, mobileHidden: true },
 ];
 
-type PhoneView = Exclude<UserView, 'table'>;
-const PHONE_VIEW_LABEL: Record<PhoneView, string> = { cards: 'Cards', group: 'Teams', list: 'List' };
-const PHONE_VIEW_ICON: Record<PhoneView, LucideIcon> = { cards: LayoutGrid, group: Building2, list: ListIcon };
+type PhoneView = Extract<UserView, 'cards' | 'group'>;
+const PHONE_VIEW_LABEL: Record<PhoneView, string> = { cards: 'Everyone', group: 'By team' };
+const PHONE_VIEW_ICON: Record<PhoneView, LucideIcon> = { cards: ListIcon, group: Building2 };
 
 const SORT_LABEL: Record<UserSortKey, string> = {
   name: 'Name',
@@ -106,6 +107,7 @@ export const UserToolbar = ({
   ] as const;
 
   const filterChips: { key: string; label: string; icon: LucideIcon; clear: () => void }[] = [
+    ...(phone && filters.status !== 'all' ? [{ key: 'status', label: filters.status === 'active' ? 'Active' : 'Inactive', icon: UserCheck, clear: () => onFilters({ status: 'all' }) }] : []),
     ...(filters.role ? [{ key: 'role', label: ROLE_META[filters.role].label, icon: ShieldCheck, clear: () => onFilters({ role: '' }) }] : []),
     ...places.filter((p) => filters[p.key]).map((p) => {
       const picked = p.options.find((o) => o.value === filters[p.key]);
@@ -126,28 +128,27 @@ export const UserToolbar = ({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Same toolbar as Tickets and Delegation: search and scope on the left, views and actions on the right, in one row where there is room; search and Filter, then scope, on phones. */}
+      {/* Same toolbar as Tickets and Delegation: search and scope on the left, views and actions on the right, in one row where there is room; phones keep search and Filter, with the scope inside Filter. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
         <SearchField
           value={searchText}
           onChange={onSearchText}
           label="Search people by name, email, phone or employee ID"
           placeholder="Search name, email, phone or ID"
-          className="order-1 sm:order-none sm:basis-44 lg:max-w-xs"
+          className="sm:basis-44 lg:max-w-xs"
         />
 
         <SlidingTabs
           label="Show people"
           pressed
           size="sm"
-          fill="phone"
-          className="order-3 sm:order-none max-sm:basis-full sm:w-auto sm:flex-none sm:shrink-0"
+          className="shrink-0 max-sm:hidden"
           options={STATUS_TABS.map(({ count, ...tab }) => ({ ...tab, badge: counts[count] }))}
           value={filters.status}
           onChange={(status) => onFilters({ status })}
         />
 
-        <div className="order-2 sm:order-none flex items-center gap-2 shrink-0 ml-auto">
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
         <div className="hidden sm:block shrink-0">
           <ViewToggle iconOnly tabs={VIEW_TABS} value={view} onChange={onView} storageKey="view:people" />
         </div>
@@ -163,9 +164,12 @@ export const UserToolbar = ({
           iconOnly={compact}
         >
           {phone && (
-            <OptionSection icon={Eye} label="View">
-              <OptionSelect labels={PHONE_VIEW_LABEL} icons={PHONE_VIEW_ICON} value={view === 'table' ? 'cards' : view} onChange={onView} />
-            </OptionSection>
+            <>
+              <OptionSection icon={Eye} label="View">
+                <OptionSelect labels={PHONE_VIEW_LABEL} icons={PHONE_VIEW_ICON} value={view === 'group' ? 'group' : 'cards'} onChange={onView} />
+              </OptionSection>
+              <OrgStatusSection value={filters.status} onChange={(status) => onFilters({ status })} counts={counts} />
+            </>
           )}
 
           <OptionSection icon={ArrowUpDown} label="Sort by">

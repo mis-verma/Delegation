@@ -25,6 +25,32 @@ const Choice = ({ name, active, onPick, children }: ChoiceProps) => (
   </button>
 );
 
+interface IconGridProps {
+  label: string;
+  /** Empty when nothing is picked. */
+  icon: string;
+  /** Fill behind the picked icon. */
+  solid: string;
+  onIcon: (key: string) => void;
+}
+
+export const IconGrid = ({ label, icon, solid, onIcon }: IconGridProps) => (
+  <div role="radiogroup" aria-label={label} className="grid grid-cols-6 @2xs:grid-cols-8 @sm:grid-cols-12">
+    {LABEL_ICONS.map(({ key, name, icon: Icon }) => (
+      <Choice key={key} name={name} active={key === icon} onPick={() => onIcon(key)}>
+        <span
+          className={cn(
+            'flex size-8 items-center justify-center rounded-full transition-[background-color,color,scale] duration-150 ease-out group-active:scale-90',
+            key === icon ? cn('text-white', solid) : 'text-text-secondary group-hover:bg-surface-hover group-hover:text-text',
+          )}
+        >
+          <Icon className="size-4" aria-hidden />
+        </span>
+      </Choice>
+    ))}
+  </div>
+);
+
 interface LabelStylePickerProps {
   color: string;
   icon: string;
@@ -55,20 +81,7 @@ export const LabelStylePicker = ({ color, icon, onColor, onIcon }: LabelStylePic
     </div>
     <div className="flex flex-col gap-1.5">
       <span className="t-label">Icon</span>
-      <div role="radiogroup" aria-label="Label icon" className="grid grid-cols-6 @2xs:grid-cols-8 @sm:grid-cols-12">
-        {LABEL_ICONS.map(({ key, name, icon: Icon }) => (
-          <Choice key={key} name={name} active={key === icon} onPick={() => onIcon(key)}>
-            <span
-              className={cn(
-                'flex size-8 items-center justify-center rounded-full transition-[background-color,color,scale] duration-150 ease-out group-active:scale-90',
-                key === icon ? cn('text-white', labelSolidClass({ name, color })) : 'text-text-secondary group-hover:bg-surface-hover group-hover:text-text',
-              )}
-            >
-              <Icon className="size-4" aria-hidden />
-            </span>
-          </Choice>
-        ))}
-      </div>
+      <IconGrid label="Label icon" icon={icon} solid={labelSolidClass({ name: icon, color })} onIcon={onIcon} />
     </div>
   </div>
 );

@@ -1,4 +1,5 @@
 import { apiFetch } from "./http";
+import type { CategoryPriority } from "./categories";
 
 export type Settings = {
     defaultTatHours : number;
@@ -25,6 +26,10 @@ export type Settings = {
     inboundMessageRetentionDays : number;
     autoCloseDays : number;
     employeeIdPrefix : string;
+    categoryDepartmentId : string | null;
+    categoryPriority : CategoryPriority | null;
+    categoryTatHours : number | null;
+    categoryHeadWhenBlank : boolean;
 }
 
 export type PublicSettings = Pick<Settings, 'maintenanceMode' | 'maintenanceMessage' | 'orgName' | 'logoUrl' | 'androidAppUrl' | 'iosAppUrl' | 'liveOnlyAttachments'>

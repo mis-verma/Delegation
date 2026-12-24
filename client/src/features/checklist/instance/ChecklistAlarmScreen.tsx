@@ -63,7 +63,7 @@ export const ChecklistAlarmScreen = ({ alarms, now }: ChecklistAlarmScreenProps)
             e.preventDefault();
             (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-alarm-open]')?.focus({ preventScroll: true });
           }}
-          className="fixed inset-0 z-[80] flex flex-col bg-surface text-text outline-none animate-in fade-in duration-200 motion-reduce:animate-none"
+          className="fixed inset-0 z-[85] flex flex-col bg-surface text-text outline-none animate-in fade-in duration-200 motion-reduce:animate-none"
         >
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-danger/15 to-transparent dark:from-danger/20" />
 

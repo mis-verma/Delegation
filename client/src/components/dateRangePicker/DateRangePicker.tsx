@@ -19,8 +19,7 @@ interface DateRangePickerProps {
   disabled?: boolean;
   placeholderIsValue?: boolean;
   hidePresets?: boolean;
-  /** Quick choices that look back (Yesterday, Last 7 days, Last month) for reports and clean-ups, not ahead. */
-  pastPresets?: boolean;
+  /** The earliest day that can be picked. Set it when planning ahead: the quick choices then look ahead instead of back. */
   minDate?: Date;
   /** The longest range, in days counting both ends, that can be picked. */
   maxSpanDays?: number;
@@ -52,19 +51,20 @@ const rangeLabel = ({ from, to }: DateRangeValue): string | null => {
 
 const daysIn = (preset: Preset) => Math.round((preset.to.getTime() - preset.from.getTime()) / 86_400_000) + 1;
 
-const presetsFor = (today: Date, past: boolean): Preset[] => past
+const presetsFor = (today: Date, ahead: boolean): Preset[] => ahead
   ? [
+      { label: 'Today', from: today, to: today },
+      { label: 'Tomorrow', from: addDays(today, 1), to: addDays(today, 1) },
+      { label: 'Next 7 days', from: today, to: addDays(today, 6) },
+      { label: 'This month', from: today, to: new Date(today.getFullYear(), today.getMonth() + 1, 0) },
+    ]
+  : [
+      { label: 'Today', from: today, to: today },
       { label: 'Yesterday', from: addDays(today, -1), to: addDays(today, -1) },
       { label: 'Last 7 days', from: addDays(today, -6), to: today },
       { label: 'Last 30 days', from: addDays(today, -29), to: today },
       { label: 'Last month', from: new Date(today.getFullYear(), today.getMonth() - 1, 1), to: new Date(today.getFullYear(), today.getMonth(), 0) },
       { label: 'This quarter', from: new Date(today.getFullYear(), Math.floor(today.getMonth() / 3) * 3, 1), to: today },
-    ]
-  : [
-      { label: 'Today', from: today, to: today },
-      { label: 'Tomorrow', from: addDays(today, 1), to: addDays(today, 1) },
-      { label: 'Next 7 days', from: today, to: addDays(today, 6) },
-      { label: 'This month', from: today, to: new Date(today.getFullYear(), today.getMonth() + 1, 0) },
     ];
 
 export function DateRangePicker({
@@ -76,7 +76,6 @@ export function DateRangePicker({
   disabled = false,
   placeholderIsValue = false,
   hidePresets = false,
-  pastPresets = false,
   minDate,
   maxSpanDays,
 }: DateRangePickerProps) {
@@ -143,7 +142,7 @@ export function DateRangePicker({
     };
   };
 
-  const presets = presetsFor(today, pastPresets).filter((preset) => !maxSpanDays || daysIn(preset) <= maxSpanDays);
+  const presets = presetsFor(today, !!minDate).filter((preset) => !maxSpanDays || daysIn(preset) <= maxSpanDays);
   const label = rangeLabel(value);
   const hint = pickingEnd
     ? maxSpanDays ? `Now pick the last day, up to ${maxSpanDays} days` : 'Now pick the last day'

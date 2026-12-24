@@ -538,7 +538,7 @@ Who is affected: `;
         group: c.departmentId?.name || 'No department',
         hint: dueHint(c.tatHours),
         keywords: c.subcategories.filter((s) => s.isActive).map((s) => s.name),
-        lead: <ColorIconTile icon={categoryIconOf(c.name)} name={c.name} size="xs" />,
+        lead: <ColorIconTile icon={categoryIconOf(c)} name={c.name} size="xs" />,
       }))
       .sort((a, b) => (a.group === 'No department' ? 1 : b.group === 'No department' ? -1 : a.group.localeCompare(b.group)) || a.label.localeCompare(b.label)),
     [categories, categoryId],
@@ -548,7 +548,7 @@ Who is affected: `;
     value: s.id,
     label: s.name,
     hint: dueHint(s.tatHours ?? selectedCategory?.tatHours ?? null),
-    lead: <ColorIconTile icon={categoryIconOf(s.name)} name={s.name} size="xs" />,
+    lead: <ColorIconTile icon={categoryIconOf({ name: s.name })} name={s.name} size="xs" />,
   }));
 
   const categoryField = (label: string, hint: string | undefined, required: boolean) => (

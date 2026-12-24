@@ -19,7 +19,7 @@ import { notifyError } from '../../lib/queryHelpers';
 import { categoryApi, type CategoryHistoryPreview, type CategoryPriority, type ProposalSubcategory } from '../../api/categories';
 import { PRIORITY_CONFIG } from '../tickets/ticketDisplay';
 import { EMPTY_OPTIONS, MIN_ROWS_BY_DEFAULT, defaultOptions, hasOwnValues, isActionable, newSubcategories, toRows, unmatchedTeams, type CategoryRow, type RowOptions } from './categoryImportRows';
-import { useCreateManyCategoriesMutation, useDownloadCategoriesMutation } from './hook';
+import { useCategoryDefaults, useCreateManyCategoriesMutation, useDownloadCategoriesMutation } from './hook';
 import { formatTatHours } from './tatFormat';
 
 interface ImportCategoriesModalProps {
@@ -145,13 +145,14 @@ export const ImportCategoriesModal = ({ onClose }: ImportCategoriesModalProps) =
   const [reading, setReading] = useState(false);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const createMany = useCreateManyCategoriesMutation();
+  const defaults = useCategoryDefaults();
   const download = useDownloadCategoriesMutation();
 
   const read = async (next: File, column?: string) => {
     setReading(true);
     try {
       const data = await categoryApi.historyPreview(next, column);
-      const initial = defaultOptions(data);
+      const initial = defaultOptions(defaults);
       setFile(next);
       setPreview(data);
       setOptions(initial);

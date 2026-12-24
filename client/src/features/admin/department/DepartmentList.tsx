@@ -18,7 +18,7 @@ import { OptionSection, OptionSelect } from "../../../components/optionsSheet";
 import { useMediaQuery } from "../../../lib/useMediaQuery";
 import { OrgGroup, OrgGroupSkeleton } from "../directory/OrgGroup";
 import { OrgStatusSection, OrgTableSkeleton, OrgToolbar } from "../directory/OrgToolbar";
-import { useDirectoryView } from "../directory/useDirectoryView";
+import { DIRECTORY_VIEW_TABS, useDirectoryView } from "../directory/useDirectoryView";
 import { useOrgList } from "../directory/useOrgList";
 import { facesBy, type Face } from "../orgFaces";
 import { useMonthScores } from "../directory/orgScoreData";
@@ -281,8 +281,7 @@ export const DepartmentList = () => {
         searchLabel="Search departments"
         searchPlaceholder="Search departments"
         {...list.toolbar}
-        view={view}
-        onView={setView}
+        views={{ tabs: DIRECTORY_VIEW_TABS, value: view, onChange: setView, storageKey: 'view:directory' }}
         newLabel="New department"
         onNew={() => setForm({ storeId: storeId || undefined })}
         onPreloadForm={loadDepartmentForm}

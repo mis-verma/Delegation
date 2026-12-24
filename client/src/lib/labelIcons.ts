@@ -78,5 +78,5 @@ export const suggestedLabelIcon = (name: string): string => {
   return 'tag';
 };
 
-/** A ticket category has no icon of its own, so it is drawn with the one its name suggests. */
-export const categoryIconOf = (name: string): LucideIcon => labelIconOf({ icon: suggestedLabelIcon(name) });
+/** A ticket category shows the icon picked for it, or the one its name suggests. */
+export const categoryIconOf = ({ name, icon }: { name: string; icon?: string | null }): LucideIcon => labelIconOf({ icon: icon ?? suggestedLabelIcon(name) });

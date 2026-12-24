@@ -156,7 +156,7 @@ export const PhoneOverview = ({ scoreWindow: win, range, onRangeChange, isRefres
             );
           })}
         </div>
-        <DateRangePicker value={range} onChange={onRangeChange} placeholder="Custom dates" pastPresets className="w-full" />
+        <DateRangePicker value={range} onChange={onRangeChange} placeholder="Custom dates" className="w-full" />
       </section>
 
       <section aria-label="Key numbers" className="flex flex-col gap-3">

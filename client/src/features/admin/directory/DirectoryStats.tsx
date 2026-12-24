@@ -37,7 +37,7 @@ const tilesFor = ({ counts, online, onLeave }: OrgSnapshot): StatTileItem[] => [
   },
 ];
 
-export const DirectoryStats = () => {
+export const DirectoryStats = ({ className }: { className?: string }) => {
   const users = useUsersQuery();
   const departments = useDepartmentsQuery();
   const stores = useStoresQuery();
@@ -50,5 +50,5 @@ export const DirectoryStats = () => {
     [users.data, departments.data, stores.data, presence.data, leave.data, today],
   );
 
-  return <StatTiles items={items} label="Overview" isLoading={users.isPending || departments.isPending || stores.isPending} />;
+  return <StatTiles className={className} items={items} label="Overview" isLoading={users.isPending || departments.isPending || stores.isPending} />;
 };

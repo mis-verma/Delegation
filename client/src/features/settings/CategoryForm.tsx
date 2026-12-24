@@ -1,263 +1,231 @@
-import { DepartmentField } from '../departments/DepartmentField';
-import { useForm, useWatch, Controller } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Tag, Building2, Users, Clock, Route, ListTree, SlidersHorizontal } from 'lucide-react';
-import { Input, Button, UserMultiSelect, Modal, DepartmentChip, IconChip, PriorityChip } from '../../components';
-import { PRIORITY_CONFIG } from '../tickets/ticketDisplay';
+import { ChevronDown, CirclePower, Clock, ListTree, Route, SlidersHorizontal, Tag, Users } from 'lucide-react';
+import { Button, ColorIconTile, Input, Modal, UserMultiSelect, badgeTone } from '../../components';
+import { Collapse } from '../../components/collapse';
 import { cn } from '@/lib/utils';
-import { useCreateCategoryMutation, useUpdateCategoryMutation, useDepartmentsQuery, useCategoriesQuery } from './hook';
+import type { Category } from '@/api/categories';
+import { categoryIconOf } from '../../lib/labelIcons';
+import { DepartmentField } from '../departments/DepartmentField';
+import { IconGrid } from '../tags/LabelStylePicker';
+import { PRIORITY_CONFIG } from '../tickets/ticketDisplay';
+import { FormField, FormPreview, FormSection, ToggleField, ToggleList } from '../admin/users/FormField';
+import { ChoicePills, DueWithin } from './ChoicePills';
+import { PRIORITIES, PRIORITY_CHOICES, hoursField, hoursText } from './categoryChoices';
 import { SubcategoriesEditor } from './SubcategoriesEditor';
-import { categoryApi, type Category } from '@/api/categories';
-import { useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { FormSection } from '../admin/users/FormField';
+import { useCategoriesQuery, useCategoryDefaults, useCreateCategoryMutation, useDepartmentsQuery, useUpdateCategoryMutation } from './hook';
+import { useDraftSubcategories, useSavedSubcategories, type SubcategoryStore } from './useSubcategories';
 
-const categorySchema = z.object({
-  name: z.string().trim().min(1, 'Give the category a name'),
-  departmentId: z.string().min(1, 'Pick the department that handles it'),
-  assigneeIds: z.array(z.string()).optional(),
-  priority: z.enum(['', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
-  subcategory: z.string().trim().optional(),
-  tatHours: z
-    .string()
-    .optional()
-    .refine(v => !v || (/^[0-9]+$/.test(v) && Number(v) > 0 && Number(v) <= 720), 'Enter whole hours, 1 to 720'),
+const schema = z.object({
+  name: z.string().trim().min(1, 'Give the category a name').max(191, 'Keep the name under 191 letters'),
+  icon: z.string().nullable(),
+  departmentId: z.string().min(1, 'Pick the team that handles it'),
+  assigneeIds: z.array(z.string()),
+  priority: z.enum(['', ...PRIORITIES]),
+  tatHours: hoursField,
+  isActive: z.boolean(),
 });
 
-type CategoryFields = z.infer<typeof categorySchema>;
+type Fields = z.infer<typeof schema>;
 
-const PRIORITY_CHOICES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
-
-const TAT_PRESETS = [
-  { hours: '4', label: '4 hours' },
-  { hours: '8', label: '8 hours' },
-  { hours: '24', label: '1 day' },
-  { hours: '48', label: '2 days' },
-  { hours: '72', label: '3 days' },
-] as const;
-
-const PILL = 'h-9 pointer-coarse:h-10 px-3 rounded-lg border t-meta font-display font-semibold transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.97]';
-const PILL_ON = 'border-primary-500/50 bg-primary-500/10 text-primary-700 dark:text-primary-300';
-const PILL_OFF = 'border-border/60 bg-surface text-text-secondary hover:border-border-hover';
-
-const FieldLabel = ({ htmlFor, children, optional }: { htmlFor?: string; children: string; optional?: boolean }) => (
-  <label htmlFor={htmlFor} className="t-label">
-    {children}
-    {optional && <span className="font-normal"> (optional)</span>}
-  </label>
-);
-
-const dueText = (hours: string) => {
-  const n = Number(hours);
-  if (!hours || !n) return 'System default';
-  if (n % 24 === 0) return `${n / 24} ${n === 24 ? 'day' : 'days'}`;
-  return `${n} ${n === 1 ? 'hour' : 'hours'}`;
-};
+const PRIORITY_OPTIONS = [{ value: '' as const, label: 'Not set' }, ...PRIORITY_CHOICES];
+const optional = (text: string) => <>{text} <span className="font-normal">(optional)</span></>;
 
 interface CategoryFormProps {
   onClose: () => void;
   category?: Category;
+  /** Starts a new category from this one. */
+  copyOf?: Category;
   onCreated?: (category: Category) => void;
 }
 
-export const CategoryForm = ({ onClose, category, onCreated }: CategoryFormProps) => {
+const EditCategory = ({ category, ...props }: CategoryFormProps & { category: Category }) => {
+  const { data: categories } = useCategoriesQuery();
+  const live = categories?.find((c) => c.id === category.id) ?? category;
+  return <CategoryFields {...props} category={category} subcategories={useSavedSubcategories(category.id, live.subcategories)} />;
+};
+
+const NewCategory = (props: CategoryFormProps) => (
+  <CategoryFields {...props} subcategories={useDraftSubcategories(props.copyOf?.subcategories ?? [])} />
+);
+
+export const CategoryForm = ({ category, ...props }: CategoryFormProps) =>
+  category ? <EditCategory {...props} category={category} /> : <NewCategory {...props} />;
+
+const CategoryFields = ({ onClose, category, copyOf, onCreated, subcategories }: CategoryFormProps & { subcategories: SubcategoryStore }) => {
   const isEditing = !!category;
+  const source = category ?? copyOf;
   const createMutation = useCreateCategoryMutation();
   const updateMutation = useUpdateCategoryMutation();
-  const queryClient = useQueryClient();
   const mutation = isEditing ? updateMutation : createMutation;
+  const { data: departments, isPending: departmentsLoading } = useDepartmentsQuery();
+  const defaults = useCategoryDefaults();
+  const [showIcons, setShowIcons] = useState(false);
 
-  const { data: departments, isPending: isDepartmentsLoading } = useDepartmentsQuery();
-  const { data: allCategories } = useCategoriesQuery(isEditing);
-  const liveSubcategories = allCategories?.find((c) => c.id === category?.id)?.subcategories ?? category?.subcategories ?? [];
-
-  const {
-    register,
-    handleSubmit,
-    control,
-    setValue,
-    formState: { errors },
-  } = useForm<CategoryFields>({
-    resolver: zodResolver(categorySchema),
+  const { register, handleSubmit, control, setValue, reset, formState: { errors, isDirty } } = useForm<Fields>({
+    resolver: zodResolver(schema),
     defaultValues: {
-      name: category?.name ?? '',
-      departmentId: category?.departmentId?.id ?? '',
-      assigneeIds: category?.assigneeIds?.map(u => u.id) ?? [],
-      priority: category?.priority ?? '',
-      tatHours: category?.tatHours ? String(category.tatHours) : '',
-      subcategory: '',
+      name: category?.name ?? (copyOf ? `${copyOf.name} copy` : ''),
+      icon: source?.icon ?? null,
+      departmentId: source?.departmentId?.id ?? defaults.departmentId,
+      assigneeIds: source?.assigneeIds?.map((u) => u.id) ?? [],
+      priority: (source ? source.priority : defaults.priority) ?? '',
+      tatHours: String((source ? source.tatHours : defaults.tatHours) ?? ''),
+      isActive: category?.isActive ?? true,
     },
   });
 
-  const [departmentId, assigneeIds, tatHours, name, priority] = useWatch({ control, name: ['departmentId', 'assigneeIds', 'tatHours', 'name', 'priority'] });
-  const departmentName = departments?.find(d => d.id === departmentId)?.name;
-  const isPreset = !tatHours || TAT_PRESETS.some(p => p.hours === tatHours);
-  const peopleCount = assigneeIds?.length ?? 0;
+  // The shared defaults can arrive after the form opens. They fill only what has not been touched.
+  const { ready, departmentId: teamDefault, priority: priorityDefault, tatHours: hoursDefault } = defaults;
+  const fillsDefaults = !source && ready;
+  useEffect(() => {
+    if (!fillsDefaults) return;
+    reset(
+      { name: '', icon: null, departmentId: teamDefault, assigneeIds: [], priority: priorityDefault ?? '', tatHours: String(hoursDefault ?? ''), isActive: true },
+      { keepDirtyValues: true },
+    );
+  }, [fillsDefaults, teamDefault, priorityDefault, hoursDefault, reset]);
 
-  const onSubmit = (data: CategoryFields) => {
+  const values = useWatch({ control }) as Fields;
+  const name = values.name.trim();
+  const teamName = departments?.find((d) => d.id === values.departmentId)?.name;
+  const people = values.assigneeIds.length;
+  const standard = defaults.standardHours ? `Default, ${hoursText(defaults.standardHours)}` : 'Default';
+  const hours = Number(values.tatHours);
+  const change = { shouldDirty: true, shouldValidate: true };
+
+  const onSubmit = (data: Fields) => {
     const payload = {
-      name: data.name.trim(),
-      departmentId: data.departmentId,
-      assigneeIds: data.assigneeIds ?? [],
-      priority: data.priority === '' ? null : data.priority,
+      ...data,
+      priority: data.priority || null,
       tatHours: data.tatHours ? Number(data.tatHours) : null,
     };
-
-    if (isEditing) {
-      updateMutation.mutate({ id: category.id, payload }, { onSuccess: () => onClose() });
-    } else {
-      createMutation.mutate(payload, {
-        onSuccess: async (created) => {
-          const first = data.subcategory?.trim();
-          if (first) {
-            try { await categoryApi.createSubcategory(created.id, { name: first }); } catch { toast.error("Category saved, but the subcategory wasn't. Add it from Edit."); }
-            queryClient.invalidateQueries({ queryKey: ['categories'] });
-          }
-          onCreated?.(created);
-          onClose();
-        },
-      });
+    if (category) {
+      updateMutation.mutate({ id: category.id, payload }, { onSuccess: onClose });
+      return;
     }
+    createMutation.mutate(
+      {
+        ...payload,
+        subcategories: subcategories.items.map(({ name: subName, priority, tatHours, assigneeId, departmentId, isActive }) => ({ name: subName, priority, tatHours, assigneeId, departmentId, isActive })),
+      },
+      { onSuccess: (created) => { onCreated?.(created); onClose(); } },
+    );
   };
-
-  const footer = (
-    <>
-      <Button type="button" variant="outline" size="sm" onClick={onClose} className="max-sm:h-11">Cancel</Button>
-      <Button type="submit" form="category-form" variant="primary" size="sm" isLoading={mutation.isPending} className="max-sm:h-11">
-        {isEditing ? 'Save changes' : 'Create category'}
-      </Button>
-    </>
-  );
 
   return (
     <Modal
       open
       onClose={onClose}
-      icon={<Tag className="w-5 h-5" />}
-      title={isEditing ? 'Edit category' : 'New category'}
+      icon={<Tag className="size-5" />}
+      title={isEditing ? 'Edit category' : copyOf ? 'Copy category' : 'New category'}
       description="Picking it on a ticket fills in the team, the people and the due time."
-      footer={footer}
+      hideDescriptionOnPhone
+      dirty={(isDirty || (!isEditing && subcategories.items.length > (copyOf?.subcategories.length ?? 0))) && !mutation.isPending}
       draggable
+      footer={
+        <>
+          <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={mutation.isPending} className="max-sm:h-11">Cancel</Button>
+          <Button type="submit" form="category-form" variant="primary" size="sm" isLoading={mutation.isPending} className="max-sm:h-11">
+            {isEditing ? 'Save changes' : 'Create category'}
+          </Button>
+        </>
+      }
     >
-      <form id="category-form" onSubmit={handleSubmit(onSubmit)} className="load-in flex flex-col gap-5" noValidate>
+      <form
+        id="category-form"
+        onSubmit={handleSubmit(onSubmit)}
+        className="load-in @container flex flex-col gap-5"
+        noValidate
+      >
+        <FormPreview
+          tone={badgeTone(values.departmentId || null)}
+          leadShape="square"
+          lead={<ColorIconTile icon={categoryIconOf({ name, icon: values.icon })} name={name} className="size-11" />}
+          title={name || 'New category'}
+          subtitle={teamName ?? 'No team yet'}
+          facts={[
+            { icon: Users, label: people ? `${people} ${people === 1 ? 'person' : 'people'}` : 'Team head picks' },
+            { icon: Clock, label: hours > 0 ? `Due in ${hoursText(hours)}` : standard },
+            !!values.priority && { icon: PRIORITY_CONFIG[values.priority].icon, label: `${PRIORITY_CONFIG[values.priority].label} priority` },
+            subcategories.items.length > 0 && { icon: ListTree, label: `${subcategories.items.length} ${subcategories.items.length === 1 ? 'subcategory' : 'subcategories'}` },
+          ]}
+        />
+
         <FormSection title="Basics" icon={Tag} description="What people pick on a ticket.">
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor="category-name">Name</FieldLabel>
-          <Input id="category-name" icon={Tag} placeholder="e.g. Fan not working" autoComplete="off" error={errors.name?.message} {...register('name')} />
-        </div>
-
-        {isEditing && category ? (
-          <SubcategoriesEditor categoryId={category.id} categoryDepartmentId={category.departmentId?.id} subcategories={liveSubcategories} />
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel htmlFor="category-subcategory" optional>Subcategory</FieldLabel>
-            <Input id="category-subcategory" icon={ListTree} placeholder="e.g. Ceiling fan" autoComplete="off" {...register('subcategory')} />
-            <span className="t-meta text-text-muted">Add more from Edit after saving.</span>
-          </div>
-        )}
-        </FormSection>
-
-        <FormSection title="Routing" icon={Route} tone="bg-status-approve" description="Which team and people it goes to.">
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor="departmentId">Handled by</FieldLabel>
-          <Controller
-            control={control}
-            name="departmentId"
-            render={({ field }) => (
-              <DepartmentField
-                id="departmentId"
-                value={field.value}
-                onChange={field.onChange}
-                departments={departments}
-                isLoading={isDepartmentsLoading}
-                className={errors.departmentId ? 'border-danger/60' : undefined}
-              />
-            )}
-          />
-          {errors.departmentId?.message && <span role="alert" className="t-meta font-medium text-danger">{errors.departmentId.message}</span>}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel optional>Who gets it</FieldLabel>
-          <Controller
-            control={control}
-            name="assigneeIds"
-            render={({ field }) => (
-              <UserMultiSelect growOnPhone departmentId={departmentId || undefined} selected={field.value ?? []} onChange={field.onChange} />
-            )}
-          />
-          <span className="t-meta text-text-muted">The first person is picked on the ticket. Leave empty and the department head picks someone.</span>
-        </div>
-        </FormSection>
-
-        <FormSection title="Defaults" icon={SlidersHorizontal} tone="bg-gold-deep" description="Filled in on new tickets for this category.">
-
-        <div className="flex flex-col gap-2">
-          <FieldLabel optional>Usual priority</FieldLabel>
-          <div role="radiogroup" aria-label="Usual priority" className="flex flex-wrap gap-1.5">
-            <button type="button" role="radio" aria-checked={!priority} onClick={() => setValue('priority', '', { shouldDirty: true })} className={cn(PILL, !priority ? PILL_ON : PILL_OFF)}>
-              Not set
+          <div className="flex flex-col gap-2">
+            <Input id="category-name" label="Name" placeholder="e.g. Fan not working" autoComplete="off" autoFocus={!isEditing} error={errors.name?.message} {...register('name')} />
+            <button
+              type="button"
+              aria-expanded={showIcons}
+              onClick={() => setShowIcons((open) => !open)}
+              className="flex min-h-9 w-fit cursor-pointer items-center gap-1.5 rounded-md t-meta font-display font-semibold text-primary-700 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11 dark:text-primary-300"
+            >
+              {values.icon ? 'Change the icon' : 'Pick an icon'}
+              <ChevronDown className={cn('size-4 transition-transform duration-150 ease-out', showIcons && 'rotate-180')} aria-hidden />
             </button>
-            {PRIORITY_CHOICES.map(p => {
-              const on = priority === p;
-              return (
-                <button key={p} type="button" role="radio" aria-checked={on} onClick={() => setValue('priority', p, { shouldDirty: true })} className={cn(PILL, on ? PILL_ON : PILL_OFF)}>
-                  {PRIORITY_CONFIG[p].label}
-                </button>
-              );
-            })}
+            <Collapse open={showIcons}>
+              <div className="flex flex-col gap-2">
+                <IconGrid label="Category icon" icon={values.icon ?? ''} solid="bg-primary-600" onIcon={(key) => setValue('icon', key === values.icon ? null : key, change)} />
+                <p className="t-meta text-text-muted">{values.icon ? 'Tap it again to go back to the icon that matches the name.' : 'Until you pick one, the icon follows the name.'}</p>
+              </div>
+            </Collapse>
           </div>
-          <span className="t-meta text-text-muted">The person raising it can still change it.</span>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <FieldLabel>Due within</FieldLabel>
-          <div role="radiogroup" aria-label="Due within" className="flex flex-wrap gap-1.5">
-            {TAT_PRESETS.map(p => {
-              const on = tatHours === p.hours;
-              return (
-                <button key={p.hours} type="button" role="radio" aria-checked={on} onClick={() => setValue('tatHours', p.hours, { shouldDirty: true, shouldValidate: true })} className={cn(PILL, on ? PILL_ON : PILL_OFF)}>
-                  {p.label}
-                </button>
-              );
-            })}
-            <button type="button" role="radio" aria-checked={!tatHours} onClick={() => setValue('tatHours', '', { shouldDirty: true, shouldValidate: true })} className={cn(PILL, !tatHours ? PILL_ON : PILL_OFF)}>
-              System default
-            </button>
-          </div>
-          <Input
-            id="tatHours"
-            icon={Clock}
-            inputMode="numeric"
-            placeholder="Or type hours, e.g. 36"
-            aria-label="Due within, in hours"
-            suffix={<span className="t-meta text-text-light">hours</span>}
-            error={errors.tatHours?.message}
-            className={!isPreset ? 'border-primary-500/50' : undefined}
-            {...register('tatHours')}
-          />
-        </div>
+          {isEditing && (
+            <Controller
+              control={control}
+              name="isActive"
+              render={({ field }) => (
+                <ToggleList><ToggleField id="category-active" icon={CirclePower} label="On for new tickets" description="Turn off to hide it. Old tickets keep it." checked={field.value} onChange={field.onChange} /></ToggleList>
+              )}
+            />
+          )}
         </FormSection>
 
-        <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/40 p-3" aria-live="polite">
-          <p className="flex items-center gap-1.5 t-meta font-display font-semibold text-text">
-            <Route size={14} className="text-text-light" aria-hidden />
-            {name?.trim() ? `Picking "${name.trim()}" on a ticket` : 'Picking this on a ticket'}
-          </p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {departmentName ? <DepartmentChip name={departmentName} /> : <IconChip icon={Building2} tone="bg-text-muted" label="No department yet" />}
-            <IconChip icon={Users} tone={peopleCount ? 'bg-success' : 'bg-warning'} label={peopleCount ? `${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}` : 'Head picks'} />
-            <IconChip icon={Clock} tone="bg-text-muted" label={`Due in ${dueText(tatHours ?? '')}`} />
-            {priority && <PriorityChip meta={PRIORITY_CONFIG[priority]} />}
-          </div>
-        </div>
+        <FormSection title="Goes to" icon={Route} tone="bg-status-approve" description="Which team and people handle it.">
+          <FormField htmlFor="category-department" label="Team" error={errors.departmentId?.message}>
+            <Controller
+              control={control}
+              name="departmentId"
+              render={({ field }) => (
+                <DepartmentField
+                  id="category-department"
+                  value={field.value}
+                  onChange={(id) => {
+                    field.onChange(id);
+                    // People belong to one team, so the old team's people do not follow.
+                    if (id !== field.value) setValue('assigneeIds', [], change);
+                  }}
+                  departments={departments}
+                  isLoading={departmentsLoading}
+                  className={errors.departmentId ? 'border-danger/60' : undefined}
+                />
+              )}
+            />
+          </FormField>
+          <FormField label={optional('People')} hint="The first one gets the ticket. Leave empty and the team head picks.">
+            <Controller
+              control={control}
+              name="assigneeIds"
+              render={({ field }) => <UserMultiSelect growOnPhone departmentId={values.departmentId || undefined} selected={field.value} onChange={field.onChange} emptyHint="Nobody is in this team yet." />}
+            />
+          </FormField>
+        </FormSection>
 
-        {mutation.isError && (
-          <p role="alert" className="t-meta font-medium text-danger">
-            {mutation.error instanceof Error ? mutation.error.message : `Couldn't ${isEditing ? 'save' : 'create'} the category. Try again.`}
-          </p>
-        )}
+        <FormSection title="Priority and due time" icon={SlidersHorizontal} tone="bg-gold-deep" description="Filled in on new tickets. The person raising one can still change them.">
+          <FormField label={optional('Priority')}>
+            <ChoicePills label="Priority" value={values.priority} options={PRIORITY_OPTIONS} onChange={(p) => setValue('priority', p, change)} />
+          </FormField>
+          <FormField label="Due within">
+            <DueWithin id="category-hours" value={values.tatHours} onChange={(v) => setValue('tatHours', v, change)} emptyLabel={standard} error={errors.tatHours?.message} />
+          </FormField>
+        </FormSection>
+
+        <FormSection title="Subcategories" icon={ListTree} tone="bg-coral-600" description="When there are some, people must pick one on the ticket.">
+          <SubcategoriesEditor store={subcategories} categoryDepartmentId={values.departmentId || undefined} />
+        </FormSection>
       </form>
     </Modal>
   );

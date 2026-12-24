@@ -1,8 +1,10 @@
+import { useMemo } from "react";
 import { useMutation , useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
-import { categoryApi , type CreateCategoryPayload, type UpdateCategoryPayload, type TatWindowDays, type SubcategoryPayload, type CategoryFileFormat, type CategoryPriority } from "@/api/categories";
+import { categoryApi , type CreateCategoryPayload, type UpdateCategoryPayload, type TatWindowDays, type SubcategoryPayload, type CategoryFileFormat, type CategoryPriority, type BulkCategoryChange } from "@/api/categories";
 import { meApi, type UpdateMyProfilePayload, type ChangeMyPasswordPayload } from "@/api/me";
 import { toast } from "sonner";
+import { useSettingsQuery } from "../admin/hook";
 
 const errorMessage = (err : unknown , fallback : string) => (err instanceof Error ? err.message : fallback)
 
@@ -89,6 +91,28 @@ export const useCategoryTatQuery = (days: TatWindowDays, enabled: boolean = true
         enabled : !!token && enabled,
         staleTime : 60_000,
     });
+};
+
+/** What a new category starts with, set once for everyone in People & Teams, Settings. */
+export const useCategoryDefaults = () => {
+    const { data } = useSettingsQuery();
+    return {
+        ready : !!data,
+        departmentId : data?.categoryDepartmentId ?? "",
+        priority : data?.categoryPriority ?? null,
+        tatHours : data?.categoryTatHours ?? null,
+        headWhenBlank : data?.categoryHeadWhenBlank ?? true,
+        /** The due time every ticket gets when its category has none. */
+        standardHours : data?.defaultTatHours ?? null,
+    };
+};
+
+export type CategoryDefaults = ReturnType<typeof useCategoryDefaults>;
+
+/** Tickets and on-time results per category over the last 90 days. Undefined until they load. */
+export const useCategoryUsage = (enabled: boolean) => {
+    const { data } = useCategoryTatQuery(90, enabled);
+    return useMemo(() => data && new Map(data.rows.flatMap((row) => (row.categoryId ? [[row.categoryId, row] as const] : []))), [data]);
 };
 
 export const useCreateCategoryMutation = () => {
@@ -217,6 +241,18 @@ export const useUpdateCategoryMutation = () => {
         onError:(err) => toast.error(errorMessage(err, "Failed to update category")),
      })
 }
+
+export const useBulkUpdateCategoriesMutation = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn : ({ ids, change }: { ids: string[]; change: BulkCategoryChange }) => categoryApi.bulkUpdate(ids, change),
+        onSuccess : ({ updated }) => {
+            queryClient.invalidateQueries({queryKey : CATEGORY_KEY.all});
+            toast.success(`${updated} ${updated === 1 ? "category" : "categories"} updated`);
+        },
+        onError : (err) => toast.error(errorMessage(err, "Couldn't update the categories")),
+    });
+};
 
 export const useDeleteCategoryMutation = () => {
     const queryClient = useQueryClient();

@@ -41,6 +41,7 @@ export {
   EntityCardActions,
   type EntityStatusFilterValue,
 } from './entityCard';
+export { CompactCard, CardFacts, CardFact, CompactCardSkeleton, COMPACT_GRID, COMPACT_CARD_TITLE, COMPACT_CARD_ACTION } from './compactCard';
 export { ActiveRangeBadge } from './activeRangeBadge';
 export { ChecklistItemDraftRow, emptyChecklistItemDraft, moveDraftItem } from './checklistItemDraftRow/ItemDraftRow';
 export type { ChecklistItemDraft } from './checklistItemDraftRow/ItemDraftRow';
@@ -94,7 +95,7 @@ export { PeriodStepper } from './periodStepper';
 export { ToggleChip, AddChip } from './toggleChip';
 export { Segmented } from './segmented';
 export { RadioCards, type RadioCardOption } from './radioCards';
-export { IdBadge, IdBadgeSkeleton, BadgeBandLabel, BadgeIconTile, badgeTone, MUTED_TONE, type BadgeTone } from './idBadge';
+export { BadgeIconTile, badgeTone, MUTED_TONE, type BadgeTone } from './idBadge';
 export { FormChunkFallback } from './formChunkFallback';
 export { ExportMenu } from './exportMenu';
 export type { ExportFormat, ExportMenuProps, ExportSource, ExportTable } from './exportMenu';

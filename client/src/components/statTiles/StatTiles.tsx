@@ -32,6 +32,7 @@ interface StatTilesProps {
   items: readonly StatTileItem[];
   label: string;
   isLoading?: boolean;
+  className?: string;
 }
 
 const TONE: Readonly<Record<StatTileTone, { tile: string; surface: string; pressed: string }>> = {
@@ -45,7 +46,7 @@ const TONE: Readonly<Record<StatTileTone, { tile: string; surface: string; press
 
 const COLS: Readonly<Record<number, string>> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
 
-// Narrow screens stack icon, figure and a short label; from lg up they sit side by side with a note.
+// Phones show the figure over a short label; from sm up the icon joins them; from lg up they sit side by side with a note.
 const TILE = cn(
   'stat-rise flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl border px-1 py-2 text-center outline-none transition-[border-color,background-color,scale] duration-150 ease-out active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/50',
   'lg:flex-row lg:gap-3 lg:rounded-2xl lg:p-3 lg:text-left',
@@ -61,7 +62,7 @@ const StatTile = memo(({ item, isLoading, index }: { item: StatTileItem; isLoadi
   };
   const body = (
     <>
-      <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-lg text-white lg:size-10 lg:rounded-xl', tone.tile)} aria-hidden="true">
+      <span className={cn('hidden size-7 shrink-0 items-center justify-center rounded-lg text-white sm:flex lg:size-10 lg:rounded-xl', tone.tile)} aria-hidden="true">
         <Icon className="size-4 lg:size-5" />
       </span>
       {isLoading ? (
@@ -89,8 +90,8 @@ const StatTile = memo(({ item, isLoading, index }: { item: StatTileItem; isLoadi
 StatTile.displayName = 'StatTile';
 
 /** The row of tinted figures at the top of an admin page. One row at every width. */
-export const StatTiles = ({ items, label, isLoading = false }: StatTilesProps) => (
-  <div role="group" aria-label={label} className="@container w-full">
+export const StatTiles = ({ items, label, isLoading = false, className }: StatTilesProps) => (
+  <div role="group" aria-label={label} className={cn('@container w-full', className)}>
     <div className={cn('grid gap-1.5 lg:gap-3', COLS[items.length])}>
       {items.map((item, index) => <StatTile key={item.key} item={item} isLoading={isLoading} index={index} />)}
     </div>

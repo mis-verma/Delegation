@@ -1,6 +1,7 @@
 /**
  * Everything that opens beside its button (menus, selects, popovers) shares one gap, one edge margin and one motion,
- * and sits above modals. Popups are never boxed in by the modal they open from, only by the screen.
+ * and the same layer as modals, so whichever opened last is on top: a menu over its modal, and on phones the sheet a
+ * field opens over the filter panel it sits in. Popups are never boxed in by the modal they open from, only by the screen.
  */
 export const FLOATING_GAP = 6;
 export const FLOATING_EDGE = 12;

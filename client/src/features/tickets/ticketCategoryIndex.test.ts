@@ -50,7 +50,7 @@ describe('category index', () => {
 
 describe('ticketDefaultsFor', () => {
   const owner = { id: 'p1', firstName: 'A', lastName: null, email: 'a' };
-  const parent: Category = { id: 'c', name: 'Computer', isActive: true, departmentId: { id: 'd1', name: 'IT' }, assigneeIds: [owner], tatHours: 48, priority: 'HIGH', subcategories: [] };
+  const parent: Category = { id: 'c', name: 'Computer', isActive: true, departmentId: { id: 'd1', name: 'IT' }, assigneeIds: [owner], tatHours: 48, priority: 'HIGH', icon: null, subcategories: [] };
   const child: Subcategory = { id: 's', categoryId: 'c', name: 'Printer', isActive: true, priority: null, tatHours: null, assigneeId: null, departmentId: null, sortOrder: 0 };
 
   it('uses the category when the subcategory sets nothing', () => {

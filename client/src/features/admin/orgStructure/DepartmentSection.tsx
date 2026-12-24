@@ -1,9 +1,9 @@
 import { memo, useId, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, CircleOff, Crown, Layers, TriangleAlert, Users } from 'lucide-react';
+import { ChevronDown, Crown, Layers, TriangleAlert, Users } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { EntityIconTile, AvatarStack } from '../../../components';
+import { EntityIconTile, AvatarStack, StatePill } from '../../../components';
 import { CardChip, ScorePill } from '../directory/orgScores';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import type { DepartmentNode, OrgMovePatch } from './orgStructureDisplay';
@@ -93,7 +93,7 @@ export const DepartmentSection = memo(({ node, isOpen, forceOpen, onToggle, onDr
                 ) : department.headOptional ? null : (
                   <CardChip icon={TriangleAlert} tone="warning" label="No head" />
                 )}
-                {!department.isActive && <CardChip icon={CircleOff} label="Inactive" />}
+                {!department.isActive && <StatePill tone="off" label="Inactive" />}
               </div>
             )}
           </div>

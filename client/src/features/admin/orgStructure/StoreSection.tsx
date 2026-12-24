@@ -1,9 +1,9 @@
 import { memo, useId, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, CircleOff, Hash, Layers, Store as StoreIcon, Users as UsersIcon } from 'lucide-react';
+import { ChevronDown, Hash, Layers, Store as StoreIcon, Users as UsersIcon } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { EntityIconTile, AvatarStack } from '../../../components';
+import { EntityIconTile, AvatarStack, StatePill } from '../../../components';
 import { CardChip, ScorePill } from '../directory/orgScores';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import type { OrgMovePatch, StoreNode } from './orgStructureDisplay';
@@ -102,7 +102,7 @@ const StoreSectionComponent = ({
                 {node.store.code && <CardChip icon={Hash} label={node.store.code} />}
                 <CardChip icon={UsersIcon} tone="coral" label={`${node.activeCount} ${node.activeCount === 1 ? 'person' : 'people'}`} />
                 <CardChip icon={Layers} tone="primary" label={`${node.departments.length} ${node.departments.length === 1 ? 'department' : 'departments'}`} />
-                {!node.store.isActive && <CardChip icon={CircleOff} label="Inactive" />}
+                {!node.store.isActive && <StatePill tone="off" label="Inactive" />}
               </div>
             )}
           </div>

@@ -1,10 +1,10 @@
 import { db } from "../../config/db.js";
 import { categories, categoryAssignees, categorySubcategories, departments, users } from "../../db/schema/core.js";
 import { tickets } from "../../db/schema/ticket.js";
-import { eq, and, ne, asc, inArray, sql } from "drizzle-orm";
+import { eq, and, ne, asc, inArray, notInArray, sql } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
 import { AppError } from "../../utils/AppError.js";
-import type { CreateCategoryInput, UpdateCategoryInput, CreateSubcategoryInput, UpdateSubcategoryInput } from "./category.validation.js";
+import type { BulkUpdateCategoriesInput, CreateCategoryInput, UpdateCategoryInput, CreateSubcategoryInput, UpdateSubcategoryInput } from "./category.validation.js";
 import { auditService } from "../audit/audit.service.js";
 import { cached, invalidate, cacheKey } from "../../config/queryCache.js";
 
@@ -80,16 +80,20 @@ const getSubcategoryOrThrow = async (categoryId: string, id: string) => {
     return row;
 };
 
-const assertAssignee = async (assigneeId: string | null | undefined) => {
-    if (!assigneeId) return;
-    const [person] = await db.select({ id: users.id, isActive: users.isActive }).from(users).where(eq(users.id, assigneeId)).limit(1);
-    if (!person || !person.isActive) throw AppError.badRequest("Pick an active person for this subcategory.");
+const chosen = (ids: readonly (string | null | undefined)[]) => [...new Set(ids.filter((id): id is string => !!id))];
+
+const assertActivePeople = async (ids: readonly (string | null | undefined)[]) => {
+    const wanted = chosen(ids);
+    if (!wanted.length) return;
+    const found = await db.select({ id: users.id }).from(users).where(and(inArray(users.id, wanted), eq(users.isActive, true)));
+    if (found.length !== wanted.length) throw AppError.badRequest("Someone you picked is not active any more. Pick another person.");
 };
 
-const assertDepartment = async (departmentId: string | null | undefined) => {
-    if (!departmentId) return;
-    const [found] = await db.select({ id: departments.id }).from(departments).where(eq(departments.id, departmentId)).limit(1);
-    if (!found) throw AppError.badRequest("Pick an existing department for this subcategory.");
+const assertDepartments = async (ids: readonly (string | null | undefined)[]) => {
+    const wanted = chosen(ids);
+    if (!wanted.length) return;
+    const found = await db.select({ id: departments.id }).from(departments).where(inArray(departments.id, wanted));
+    if (found.length !== wanted.length) throw AppError.badRequest("That department no longer exists. Pick another one.");
 };
 
 const assertSubcategoryNameFree = async (categoryId: string, name: string, exceptId?: string) => {
@@ -103,8 +107,8 @@ export const categoryService = {
     async createSubcategory(categoryId: string, input: CreateSubcategoryInput, actorId: string) {
         await getByIdOrThrow(categoryId);
         await assertSubcategoryNameFree(categoryId, input.name);
-        await assertAssignee(input.assigneeId);
-        await assertDepartment(input.departmentId);
+        await assertActivePeople([input.assigneeId]);
+        await assertDepartments([input.departmentId]);
         const id = createId();
         const [last] = await db.select({ top: sql<number>`COALESCE(MAX(${categorySubcategories.sortOrder}), -1)` })
             .from(categorySubcategories).where(eq(categorySubcategories.categoryId, categoryId));
@@ -130,8 +134,8 @@ export const categoryService = {
     async updateSubcategory(categoryId: string, id: string, input: UpdateSubcategoryInput, actorId: string) {
         const before = await getSubcategoryOrThrow(categoryId, id);
         if (input.name !== undefined && input.name !== before.name) await assertSubcategoryNameFree(categoryId, input.name, id);
-        if (input.assigneeId !== undefined) await assertAssignee(input.assigneeId);
-        if (input.departmentId !== undefined) await assertDepartment(input.departmentId);
+        if (input.assigneeId !== undefined) await assertActivePeople([input.assigneeId]);
+        if (input.departmentId !== undefined) await assertDepartments([input.departmentId]);
         await db.transaction(async (tx) => {
             await tx.update(categorySubcategories).set({ ...input, updatedAt: new Date() }).where(eq(categorySubcategories.id, id));
         });
@@ -191,7 +195,10 @@ export const categoryService = {
 
     async create(input: CreateCategoryInput, actorId: string) {
         const [existing] = await db.select({ id: categories.id }).from(categories).where(eq(categories.name, input.name)).limit(1);
-        if (existing) throw AppError.conflict("Name is already exists");
+        if (existing) throw AppError.conflict(`There is already a category called "${input.name}".`);
+        const subcategories = input.subcategories ?? [];
+        await assertDepartments([input.departmentId, ...subcategories.map((sub) => sub.departmentId)]);
+        await assertActivePeople(subcategories.map((sub) => sub.assigneeId));
 
         const id = createId();
         await db.transaction(async (tx) => {
@@ -201,8 +208,22 @@ export const categoryService = {
                 departmentId: input.departmentId,
                 tatHours: input.tatHours ?? null,
                 priority: input.priority ?? null,
+                icon: input.icon ?? null,
                 isActive: input.isActive ?? true,
             });
+
+            if (subcategories.length) {
+                await tx.insert(categorySubcategories).values(subcategories.map((sub, index) => ({
+                    categoryId: id,
+                    name: sub.name,
+                    priority: sub.priority ?? null,
+                    tatHours: sub.tatHours ?? null,
+                    assigneeId: sub.assigneeId ?? null,
+                    departmentId: sub.departmentId ?? null,
+                    isActive: sub.isActive ?? true,
+                    sortOrder: sub.sortOrder ?? index,
+                })));
+            }
 
             if (input.assigneeIds?.length) {
                 const uniqueAssigneeIds = [...new Set(input.assigneeIds)];
@@ -220,6 +241,10 @@ export const categoryService = {
 
     async update(id: string, input: UpdateCategoryInput, actorId: string) {
         const before = await getByIdOrThrow(id);
+        if (input.name !== undefined && input.name !== before.name) {
+            const [clash] = await db.select({ id: categories.id }).from(categories).where(and(eq(categories.name, input.name), ne(categories.id, id))).limit(1);
+            if (clash) throw AppError.conflict(`There is already a category called "${input.name}".`);
+        }
 
         const { assigneeIds, ...rest } = input;
 
@@ -241,6 +266,37 @@ export const categoryService = {
         await auditService.record({ entityType: "Category", entityId: id, action: "UPDATE", actorId, before, after });
         await dropCache();
         return after;
+    },
+
+    /** One change on many categories, all or nothing. */
+    async bulkUpdate({ ids, change }: BulkUpdateCategoriesInput, actorId: string) {
+        const { assigneeIds, ...rest } = change;
+        await assertDepartments([rest.departmentId]);
+        await assertActivePeople(assigneeIds ?? []);
+        const rows = await db.select().from(categories).where(inArray(categories.id, ids));
+        if (rows.length !== ids.length) throw AppError.notFound("Some of these categories no longer exist. Refresh the page and pick them again.");
+        const before = await attachRelations(rows);
+        const people = assigneeIds && [...new Set(assigneeIds)];
+
+        await db.transaction(async (tx) => {
+            await tx.update(categories).set({ ...rest, updatedAt: new Date() }).where(inArray(categories.id, ids));
+            if (rest.departmentId && !people) {
+                const team = tx.select({ id: users.id }).from(users).where(eq(users.departmentId, rest.departmentId));
+                await tx.delete(categoryAssignees).where(and(inArray(categoryAssignees.categoryId, ids), notInArray(categoryAssignees.userId, team)));
+            }
+            if (people) {
+                await tx.delete(categoryAssignees).where(inArray(categoryAssignees.categoryId, ids));
+                if (people.length) await tx.insert(categoryAssignees).values(ids.flatMap((categoryId) => people.map((userId) => ({ categoryId, userId }))));
+            }
+        });
+
+        await dropCache();
+        const after = await attachRelations(await db.select().from(categories).where(inArray(categories.id, ids)));
+        const afterById = new Map(after.map((row) => [row.id, row]));
+        await Promise.all(before.map((row) => auditService.record({
+            entityType: "Category", entityId: row.id, action: "UPDATE", actorId, before: row, after: afterById.get(row.id),
+        })));
+        return { updated: ids.length };
     },
 
     async remove(id: string, actorId: string, options: { detachTickets?: boolean } = {}) {

@@ -43,12 +43,13 @@ const OptionGlyph = ({ icon: Icon, tone, className = 'size-8 rounded-lg' }: { ic
 );
 
 export const OptionSegmented = <T extends string>({ options, value, onChange }: {
-  options: { value: T; label: string; icon: LucideIcon }[];
+  /** `tone` is for options with a colour of their own, such as a status. */
+  options: { value: T; label: string; icon: LucideIcon; tone?: string }[];
   value: T;
   onChange: (v: T) => void;
 }) => (
   <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-    {options.map(({ value: v, label, icon }, index) => {
+    {options.map(({ value: v, label, icon, tone }, index) => {
       const active = v === value;
       return (
         <button
@@ -62,7 +63,7 @@ export const OptionSegmented = <T extends string>({ options, value, onChange }: 
               : 'border-border/60 dark:border-white/[0.08] bg-surface text-text-secondary hover:border-primary-400/60'
           }`}
         >
-          <OptionGlyph icon={icon} tone={toneAt(index)} className="size-7 rounded-md" />
+          <OptionGlyph icon={icon} tone={tone ?? toneAt(index)} className="size-6 rounded-full" />
           <span className="min-w-0 flex-1 truncate leading-tight">{label}</span>
           {active && (
             <span className="flex shrink-0 items-center justify-center size-4 rounded-full bg-primary-600 dark:bg-primary-400 text-white">
