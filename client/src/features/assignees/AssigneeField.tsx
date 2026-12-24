@@ -56,7 +56,6 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
   const [isCreatingUser, setIsCreatingUser] = useState(false);
   const isPhone = useMediaQuery('(max-width: 639px)');
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
   const [draftIds, setDraftIds] = useState<string[] | null>(null);
   const activeIds = single ? selectedIds : draftIds ?? selectedIds;
@@ -114,7 +113,6 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
   const picked = selectedUsers[0];
   const singleTrigger = (
     <button
-      ref={setTriggerEl}
       type="button"
       aria-label={pickerLabel}
       title="Change assignee"
@@ -142,7 +140,6 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
 
   const triggerButton = single ? singleTrigger : (
     <button
-      ref={setTriggerEl}
       type="button"
       aria-label={pickerLabel}
       title={single ? 'Change assignee' : 'Add or remove people'}
@@ -202,7 +199,6 @@ export const AssigneeField = ({ selectedIds, onChange, users, isLoading = false,
             onOpenChange={onPickerOpenChange}
             trigger={triggerButton}
             title={pickerTitle ?? (single ? 'Assign to' : 'Assign to (pick one or more)')}
-            collisionBoundary={triggerEl?.closest<HTMLElement>('[role="dialog"], [data-slot="dialog-content"]')}
             popoverClassName="w-[min(22rem,calc(100vw-2rem))]"
             sheetFooter={isPhone && !single && (
               <Button variant="primary" onClick={() => onPickerOpenChange(false)} className="w-full h-11 font-display">

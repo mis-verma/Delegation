@@ -14,7 +14,8 @@ export const createTicketSchema = z.object({
     description : z.string().optional(),
     priority :  z.enum(TICKET_PRIORITIES).optional(),
     assignmentMode : z.enum(ASSIGNMENT_MODES).optional(),
-    assigneeId : objectId.optional(),
+    /** Null means nobody on purpose; left out, the category's usual person is used. */
+    assigneeId : objectId.nullable().optional(),
     storeId : objectId.optional(),
     categoryId : objectId.optional(),
     subcategoryId : objectId.optional(),
@@ -27,7 +28,6 @@ export const createTicketSchema = z.object({
 export const updateTicketSchema = createTicketSchema.partial().extend({
     description : z.string().min(1).optional(),
     status : z.enum(TICKET_STATUSES).optional(),
-    assigneeId : objectId.nullable().optional(),
     subcategoryId : objectId.nullable().optional(),
     startDate : z.string().datetime({ offset: true }).nullable().optional(),
     expectedUpdatedAt : z.string().datetime({ offset: true }).optional()

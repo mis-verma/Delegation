@@ -25,7 +25,7 @@ export const AlarmTimesField = () => {
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {times.map((time, index) => (
           <li key={index}>
-            <TimePicker prefix={`Alarm ${index + 1}`} value={time} onChange={(next) => change(index, next)} popover />
+            <TimePicker prefix={`Alarm ${index + 1}`} value={time} onChange={(next) => change(index, next)} />
           </li>
         ))}
       </ul>

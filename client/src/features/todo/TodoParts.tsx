@@ -7,7 +7,7 @@ import { TagChips } from '../../components/tagChip';
 import { PRIORITY_MAP } from '../tasks/taskDisplay';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { TodoDueMenu } from './TodoMenus';
+import { DatePicker } from '../../components';
 import { addedLabel, dueLabel } from './todoDate';
 import type { TodoStatusKey } from './todoStatus';
 import type { TodoActions } from './todoActions';
@@ -76,11 +76,16 @@ export const TodoRowActions = ({ todo, actions, className }: TodoRowActionsProps
       <button type="button" onClick={() => actions.onEdit(todo)} aria-label={`Edit "${todo.text}"`} title="Edit" className={ACTION_CLASS}>
         <Pencil size={16} aria-hidden="true" />
       </button>
-      <TodoDueMenu value={todo.dueDate ? new Date(todo.dueDate) : null} onChange={(date) => actions.onSetDue(todo, date)}>
-        <button type="button" aria-label={`Set a due date for "${todo.text}"`} title="Set due date" className={ACTION_CLASS}>
+      <DatePicker
+        due
+        commitOnClose
+        align="end"
+        value={todo.dueDate ? new Date(todo.dueDate) : null}
+        onChange={(date) => actions.onSetDue(todo, date)}
+        trigger={<button type="button" aria-label={`Set a due date for "${todo.text}"`} title="Set due date" className={ACTION_CLASS}>
           <CalendarClock size={16} aria-hidden="true" />
-        </button>
-      </TodoDueMenu>
+        </button>}
+      />
       <button
         type="button"
         onClick={() => actions.onDelete(todo)}

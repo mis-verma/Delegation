@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { dayKey, keyToDate } from '../../lib/dayKey';
+import { Combobox } from '../combobox';
+import { DatePicker } from '../datePicker';
 import { ToggleChip } from '../toggleChip';
 import { CountStepper } from '../../features/checklist/definition/builder/CountStepper';
 import { PhotoSourceChips } from '../../features/checklist/definition/builder/PhotoRulesPanel';
@@ -58,7 +61,6 @@ interface ChecklistItemDraftRowProps {
   canMoveDown?:            boolean;
 }
 
-const FIELD_INPUT_CLASS = 'field-box';
 
 export const ChecklistItemDraftRow = ({
   index, draft, assignableUsers, canRemove, onChange, onRemove, showDueDate = true, assigneeDisabledReason,
@@ -165,29 +167,26 @@ export const ChecklistItemDraftRow = ({
               <label className="flex items-center gap-1.5 t-label">
                 <User size={14} /> Assignee
               </label>
-              <select
+              <Combobox
                 value={draft.assigneeId}
-                onChange={e => onChange({ assigneeId: e.target.value })}
+                onChange={(assigneeId) => onChange({ assigneeId })}
+                options={(assignableUsers ?? []).map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName ?? ''}`.trim() }))}
+                emptyOptionLabel={assigneeDisabledReason ?? 'Unassigned'}
+                label="Assignee"
+                searchPlaceholder="Search people…"
                 disabled={assigneeDisabled}
-                className={`${FIELD_INPUT_CLASS} appearance-none`}
-              >
-                <option value="">{assigneeDisabledReason ?? 'Unassigned'}</option>
-                {assignableUsers?.map(u => (
-                  <option key={u.id} value={u.id}>{u.firstName} {u.lastName ?? ''}</option>
-                ))}
-              </select>
+              />
             </div>
 
             {showDueDate && (
               <div className="flex flex-col gap-1.5">
                 <label className="flex items-center gap-1.5 t-label">
-                  <Calendar size={14} /> Due Date
+                  <Calendar size={14} /> Due date
                 </label>
-                <input
-                  type="date"
-                  value={draft.dueAt}
-                  onChange={e => onChange({ dueAt: e.target.value })}
-                  className={FIELD_INPUT_CLASS}
+                <DatePicker
+                  value={draft.dueAt ? keyToDate(draft.dueAt) : null}
+                  onChange={(day) => onChange({ dueAt: day ? dayKey(day) : '' })}
+                  placeholder="Choose a day"
                 />
               </div>
             )}

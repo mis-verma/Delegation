@@ -94,7 +94,6 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
   const updateTag = useUpdateTagMutation();
 
   const [open, setOpen] = useState(false);
-  const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
   const [view, setView] = useState<View>('pick');
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
   const [name, setName] = useState('');
@@ -401,7 +400,6 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
   const foldedCount = cloud.length - shownPills.length;
   const pillTrigger = (
     <button
-      ref={setTriggerEl}
       type="button"
       className={cn(PILL_BASE, 'border-dashed border-border-hover text-text-secondary transition-colors duration-150 hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-300')}
     >
@@ -444,7 +442,6 @@ export const LabelsField = ({ tags, selectedIds, onChange, canCreate, disabled =
         trigger={pillTrigger}
         title={view === 'pick' ? 'Labels' : view === 'create' ? 'New label' : 'Manage labels'}
         popoverClassName="w-[min(22rem,calc(100vw-1.5rem))]"
-        collisionBoundary={triggerEl?.closest<HTMLElement>('[role="dialog"], [data-slot="dialog-content"]')}
         sheetFooter={
           view === 'pick' ? (
             <Button variant="primary" onClick={() => setOpen(false)} className="h-11 w-full font-display">

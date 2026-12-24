@@ -1,216 +1,233 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { cn } from '@/lib/utils';
 import { Button } from '../button';
 import { CalendarGrid, type DayState } from '../dateTime/CalendarGrid';
-import { PickerShell } from '../dateTime/PickerShell';
 import { ClockPicker } from '../dateTime/ClockPicker';
+import { PanelTabs, type PickerPanel } from '../dateTime/PanelTabs';
+import { PickerShell } from '../dateTime/PickerShell';
 import {
-  DEFAULT_START_HOUR, addDays, formatClock, formatDay, isSameDay, roundUpToQuarter, startOfDay, withClock, PICKER_SHEET_QUERY, SIDEWAYS_COLUMNS,
+  DEFAULT_DUE_HOUR, DEFAULT_START_HOUR, PICKER_SHEET_QUERY, SIDEWAYS_COLUMNS,
+  addDays, dayDistance, dueClock, formatClock, formatDay, isSameDay, roundUpToQuarter, startOfDay, withClock,
 } from '../dateTime/calendarCore';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 
-function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
-
-interface DatePickerProps {
+export interface DatePickerProps {
   value: Date | null;
-  onChange: (date: Date | null) => void;
+  onChange: (value: Date | null) => void;
   placeholder?: string;
   className?: string;
   triggerClassName?: string;
   disabled?: boolean;
+  invalid?: boolean;
   showTime?: boolean;
+  /** A due moment: sets the time too, starts at 6 PM, and calls midnight "End of day". */
+  due?: boolean;
   minDate?: Date;
-  defaultHour?: number;
   hideQuickPicks?: boolean;
+  /** A button of your own instead of the field. The popup then carries its own Clear. */
+  trigger?: ReactElement;
+  align?: 'start' | 'end';
+  /** Day and time are two taps. This hands both over once, when the popup closes, for pickers that save straight away. */
+  commitOnClose?: boolean;
 }
 
-const QUICK_PICKS: { label: string; resolve: (today: Date) => Date }[] = [
-  { label: 'Today', resolve: (today) => today },
-  { label: 'Tomorrow', resolve: (today) => addDays(today, 1) },
-  { label: 'Next week', resolve: (today) => addDays(today, 7) },
-  { label: 'Next month', resolve: (today) => new Date(today.getFullYear(), today.getMonth() + 1, today.getDate()) },
-];
+interface QuickPick {
+  label: string;
+  resolve: (today: Date) => Date;
+}
+
+const TODAY: QuickPick = { label: 'Today', resolve: (today) => today };
+const TOMORROW: QuickPick = { label: 'Tomorrow', resolve: (today) => addDays(today, 1) };
+const NEXT_WEEK: QuickPick = { label: 'Next week', resolve: (today) => addDays(today, 7) };
+const DATE_PICKS: QuickPick[] = [TODAY, TOMORROW, NEXT_WEEK, { label: 'Next month', resolve: (today) => new Date(today.getFullYear(), today.getMonth() + 1, today.getDate()) }];
+const DUE_PICKS: QuickPick[] = [TODAY, TOMORROW, { label: 'In 3 days', resolve: (today) => addDays(today, 3) }, NEXT_WEEK];
+
+/** On a phone the two panels share one cell and slide past each other, so the sheet keeps its height. */
+const PANEL = 'min-w-0 max-sm:[grid-area:1/1] max-sm:transition-[opacity,translate,visibility] max-sm:duration-200 max-sm:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
 
 export function DatePicker({
-  value,
-  onChange,
+  value: savedValue,
+  onChange: save,
   placeholder = 'Select a date',
-  className = '',
-  triggerClassName = '',
+  className,
+  triggerClassName,
   disabled = false,
+  invalid = false,
   showTime = false,
+  due = false,
   minDate,
-  defaultHour,
   hideQuickPicks = false,
+  trigger,
+  align,
+  commitOnClose = false,
 }: DatePickerProps) {
-  const isPhone = useMediaQuery('(max-width: 639px)');
   const sheet = useMediaQuery(PICKER_SHEET_QUERY);
+  const withTime = showTime || due;
+  const clockText = due ? dueClock : formatClock;
 
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<Date | null>(null);
+  const drafting = commitOnClose && open;
+  const value = drafting ? draft : savedValue;
+  const onChange = drafting ? setDraft : save;
   const [viewMonth, setViewMonth] = useState(() => startOfDay(value ?? new Date()));
-  const [panel, setPanel] = useState<'date' | 'time'>('date');
+  const [panel, setPanel] = useState<PickerPanel>('date');
   const [today, setToday] = useState(() => startOfDay(new Date()));
 
-  const handleOpenChange = (next: boolean) => {
+  const changeOpen = (next: boolean, picked = value) => {
     if (disabled) return;
     if (next) {
+      setDraft(savedValue);
       setViewMonth(startOfDay(value ?? new Date()));
       setPanel('date');
       setToday(startOfDay(new Date()));
     }
+    if (!next && drafting && picked?.getTime() !== savedValue?.getTime()) save(picked);
     setOpen(next);
   };
 
-  const clockFor = (day: Date): Date => {
-    if (!showTime) return startOfDay(day);
+  const momentOn = (day: Date): Date => {
+    if (!withTime) return startOfDay(day);
     let next: Date;
     if (value) next = withClock(day, value.getHours(), value.getMinutes());
-    else if (defaultHour !== undefined) next = withClock(day, defaultHour, 0);
+    else if (due) next = withClock(day, DEFAULT_DUE_HOUR, 0);
     else next = isSameDay(day, today) ? roundUpToQuarter(new Date()) : withClock(day, DEFAULT_START_HOUR, 0);
-    if (minDate && next.getTime() < minDate.getTime()) next = roundUpToQuarter(minDate);
-    return next;
+    return minDate && next < minDate ? roundUpToQuarter(minDate) : next;
   };
 
   const selectDay = (day: Date) => {
-    onChange(clockFor(day));
-    if (!showTime) setOpen(false);
-    else if (isPhone) setPanel('time');
+    const next = momentOn(day);
+    onChange(next);
+    if (withTime) setPanel('time');
+    else changeOpen(false, next);
   };
 
-  const changeTime = (next: Date) => onChange(next);
+  // A time picked before any day belongs to today, or to tomorrow once that time has passed.
+  const selectTime = (next: Date) => {
+    const passed = !value && !!minDate && next < minDate;
+    onChange(passed ? withClock(addDays(next, 1), next.getHours(), next.getMinutes()) : next);
+  };
 
   const getDayState = (day: Date): DayState => ({
     disabled: !!minDate && day < startOfDay(minDate),
     solid: isSameDay(day, value),
   });
 
-  const dateColumn = (
-    <div className={cn('flex flex-col gap-3 w-full min-w-0', !(sheet && showTime) && 'sm:w-[17.5rem]')}>
-      {!hideQuickPicks && (
-      <div className="flex gap-1" role="group" aria-label="Quick choices">
-        {QUICK_PICKS.map((pick) => {
-          const target = startOfDay(pick.resolve(today));
-          const isActive = isSameDay(value, target);
-          const tooEarly = !!minDate && target < startOfDay(minDate);
-          return (
-            <button
-              key={pick.label}
-              type="button"
-              disabled={tooEarly}
-              aria-pressed={isActive}
-              onClick={() => { selectDay(target); setViewMonth(target); }}
-              className={cn(
-                'h-9 pointer-coarse:h-11 flex-auto px-1 rounded-lg t-meta font-semibold whitespace-nowrap transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-40 [-webkit-tap-highlight-color:transparent]',
-                isActive ? 'bg-primary-800 text-white dark:bg-primary-600' : 'bg-surface-hover/80 text-text-secondary hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-300',
-              )}
-            >
-              {pick.label}
-            </button>
-          );
-        })}
+  const valueText = value ? `${formatDay(value)}${withTime ? `, ${clockText(value)}` : ''}` : null;
+
+  const doneButton = (
+    <Button variant="primary" size="sm" onClick={() => changeOpen(false)} disabled={!value} className={sheet ? 'h-11 w-full min-w-0 flex-1 font-display' : 'font-display'}>
+      {!sheet ? 'Done' : valueText ? `Set ${valueText}` : 'Pick a day'}
+    </Button>
+  );
+  const clearButton = trigger && value && (
+    <Button variant="outline" size="sm" onClick={() => { onChange(null); changeOpen(false, null); }} className={sheet ? 'h-11 font-display' : 'font-display'}>
+      Clear
+    </Button>
+  );
+
+  const quickPicks = !hideQuickPicks && (
+    <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Quick choices">
+      {(due ? DUE_PICKS : DATE_PICKS).map((pick) => {
+        const target = startOfDay(pick.resolve(today));
+        const active = isSameDay(value, target);
+        return (
+          <button
+            key={pick.label}
+            type="button"
+            disabled={!!minDate && target < startOfDay(minDate)}
+            aria-pressed={active}
+            onClick={() => { selectDay(target); setViewMonth(target); }}
+            className={cn(
+              'h-8 min-w-0 whitespace-nowrap rounded-lg border t-meta font-display font-semibold cursor-pointer outline-none transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] pointer-coarse:h-11 focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-40 [-webkit-tap-highlight-color:transparent]',
+              active ? 'border-transparent bg-primary-800 text-white dark:bg-primary-600' : 'border-border bg-surface text-text-secondary hover:border-border-hover hover:text-text',
+            )}
+          >
+            {pick.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const calendar = (
+    <CalendarGrid month={viewMonth} onMonthChange={setViewMonth} getDayState={getDayState} onSelect={selectDay} today={today} minDate={minDate} />
+  );
+
+  const body = withTime ? (
+    <>
+      {sheet && <PanelTabs panel={panel} onChange={setPanel} date={value && formatDay(value)} time={value && clockText(value)} />}
+      <div className={cn('grid overflow-x-clip', sheet ? SIDEWAYS_COLUMNS : 'grid-cols-[17.5rem_8.5rem] gap-3')}>
+        <div className={cn(PANEL, 'flex flex-col gap-3', panel === 'time' && 'max-sm:invisible max-sm:-translate-x-6 max-sm:opacity-0')}>
+          {sheet && quickPicks}
+          {calendar}
+        </div>
+        <div className={cn(PANEL, 'flex flex-col sm:border-l sm:border-border sm:pl-3', panel === 'date' && 'max-sm:invisible max-sm:translate-x-6 max-sm:opacity-0')}>
+          <ClockPicker value={value} onChange={selectTime} minAt={value ? minDate : null} fallbackDay={today} className="flex-1" />
+        </div>
       </div>
-      )}
-
-      <CalendarGrid month={viewMonth} onMonthChange={setViewMonth} getDayState={getDayState} onSelect={selectDay} today={today} minDate={minDate} />
-    </div>
-  );
-
-  const clock = showTime && (
-    <ClockPicker value={value} onChange={changeTime} minAt={minDate ?? null} label={isPhone ? undefined : 'Time'} />
-  );
-
-  const desktopClock = showTime && !isPhone && (
-    <div className={cn('flex flex-col gap-3 border-l border-border', sheet ? 'min-w-0 pl-4' : 'w-60 shrink-0 pl-5')}>
-      {clock}
-      {!sheet && <button
-        type="button"
-        disabled={!value}
-        onClick={() => setOpen(false)}
-        className="w-full h-9 pointer-coarse:h-11 rounded-lg bg-primary-800 dark:bg-primary-600 hover:brightness-110 text-white text-sm font-display font-semibold tabular-nums transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        {value ? `Set ${formatDay(value)}, ${formatClock(value)}` : 'Set date and time'}
-      </button>}
-    </div>
-  );
-
-  const phoneTabs = showTime && (
-    <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-hover/80 sm:hidden">
-      {([
-        { key: 'date', label: 'Date', text: value ? formatDay(value) : 'Not set' },
-        { key: 'time', label: 'Time', text: value ? formatClock(value) : 'Not set' },
-      ] as const).map((tab) => (
-        <button
-          key={tab.key}
-          type="button"
-          disabled={tab.key === 'time' && !value}
-          aria-pressed={panel === tab.key}
-          onClick={() => setPanel(tab.key)}
-          className={cn(
-            'flex flex-col items-start gap-0.5 min-h-12 px-3 py-1.5 rounded-lg text-left transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed disabled:opacity-50',
-            panel === tab.key ? 'bg-surface border border-border' : 'border border-transparent',
-          )}
-        >
-          <span className="t-meta font-display font-semibold text-text-muted leading-none">{tab.label}</span>
-          <span className={cn('text-sm font-display font-semibold leading-tight tabular-nums', panel === tab.key ? 'text-text' : 'text-text-secondary')}>{tab.text}</span>
-        </button>
-      ))}
+    </>
+  ) : (
+    <div className="flex w-full flex-col gap-3 sm:w-[17.5rem]">
+      {sheet && quickPicks}
+      {calendar}
     </div>
   );
 
   return (
     <PickerShell
       open={open}
-      onOpenChange={handleOpenChange}
-      title={showTime ? 'Date and time' : 'Pick a date'}
-      sheetFooter={showTime && (
-        <Button variant="primary" onClick={() => setOpen(false)} disabled={!value} className="w-full h-11 font-display">
-          {value ? `Set ${formatDay(value)}, ${formatClock(value)}` : 'Set date and time'}
-        </Button>
-      )}
-      trigger={
+      onOpenChange={(next) => changeOpen(next)}
+      wrapperClassName={className}
+      bare={!!trigger}
+      align={align}
+      title={due ? 'Due date and time' : withTime ? 'Date and time' : 'Pick a date'}
+      sheetFooter={withTime && <div className="flex gap-2">{clearButton}{doneButton}</div>}
+      popoverClassName="p-0"
+      trigger={trigger ?? (
         <button
           type="button"
           disabled={disabled}
           className={cn(
             'field-box flex items-center gap-2 text-left cursor-pointer',
-            value && 'pr-9 pointer-coarse:pr-11',
-            className,
+            invalid && !open && 'border-danger',
+            value && !disabled && 'pr-10 pointer-coarse:pr-12',
             triggerClassName,
           )}
         >
           <CalendarIcon size={16} className="shrink-0 text-text-muted" aria-hidden />
-          <span className={cn('min-w-0 line-clamp-2 leading-snug', value ? 'text-text' : 'text-text-light font-normal')}>
-            {value ? formatDay(value) + (showTime ? `, ${formatClock(value)}` : '') : placeholder}
-          </span>
+          <span className={cn('min-w-0 line-clamp-2 leading-snug', value ? 'text-text' : 'text-text-light font-normal')}>{valueText ?? placeholder}</span>
         </button>
-      }
+      )}
       triggerAside={value && !disabled && (
         <button
           type="button"
           aria-label="Clear date"
           className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-text-muted transition-colors duration-150 cursor-pointer outline-none hover:bg-surface-hover hover:text-danger focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:after:absolute pointer-coarse:after:-inset-2"
-          onClick={(e) => {
-            e.stopPropagation();
-            onChange(null);
-          }}
+          onClick={(e) => { e.stopPropagation(); onChange(null); }}
         >
           <X size={16} />
         </button>
       )}
     >
-      {phoneTabs}
-      {/* On a phone both panels share one cell, so the sheet keeps its height when the tab changes. */}
-      <div className={cn('grid', sheet && showTime ? SIDEWAYS_COLUMNS : 'sm:flex sm:gap-5')}>
-        <div className={cn('min-w-0 max-sm:[grid-area:1/1]', showTime && panel === 'time' && 'max-sm:invisible')}>{dateColumn}</div>
-
-        {showTime && isPhone && <div className={cn('min-w-0 [grid-area:1/1]', panel === 'date' && 'invisible')}>{clock}</div>}
-
-        {desktopClock}
-      </div>
+      {sheet ? body : (
+        <>
+          <div className="flex flex-col gap-3 p-3">
+            {quickPicks}
+            {body}
+          </div>
+          {withTime && (
+            <div className="flex items-center gap-2 border-t border-border p-3">
+              <p role="status" className="min-w-0 flex-1 truncate text-sm font-display text-text-muted">
+                {value ? <><span className="font-semibold text-text">{valueText}</span> {dayDistance(value, today)}</> : 'Pick a day'}
+              </p>
+              {clearButton}
+              {doneButton}
+            </div>
+          )}
+        </>
+      )}
     </PickerShell>
   );
 }

@@ -9,7 +9,7 @@ import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { CheckSquare, Check, FileEdit, Type, AlignLeft, Building2, UserCheck, CalendarDays, Repeat, Flag, AlertCircle, ShieldQuestion } from 'lucide-react';
-import { Input, Modal, DateRangePicker, Button, NoticeBanner, useConfirm } from '../../components';
+import { Input, Modal, DatePicker, Button, NoticeBanner, useConfirm } from '../../components';
 import type { DateRangeValue } from '../../components';
 import { useCreateTaskWithAttachmentsMutation, useAssignableUsersQuery } from './hook';
 import { assignableUsersQueryOptions } from '../tickets/hook';
@@ -475,13 +475,11 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
               value={dateRange}
               onChange={setDateRange}
             />
-            <DateRangePicker
-              tiles
-              showTime
-              value={dateRange}
-              onChange={setDateRange}
-              dueOnly
-              hidePresets
+            <DatePicker
+              due
+              hideQuickPicks
+              value={dateRange.to}
+              onChange={(to) => setDateRange((range) => ({ from: to && range.from && range.from > to ? null : range.from, to }))}
               placeholder="Choose a due day"
               minDate={new Date()}
             />

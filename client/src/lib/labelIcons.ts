@@ -22,7 +22,7 @@ export const LABEL_ICONS: readonly LabelIcon[] = [
   { key: 'flame', name: 'Fire', icon: Flame, words: 'urgent fire' },
   { key: 'zap', name: 'Lightning', icon: Zap, words: 'electric electrical electricity power light lights' },
   { key: 'lightbulb', name: 'Idea', icon: Lightbulb, words: 'idea ideas' },
-  { key: 'wrench', name: 'Repair', icon: Wrench, words: 'repair repairs maintenance service' },
+  { key: 'wrench', name: 'Repair', icon: Wrench, words: 'repair repairs maintenance service conditioning conditioner' },
   { key: 'hammer', name: 'Build', icon: Hammer, words: 'construction civil carpenter furniture' },
   { key: 'plug', name: 'Plug', icon: Plug, words: 'plug wiring' },
   { key: 'monitor', name: 'Computer', icon: Monitor, words: 'it computer software system website' },
@@ -77,3 +77,6 @@ export const suggestedLabelIcon = (name: string): string => {
   }
   return 'tag';
 };
+
+/** A ticket category has no icon of its own, so it is drawn with the one its name suggests. */
+export const categoryIconOf = (name: string): LucideIcon => labelIconOf({ icon: suggestedLabelIcon(name) });

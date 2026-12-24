@@ -52,7 +52,7 @@ export const CreateButton = ({ label, onClick, menu, menuLabel = 'More ways to c
               <ChevronDown className="size-4 transition-transform duration-150 ease-out group-data-[state=open]:rotate-180" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={6} className="w-72">
+          <DropdownMenuContent align="end" className="w-72">
             {menu.map(({ key, label: itemLabel, hint, icon, tone, onSelect }) => (
               <DropdownMenuItem key={key} onClick={onSelect} className={MENU_ROW}>
                 <MenuActionContent label={itemLabel} hint={hint} icon={icon} tone={tone} />

@@ -66,7 +66,7 @@ export const Dropdown = ({ trigger, items, align = 'end', title = 'Actions' }: D
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild className="focus:outline-none">{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align={align} sideOffset={6} className={items.some((item) => item.hint) ? 'w-64' : 'w-56'}>
+      <DropdownMenuContent align={align} className={items.some((item) => item.hint) ? 'w-64' : 'w-56'}>
         {items.map((item, index) => {
           const content = <ActionContent item={item} size="menu" />;
           return (

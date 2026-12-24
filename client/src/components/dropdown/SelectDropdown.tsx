@@ -50,11 +50,9 @@ export function SelectDropdown<Value extends string>({
   const isPhone = useMediaQuery('(max-width: 639px)');
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
-  const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
 
   const triggerButton = (
     <button
-      ref={setTriggerEl}
       type="button"
       disabled={disabled}
       aria-label={rest['aria-label']}
@@ -93,11 +91,9 @@ export function SelectDropdown<Value extends string>({
       <DropdownMenuContent
         align={align}
         className={cn(
-          'min-w-[10rem] p-1.5 rounded-xl border border-border bg-surface',
+          'min-w-[max(10rem,var(--radix-dropdown-menu-trigger-width))]',
           contentClassName
         )}
-        collisionBoundary={triggerEl?.closest('[data-slot="dialog-content"]') ?? undefined}
-        collisionPadding={16}
       >
         {options.map((opt) => {
           const isSelected = opt.value === value;
@@ -108,7 +104,7 @@ export function SelectDropdown<Value extends string>({
               className={cn(
                 "flex items-center justify-between gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer outline-none active:scale-[0.98]",
                 isSelected
-                  ? "text-primary-700 bg-gradient-to-r from-primary-500/15 to-primary-500/5 dark:text-primary-300"
+                  ? "text-primary-700 bg-primary-500/12 dark:text-primary-300"
                   : "text-text focus:bg-surface-hover"
               )}
             >

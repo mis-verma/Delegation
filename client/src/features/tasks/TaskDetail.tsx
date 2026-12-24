@@ -5,11 +5,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { UPLOADS_BASE } from '../../lib/uploadsBase';
 import { toast } from 'sonner';
 import { Loader2, ChevronRight, MoreHorizontal, Undo2, PauseCircle, CircleDot, Clock, Eye, CheckCircle2, ShieldCheck, ShieldX, CalendarDays, Check, Milestone, RotateCcw, Info, UserRound, Flag, Building2 } from 'lucide-react';
-import { Button, DateRangePicker, ImageLightbox, NoticeBanner, useConfirm } from '../../components';
+import { Button, DatePicker, ImageLightbox, NoticeBanner, useConfirm } from '../../components';
 import { isViewableKind, mediaKindFromMime, type LightboxItem } from '../../components/imageLightbox';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { ActivitySheet } from '../../components/activitySheet';
-import type { DateRangeValue } from '../../components';
 import { useTaskQuery, useUpdateTaskMutation, useDeleteTaskMutation, useStopRepeatMutation, useAssignableUsersQuery } from './hook';
 import { assignableUsersQueryOptions, useDepartmentsQuery } from '../tickets/hook';
 import { useQueries } from '@tanstack/react-query';
@@ -448,39 +447,13 @@ const TaskDueRow = ({ task, onUpdate, isViewOnly }: { task: Task; onUpdate: (pay
 };
 
 const TaskTimelineField = ({ task, onUpdate }: { task: Task; onUpdate: (payload: UpdateTaskPayload) => void }) => {
-  const fromSaved = task.startDate ? new Date(task.startDate) : null;
-  const toSaved = task.dueDate ? new Date(task.dueDate) : null;
-  const savedKey = `${task.startDate ?? ''}|${task.dueDate ?? ''}`;
-  const [draft, setDraft] = useState<DateRangeValue>({ from: fromSaved, to: toSaved });
-  const [syncedKey, setSyncedKey] = useState(savedKey);
-  if (savedKey !== syncedKey) {
-    setSyncedKey(savedKey);
-    setDraft({ from: fromSaved, to: toSaved });
-  }
+  const save = (due: Date | null) => {
+    if (!due) { onUpdate({ startDate: null, dueDate: null }); return; }
+    const start = task.startDate && new Date(task.startDate) <= due ? task.startDate : null;
+    onUpdate({ startDate: start, dueDate: (due.getHours() || due.getMinutes() ? due : endOfDay(due)).toISOString() });
+  };
 
-  return (
-    <div className="flex w-full min-w-0 flex-col gap-1">
-      <DateRangePicker
-        tiles
-        showTime
-        hidePresets
-        value={draft}
-        dueOnly
-        onChange={(range: DateRangeValue) => {
-          setDraft(range);
-          if (!range.from && !range.to) {
-            onUpdate({ startDate: null, dueDate: null });
-            return;
-          }
-          if (range.to) {
-            const due = range.to.getHours() || range.to.getMinutes() ? range.to : endOfDay(range.to);
-            onUpdate({ startDate: range.from ? range.from.toISOString() : null, dueDate: due.toISOString() });
-          }
-        }}
-        placeholder="Add due date"
-      />
-    </div>
-  );
+  return <DatePicker due commitOnClose className="w-full" value={task.dueDate ? new Date(task.dueDate) : null} onChange={save} placeholder="Add due date" />;
 };
 
 const formatRangeDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });

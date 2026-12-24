@@ -65,10 +65,7 @@ export const formatRunPeriod = (start: string, end: string) => {
   return a === b ? a : `${a} to ${b}`;
 };
 
-export const dayKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-export const keyToDate = (key: string) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
+export { dayKey, keyToDate } from '../../../lib/dayKey';
 
 export interface SubmissionResult {
   /** An audit scores points; every other checklist scores right answers. */

@@ -72,7 +72,6 @@ export const Combobox = ({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
-  const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -145,7 +144,6 @@ export const Combobox = ({
 
   const triggerButton = (
     <button
-      ref={setTriggerEl}
       type="button"
       id={id}
       disabled={disabled || isLoading}
@@ -219,8 +217,6 @@ export const Combobox = ({
       <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
 
       <PopoverContent
-        collisionBoundary={triggerEl?.closest('[data-slot="dialog-content"]') ?? undefined}
-        collisionPadding={16}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           inputRef.current?.focus();

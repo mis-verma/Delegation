@@ -12,7 +12,7 @@ interface CalendarAddMenuProps {
 export const CalendarAddMenu = ({ trigger, onPick, align = 'end' }: CalendarAddMenuProps) => (
   <DropdownMenu>
     <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-    <DropdownMenuContent align={align} sideOffset={8} className="w-72 max-w-[calc(100vw-2rem)]">
+    <DropdownMenuContent align={align} className="w-72 max-w-[calc(100vw-2rem)]">
       {CALENDAR_CREATE_OPTIONS.map(({ kind, title, hint }) => (
         <DropdownMenuItem key={kind} onClick={() => onPick(kind)} className={MENU_ROW}>
           <MenuActionContent label={title} hint={hint} icon={CALENDAR_ITEM_ICON[kind]} tone={CALENDAR_ITEM_DOT_CLASS[kind]} />

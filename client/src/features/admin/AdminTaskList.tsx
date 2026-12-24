@@ -1,19 +1,10 @@
 import { useState } from "react";
 import { ClipboardList, Users, FileDown } from "lucide-react";
-import { Button, Breadcrumbs } from "../../components";
+import { Button, Breadcrumbs, Combobox } from "../../components";
 import { useAssignableUsersQuery } from "../tasks/hook";
 import { TaskList } from "../tasks";
 import { ExportDialog } from "../reports";
 import { TEAM_DELEGATIONS_BREADCRUMBS } from "./adminBreadcrumbs";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-
-const ALL_USERS = "__all__";
 
 export const AdminTaskList = () => {
   const { data: users = [] } = useAssignableUsersQuery();
@@ -42,20 +33,16 @@ export const AdminTaskList = () => {
 
           <div className="flex items-center gap-3 w-full sm:w-auto">
 
-            <Select value={userId || ALL_USERS} onValueChange={v => setUserId(v === ALL_USERS ? "" : v)}>
-              <SelectTrigger className="flex-1 sm:w-56 h-10 pointer-coarse:h-11 text-sm" aria-label="Filter delegations by person">
-                <Users className="w-4 h-4 shrink-0 text-text-light" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_USERS}>All people</SelectItem>
-                {users.map(u => (
-                  <SelectItem key={u.id} value={u.id}>
-                    {u.firstName} {u.lastName ?? ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Combobox
+              value={userId}
+              onChange={setUserId}
+              options={users.map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName ?? ""}`.trim() }))}
+              emptyOptionLabel="All people"
+              label="Person"
+              searchPlaceholder="Search people…"
+              icon={Users}
+              className="min-w-0 flex-1 sm:w-56"
+            />
 
             <Button variant="secondary" className="gap-2 shrink-0 pointer-coarse:min-h-11" aria-label="Export delegations" onClick={() => setShowExport(true)}>
               <FileDown className="w-4 h-4" />

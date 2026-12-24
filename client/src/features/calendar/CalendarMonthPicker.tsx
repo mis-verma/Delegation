@@ -44,7 +44,7 @@ export const CalendarMonthPicker = ({ label, shortLabel, year, month, onPick }: 
           <ChevronDown size={16} strokeWidth={2.5} aria-hidden className={cn('shrink-0 text-text-light transition-transform duration-200', open && 'rotate-180')} />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="center" sideOffset={8} className="w-72 max-w-[calc(100vw-2rem)] p-3">
+      <PopoverContent align="center" className="w-72 max-w-[calc(100vw-2rem)] p-3">
         <div className="flex items-center justify-between gap-2 pb-2">
           <button type="button" onClick={() => setPickerYear((y) => y - 1)} aria-label="Previous year" className={STEP_BUTTON}>
             <ChevronLeft size={16} strokeWidth={2.5} />

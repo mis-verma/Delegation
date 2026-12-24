@@ -16,7 +16,6 @@ const NONE = '__none__';
 export const MoveToMenu = ({ userId, userName, currentDepartmentId }: MoveToMenuProps) => {
   const move = useOrgMove();
   const [open, setOpen] = useState(false);
-  const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
 
   const targets = move?.targets;
   const options = useMemo<ListOption[]>(
@@ -47,7 +46,6 @@ export const MoveToMenu = ({ userId, userName, currentDepartmentId }: MoveToMenu
 
   const trigger = (
     <button
-      ref={setTriggerEl}
       type="button"
       aria-label={`Move ${userName} to another department`}
       className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 @md:px-2.5 rounded-lg border border-transparent t-meta font-display font-medium text-text-muted cursor-pointer transition-colors duration-150 hover:bg-surface-active hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
@@ -64,7 +62,6 @@ export const MoveToMenu = ({ userId, userName, currentDepartmentId }: MoveToMenu
       onOpenChange={setOpen}
       trigger={trigger}
       title={`Move ${userName} to`}
-      collisionBoundary={triggerEl?.closest<HTMLElement>('[role="dialog"], [data-slot="dialog-content"]')}
       popoverClassName="w-[min(22rem,calc(100vw-2rem))] max-h-80"
     >
       <OptionList

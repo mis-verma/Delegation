@@ -4,19 +4,16 @@ import {
   Trash2,
   Image as ImageIcon,
   Lock,
-  ChevronDown,
   Pencil,
 } from 'lucide-react';
 import { useUpdateChecklistTemplateItemMutation, useDeleteChecklistTemplateItemMutation } from '../hook';
-import { ToggleChip, useConfirm } from '../../../components';
+import { Combobox, ToggleChip, useConfirm } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
 import { CountStepper } from '../../checklist/definition/builder/CountStepper';
 import { PhotoSourceChips } from '../../checklist/definition/builder/PhotoRulesPanel';
 import { InlineRenameInput } from './InlineRenameInput';
 import type { ChecklistTemplateItem } from '../../../api/checklistTemplates';
 import type { AssignableUser } from '../../../api/users';
-
-const UNASSIGNED = '__unassigned__';
 
 interface ItemRowProps {
   item: ChecklistTemplateItem;
@@ -54,7 +51,8 @@ export const ItemRow = ({ item, departmentId, assignableUsers, index }: ItemRowP
     if (ok) deleteItem.mutate(item.id);
   };
 
-  const assigneeLoaded = !item.defaultAssigneeId || !!assignableUsers?.some(u => u.id === item.defaultAssigneeId);
+  const people = (assignableUsers ?? []).map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName ?? ''}`.trim() }));
+  if (item.defaultAssigneeId && !people.some((p) => p.value === item.defaultAssigneeId)) people.push({ value: item.defaultAssigneeId, label: 'Assigned person' });
 
   return (
     <article className="group flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 sm:p-5 bg-surface border-b border-border/60 last:border-b-0 transition-colors duration-300 ease-in-out hover:bg-surface-hover/40">
@@ -103,37 +101,18 @@ export const ItemRow = ({ item, departmentId, assignableUsers, index }: ItemRowP
           <PhotoSourceChips live={item.requiresLivePhoto} onChange={(live) => updateItem.mutate({ id: item.id, payload: { requiresLivePhoto: live } })} />
         </div>
 
-        <div className="relative group/select">
-          <div className="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none text-text-muted group-hover/select:text-primary-500 transition-colors">
-            {!departmentId ? <Lock className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
-          </div>
-
-          <select
-            value={item.defaultAssigneeId ?? UNASSIGNED}
-            onChange={e => updateItem.mutate({ id: item.id, payload: { defaultAssigneeId: e.target.value === UNASSIGNED ? null : e.target.value } })}
+        <div title={departmentId ? 'Default assignee' : 'Set a department on this template first'}>
+          <Combobox
+            value={item.defaultAssigneeId ?? ''}
+            onChange={(id) => updateItem.mutate({ id: item.id, payload: { defaultAssigneeId: id || null } })}
+            options={people}
+            emptyOptionLabel="Unassigned"
+            label={`Default assignee for step ${index + 1}`}
+            searchPlaceholder="Search people…"
+            icon={departmentId ? UserCheck : Lock}
             disabled={!departmentId}
-            aria-label={`Default assignee for step ${index + 1}`}
-            title={departmentId ? 'Default assignee' : 'Set a department on this template first'}
-            className={`h-11 sm:h-9 pl-8 pr-8 text-base sm:text-xs font-display font-medium appearance-none transition-all outline-none min-w-32 bg-surface-hover border rounded-xl ${
-              !departmentId
-                ? 'border-border/60 text-text-muted cursor-not-allowed'
-                : 'border-border text-text-secondary hover:border-border-hover focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 cursor-pointer'
-            }`}
-          >
-            <option value={UNASSIGNED}>Unassigned</option>
-            {!assigneeLoaded && item.defaultAssigneeId && (
-              <option value={item.defaultAssigneeId} hidden>Assigned person</option>
-            )}
-            {assignableUsers?.map(u => (
-              <option key={u.id} value={u.id}>
-                {u.firstName} {u.lastName ?? ''}
-              </option>
-            ))}
-          </select>
-
-          <div className="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-text-muted group-hover/select:text-text-secondary">
-            <ChevronDown className="size-4" />
-          </div>
+            className="min-w-44"
+          />
         </div>
 
         {canDelete && (

@@ -33,7 +33,7 @@ const navButton =
 
 /** The most weeks a month can touch. */
 const MAX_WEEKS = 6;
-const DAY_HEIGHT = 'h-10 pointer-coarse:h-11 short:h-10 short:pointer-coarse:h-10';
+const DAY_HEIGHT = 'h-9 pointer-coarse:h-11 short:h-10 short:pointer-coarse:h-10';
 
 export const CalendarGrid = ({ month, onMonthChange, getDayState, onSelect, onHover, today, minDate }: CalendarGridProps) => {
   const [mode, setMode] = useState<'days' | 'months'>('days');
@@ -137,7 +137,7 @@ export const CalendarGrid = ({ month, onMonthChange, getDayState, onSelect, onHo
       </div>
 
       {mode === 'months' ? (
-        <div className="grid grid-cols-3 gap-1.5 py-1">
+        <div className="view-enter grid flex-1 grid-cols-3 content-stretch gap-1.5 py-1">
           {MONTH_LABELS.map((name, i) => {
             const isCurrent = i === monthIndex && jumpYear === month.getFullYear();
             return (
@@ -147,7 +147,7 @@ export const CalendarGrid = ({ month, onMonthChange, getDayState, onSelect, onHo
                 aria-pressed={isCurrent}
                 onClick={() => { onMonthChange(new Date(jumpYear, i, 1)); setMode('days'); }}
                 className={cn(
-                  'h-11 rounded-lg text-sm font-display font-semibold cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 transition-colors [-webkit-tap-highlight-color:transparent]',
+                  'min-h-11 rounded-lg text-sm font-display font-semibold cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 transition-colors [-webkit-tap-highlight-color:transparent]',
                   isCurrent ? 'bg-primary-800 text-white dark:bg-primary-600' : 'text-text-secondary hover:bg-primary-500/10',
                 )}
               >
@@ -192,23 +192,23 @@ export const CalendarGrid = ({ month, onMonthChange, getDayState, onSelect, onHo
                   onKeyDown={(e) => handleKeyDown(e, day)}
                   className={cn(
                     DAY_HEIGHT,
-                    'w-full text-sm font-display font-medium tabular-nums transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:z-10 [-webkit-tap-highlight-color:transparent]',
+                    'w-full text-sm font-display font-medium tabular-nums transition-[color,background-color,scale] duration-150 ease-out active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:z-10 [-webkit-tap-highlight-color:transparent]',
                     roundLeft ? 'rounded-l-lg' : 'rounded-l-none',
                     roundRight ? 'rounded-r-lg' : 'rounded-r-none',
                     disabled ? 'text-text-light/40 cursor-not-allowed' : 'cursor-pointer',
                     solid && 'bg-primary-800 text-white font-semibold hover:brightness-110 dark:bg-primary-600',
                     inRange && !solid && 'bg-primary-500/12 dark:bg-primary-400/15 text-text',
                     !solid && !inRange && !disabled && 'text-text hover:bg-primary-500/10',
-                    isToday && !solid && 'font-bold text-primary-700 dark:text-primary-300 ring-1 ring-inset ring-primary-500/50',
+                    isToday && !solid && 'font-bold text-primary-700 dark:text-primary-300 ring-1 ring-inset ring-primary-500/40',
                   )}
                 >
                   {day.getDate()}
                 </button>
               );
             })}
-            {/* The phone sheet sits on the bottom edge, so a shorter month would move the month arrows under the thumb. */}
+            {/* Every month takes six rows: a shorter one would resize the popup and move the arrows from under the pointer. */}
             {Array.from({ length: MAX_WEEKS - grid.length / 7 }, (_, i) => (
-              <span key={`blank-${i}`} className={cn(DAY_HEIGHT, 'col-span-7 sm:hidden')} aria-hidden="true" />
+              <span key={`blank-${i}`} className={cn(DAY_HEIGHT, 'col-span-7')} aria-hidden="true" />
             ))}
           </div>
         </div>

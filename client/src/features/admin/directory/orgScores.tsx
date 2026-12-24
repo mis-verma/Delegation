@@ -142,6 +142,27 @@ export const ScoreDial = ({ kind, id, name, row, from, to, failed }: ScoreStripP
   );
 };
 
+/** Checklists, tickets and delegations as three small meters. One with nothing due is left out. */
+const ModuleMeters = ({ row }: { row: ExplorerRow }) => (
+  <span className="grid grid-cols-3 gap-2">
+    {MODULES.map((m, i) => {
+      const block: ExplorerBlock = row[m.key];
+      if (block.due === 0 || block.score === null) return null;
+      const tone = rateTone(block.score, Number.MAX_SAFE_INTEGER);
+      const percent = Math.round(block.score);
+      return (
+        <span key={m.key} className="flex min-w-0 flex-col gap-1" title={`${m.label}: ${percent}%`}>
+          <span className="flex min-w-0 items-center gap-1">
+            <m.icon className="size-3.5 shrink-0 text-text-muted" aria-label={m.label} />
+            <span className={cn('t-meta font-display font-bold tabular-nums', TONE_TEXT[tone])}>{percent}%</span>
+          </span>
+          <ScoreBar value={block.score} tone={tone} delay={120 + i * 70} />
+        </span>
+      );
+    })}
+  </span>
+);
+
 interface ScoreStripProps {
   kind: ScoreKind;
   id: string;
@@ -157,12 +178,6 @@ export const ScoreStrip = ({ kind, id, name, row, from, to, failed }: ScoreStrip
   const due = row?.totalDue ?? 0;
   const tone = overall === null ? 'neutral' : rateTone(overall, due);
   const loading = row === undefined && !failed;
-  const modules = row
-    ? MODULES.flatMap((m) => {
-        const block: ExplorerBlock = row[m.key];
-        return block.due > 0 && block.score !== null ? [{ ...m, score: block.score }] : [];
-      })
-    : [];
 
   // No score yet: one quiet line instead of a boxed strip that says nothing.
   if (!loading && overall === null) {
@@ -192,25 +207,35 @@ export const ScoreStrip = ({ kind, id, name, row, from, to, failed }: ScoreStrip
           <span className="min-w-0 flex-1 truncate">Score this month</span>
           <ChevronRight className="size-4 shrink-0 text-text-light transition-transform duration-150 group-hover/score:translate-x-0.5" aria-hidden="true" />
         </span>
-        {loading ? (
-          <Skeleton className="h-8 w-full" />
-        ) : (
-          <span className="grid grid-cols-3 gap-2">
-            {modules.map((m, i) => {
-              const t = rateTone(m.score, Number.MAX_SAFE_INTEGER);
-              return (
-                <span key={m.key} className="flex min-w-0 flex-col gap-1" title={`${m.label}: ${Math.round(m.score)}%`}>
-                  <span className="flex min-w-0 items-center gap-1">
-                    <m.icon className="size-3.5 shrink-0 text-text-muted" aria-label={m.label} />
-                    <span className={cn('t-meta font-display font-bold tabular-nums', TONE_TEXT[t])}>{Math.round(m.score)}%</span>
-                  </span>
-                  <ScoreBar value={m.score} tone={t} delay={120 + i * 70} />
-                </span>
-              );
-            })}
-          </span>
-        )}
+        {row ? <ModuleMeters row={row} /> : <Skeleton className="h-8 w-full" />}
       </span>
+    </Link>
+  );
+};
+
+/** The month's score on one line, without a box of its own: the ring, then the three meters. */
+export const ScoreLine = ({ kind, id, name, row, from, to, failed }: ScoreStripProps) => {
+  if (row === undefined && !failed) return <Skeleton className="h-11 w-full" />;
+  const overall = row?.overall ?? null;
+  return (
+    <Link
+      viewTransition
+      to={scoresHref(kind, id, name, from, to)}
+      aria-label={overall === null ? `Open ${name}'s scores` : `${name} scores ${Math.round(overall)}% this month. Open scores`}
+      title="Score this month"
+      className="relative z-10 flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg outline-none transition-[opacity,scale] duration-150 ease-out hover:opacity-80 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/50"
+    >
+      {row && overall !== null ? (
+        <>
+          <ScoreRing value={overall} tone={rateTone(overall, row.totalDue)} size="sm" />
+          <span className="min-w-0 flex-1"><ModuleMeters row={row} /></span>
+        </>
+      ) : (
+        <span className="flex items-center gap-1.5 t-meta font-display font-medium text-text-light">
+          <Trophy className="size-4 shrink-0" aria-hidden="true" />
+          {failed ? 'Score not loaded' : 'No score yet this month'}
+        </span>
+      )}
     </Link>
   );
 };

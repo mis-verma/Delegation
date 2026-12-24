@@ -97,8 +97,6 @@ export const DayPopupShell = ({ place, title, subtitle, lead, footer, onPrev, on
       <PopoverContent
         ref={contentRef}
         align="center"
-        sideOffset={8}
-        collisionPadding={16}
         tabIndex={-1}
         aria-label={title}
         onKeyDown={onKeyDown}

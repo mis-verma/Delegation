@@ -110,15 +110,15 @@ export const OpenHoursCard = ({
         {dateField}
         <div className={cn('grid grid-cols-2 gap-3 @max-xs/step:grid-cols-1', offerLate && '@lg/step:col-span-2 @lg/step:grid-cols-3')}>
           <BuilderField label="Opens">
-            <TimePicker popover label="Opens" value={opensTime} onChange={onOpensTimeChange} placeholder="Any time" />
+            <TimePicker label="Opens" value={opensTime} onChange={onOpensTimeChange} placeholder="Any time" />
           </BuilderField>
           <BuilderField label="Closes">
-            <TimePicker popover label="Closes" value={cutoffTime} onChange={onCutoffTimeChange} placeholder="Any time" />
+            <TimePicker label="Closes" value={cutoffTime} onChange={onCutoffTimeChange} placeholder="Any time" />
           </BuilderField>
           {offerLate && (
             <div className="col-span-full @lg/step:col-span-1">
               <BuilderField label="Late until">
-                <TimePicker popover label="Late until" value={lateUntilTime} onChange={onLateUntilTimeChange} placeholder="Not allowed" />
+                <TimePicker label="Late until" value={lateUntilTime} onChange={onLateUntilTimeChange} placeholder="Not allowed" />
               </BuilderField>
             </div>
           )}

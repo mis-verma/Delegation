@@ -60,8 +60,6 @@ export const TicketStatusMenu = ({ options, current, onPick, isBusy = false }: T
           <DropdownMenuContent
             side="top"
             align="end"
-            sideOffset={8}
-            collisionPadding={16}
             className="w-56 p-1.5 rounded-xl pointer-events-auto overscroll-contain"
           >
             <DropdownMenuLabel className="t-meta font-medium text-text-muted">Move to</DropdownMenuLabel>

@@ -29,7 +29,7 @@ export const buildTicketSchema = ({ subcategoryRequired }: { subcategoryRequired
       { message: 'Choose a category', path: ['categoryId'] },
     )
     .refine(
-      (data) => data.assignmentMode !== 'AUTO' || !!data.subcategoryId || !subcategoryRequired(data.categoryId || undefined),
+      (data) => !!data.subcategoryId || !subcategoryRequired(data.categoryId || undefined),
       { message: 'Choose a subcategory', path: ['subcategoryId'] },
     )
     .refine(
@@ -42,14 +42,14 @@ export const buildTicketSchema = ({ subcategoryRequired }: { subcategoryRequired
     )
     .refine(
       (data) => {
-        if (data.assignmentMode !== 'MANUAL' || !data.dueDate || !data.dueTime) return true;
+        if (!data.dueDate || !data.dueTime) return true;
         return new Date(`${data.dueDate}T${data.dueTime}`).getTime() > Date.now();
       },
       { message: 'Pick a due time that is still ahead', path: ['dueDate'] },
     )
     .refine(
       (data) => {
-        if (data.assignmentMode !== 'MANUAL' || !data.dueDate || !data.dueTime) return true;
+        if (!data.dueDate || !data.dueTime) return true;
         return new Date(`${data.dueDate}T${data.dueTime}`).getTime() <= Date.now() + 90 * 24 * 60 * 60 * 1000;
       },
       { message: 'Pick a due date within the next 90 days', path: ['dueDate'] },

@@ -89,7 +89,7 @@ export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel
           <span className={iconOnly ? 'sr-only' : labelOnPhone ? undefined : 'hidden sm:inline'}>{busy ? 'Preparing' : 'Export'}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="min-w-64">
+      <DropdownMenuContent align="end" className="min-w-64">
         {sources.map((source, i) => (
           <Fragment key={`${source.filename}-${i}`}>
             {grouped && i > 0 && <DropdownMenuSeparator />}

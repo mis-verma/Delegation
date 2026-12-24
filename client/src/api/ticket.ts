@@ -242,7 +242,8 @@ export type CreateTicketPayload = {
   description?:    string;
   priority?:       Priority;
   assignmentMode?: AssignmentMode;
-  assigneeId?:     string;
+  /** Null means nobody, even when the category has a usual person. */
+  assigneeId?:     string | null;
   storeId?:        string;
   categoryId?:     string;
   subcategoryId?:  string;
@@ -253,7 +254,7 @@ export type CreateTicketPayload = {
   reviewerIds?:    string[];
 };
 
-export type UpdateTicketPayload = Partial<Omit<CreateTicketPayload, 'assigneeId' | 'startDate'> & { status: TicketStatus; assigneeId: string | null; startDate: string | null; expectedUpdatedAt: string }>;
+export type UpdateTicketPayload = Partial<Omit<CreateTicketPayload, 'startDate'> & { status: TicketStatus; startDate: string | null; expectedUpdatedAt: string }>;
 
 export type VerifyTicketPayload = { action: 'APPROVE' | 'REJECT'; note?: string };
 

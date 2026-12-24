@@ -4,7 +4,7 @@ import { haptic } from '../../lib/haptics';
 import { clearKept, readKept, writeKept } from '../../lib/keptForm';
 import { useAuth } from '../../context/AuthContext';
 import { ListTodo, Check, CalendarDays, Lock, Flag, Trash2, CircleCheck } from 'lucide-react';
-import { Button, Modal, DateRangePicker, type DateRangeValue } from '../../components';
+import { Button, Modal, DatePicker } from '../../components';
 import { FormField } from '../tickets/form/FormField';
 import { QuickDueOptions } from '../tickets/form/QuickDueOptions';
 import { cn } from '@/lib/utils';
@@ -187,13 +187,11 @@ export const TodoFormModal = ({ todo, defaultDueDate, onClose }: TodoFormModalPr
           error={dueOverdue ? 'This time has already passed.' : undefined}
         >
           <QuickDueOptions value={dueDate} onPick={setDueDate} />
-          <DateRangePicker
-            tiles
-            showTime
-            hidePresets
-            dueOnly
-            value={{ from: null, to: dueDate }}
-            onChange={(range: DateRangeValue) => setDueDate(range.to)}
+          <DatePicker
+            due
+            hideQuickPicks
+            value={dueDate}
+            onChange={setDueDate}
             minDate={new Date()}
             invalid={dueOverdue}
             placeholder="Pick a day and time"
