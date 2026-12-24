@@ -5,7 +5,7 @@ import { PriorityChip } from '../../components/priorityChip';
 import { StatusChip } from '../../components/statusChip';
 import { TagChips } from '../../components/tagChip';
 import { PRIORITY_MAP } from '../tasks/taskDisplay';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { Dropdown } from '@/components/dropdown';
 import { cn } from '@/lib/utils';
 import { DatePicker } from '../../components';
 import { addedLabel, dueLabel } from './todoDate';
@@ -97,32 +97,25 @@ export const TodoRowActions = ({ todo, actions, className }: TodoRowActionsProps
       </button>
     </div>
 
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          onClick={stop}
-          aria-label={`More actions for "${todo.text}"`}
-          className="sm:hidden shrink-0 flex items-center justify-center size-11 -my-2 -mr-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]"
-        >
-          <MoreVertical size={18} />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44 rounded-xl p-1.5" onClick={stop}>
-        <DropdownMenuItem onClick={() => actions.onComplete(todo)} className="gap-2.5 py-2 cursor-pointer">
-          {todo.completed ? <RotateCcw size={14} /> : <Check size={14} />}
-          <span className="text-sm font-medium">{todo.completed ? 'Reopen' : 'Mark done'}</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => actions.onEdit(todo)} className="gap-2.5 py-2 cursor-pointer">
-          <Pencil size={14} />
-          <span className="text-sm font-medium">Edit or set due date</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onClick={() => actions.onDelete(todo)} className="gap-2.5 py-2 cursor-pointer">
-          <Trash2 size={14} />
-          <span className="text-sm font-medium">Delete</span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <span className="shrink-0 sm:hidden" onClick={stop}>
+      <Dropdown
+        title="To-do"
+        items={[
+          { label: todo.completed ? 'Reopen' : 'Mark done', icon: todo.completed ? RotateCcw : Check, onClick: () => actions.onComplete(todo) },
+          { label: 'Edit or set due date', icon: Pencil, onClick: () => actions.onEdit(todo) },
+          { label: 'Delete', icon: Trash2, variant: 'destructive', onClick: () => actions.onDelete(todo) },
+        ]}
+        trigger={(
+          <button
+            type="button"
+            aria-label={`More actions for "${todo.text}"`}
+            className="flex items-center justify-center size-11 -my-2 -mr-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 [-webkit-tap-highlight-color:transparent]"
+          >
+            <MoreVertical size={18} />
+          </button>
+        )}
+      />
+    </span>
   </>
 );
 

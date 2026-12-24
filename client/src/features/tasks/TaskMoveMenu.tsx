@@ -1,15 +1,8 @@
 import { MoveRight } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-} from '@/components/ui/dropdown-menu';
+import { Dropdown } from '@/components/dropdown';
 import { useAuth } from '../../context/AuthContext';
 import { OWN_SCOPE_ROLES } from '../../api/auth';
-import { STATUS_LABEL, STATUS_ICON, MOVABLE_STATUSES } from './taskDisplay';
-import { isMoveBlocked } from './taskStatusModel';
+import { taskMoves } from './taskMoves';
 import { canMoveTask } from './taskPermissions';
 import type { Task } from '../../api/task';
 
@@ -24,32 +17,22 @@ export const TaskMoveMenu = ({ task, onMove }: TaskMoveMenuProps) => {
   const frontLine = !!user && OWN_SCOPE_ROLES.includes(user.role);
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          onClick={(e) => e.stopPropagation()}
-          aria-label={`Move ${task.title} to another status`}
-          title="Move to another status"
-          className="flex items-center justify-center size-8 pointer-coarse:size-11 rounded-md text-text-light hover:text-primary-600 hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500/40 transition-colors duration-200 ease-out cursor-pointer outline-none"
-        >
-          <MoveRight size={16} strokeWidth={2.5} />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52 rounded-xl" onClick={(e) => e.stopPropagation()}>
-        <DropdownMenuLabel className="t-meta text-text-muted font-medium">Move to</DropdownMenuLabel>
-        {MOVABLE_STATUSES.map((status) => (
-          <DropdownMenuItem
-            key={status}
-            disabled={isMoveBlocked(task.status, status, frontLine)}
-            onClick={() => onMove(task, status)}
-            className="gap-2 py-2 cursor-pointer"
+    // The menu's own clicks must not open the row it sits in.
+    <span className="inline-flex" onClick={(e) => e.stopPropagation()}>
+      <Dropdown
+        title="Move delegation"
+        items={taskMoves(task, frontLine, onMove)}
+        trigger={(
+          <button
+            type="button"
+            aria-label={`Move ${task.title} to another status`}
+            title="Move to another status"
+            className="flex items-center justify-center size-8 pointer-coarse:size-11 rounded-md text-text-light hover:text-primary-600 hover:bg-primary-500/10 focus-visible:ring-2 focus-visible:ring-primary-500/40 transition-colors duration-200 ease-out cursor-pointer outline-none"
           >
-            {STATUS_ICON[status]}
-            <span className="font-medium text-sm">{STATUS_LABEL[status]}</span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+            <MoveRight size={16} strokeWidth={2.5} />
+          </button>
+        )}
+      />
+    </span>
   );
 };

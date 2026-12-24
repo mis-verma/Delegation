@@ -1,10 +1,10 @@
 import { Trash2, Loader2, X, MoreHorizontal, Pencil, History } from 'lucide-react';
 import { SheetHeader, SheetDescription, SheetTitle, SheetClose } from '@/components/ui/sheet';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { Dropdown } from '@/components/dropdown';
 import { StatusChip, type StatusChipStatus } from '../../../components';
 import { formatDayMonthYear } from '../../../lib/dateFormat';
 import { CodeChip } from '../../../components/codeChip';
-import { DETAIL_HEADER_CLASS, DETAIL_ICON_BUTTON_CLASS, DETAIL_MENU_ITEM_CLASS } from '../../../components/detailLayout';
+import { DETAIL_HEADER_CLASS, DETAIL_ICON_BUTTON_CLASS } from '../../../components/detailLayout';
 import { cn } from '@/lib/utils';
 import { ticketCode } from '../ticketDisplay';
 import type { Ticket } from '../../../api/ticket';
@@ -36,34 +36,19 @@ export const TicketDetailHeader = ({ ticket, statusLabel, raisedByName, onEdit, 
             <Pencil size={16} strokeWidth={2.25} />
           </button>
         )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <Dropdown
+          title="Ticket"
+          items={[
+            ...(onEdit ? [{ label: 'Edit title and details', icon: Pencil, onClick: onEdit }] : []),
+            { label: 'Activity and change log', icon: History, onClick: onShowActivity },
+            ...(onDelete ? [{ label: 'Delete ticket', icon: Trash2, variant: 'destructive' as const, separatorBefore: true, onClick: onDelete }] : []),
+          ]}
+          trigger={(
             <button type="button" disabled={isDeleting} aria-label="More actions" title="More actions" className={DETAIL_ICON_BUTTON_CLASS}>
               {isDeleting ? <Loader2 size={16} className="animate-spin" /> : <MoreHorizontal size={18} strokeWidth={2.5} />}
             </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52 p-1.5 rounded-xl">
-            {onEdit && (
-              <DropdownMenuItem onClick={onEdit} className={DETAIL_MENU_ITEM_CLASS}>
-                <Pencil size={16} className="text-text-muted" />
-                Edit title and details
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onClick={onShowActivity} className={DETAIL_MENU_ITEM_CLASS}>
-              <History size={16} className="text-text-muted" />
-              Activity and change log
-            </DropdownMenuItem>
-            {onDelete && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onDelete} className={`${DETAIL_MENU_ITEM_CLASS} text-danger focus:text-danger`}>
-                  <Trash2 size={15} className="text-danger" />
-                  Delete ticket
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
+        />
         <SheetClose className={DETAIL_ICON_BUTTON_CLASS}>
           <X size={18} strokeWidth={2.5} />
           <span className="sr-only">Close</span>

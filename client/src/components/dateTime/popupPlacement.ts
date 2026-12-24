@@ -14,44 +14,51 @@ export interface PlacementInput {
   /** The part of the form that scrolls, between a popup's title and its buttons. Left out on a plain page. */
   form?: Span & { canScroll: number };
   screenHeight: number;
-  /** How tall the list would like to be. */
+  /** How tall the popup would like to be. */
   wanted: number;
+  /** The least it can be and still be used. A list can lose rows; a calendar cannot. */
+  least?: number;
   maxHeight?: number;
 }
 
 export interface Placement {
   side: 'top' | 'bottom';
   maxHeight: number;
-  /** How far the form slides up, so the list has room below the field. */
+  /** How far the form slides up, so the popup has room below the field. */
   slide: number;
   /** Empty room to add at the end of the form, when it has too little left to scroll that far. */
   spacer: number;
 }
 
 /**
- * Where a list opens: below its field, after the form has slid up as far as the list needs, so a popup's title and
- * buttons stay in view. Only a popup too small to hold a list is ignored, and only a screen with no room left below
- * makes the list open upward.
+ * Where a popup opens: below its field, after the form has slid up as far as it needs, so the title and buttons of the
+ * dialog it sits in stay in view. A dialog too small for that lets the popup hang over its buttons, and only a screen
+ * with no room left below makes it open upward.
  */
-export const placeList = ({ field, form, screenHeight, wanted, maxHeight = LIST_MAX_HEIGHT }: PlacementInput): Placement => {
+export const placePopup = ({ field, form, screenHeight, wanted, least = LIST_MIN_HEIGHT, maxHeight = LIST_MAX_HEIGHT }: PlacementInput): Placement => {
   const target = Math.min(wanted, maxHeight);
-  const enough = Math.min(target, LIST_MIN_HEIGHT);
+  const enough = Math.min(target, least);
   const screenEnd = screenHeight - FLOATING_EDGE;
-  const roomTo = (end: number) => Math.floor(end - field.bottom - FLOATING_GAP);
+  const canSlide = form ? Math.max(0, field.top - form.top - LABEL_ROOM) : 0;
 
-  if (form) {
-    const room = roomTo(Math.min(form.bottom - FLOATING_GAP, screenEnd));
-    const slide = Math.ceil(Math.max(0, Math.min(target - room, field.top - form.top - LABEL_ROOM)));
-    if (room + slide >= enough) {
-      return { side: 'bottom', maxHeight: Math.min(room + slide, maxHeight), slide, spacer: Math.max(0, slide - Math.floor(form.canScroll)) };
-    }
-  }
+  const below = (end: number, slideUpTo: number): Placement => {
+    const room = Math.floor(end - field.bottom - FLOATING_GAP);
+    const slide = Math.ceil(Math.max(0, Math.min(target - room, slideUpTo)));
+    return { side: 'bottom', maxHeight: Math.max(0, Math.min(room + slide, maxHeight)), slide, spacer: Math.max(0, slide - Math.floor(form?.canScroll ?? 0)) };
+  };
 
-  const below = roomTo(screenEnd);
-  const above = Math.floor(field.top - FLOATING_GAP - FLOATING_EDGE);
-  const up = below < enough && above > below;
-  return { side: up ? 'top' : 'bottom', maxHeight: Math.max(0, Math.min(up ? above : below, maxHeight)), slide: 0, spacer: 0 };
+  const tries = [
+    ...(form ? [below(Math.min(form.bottom - FLOATING_GAP, screenEnd), canSlide)] : []),
+    below(screenEnd, 0),
+    ...(canSlide > 0 ? [below(screenEnd, canSlide)] : []),
+    { side: 'top' as const, maxHeight: Math.max(0, Math.min(Math.floor(field.top - FLOATING_GAP - FLOATING_EDGE), maxHeight)), slide: 0, spacer: 0 },
+  ];
+  return tries.find((t) => t.maxHeight >= enough) ?? tries.reduce((best, t) => (t.maxHeight > best.maxHeight ? t : best));
 };
+
+/** How far to nudge a popup sideways from its field's left edge so all of it is on the screen. */
+export const nudgeInto = (left: number, width: number, screenWidth: number) =>
+  Math.max(FLOATING_EDGE, Math.min(left, screenWidth - FLOATING_EDGE - width)) - left;
 
 /** The nearest scrolling part of the popup a field sits in, or nothing when it sits on the page itself. */
 export const scrollingFormOf = (field: HTMLElement): HTMLElement | null => {
@@ -64,7 +71,7 @@ export const scrollingFormOf = (field: HTMLElement): HTMLElement | null => {
 
 const SLIDE_MS = 180;
 
-/** Slides a form to a scroll position. The smooth scrolling built into browsers has no set length, so a list could not keep up with it. */
+/** Slides a form to a scroll position. The smooth scrolling built into browsers has no set length, so a popup could not keep up with it. */
 const slideTo = (form: HTMLElement, to: number, onDone?: () => void): (() => void) => {
   const from = form.scrollTop;
   let frame = 0;
@@ -89,10 +96,10 @@ const slideTo = (form: HTMLElement, to: number, onDone?: () => void): (() => voi
 
 const settling = new WeakMap<HTMLElement, () => void>();
 
-/** Ends a form's slide back at once, so a list opened right after another starts from a form at rest. */
+/** Ends a form's slide back at once, so a popup opened right after another starts from a form at rest. */
 export const settleNow = (form: HTMLElement) => settling.get(form)?.();
 
-/** Slides a form up to make room for a list. What it returns lets the form settle back once the list has closed. */
+/** Slides a form up to make room for a popup. What it returns lets the form settle back once the popup has closed. */
 export const makeRoom = (form: HTMLElement, { slide, spacer }: Pick<Placement, 'slide' | 'spacer'>): (() => void) => {
   if (slide <= 0) return () => {};
   const { maxHeight, paddingBottom } = form.style;

@@ -1,5 +1,5 @@
 import { ChevronRight, ChevronUp, MoreHorizontal } from 'lucide-react';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
+import { Dropdown } from '@/components/dropdown';
 import { Button } from '../../../components';
 import { getStatusChipMeta, type StatusChipStatus } from '../../../components/statusChip';
 import type { TicketStatus } from '../../../api/ticket';
@@ -44,8 +44,13 @@ export const TicketStatusMenu = ({ options, current, onPick, isBusy = false }: T
         </Button>
       )}
       {rest.length > 0 && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <Dropdown
+          title="Move to"
+          items={rest.map((opt) => {
+            const { icon, tone } = getStatusChipMeta(opt.value.toLowerCase() as StatusChipStatus);
+            return { label: opt.label, icon, tone, onClick: () => onPick(opt.value) };
+          })}
+          trigger={(
             <Button
               variant="outline"
               size="sm"
@@ -56,31 +61,8 @@ export const TicketStatusMenu = ({ options, current, onPick, isBusy = false }: T
             >
               {primary ? <MoreHorizontal size={16} aria-hidden /> : <>Change status<ChevronUp size={16} className="opacity-70" aria-hidden /></>}
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side="top"
-            align="end"
-            className="w-56 p-1.5 rounded-xl pointer-events-auto overscroll-contain"
-          >
-            <DropdownMenuLabel className="t-meta font-medium text-text-muted">Move to</DropdownMenuLabel>
-            {rest.map((opt) => {
-              const meta = getStatusChipMeta(opt.value.toLowerCase() as StatusChipStatus);
-              const Icon = meta.icon;
-              return (
-                <DropdownMenuItem
-                  key={opt.value}
-                  onClick={() => onPick(opt.value)}
-                  className="gap-2 min-h-11 sm:min-h-9 py-2 text-sm font-medium cursor-pointer"
-                >
-                  <span className={`flex items-center justify-center size-6 rounded-full text-white shrink-0 ${meta.tone}`}>
-                    <Icon strokeWidth={2.5} className="size-3.5 text-white!" />
-                  </span>
-                  {opt.label}
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
+        />
       )}
     </div>
   );

@@ -1,11 +1,10 @@
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Building2, ChevronDown, Plus, X } from 'lucide-react';
 import { PickerShell } from '../../components/dateTime/PickerShell';
 import { OptionList, type ListOption } from '../../components/dropdown/OptionList';
 import { Button } from '../../components/button';
 import { avatarColorClass } from '../../lib/avatarColors';
 import { cn } from '@/lib/utils';
-import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useStoresQuery } from '../tickets/hook';
 import { departmentOptions } from './departmentOptions';
 import type { Department } from '../../api/departments';
@@ -43,9 +42,6 @@ export const DepartmentField = ({
   id, value = '', onChange, selectedIds = [], onChangeMany, multiple = false, departments, isLoading = false, disabled = false, noneLabel, onCreateNew, peopleCount, className,
 }: DepartmentFieldProps) => {
   const [open, setOpen] = useState(false);
-  const panelId = useId();
-  const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
-  const isPhone = useMediaQuery('(max-width: 639px)');
   const { data: stores } = useStoresQuery();
   const storeName = useMemo(() => new Map((stores ?? []).map((s) => [s.id, s.name])), [stores]);
 
@@ -163,15 +159,10 @@ export const DepartmentField = ({
     );
   }
 
-  const inline = multiple && !isPhone;
-
   const trigger = (
     <button
       id={id}
-      ref={setTriggerEl}
       type="button"
-      // Set here only for the list that opens inside the form. A popup sets its own, which these would wipe out.
-      {...(inline && { 'aria-expanded': open, 'aria-haspopup': 'listbox', 'aria-controls': open ? panelId : undefined, onClick: () => setOpen((o) => !o) })}
       aria-label={picked ? `Department: ${pickedList.map((d) => d.name).join(', ')}. Change` : 'Choose a department'}
       title="Change department"
       className={cn(
@@ -204,38 +195,6 @@ export const DepartmentField = ({
     />
   );
 
-  if (inline) {
-    return (
-      <div
-        className="flex w-full min-w-0 flex-col gap-1.5"
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && open) {
-            e.stopPropagation();
-            setOpen(false);
-            triggerEl?.focus();
-          }
-        }}
-      >
-        {trigger}
-        {open && (
-          <div id={panelId} className="flex flex-col gap-2 rounded-lg border border-border/60 bg-surface p-2">
-            <div className="flex max-h-72 flex-col">{list}</div>
-            <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
-              <span className="t-meta font-display font-medium text-text-muted">{activeIds.length === 0 ? 'None selected' : `${activeIds.length} selected`}</span>
-              <div className="flex items-center gap-1.5">
-                {activeIds.length > 0 && (
-                  <Button variant="ghost" size="sm" onClick={() => onChangeMany?.([])} className="font-display">Clear</Button>
-                )}
-                <Button variant="primary" size="sm" onClick={() => setOpen(false)} className="font-display">Done</Button>
-              </div>
-            </div>
-          </div>
-        )}
-        {chips}
-      </div>
-    );
-  }
-
   const picker = (
     <PickerShell
       bare
@@ -244,7 +203,7 @@ export const DepartmentField = ({
       onOpenChange={setOpen}
       trigger={trigger}
       title={multiple ? 'Choose departments' : 'Choose a department'}
-      sheetFooter={isPhone && multiple && (
+      sheetFooter={multiple && (
         <Button variant="primary" onClick={() => setOpen(false)} className="w-full h-11 font-display">
           {activeIds.length ? `Done, ${activeIds.length} selected` : 'Done'}
         </Button>

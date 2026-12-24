@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useOrgToday } from '../useOrgToday';
 import { ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { Button } from '../../../components';
-import { Popover, PopoverContent, PopoverTrigger } from '../../../components/ui/popover';
+import { PickerShell } from '../../../components/dateTime/PickerShell';
 import { cn } from '@/lib/utils';
 import { PeriodTabControl } from '../../dashboard/PeriodTabControl';
 import { PERIOD_LABEL, windowFor, type ScorePeriod } from '../../dashboard/scorePeriods';
@@ -41,16 +41,23 @@ export const WeeklyExportMenu = ({ storeId, departmentId, storeName, departmentN
     download.mutate({ params: { from: range.from, to: range.to, storeId, departmentId, groupBy }, format }, { onSuccess: () => setOpen(false) });
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <PickerShell
+      bare
+      align="end"
+      open={open}
+      onOpenChange={setOpen}
+      title="Export report"
+      popoverClassName="w-[min(22rem,calc(100vw-2rem))] p-4"
+      trigger={(
         <Button variant="outline" aria-label="Export the report" className="h-11 shrink-0 rounded-xl max-sm:w-11 max-sm:px-0">
           <Download size={16} strokeWidth={2.5} aria-hidden="true" />
           <span className="max-sm:sr-only">Export</span>
         </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] flex flex-col gap-4 p-4">
+      )}
+    >
+      <div className="flex flex-col gap-4">
         <div>
-          <h3 className="t-card font-display font-bold text-text">Export report</h3>
+          <h3 className="max-sm:hidden t-card font-display font-bold text-text">Export report</h3>
           <p className="t-meta font-medium text-text-muted mt-0.5">
             {storeName ?? 'All stores'}, {departmentName ?? 'all departments'}
           </p>
@@ -110,7 +117,7 @@ export const WeeklyExportMenu = ({ storeId, departmentId, storeName, departmentN
             {download.isPending ? 'Preparing' : 'Excel'}
           </Button>
         </div>
-      </PopoverContent>
-    </Popover>
+      </div>
+    </PickerShell>
   );
 };

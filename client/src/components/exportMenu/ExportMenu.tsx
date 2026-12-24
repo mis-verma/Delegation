@@ -1,12 +1,9 @@
-import { Fragment, useState } from 'react';
-import { Download, FileDown, FileSpreadsheet, FileText, LoaderCircle, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import { Download, FileDown, FileSpreadsheet, FileText, LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Button } from '../button';
-import { MENU_ROW, MenuActionContent } from '../dropdown/MenuActionContent';
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
-} from '../ui/dropdown-menu';
+import { Dropdown, type DropdownAction } from '../dropdown/Dropdown';
 import { csvBlob, downloadBlob, stampedFilename, xlsxBlob, type TableRows } from '../../lib/exportTable';
 
 export type ExportFormat = 'xlsx' | 'csv';
@@ -39,12 +36,6 @@ const FORMATS: { format: ExportFormat; label: string; hint: string; icon: typeof
   { format: 'csv', label: 'CSV', hint: 'Plain data for other tools', icon: FileText, tile: 'bg-primary-600' },
 ];
 
-const FormatItem = ({ label, hint, icon, tile, onSelect }: { label: string; hint: string; icon: LucideIcon; tile: string; onSelect: () => void }) => (
-  <DropdownMenuItem onClick={onSelect} className={MENU_ROW}>
-    <MenuActionContent label={label} hint={hint} icon={icon} tone={tile} />
-  </DropdownMenuItem>
-);
-
 const isCounted = (table: ExportTable): table is { rows: TableRows; count: number } => !Array.isArray(table);
 
 export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel = 'Export', className, iconOnly = false, labelOnPhone = false, pdf, ...main }: ExportMenuProps) => {
@@ -73,9 +64,21 @@ export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel
     }
   };
 
+  const items: DropdownAction[] = [
+    ...sources.flatMap((source, i) => FORMATS.map(({ format, label, hint, icon, tile }, row) => ({
+      label, hint, icon, tone: tile,
+      heading: row > 0 ? undefined : grouped ? source.label ?? (i === 0 ? 'This view' : source.filename) : 'Download as',
+      separatorBefore: i > 0 && row === 0,
+      onClick: () => void run(source, format),
+    }))),
+    ...(pdf ? [{ label: 'PDF', hint: pdf.hint ?? 'Ready to print or share', icon: FileDown, tone: 'bg-alert', onClick: pdf.onSelect }] : []),
+  ];
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <Dropdown
+      title={ariaLabel}
+      items={items}
+      trigger={(
         <Button
           variant="outline"
           size="sm"
@@ -88,21 +91,7 @@ export const ExportMenu = ({ disabled, more, onExported, 'aria-label': ariaLabel
           {busy ? <LoaderCircle size={14} strokeWidth={2.5} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download size={14} strokeWidth={2.5} aria-hidden="true" />}
           <span className={iconOnly ? 'sr-only' : labelOnPhone ? undefined : 'hidden sm:inline'}>{busy ? 'Preparing' : 'Export'}</span>
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-64">
-        {sources.map((source, i) => (
-          <Fragment key={`${source.filename}-${i}`}>
-            {grouped && i > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuLabel className="px-2 pb-1">
-              {grouped ? (source.label ?? (i === 0 ? 'This view' : source.filename)) : 'Download as'}
-            </DropdownMenuLabel>
-            {FORMATS.map(({ format, label, hint, icon, tile }) => (
-              <FormatItem key={format} label={label} hint={hint} icon={icon} tile={tile} onSelect={() => void run(source, format)} />
-            ))}
-          </Fragment>
-        ))}
-        {pdf && <FormatItem label="PDF" hint={pdf.hint ?? 'Ready to print or share'} icon={FileDown} tile="bg-alert" onSelect={pdf.onSelect} />}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      )}
+    />
   );
 };

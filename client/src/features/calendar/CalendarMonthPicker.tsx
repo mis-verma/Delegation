@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
+import { PickerShell } from '../../components/dateTime/PickerShell';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString(undefined, { month: 'short' }));
 
@@ -23,14 +23,17 @@ export const CalendarMonthPicker = ({ label, shortLabel, year, month, onPick }: 
   const todayMonth = new Date().getMonth();
 
   return (
-    <Popover
+    <PickerShell
+      bare
+      align="center"
       open={open}
       onOpenChange={(next) => {
         if (next) setPickerYear(year);
         setOpen(next);
       }}
-    >
-      <PopoverTrigger asChild>
+      title="Go to month"
+      popoverClassName="w-72"
+      trigger={(
         <button
           type="button"
           aria-live="polite"
@@ -43,8 +46,9 @@ export const CalendarMonthPicker = ({ label, shortLabel, year, month, onPick }: 
           </span>
           <ChevronDown size={16} strokeWidth={2.5} aria-hidden className={cn('shrink-0 text-text-light transition-transform duration-200', open && 'rotate-180')} />
         </button>
-      </PopoverTrigger>
-      <PopoverContent align="center" className="w-72 max-w-[calc(100vw-2rem)] p-3">
+      )}
+    >
+      <div>
         <div className="flex items-center justify-between gap-2 pb-2">
           <button type="button" onClick={() => setPickerYear((y) => y - 1)} aria-label="Previous year" className={STEP_BUTTON}>
             <ChevronLeft size={16} strokeWidth={2.5} />
@@ -81,7 +85,7 @@ export const CalendarMonthPicker = ({ label, shortLabel, year, month, onPick }: 
             );
           })}
         </div>
-      </PopoverContent>
-    </Popover>
+      </div>
+    </PickerShell>
   );
 };

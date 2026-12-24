@@ -184,7 +184,7 @@ export function DatePicker({
       align={align}
       title={due ? 'Due date and time' : withTime ? 'Date and time' : 'Pick a date'}
       sheetFooter={withTime && <div className="flex gap-2">{clearButton}{doneButton}</div>}
-      popoverClassName="p-0"
+      popoverClassName="flex flex-col overflow-hidden p-0"
       trigger={trigger ?? (
         <button
           type="button"
@@ -213,12 +213,12 @@ export function DatePicker({
     >
       {sheet ? body : (
         <>
-          <div className="flex flex-col gap-3 p-3">
+          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-3 custom-scrollbar">
             {quickPicks}
             {body}
           </div>
           {withTime && (
-            <div className="flex items-center gap-2 border-t border-border p-3">
+            <div className="flex shrink-0 items-center gap-2 border-t border-border p-3">
               <p role="status" className="min-w-0 flex-1 truncate text-sm font-display text-text-muted">
                 {value ? <><span className="font-semibold text-text">{valueText}</span> {dayDistance(value, today)}</> : 'Pick a day'}
               </p>

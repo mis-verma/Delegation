@@ -243,7 +243,7 @@ export const UserToolbar = ({
             Import
           </Button>
         )}
-        {fabActions.length > 0 && <Fab sheetTitle="Add people" aria-label="Add people" sheetOnTap={fabActions.length > 1} actions={fabActions} />}
+        {fabActions.length > 0 && <Fab sheetTitle="Add people" aria-label="Add people" actions={fabActions} />}
         </div>
       </div>
 

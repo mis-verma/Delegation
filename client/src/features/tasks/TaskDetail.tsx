@@ -24,7 +24,7 @@ import { TaskDetailHeader } from './TaskDetailHeader';
 import { TaskStatusCard } from './TaskStatusCard';
 import { OWN_SCOPE_ROLES } from '../../api/auth';
 import { FORWARD_LABEL, BACK_STATUS, BACK_LABEL, CAN_HOLD, PUBLISH_REMARK, draftPublishProblem } from './taskStatusModel';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { Dropdown } from '@/components/dropdown';
 import { DETAIL_HEADING_CLASS } from './taskFormFieldStyles';
 import { TaskStatusRemarkDialog } from './TaskStatusRemarkDialog';
 import { TaskAttachments } from './TaskAttachments';
@@ -212,21 +212,15 @@ const TaskFooter = ({ task, canMove, canApprove, finalApproval, nextStatus, onAd
       {single.label}
     </Button>
   ) : actions.length > 1 ? (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <Dropdown
+      title="Change status"
+      items={actions.map((a) => ({ label: a.label, icon: a.icon, onClick: a.onSelect }))}
+      trigger={(
         <Button variant="outline" size="sm" className="shrink-0 px-2.5 pointer-coarse:min-w-11" aria-label="More status actions">
           <MoreHorizontal size={16} />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60 rounded-xl">
-        {actions.map((a) => (
-          <DropdownMenuItem key={a.key} onClick={a.onSelect} className="gap-2 py-2 cursor-pointer">
-            <a.icon size={16} className={a.key === 'hold' ? 'text-warning' : undefined} />
-            <span className="font-medium text-sm">{a.label}</span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      )}
+    />
   ) : null;
 
   if (needsDecision) {
