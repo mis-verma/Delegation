@@ -135,7 +135,7 @@ export const ChecklistDefinitionDetail = () => {
           icon={ClipboardX}
           title="This checklist was deleted"
           description={'Its history is still on the Compliance Board. Turn on "Show deleted checklists" there to see it.'}
-          action={{ label: 'Back to Recurring Checklists', icon: ArrowLeft, onClick: () => navigate(LIST_PATH) }}
+          action={{ label: 'Back to Recurring Checklists', icon: ArrowLeft, onClick: () => navigate(LIST_PATH, { viewTransition: true }) }}
         />
       </div>
     );
@@ -201,12 +201,12 @@ export const ChecklistDefinitionDetail = () => {
           size="sm"
           className="pointer-coarse:h-11"
           title="Make a new checklist with the same stores, people, schedule and questions"
-          onClick={() => navigate(`${LIST_PATH}/builder?copyFrom=${definition.id}`)}
+          onClick={() => navigate(`${LIST_PATH}/builder?copyFrom=${definition.id}`, { viewTransition: true })}
         >
           <Copy size={16} aria-hidden="true" />
           Duplicate
         </Button>
-        <Button variant="primary" size="sm" className="pointer-coarse:h-11" onClick={() => navigate(`${LIST_PATH}/builder/${definition.id}`)}>
+        <Button variant="primary" size="sm" className="pointer-coarse:h-11" onClick={() => navigate(`${LIST_PATH}/builder/${definition.id}`, { viewTransition: true })}>
           <Pencil size={16} aria-hidden="true" />
           Edit
         </Button>
@@ -228,7 +228,7 @@ export const ChecklistDefinitionDetail = () => {
           {canManage && definitionState(definition) === 'draft' ? (
             <div className="flex items-center gap-2 shrink-0">
               <DefinitionStatePill state="draft" />
-              <Button variant="primary" size="sm" className="pointer-coarse:h-11" onClick={() => navigate(addPeoplePath(definition.id))}>
+              <Button variant="primary" size="sm" className="pointer-coarse:h-11" onClick={() => navigate(addPeoplePath(definition.id), { viewTransition: true })}>
                 Add people
               </Button>
             </div>

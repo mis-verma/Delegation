@@ -172,7 +172,7 @@ export const ChecklistInstanceDetail = () => {
         <p className="text-sm font-display text-text-muted max-w-sm">
           It may have been part of a checklist that's since been deleted.
         </p>
-        <Button variant="outline" size="sm" onClick={() => navigate('/checklists')}>
+        <Button variant="outline" size="sm" onClick={() => navigate('/checklists', { viewTransition: true })}>
           <ArrowLeft size={16} aria-hidden />
           Back to My Checklists
         </Button>
@@ -297,7 +297,7 @@ export const ChecklistInstanceDetail = () => {
   const canStartOver = !isAdminOrPC && fillerCanChange && hasResponses;
   const autoSubmitAt = autoSubmitAtOf(instance.items);
   const manageActions: DropdownAction[] = [
-    { label: 'Edit template', hint: 'Changes apply to future runs, not this one', icon: Pencil, onClick: () => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`) },
+    { label: 'Edit template', hint: 'Changes apply to future runs, not this one', icon: Pencil, onClick: () => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`, { viewTransition: true }) },
     { label: 'Activity', hint: 'Who answered or changed what', icon: History, onClick: () => setActivityOpen(true) },
     ...(canReset ? [{ label: 'Reset answers', hint: 'Clears every answer, remark and photo', icon: RotateCcw, variant: 'destructive' as const, separatorBefore: true, onClick: () => void resetRun.run(instance) }] : []),
   ];
@@ -422,7 +422,7 @@ export const ChecklistInstanceDetail = () => {
               ) : user && instance.assigneeIds.includes(user.id) ? (
                 <div className="flex flex-col items-start gap-2">
                   <p>This checklist closed at {closedWhen}. It can't be filled in any more. Today's checklist is in My Checklists.</p>
-                  <Button variant="outline" size="sm" onClick={() => navigate('/checklists')}>
+                  <Button variant="outline" size="sm" onClick={() => navigate('/checklists', { viewTransition: true })}>
                     Go to My Checklists
                   </Button>
                 </div>
@@ -488,7 +488,7 @@ export const ChecklistInstanceDetail = () => {
               icon={ListTodo}
               title="No questions in this checklist"
               description={isAdminOrPC ? 'Add questions to the template. New runs pick them up.' : 'There is nothing to fill in here. Ask your coordinator if that looks wrong.'}
-              action={isAdminOrPC ? { label: 'Edit template', icon: Pencil, onClick: () => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`) } : undefined}
+              action={isAdminOrPC ? { label: 'Edit template', icon: Pencil, onClick: () => navigate(`/admin/scheduled-checklists/builder/${instance.definitionId}`, { viewTransition: true }) } : undefined}
             />
           )}
 

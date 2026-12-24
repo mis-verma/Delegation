@@ -27,7 +27,7 @@ const AddPeopleButton = ({ id }: { id: string }) => {
   return (
     <button
       type="button"
-      onClick={() => navigate(addPeoplePath(id))}
+      onClick={() => navigate(addPeoplePath(id), { viewTransition: true })}
       className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-surface px-3 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:border-primary-300 hover:text-primary-700 focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:h-11 dark:hover:text-primary-300"
     >
       <UserPlus size={16} aria-hidden />
@@ -71,9 +71,9 @@ export const DefinitionMenu = ({ definition, onDelete, deleting, withPause = fal
         align="end"
         title={name}
         items={[
-          { label: 'Edit in builder', hint: 'Questions, people and times', icon: Pencil, tone: 'bg-primary-600', onClick: () => navigate(`/admin/scheduled-checklists/builder/${id}`) },
+          { label: 'Edit in builder', hint: 'Questions, people and times', icon: Pencil, tone: 'bg-primary-600', onClick: () => navigate(`/admin/scheduled-checklists/builder/${id}`, { viewTransition: true }) },
           ...(canPause ? [{ ...SWITCH_LOOK[isActive ? 'pause' : 'resume'], onClick: () => setActive.mutate({ id, isActive: !isActive }) }] : []),
-          { label: 'Duplicate', hint: 'Start a new one from this', icon: Copy, tone: 'bg-status-approve', onClick: () => navigate(`/admin/scheduled-checklists/builder?copyFrom=${id}`) },
+          { label: 'Duplicate', hint: 'Start a new one from this', icon: Copy, tone: 'bg-status-approve', onClick: () => navigate(`/admin/scheduled-checklists/builder?copyFrom=${id}`, { viewTransition: true }) },
           ...(user?.role === 'ADMIN' ? [{ label: 'Delete', hint: 'Its past runs go too', icon: Trash2, tone: 'bg-alert', variant: 'destructive' as const, separatorBefore: true, onClick: onDelete }] : []),
         ]}
         trigger={

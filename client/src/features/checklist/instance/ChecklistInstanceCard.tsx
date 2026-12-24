@@ -87,6 +87,7 @@ export const ChecklistInstanceCard = memo(({ instance, assignees, storeName }: C
   return (
     <div className="relative h-full">
     <Link
+      viewTransition
       to={`/checklists/${instance.id}`}
       className={cn(ENTITY_CARD_CLASS, 'relative h-full justify-start gap-3 p-3 sm:p-4 active:bg-surface-hover/50 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 [-webkit-tap-highlight-color:transparent]', (inLateWindow || closed) && 'border-danger/40 hover:border-danger/70')}
     >

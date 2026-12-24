@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useCallback, useEffect, useMemo, useRef, type MouseEvent } from 'react';
+import { lazy, Suspense, useState, useCallback, useEffect, useMemo, type MouseEvent } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
@@ -6,12 +6,13 @@ import { Construction } from 'lucide-react';
 import { Header, Sidebar, BottomNav } from '../../components/layout';
 import { ViewAsBanner } from '../viewAs/ViewAsBanner';
 import { RouteFallback } from '../../components/skeleton';
+import { PageFrame } from '../../components/pageFrame';
 import { PullToRefresh } from '../../components/pullToRefresh';
 import { MaintenanceNotice } from '../../components/offlineBanner/MaintenanceNotice';
 import { PageMaintenance } from '../../components/error/PageMaintenance';
 import { isPathUnderMaintenance, maintenancePageLabel } from '../../lib/maintenance';
 import { invalidateDashboardQueries } from '../../lib/dashboardQuery';
-import { directionBetween, hasBackArrow, type NavDirection } from '../../lib/appNav';
+import { hasBackArrow } from '../../lib/appNav';
 import { useEdgeSwipeOpen } from '../../lib/useEdgeSwipeOpen';
 import { useEdgeSwipeBack } from '../../lib/useEdgeSwipeBack';
 
@@ -32,7 +33,6 @@ const readSidebarExpanded = () => {
 export const Dashboard = () => {
   const { user } = useAuth();
   const location = useLocation();
-  const pageRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(
     () => typeof window !== 'undefined' && window.matchMedia(RAIL_QUERY).matches && readSidebarExpanded(),
@@ -40,16 +40,11 @@ export const Dashboard = () => {
   const [isMobileViewport, setIsMobileViewport] = useState(
     () => typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches,
   );
-  const [nav, setNav] = useState<{ path: string; dir: NavDirection }>({ path: location.pathname, dir: 'tab' });
-  if (nav.path !== location.pathname) {
-    setNav({ path: location.pathname, dir: directionBetween(nav.path, location.pathname) });
+  const [shownPath, setShownPath] = useState(location.pathname);
+  if (shownPath !== location.pathname) {
+    setShownPath(location.pathname);
     if (isMobileViewport && sidebarOpen) setSidebarOpen(false);
   }
-  const enterClass = nav.dir === 'forward'
-    ? 'max-md:slide-in-from-right-6 md:slide-in-from-bottom-2'
-    : nav.dir === 'back'
-      ? 'max-md:slide-in-from-left-6 md:slide-in-from-bottom-2'
-      : 'slide-in-from-bottom-2';
   const mobileDrawerOpen = isMobileViewport && sidebarOpen;
 
   useEffect(() => {
@@ -126,20 +121,16 @@ export const Dashboard = () => {
                 <AlertsPermissionPrompt />
               </Suspense>
               <Suspense fallback={<RouteFallback />}>
-                <div
-                  ref={pageRef}
-                  key={pathname}
-                  className={`flex-1 flex flex-col h-full animate-in fade-in ${enterClass} duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none`}
-                >
+                <PageFrame key={pathname} className="flex-1 flex flex-col h-full">
                   {pageUnderMaintenance ? <PageMaintenance pageName={maintenancePageLabel(pathname)} /> : <Outlet />}
-                </div>
+                </PageFrame>
               </Suspense>
             </div>
           </div>
         </div>
       </PullToRefresh>
     </main>
-  ), [handleRefresh, pathname, isHome, maintenanceMatch, isAdmin, enterClass, pageUnderMaintenance, mobileDrawerOpen]);
+  ), [handleRefresh, pathname, isHome, maintenanceMatch, isAdmin, pageUnderMaintenance, mobileDrawerOpen]);
 
   const skipToContent = (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();

@@ -18,7 +18,7 @@ export const useSubmitRun = (instanceId: string, summary?: () => SubmitSummary, 
       const ok = await confirm({ title, description, confirmLabel: 'Submit', cancelLabel: 'Check again' });
       if (!ok) return;
     }
-    mutate(instanceId, { onSuccess: onSubmitted ?? (() => navigate('/checklists')) });
+    mutate(instanceId, { onSuccess: onSubmitted ?? (() => navigate('/checklists', { viewTransition: true })) });
   }, [mutate, instanceId, navigate, confirm, summary, onSubmitted]);
   return {
     send,

@@ -1,11 +1,11 @@
 import { SheetGrabHandle } from '@/components/sheetGrabHandle';
-import { Suspense, lazy, useRef, useState, type MouseEvent } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import type { LucideIcon } from 'lucide-react';
 import { NavCountBadge } from './NavCountBadge';
 import { VerifyQueueBadge } from './VerifyQueueBadge';
 import { ReminderPill } from './ReminderPill';
-import { usePrefetchRoute } from '../../lib/routePrefetch';
+import { preloadTabPages, usePrefetchRoute } from '../../lib/routePrefetch';
 import { badgeSummary, useNavBadges, type NavBadgeMap } from './useNavBadges';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../ui/sheet';
 import type { QuickModule } from './quickSheet/QuickSheet';
@@ -116,6 +116,9 @@ export const BottomNav = () => {
   };
   const badges = useNavBadges();
   const prefetchRoute = usePrefetchRoute();
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 767px)').matches) return preloadTabPages(items.map((item) => item.to));
+  }, [items]);
 
   if (isRunDetailPath(location.pathname)) return null;
   // The reminder is a nudge back to open work: on reports and settings it only sits over the figures.
@@ -126,7 +129,7 @@ export const BottomNav = () => {
     <>
     {role !== 'OWNER' && onWorkPage && <ReminderPill badges={badges} />}
     <nav
-      className="app-bottom-chrome md:hidden fixed inset-x-0 bottom-0 z-40 px-3 pt-2 bg-background"
+      className="app-bottom-chrome app-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-40 px-3 pt-2 bg-background"
       style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
       aria-label="Mobile navigation bar"
     >

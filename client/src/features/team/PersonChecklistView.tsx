@@ -87,8 +87,8 @@ export const PersonChecklistView = ({
   );
 
   const goToTasks = (category: 'task' | 'issue' | 'delegation') =>
-    navigate(`/tasks?assigneeIds=${personId}&category=${category}`);
-  const goToTickets = () => navigate(`/tickets?assigneeIds=${personId}`);
+    navigate(`/tasks?assigneeIds=${personId}&category=${category}`, { viewTransition: true });
+  const goToTickets = () => navigate(`/tickets?assigneeIds=${personId}`, { viewTransition: true });
 
   const countDoneTotal = (list: Task[]) => ({ done: list.filter((t) => t.status === 'done').length, total: list.length });
   const taskStats = countDoneTotal(periodTasks.filter(CATEGORY_PREDICATES.task));
@@ -136,7 +136,7 @@ export const PersonChecklistView = ({
     { key: 'issue', label: 'Issue', onClick: () => goToTasks('issue'), ...issueStats },
     { key: 'delegation', label: 'Delegation', onClick: () => goToTasks('delegation'), ...delegationStats },
     { key: 'ticket', label: 'Ticket', onClick: goToTickets, ...ticketStats },
-    { key: 'todo', label: 'Todo Task', onClick: () => navigate(`/tasks?assigneeIds=${personId}`), ...todoStats },
+    { key: 'todo', label: 'Todo Task', onClick: () => navigate(`/tasks?assigneeIds=${personId}`, { viewTransition: true }), ...todoStats },
   ];
 
   const workEmpty = !workLoading && !taskTotals.isPending && !taskTotals.isError

@@ -55,7 +55,7 @@ export const Fab = ({ actions, icon, sheetTitle = 'Create', 'aria-label': ariaLa
   return createPortal(
     <div
       className={cn(
-        'app-bottom-chrome fixed right-4 sm:right-6 z-40 transition-transform duration-200 ease-out motion-reduce:transition-none',
+        'app-bottom-chrome app-fab fixed right-4 sm:right-6 z-40 transition-transform duration-200 ease-out motion-reduce:transition-none',
         raised ? 'bottom-[calc(13rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(6.25rem+env(safe-area-inset-bottom))]',
         allScreens ? 'md:bottom-6 md:translate-y-0' : 'md:hidden',
         hidden ? 'max-md:translate-y-[calc(100%+8rem)]' : 'translate-y-0',
