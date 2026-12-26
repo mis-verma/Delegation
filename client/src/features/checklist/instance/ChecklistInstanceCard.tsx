@@ -1,5 +1,5 @@
 import { KeyDates } from './KeyDates';
-import { AlertTriangle, Clock, Eye, ShieldCheck, Store, User, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck, Clock, Eye, ShieldCheck, Store, User, type LucideIcon } from 'lucide-react';
 import { memo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,7 @@ import { SubmissionPreviewDialog } from './SubmissionPreviewDialog';
 import { AdminRunActionsDialog } from './AdminRunActionsDialog';
 import { RunStatusChips } from './RunStatusChips';
 import { revokeMsLeft } from './revokeWindow';
+import { isPointsScored } from '../pointsScore';
 import { isDatedRecurrence } from '../recurrenceRegistry';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
 
@@ -59,6 +60,7 @@ export const ChecklistInstanceCard = memo(({ instance, assignees, storeName }: C
   const view = getInstanceView(instance, now);
   const { done, total, progress, isComplete, overdue, compliance, inLateWindow, closed, closedAt } = view;
   const notOpenYet = isNotOpenYet(view);
+  const isAudit = isPointsScored(instance);
   const titleParts = splitRunTitle(instance.title);
   const due = formatDueShort(instance);
   // Only where someone is checking the work: the person filling it already sees each answer.
@@ -93,8 +95,9 @@ export const ChecklistInstanceCard = memo(({ instance, assignees, storeName }: C
     >
       {/* The preview button sits over this row's right end, so the row leaves room for it. */}
       <div className={cn('flex min-h-7 items-center justify-between gap-2', canPreview && 'sm:pr-9 sm:pointer-coarse:pr-11')}>
-        <span className="shrink-0 t-meta font-medium text-text-muted">
-          {runCadenceLabel(instance)}{!isDatedRecurrence(instance.recurrence) && <> · {formatPeriodSpan(instance, true)}</>}
+        <span className="flex shrink-0 items-center gap-1.5 t-meta font-medium text-text-muted">
+          {isAudit && <ClipboardCheck className="size-3.5 shrink-0 text-primary-600 dark:text-primary-300" aria-hidden />}
+          <span className={cn(isAudit && 'font-semibold text-primary-700 dark:text-primary-300')}>{runCadenceLabel(instance)}</span>{!isDatedRecurrence(instance.recurrence) && <> · {formatPeriodSpan(instance, true)}</>}
         </span>
         <span className="flex min-w-0 flex-wrap items-center justify-end gap-1.5"><RunStatusChips instance={instance} now={now} /></span>
       </div>

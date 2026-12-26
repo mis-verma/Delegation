@@ -16,6 +16,10 @@ import { CorrectionRoundContext, sentBackAtOf } from './correctionRound';
 import { runHasResponses, useResetRun } from './useResetRun';
 import { canWaiveRun } from './canWaive';
 import { photosMissingOf } from './fill/fillProgress';
+import { PhotosMissingBadge } from './fill/FillBottomBar';
+import { AuditRunContext } from './itemNumber';
+import { focusRow } from './focusRow';
+import { isPointsScored } from '../pointsScore';
 import { useSubmitRun } from './fill/useSubmitRun';
 import { AutoSubmitNote } from './ChecklistSubmitBar';
 import { autoSubmitAtOf } from './autoSubmit';
@@ -124,7 +128,8 @@ const FeedRun = memo(({ seed, updatedAt, hideTitle }: { seed: ChecklistInstance;
   const isAdminOrPC = user?.role === 'ADMIN' || user?.role === 'PC';
   const isMissed = run.isMissed === true || isInstanceEnded(run, now);
   const canWork = FILLABLE.has(run.verificationStatus) && !isInstanceNotYetOpen(run) && (isAdminOrPC || (isMine && !isMissed));
-  const canSubmit = canWork && (isMine || user?.role === 'ADMIN') && view.isComplete && photosMissingOf(run.items).count === 0;
+  const photosMissing = photosMissingOf(run.items);
+  const canSubmit = canWork && (isMine || user?.role === 'ADMIN') && view.isComplete && photosMissing.count === 0;
   const fillerCanChange = isMine && run.verificationStatus === 'NOT_SUBMITTED' && canWork;
   // Same rule as the run page: Admin/PC reset any run, the person filling it starts their own run over before submitting.
   const canStartOver = (isAdminOrPC || fillerCanChange) && runHasResponses(run);
@@ -136,6 +141,7 @@ const FeedRun = memo(({ seed, updatedAt, hideTitle }: { seed: ChecklistInstance;
         <CorrectionRoundContext.Provider value={sentBackAtOf(run)}>
           <section aria-label={title} className="flex flex-col gap-2">
             <RunHeader run={run} view={view} now={now} title={title} canStartOver={canStartOver} ownRun={!isAdminOrPC} />
+            <AuditRunContext.Provider value={isPointsScored(run)}>
             {run.items.map((item) => (
               <DetailItemRow
                 key={item.id}
@@ -151,6 +157,8 @@ const FeedRun = memo(({ seed, updatedAt, hideTitle }: { seed: ChecklistInstance;
                 canWaive={canWaiveRun(user, run)}
               />
             ))}
+            </AuditRunContext.Provider>
+            {canWork && <PhotosMissingBadge missing={photosMissing} onGoTo={focusRow} className="w-full justify-center" />}
             {canSubmit && <SubmitRunBar run={run} />}
           </section>
         </CorrectionRoundContext.Provider>

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { Button, ChecklistProgressBar, PANEL_CLASS } from '../../../../components';
 import { AutoSubmitNote, ChecklistSubmitButton, ChecklistSubmitError } from '../ChecklistSubmitBar';
 import type { SubmitRun } from './useSubmitRun';
-import type { FillProgress } from './fillProgress';
+import type { FillProgress, PhotosMissing } from './fillProgress';
 
 interface FillBottomBarProps {
   progress: FillProgress;
@@ -18,8 +18,8 @@ interface FillBottomBarProps {
   autoSubmitAt?: number | null;
 }
 
-export const PhotosMissingBadge = ({ progress, onGoTo, className }: { progress: FillProgress; onGoTo?: (id: string) => void; className?: string }) => {
-  const { count, firstId } = progress.photosMissing;
+export const PhotosMissingBadge = ({ missing, onGoTo, className }: { missing: PhotosMissing; onGoTo?: (id: string) => void; className?: string }) => {
+  const { count, firstId } = missing;
   if (count === 0) return null;
   const label = count === 1 ? '1 photo still needed' : `${count} photos still needed`;
 
@@ -79,7 +79,7 @@ export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, o
     )}
   >
     <ChecklistSubmitError submit={submit} />
-    <PhotosMissingBadge progress={progress} onGoTo={onGoToPhoto} className="w-full justify-center" />
+    <PhotosMissingBadge missing={progress.photosMissing} onGoTo={onGoToPhoto} className="w-full justify-center" />
     <div className="hidden sm:block">
       <ChecklistProgressBar done={progress.done} total={progress.total} tone={progress.overdue ? 'danger' : 'auto'} bare thin />
     </div>

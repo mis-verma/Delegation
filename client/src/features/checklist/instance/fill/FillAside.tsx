@@ -31,7 +31,7 @@ export const FillAside = ({
     <div className={cn(PANEL_CLASS, 'flex shrink-0 flex-col gap-4 p-4')}>
       <ChecklistHeadline done={progress.done} total={progress.total} progress={completion} overdue={progress.overdue} isComplete={isComplete} compliance={compliance} />
       {late}
-      <PhotosMissingBadge progress={progress} onGoTo={onGoToPhoto} className="w-full justify-center" />
+      <PhotosMissingBadge missing={progress.photosMissing} onGoTo={onGoToPhoto} className="w-full justify-center" />
       <ChecklistSubmitError submit={submit} />
       {canSubmit ? (
         <ChecklistSubmitButton submit={submit} resubmit={resubmit} className="w-full" />

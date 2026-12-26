@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { photosMissingOf } from './fillProgress';
+import { photosMissingOf, photosOwed } from './fillProgress';
 import { computeRisk } from '../../../verification/verificationModel';
 import type { ChecklistInstanceImage, ChecklistInstanceItem } from '../../../../api/checklistInstances';
 
@@ -188,5 +188,20 @@ describe('computeRisk photo questions', () => {
   it('asks for nothing when no question has a photo rule', () => {
     const risk = computeRisk({ items: [item({ itemType: 'YES_NO', requiredImageCount: 0, booleanAnswer: 'YES' })] });
     expect({ needed: risk.photosNeeded, taken: risk.photosTaken }).toEqual({ needed: 0, taken: 0 });
+  });
+});
+
+describe('photosOwed', () => {
+  const answered = item({ itemType: 'YES_NO', requiredImageCount: 0, booleanAnswer: 'YES', yesActions: ['REQUIRE_PHOTO'], images: [] });
+
+  it('counts a Yes whose photo comes later, until the run is handed in', () => {
+    expect(photosOwed({ verificationStatus: 'NOT_SUBMITTED', items: [answered] })).toBe(1);
+    expect(photosOwed({ verificationStatus: 'REJECTED', items: [answered] })).toBe(1);
+    expect(photosOwed({ verificationStatus: 'PENDING_APPROVAL', items: [answered] })).toBe(0);
+  });
+
+  it('owes nothing once the photo for that answer is in', () => {
+    const withPhoto = { ...answered, images: [photo({ purpose: 'CONDITIONAL_YES' })] };
+    expect(photosOwed({ verificationStatus: 'NOT_SUBMITTED', items: [withPhoto] })).toBe(0);
   });
 });

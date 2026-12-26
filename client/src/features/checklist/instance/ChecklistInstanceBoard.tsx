@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { IconChip, EmptyState } from '../../../components';
 import { ChecklistInstanceCard } from './ChecklistInstanceCard';
 import { getInstanceView } from '../checklistDisplay';
+import { photosOwed } from './fill/fillProgress';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
 
 type BoardStatus = 'due' | 'overdue' | 'completed' | 'upcoming';
@@ -73,7 +74,9 @@ export const ChecklistInstanceBoard = ({ instances, assigneesOf, storeNameOf }: 
     for (const instance of instances) {
       const view = getInstanceView(instance);
       const notOpenYet = !!view.opensOn && view.dueInDays === null && !view.isComplete;
-      buckets[notOpenYet ? 'upcoming' : view.chipStatus].push(instance);
+      // Answered but still owing photos: there is work left, so it stays with what is due.
+      const status = view.chipStatus === 'completed' && photosOwed(instance) > 0 ? 'due' : view.chipStatus;
+      buckets[notOpenYet ? 'upcoming' : status].push(instance);
     }
     return buckets;
   }, [instances]);

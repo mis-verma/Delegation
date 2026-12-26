@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { floorPoints, isPointsScored, itemPoints, marksText, pctOf, scoresOf, sectionPoints, totalPoints, type PointScorable } from './pointsScore';
+import { floorPoints, isPointsScored, itemPoints, marksText, pctOf, scoresOf, sectionPoints, sectionStarting, totalPoints, type PointScorable } from './pointsScore';
 
 const rating = (over: Partial<PointScorable> = {}): PointScorable => ({
   itemType: 'RATING',
@@ -147,5 +147,23 @@ describe('scoresOf', () => {
 
   it('scores a checklist as before, with critical questions counting twice', () => {
     expect(scoresOf({ scoringMode: 'RULE', items: answers }).compliance).toBe(55);
+  });
+});
+
+describe('sectionStarting', () => {
+  const glass = yesNo('YES', { section: 'Entrance' });
+  const door = yesNo(null, { section: 'Entrance' });
+  const pantry = yesNo('NO', { section: 'Pantry' });
+  const sections = sectionPoints([glass, door, pantry]);
+
+  it('heads the first question of each section only', () => {
+    expect(sectionStarting(glass, undefined, sections)).toMatchObject({ section: 'Entrance', earned: 1, max: 2, answered: 1 });
+    expect(sectionStarting(door, glass, sections)).toBeNull();
+    expect(sectionStarting(pantry, door, sections)).toMatchObject({ section: 'Pantry', pct: 0 });
+  });
+
+  it('names a section that carries no marks, and skips questions outside one', () => {
+    expect(sectionStarting(rating({ itemType: 'TEXT_BOX', section: 'Staff' }), pantry, sections)).toMatchObject({ section: 'Staff', scored: 0, pct: null });
+    expect(sectionStarting(yesNo('YES'), pantry, sections)).toBeNull();
   });
 });

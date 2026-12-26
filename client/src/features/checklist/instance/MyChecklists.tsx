@@ -26,6 +26,7 @@ import { CompletedGroup } from './CompletedGroup';
 import { ChecklistInstanceTable } from './ChecklistInstanceTable';
 import { ChecklistInstanceBoard } from './ChecklistInstanceBoard';
 import { isSendBackLocking } from './sendBackLock';
+import { photosOwed } from './fill/fillProgress';
 import { MyChecklistsQuickStats, type MyChecklistsQuickFilterKey, type MyChecklistsQuickFilterCounts } from './MyChecklistsQuickStats';
 import { RECURRENCE_LABEL, VERIFICATION_STATUS_LABEL, VERIFICATION_CHIP, todayPeriodBoundIso, instanceDeadline, isChecklistVisibleInWindow, isInstanceEnded, isInstanceEndedToday, isInstanceInLateWindow } from '../checklistDisplay';
 import { useNow } from '../../../lib/useNow';
@@ -53,12 +54,13 @@ const SORT_COMPARATORS: Record<SortKey, (a: ChecklistInstance, b: ChecklistInsta
   titleAsc: (a, b) => a.title.localeCompare(b.title),
 };
 
-const isRunDone = (i: ChecklistInstance) => i.items.length > 0 && i.items.every((it) => it.isDone);
+const isRunAnswered = (i: ChecklistInstance) => i.items.length > 0 && i.items.every((it) => it.isDone);
+const isRunDone = (i: ChecklistInstance) => isRunAnswered(i) && photosOwed(i) === 0;
 
 const needsAction = (i: ChecklistInstance) =>
   i.verificationStatus === 'REJECTED' ||
-  (i.verificationStatus === 'NOT_SUBMITTED' && isRunDone(i)) ||
-  (i.recurrence === 'ONE_TIME' && !isRunDone(i));
+  (i.verificationStatus === 'NOT_SUBMITTED' && isRunAnswered(i)) ||
+  (i.recurrence === 'ONE_TIME' && !isRunAnswered(i));
 
 type GroupByKey = 'recurrence' | 'store' | 'person';
 const GROUP_BY_LABEL: Record<GroupByKey, string> = { recurrence: 'Recurrence', store: 'Store', person: 'Person' };
@@ -279,7 +281,7 @@ export const MyChecklists = () => {
   const [doneOpen, setDoneOpen] = useState(true);
 
   const lateNowCount = useMemo(
-    () => instances.filter((i) => isInstanceInLateWindow(i, isRunDone(i), now)).length,
+    () => instances.filter((i) => isInstanceInLateWindow(i, isRunAnswered(i), now)).length,
     [instances, now],
   );
   const missedCount = Math.max(0, counts.overdue - lateNowCount);

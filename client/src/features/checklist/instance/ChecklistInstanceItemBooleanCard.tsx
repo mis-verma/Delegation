@@ -1,4 +1,4 @@
-import { memo, useCallback, useId, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useContext, useId, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { haptic } from '../../../lib/haptics';
 import { AlertTriangle, Camera, Check, CircleSlash, ImageUp, MessageSquareText, Pencil, RotateCcw, TicketPlus, BellRing, X, type LucideIcon } from 'lucide-react';
@@ -22,6 +22,7 @@ import { StagedPhotoTile } from './StagedPhotoTile';
 import { actionsForAnswer, type YesNoAnswer as Answer } from './answerRules';
 import { AnswerGuide, type AnswerGuideLine } from './AnswerGuide';
 import { PhotoStatusIcon } from './PhotoStatusIcon';
+import { AuditRunContext } from './itemNumber';
 import { useStagedPhotos } from './stagedPhotos';
 import { MAX_LIVE_PHOTOS } from './cameraSupport';
 import { isFlaggedAnswer } from '../checklistDisplay';
@@ -86,12 +87,15 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const staging = useStagedPhotos();
   const labels = LABELS_BY_ITEM_TYPE[item.itemType] ?? LABELS_BY_ITEM_TYPE.YES_NO!;
   const interactive = canWork && !isLocked;
+  const audit = useContext(AuditRunContext);
+  // An audit scores on the tap. Its photo is added on the card at any time before submitting, so it never holds up the answer.
+  const photoLater = audit && !edits.reviewing;
 
   const yesActions = actionsForAnswer(item, 'YES');
   const noActions = actionsForAnswer(item, 'NO');
   const actionsFor = (value: Answer) => (value === 'YES' ? yesActions : noActions);
   // A reviewer correcting an answer isn't at the store, so only the reason holds them up.
-  const opensSheet = (value: Answer) => actionsFor(value).includes('ASK_REASON') || (actionsFor(value).includes('REQUIRE_PHOTO') && !edits.reviewing);
+  const opensSheet = (value: Answer) => actionsFor(value).includes('ASK_REASON') || (!photoLater && !edits.reviewing && actionsFor(value).includes('REQUIRE_PHOTO'));
 
   const [pendingAnswer, setPendingAnswer] = useState<Answer | null>(null);
   const [justPicked, setJustPicked] = useState<Answer | null>(null);
@@ -123,8 +127,10 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const hasPhotoInRound = passingInRound > 0;
   const photoRoom = Math.max(0, Math.min(item.maxImageCount ?? MAX_LIVE_PHOTOS, MAX_LIVE_PHOTOS) - passingInRound);
   const photoReady = !needsPhoto || passingPhotos(images).length > 0;
-  const canAddHere = interactive && pendingAnswer === null && photoRoom > 0;
-  const readyToSave = pendingAnswer !== null && reasonReady && (photoReady || editingSaved || edits.reviewing);
+  const canAddHere = interactive && !photoLater && pendingAnswer === null && photoRoom > 0;
+  const capturesHere = interactive && (photoLater ? pendingAnswer === null : pendingAnswer !== null);
+  const showPhotos = needsPhoto && !(photoLater && pendingAnswer !== null);
+  const readyToSave = pendingAnswer !== null && reasonReady && (photoLater || photoReady || editingSaved || edits.reviewing);
 
   const discardSession = () => {
     for (const img of sessionPhotos) if (!isFailedPhoto(img)) deleteImage.mutate(img.id);
@@ -186,7 +192,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
     }
     const owesPhoto = actionsFor(value).includes('REQUIRE_PHOTO') && !photoReady && opensSheet(value);
     if (!pendingAnswer && item.isDone && item.booleanAnswer === value && !owesPhoto) return;
-    if (value === 'NO' && noActions.length === 0 && !edits.reviewing) {
+    if (value === 'NO' && noActions.length === 0 && !edits.reviewing && !audit) {
       if (pendingAnswer !== null) {
         discardSession();
         closeEditor();
@@ -263,8 +269,8 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const isMet = (action: ChecklistConditionalAction) => (action === 'ASK_REASON' ? reasonReady : action === 'REQUIRE_PHOTO' ? photoReady : true);
   // The sheet's title already names a single need, and on the card a reason or photo that is there speaks for itself.
   const shownNeeds = pendingAnswer
-    ? activeActions.length > 1 ? activeActions : []
-    : activeActions.filter((action) => !isMet(action) || (action !== 'ASK_REASON' && action !== 'REQUIRE_PHOTO'));
+    ? activeActions.length > 1 && !photoLater ? activeActions : []
+    : activeActions.filter((action) => (!isMet(action) && !(capturesHere && action === 'REQUIRE_PHOTO')) || (action !== 'ASK_REASON' && action !== 'REQUIRE_PHOTO'));
 
   const followUpBody = (
     <div className="flex flex-col gap-3">
@@ -316,7 +322,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
         )
       )}
 
-      {needsPhoto && (
+      {showPhotos && (
         <div className="flex flex-col gap-2">
           {(images.length > 0 || staging.list.length > 0 || canAddHere) && (
             <div className="flex flex-wrap gap-2">
@@ -348,7 +354,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
             </div>
           )}
           <FailedPhotoNote count={images.length - passingPhotos(images).length} needsMore={passingPhotos(images).length === 0} />
-          {interactive && pendingAnswer && (
+          {capturesHere && (
             <div className="flex flex-col gap-2">
               <div className={cn('grid gap-2', item.requiresLivePhoto ? 'grid-cols-1' : 'grid-cols-2')}>
                 <CaptureButton icon={Camera} label={hasPhotoInRound ? 'Add photo' : 'Take photo'} ariaLabel={`${hasPhotoInRound ? 'Add another photo' : 'Take photo'}: ${item.label}`} live surface={hasPhotoInRound} block burst limit={photoRoom} accept="image/*" disabled={uploading || photoRoom <= 0} onFiles={handleFiles} />
@@ -386,11 +392,15 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
         aria-pressed={on}
         className={cn(
           ANSWER_BASE,
+          audit && accepted.length > 0 && 'flex-col gap-0 py-1 leading-tight sm:flex-row sm:gap-2',
           filled ? look.saved : on ? look.picked : look.idle,
           interactive ? 'cursor-pointer' : cn('cursor-not-allowed', !on && 'opacity-50'),
         )}
       >
         <span className="truncate">{label}</span>
+        {audit && accepted.length > 0 && (
+          <span className={cn('t-meta font-semibold tabular-nums', !on && 'text-text-muted')}>{accepted.includes(value) ? '100%' : '0%'}</span>
+        )}
       </button>
     );
   };
