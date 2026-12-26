@@ -92,8 +92,10 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   // A reviewer correcting an answer isn't at the store, so they get no camera here.
   const photoLater = !edits.reviewing;
 
-  const yesActions = actionsForAnswer(item, 'YES');
-  const noActions = actionsForAnswer(item, 'NO');
+  // An audit asks for no reason: a wrong answer simply loses its marks.
+  const followUps = (value: Answer) => actionsForAnswer(item, value).filter((action) => !audit || action !== 'ASK_REASON');
+  const yesActions = followUps('YES');
+  const noActions = followUps('NO');
   const actionsFor = (value: Answer) => (value === 'YES' ? yesActions : noActions);
   const opensSheet = (value: Answer) => actionsFor(value).includes('ASK_REASON');
 
@@ -248,7 +250,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const savedReason = pendingAnswer === null && item.isDone ? item.conditionalReasonValue : null;
   const showFollowUp = pendingAnswer !== null || (item.isDone && (needsReason || needsPhoto)) || !!savedReason;
   const previousAnswer = !item.isDone && !pendingAnswer && item.booleanAnswer ? (item.booleanAnswer === 'YES' ? labels.yes : labels.no) : null;
-  const flagged = item.isDone && isFlaggedAnswer(item);
+  const flagged = !audit && item.isDone && isFlaggedAnswer(item);
   const resetTo = edits.original(item);
   const canFollowUp = yesActions.length > 0 || noActions.length > 0 || !!item.conditionalReasonValue;
   const canMarkNa = interactive && !item.isDone && pendingAnswer === null && !setItemDone.isPending && item.allowNotApplicable !== false;

@@ -117,9 +117,9 @@ export const DetailItemRow = memo(({
 }: DetailItemRowProps) => {
   const canEdit = canWork && !isLocked;
   const inlineRemark = (item.itemType === 'YES_NO' || item.itemType === 'PASS_FAIL') && !item.isNotApplicable;
-  const remarkControl = <RemarkAddControl item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} />;
-  // An audit shows the mark itself, so it needs no line on what counts against compliance.
+  // An audit shows the mark itself, so it needs no remark and no line on what counts against compliance.
   const audit = useContext(AuditRunContext);
+  const remarkControl = audit ? null : <RemarkAddControl item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} />;
   const reason = audit ? null : complianceReason(item);
   const waived = waiveNotice(item);
   const flags = itemFlags(item);
@@ -133,7 +133,7 @@ export const DetailItemRow = memo(({
   const showWaive = canWaive && (!!item.waivedAt || (audit ? lostMarks(item) : countsAgainstCompliance(item)));
   const showActionRow = selecting || canRaiseTicket || !!item.reviewTicketId || showWaive;
   // While reviewing, the add-remark button joins the action row instead of taking a row of its own.
-  const remarkInRow = showActionRow && !inlineRemark;
+  const remarkInRow = showActionRow && !inlineRemark && !audit;
   return (
     <ItemNumberContext.Provider value={number}>
       <div id={`item-${item.id}`} data-row-id={item.id} tabIndex={-1} role="group" aria-label={item.label} className={cn('flex flex-col gap-1.5 scroll-mt-4 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background', sentBack && 'relative border border-danger/35 bg-danger/[0.04] p-2 pl-3 sm:p-2.5 sm:pl-3.5 before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-danger')}>
@@ -215,7 +215,7 @@ export const DetailItemRow = memo(({
             </div>
           )}
           <div className="border-t border-border/50 px-3 py-1.5 sm:px-4 sm:py-2 empty:hidden">
-            <ItemRemarksField item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} addInline={inlineRemark || remarkInRow} />
+            <ItemRemarksField item={item} instanceId={instanceId} required={overdue && !audit} canEdit={canEdit} addInline={audit || inlineRemark || remarkInRow} />
           </div>
           {showActionRow && (
             <div className="flex items-center justify-between gap-2 border-t border-border/50 px-3 py-1.5 sm:px-4">

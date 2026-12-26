@@ -6,7 +6,7 @@ import { AuditRunContext } from './itemNumber';
 
 interface ItemMarkProps {
   item: ChecklistInstanceItem;
-  /** Adds the marks under the percentage, "1/1". */
+  /** Adds the marks under the percentage, "1/1", and says so when a question carries none. */
   detailed?: boolean;
   className?: string;
 }
@@ -14,8 +14,9 @@ interface ItemMarkProps {
 /** What a question scored in an audit, "100%". Nothing outside an audit, or when the question carries no mark. */
 export const ItemMark = ({ item, detailed = false, className }: ItemMarkProps) => {
   const audit = useContext(AuditRunContext);
-  const points = audit ? itemPoints(item) : null;
-  if (!points) return null;
+  if (!audit) return null;
+  const points = itemPoints(item);
+  if (!points) return detailed ? <span className={cn('shrink-0 t-meta font-display font-medium text-text-muted', className)}>No marks</span> : null;
   const max = marksText(points.max);
   const worth = `${max} ${points.max === 1 ? 'mark' : 'marks'}`;
   if (!item.isDone) {

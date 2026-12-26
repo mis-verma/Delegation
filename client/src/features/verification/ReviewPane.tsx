@@ -1,6 +1,6 @@
 import { memo, startTransition, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CornerUpLeft, MessageSquarePlus, Ticket } from 'lucide-react';
-import { Button, IconChip, Modal, PANEL_CLASS, VerificationNoteBanner } from '../../components';
+import { Button, IconChip, Modal, PANEL_CLASS, SlidingTabs, VerificationNoteBanner } from '../../components';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../../context/AuthContext';
 import { itemFlags } from '../checklist/instance/reviewFlags';
@@ -13,7 +13,8 @@ import { ReviewEditBar } from '../checklist/instance/ReviewEditBar';
 import { ReviewActions } from '../checklist/instance/ReviewActions';
 import { AuditSections } from '../checklist/instance/AuditScorePanel';
 import { AuditRunContext } from '../checklist/instance/itemNumber';
-import { isPointsScored } from '../checklist/pointsScore';
+import { NO_MARKS_TEXT, marksOptions, type MarksShow } from '../checklist/instance/marksFilter';
+import { isPointsScored, markStateOf } from '../checklist/pointsScore';
 import { approveLabelFor } from '../checklist/approvalStage';
 import { CorrectionDialog } from './CorrectionDialog';
 import { ApprovalRemarksDialog } from './ApprovalRemarksDialog';
@@ -77,6 +78,7 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
   const [plainAtOpen] = useState<ReadonlySet<string>>(() => new Set(ordered.filter(isPlainAnswer).map((i) => i.id)));
   const [openedIds, setOpenedIds] = useState(NONE);
   const [settled, setSettled] = useState(false);
+  const [show, setShow] = useState<'all' | MarksShow>('all');
   useEffect(() => {
     const frame = requestAnimationFrame(() => startTransition(() => setSettled(true)));
     return () => cancelAnimationFrame(frame);
@@ -99,7 +101,7 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
     focusQuestion(id);
   }, [onToggleLooksRight]);
 
-  const jumpTo = (id: string | undefined) => (id ? () => focusQuestion(id, true) : undefined);
+  const jumpTo = (id: string | undefined) => (id ? () => { setShow('all'); focusQuestion(id, true); } : undefined);
   const { firstUnanswered, firstWrong, firstNoPhoto } = useMemo(() => ({
     firstUnanswered: toCheck.find((i) => !i.isDone && !i.isNotApplicable)?.id,
     firstWrong: toCheck.find((i) => itemFlags(i).bad)?.id,
@@ -179,12 +181,17 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
           <ReviewEditBar locked={false} filling className="rounded-xl border border-border/60 bg-surface-hover/30 px-3 py-2" />
         )}
 
+        {isAudit && (
+          <SlidingTabs label="Show questions" size="sm" fill="phone" value={show} options={[{ value: 'all', label: `All ${items.length}` }, ...marksOptions(items)]} onChange={setShow} className="self-start max-sm:self-stretch" />
+        )}
+
         <AuditRunContext.Provider value={isAudit}>
         <ol className="flex flex-col gap-2" aria-label="Questions">
-          {(settled ? ordered : ordered.slice(0, FIRST_QUESTIONS)).map((item, index) => (
+          {(settled ? ordered : ordered.slice(0, FIRST_QUESTIONS)).map((item, index) => (show === 'all' || markStateOf(item) === show) && (
             <li key={item.id}>{renderQuestion(item, index + 1)}</li>
           ))}
         </ol>
+        {show !== 'all' && !ordered.some((item) => markStateOf(item) === show) && <p className="t-card text-text-muted">{NO_MARKS_TEXT[show]}</p>}
         </AuditRunContext.Provider>
       </div>
       </ReviewEditsProvider>

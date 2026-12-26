@@ -61,6 +61,15 @@ export const lostMarks = (item: PointScorable): boolean => {
   return !!points && item.isDone && points.earned < points.max;
 };
 
+export type MarkState = 'full' | 'cut' | 'open';
+
+/** Where a question stands in an audit: every mark kept, some cut, or not answered yet. Null when it carries none. */
+export const markStateOf = (item: PointScorable): MarkState | null => {
+  if (!itemPoints(item)) return null;
+  if (!item.isDone) return 'open';
+  return lostMarks(item) ? 'cut' : 'full';
+};
+
 /** A team check can score part of a mark, so marks show at most one decimal. */
 export const marksText = (marks: number): string => String(Math.round(marks * 10) / 10);
 

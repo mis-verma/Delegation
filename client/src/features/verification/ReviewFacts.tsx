@@ -54,8 +54,8 @@ export const ReviewFacts = ({ id, risk, items, audit, onUnanswered, onWrong, onN
     <div className={cn('-mb-2 bg-surface pt-4 pb-2', !open && 'sticky top-0 z-10')}>
     <section aria-label="Run summary" className="rounded-xl border border-border/60">
       <div className="flex items-stretch divide-x divide-border/50">
-        <Fact label="Filled" value={`${Math.round(completion)}%`} tone={completion < 100 ? 'text-danger' : 'text-text'} onClick={onUnanswered} />
-        {marks && marks.max > 0 && <Fact label="Score" value={`${marksText(marks.earned)}/${marksText(marks.max)}`} tone="text-text" onClick={onWrong} />}
+        <Fact label={audit ? 'Completion' : 'Filled'} value={`${Math.round(completion)}%`} tone={completion < 100 ? 'text-danger' : 'text-text'} onClick={onUnanswered} />
+        {marks && marks.max > 0 && <Fact label="Marks" value={`${marksText(marks.earned)}/${marksText(marks.max)}`} tone="text-text" onClick={onWrong} />}
         <Fact label={audit ? 'Compliance' : 'Right'} value={compliance === null ? '–' : `${audit ? compliance : Math.round(compliance)}%`} tone={compliance === null ? 'text-text-muted' : complianceToneClass(compliance)} onClick={onWrong} />
         <Fact label="Photos" value={photosNeeded > 0 ? `${photosHave}/${photosNeeded}` : photosTaken > 0 ? `${photosTaken}` : '–'} tone={photosNeeded > photosHave ? 'text-danger' : photosNeeded + photosTaken === 0 ? 'text-text-muted' : 'text-text'} onClick={onNoPhoto} />
         <button

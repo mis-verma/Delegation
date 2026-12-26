@@ -126,6 +126,7 @@ const FeedRun = memo(({ seed, updatedAt, hideTitle }: { seed: ChecklistInstance;
   const canSubmit = canWork && (isMine || user?.role === 'ADMIN') && view.isComplete && photosMissing.count === 0;
   const fillerCanChange = isMine && run.verificationStatus === 'NOT_SUBMITTED' && canWork;
   // Same rule as the run page: Admin/PC reset any run, the person filling it starts their own run over before submitting.
+  const isAudit = isPointsScored(run);
   const canStartOver = (isAdminOrPC || fillerCanChange) && runHasResponses(run);
   const title = hideTitle ? `${runCadenceLabel(run)} questions` : displayTitle(run.title);
 
@@ -135,11 +136,12 @@ const FeedRun = memo(({ seed, updatedAt, hideTitle }: { seed: ChecklistInstance;
         <CorrectionRoundContext.Provider value={sentBackAtOf(run)}>
           <section aria-label={title} className="flex flex-col gap-2">
             <RunHeader run={run} view={view} now={now} title={title} canStartOver={canStartOver} ownRun={!isAdminOrPC} />
-            <AuditRunContext.Provider value={isPointsScored(run)}>
-            {run.items.map((item) => (
+            <AuditRunContext.Provider value={isAudit}>
+            {run.items.map((item, index) => (
               <DetailItemRow
                 key={item.id}
                 item={item}
+                number={isAudit ? index + 1 : undefined}
                 instanceId={run.id}
                 canWork={canWork}
                 isLocked={run.verificationStatus === 'APPROVED'}

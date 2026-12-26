@@ -9,7 +9,7 @@ import { useChecklistInstanceQuery } from '../../checklist/hook';
 import { answerTextFor } from '../../checklist/questionTypes/model';
 import { complianceToneClass } from '../../checklist/checklistDisplay';
 import { answerVerdict } from '../../checklist/checklistCompliance';
-import { isPointsScored, marksText, scoresOf } from '../../checklist/pointsScore';
+import { isPointsScored, markStateOf, marksText, scoresOf } from '../../checklist/pointsScore';
 import { AuditRunContext } from '../../checklist/instance/itemNumber';
 import { photoTimeText } from '../../checklist/instance/answerTimes';
 import { ItemMark } from '../../checklist/instance/ItemMark';
@@ -18,7 +18,7 @@ import { SubmissionStatusTag } from './SubmissionsTable';
 import { ComplianceBar, ReportBadge, type BadgeTone } from './ReportBadge';
 import { formatDateTime, formatRunPeriod, shortSubmissionId } from './submissionFormat';
 import { usePrintInLightTheme } from './usePrintInLightTheme';
-import { OUTCOME_LABEL, buildReport, itemOutcome, startedAtOf, type ItemOutcome, type ReportSection, type ReportTally } from './submissionReport';
+import { outcomeLabel, buildReport, itemOutcome, startedAtOf, type ItemOutcome, type ReportSection, type ReportTally } from './submissionReport';
 
 type RunLabels = { storeName?: string | null; assigneeNames?: string[] };
 
@@ -81,9 +81,9 @@ const Summary = ({ tally, points, weighted }: { tally: ReportTally; points: bool
   <section aria-labelledby="report-summary" className={BLOCK}>
     <h2 id="report-summary" className={SECTION_TITLE}>Summary</h2>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 print:grid-cols-5 max-sm:[&>*:last-child]:col-span-2">
-      <Figure dot="bg-primary-500" label={points ? 'Audit score' : 'Right answers'} value={points ? marksOf(tally) : `${tally.scores.good} / ${tally.scores.scored}`} />
-      <Figure dot="bg-success" label="Compliant" value={String(tally.compliant)} />
-      <Figure dot="bg-danger" label="Not compliant" value={String(tally.notCompliant)} />
+      <Figure dot="bg-primary-500" label={points ? 'Marks' : 'Right answers'} value={points ? marksOf(tally) : `${tally.scores.good} / ${tally.scores.scored}`} />
+      <Figure dot="bg-success" label={outcomeLabel('compliant', points)} value={String(tally.compliant)} />
+      <Figure dot="bg-danger" label={outcomeLabel('not_compliant', points)} value={String(tally.notCompliant)} />
       <Figure dot="bg-text-muted/50" label="N/A" value={String(tally.notApplicable)} />
       <Figure dot="bg-vivid-blue" label="Answered" value={`${tally.answered} / ${tally.questions}`} />
     </div>
@@ -113,7 +113,7 @@ const SectionSummary = ({ sections, points }: { sections: ReportSection[]; point
               {pct !== null && (
                 <>
                   <span>{points ? `${marksOf(s)} marks` : `${s.scores.good} / ${s.scores.scored} right`}</span>
-                  <span className={cn(s.notCompliant > 0 && 'font-semibold text-danger')}>{s.notCompliant} not compliant</span>
+                  <span className={cn(s.notCompliant > 0 && 'font-semibold text-danger')}>{points ? `${s.notCompliant} cut` : `${s.notCompliant} not compliant`}</span>
                 </>
               )}
               {s.notApplicable > 0 && <span>{s.notApplicable} N/A</span>}
@@ -129,8 +129,8 @@ const SectionSummary = ({ sections, points }: { sections: ReportSection[]; point
           <tr>
             <th scope="col" className={TH}>Section</th>
             <th scope="col" className={cn(TH, 'text-right')}>Questions</th>
-            <th scope="col" className={cn(TH, 'text-right')}>Compliant</th>
-            <th scope="col" className={cn(TH, 'text-right')}>Not compliant</th>
+            <th scope="col" className={cn(TH, 'text-right')}>{outcomeLabel('compliant', points)}</th>
+            <th scope="col" className={cn(TH, 'text-right')}>{outcomeLabel('not_compliant', points)}</th>
             <th scope="col" className={cn(TH, 'text-right')}>N/A</th>
             <th scope="col" className={cn(TH, 'text-right')}>{points ? 'Marks' : 'Right'}</th>
             <th scope="col" className={cn(TH, 'w-40')}>Compliance</th>
@@ -185,7 +185,8 @@ const photosOf = (item: ChecklistInstanceItem) => [
 ].filter((img) => !img.mimeType.startsWith('video/'));
 
 const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: number }) => {
-  const outcome = itemOutcome(item, useContext(AuditRunContext));
+  const audit = useContext(AuditRunContext);
+  const outcome = itemOutcome(item, audit);
   const look = OUTCOME_LOOK[outcome];
   const answer = item.isNotApplicable ? null : answerTextFor(item);
   const photos = photosOf(item);
@@ -197,7 +198,7 @@ const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: nu
           <p className="min-w-0 t-card font-display font-semibold leading-snug text-pretty! text-text sm:flex-1">{item.label}</p>
           <span className="flex shrink-0 flex-wrap items-center gap-1.5">
             {item.isCritical && <ReportBadge tone="plain" icon={ShieldAlert} label="Critical" className="text-danger ring-danger/50" />}
-            <ReportBadge tone={look.tone} icon={look.icon} label={OUTCOME_LABEL[outcome]} />
+            <ReportBadge tone={look.tone} icon={look.icon} label={outcomeLabel(outcome, audit)} />
             <ItemMark item={item} />
           </span>
         </div>
@@ -238,7 +239,27 @@ const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: nu
   );
 };
 
-const Answers = ({ sections }: { sections: ReportSection[] }) => {
+/** The questions that lost marks, by the number they carry under Answers. */
+const MarksCut = ({ sections }: { sections: ReportSection[] }) => {
+  const cut = sections.flatMap((s) => s.items).map((item, i) => ({ item, number: i + 1 })).filter(({ item }) => markStateOf(item) === 'cut');
+  if (cut.length === 0) return null;
+  return (
+    <section aria-labelledby="report-cut" className={BLOCK}>
+      <h2 id="report-cut" className={SECTION_TITLE}>Marks cut</h2>
+      <ol className="flex flex-col divide-y divide-border/50 rounded-xl border border-border/60 px-3">
+        {cut.map(({ item, number }) => (
+          <li key={item.id} className="flex items-center gap-2 py-2 break-inside-avoid">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-danger t-meta font-display font-bold tabular-nums text-white">{number}</span>
+            <span className="min-w-0 flex-1 t-card text-text">{item.label}</span>
+            <ItemMark item={item} detailed />
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+};
+
+const Answers = ({ sections, points }: { sections: ReportSection[]; points: boolean }) => {
   const firstNumber = sections.reduce<number[]>((starts, _s, i) => [...starts, i === 0 ? 1 : starts[i - 1] + sections[i - 1].items.length], []);
   return (
     <section aria-labelledby="report-answers" className="flex flex-col gap-3">
@@ -249,8 +270,8 @@ const Answers = ({ sections }: { sections: ReportSection[] }) => {
             <h3 className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-surface-hover/60 px-3 py-2 break-after-avoid">
               <span className="t-card font-display font-bold text-text">{s.label}</span>
               <span className="flex flex-wrap items-center gap-1.5">
-                {s.compliant > 0 && <ReportBadge tone="good" label={`${s.compliant} compliant`} />}
-                {s.notCompliant > 0 && <ReportBadge tone="bad" label={`${s.notCompliant} not`} />}
+                {s.compliant > 0 && <ReportBadge tone="good" label={points ? `${s.compliant} got marks` : `${s.compliant} compliant`} />}
+                {s.notCompliant > 0 && <ReportBadge tone="bad" label={points ? `${s.notCompliant} cut` : `${s.notCompliant} not`} />}
                 {s.notApplicable > 0 && <ReportBadge tone="muted" label={`${s.notApplicable} N/A`} />}
               </span>
             </h3>
@@ -310,7 +331,8 @@ const Report = ({ run }: { run: ChecklistInstance & RunLabels }) => {
         <Summary tally={report.total} points={points} weighted={!points && run.items.some((i) => i.isCritical && answerVerdict(i) !== null)} />
         {report.sections.length > 1 && <SectionSummary sections={report.sections} points={points} />}
         <AuditRunContext.Provider value={points}>
-          <Answers sections={report.sections} />
+          {points && <MarksCut sections={report.sections} />}
+          <Answers sections={report.sections} points={points} />
         </AuditRunContext.Provider>
 
         <footer className="flex flex-wrap justify-between gap-2 border-t border-border/60 pt-3 t-meta text-text-muted">
