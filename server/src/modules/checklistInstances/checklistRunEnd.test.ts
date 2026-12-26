@@ -263,3 +263,14 @@ describe("a department head's extra days on a critical run", () => {
         expect(isHeadWindowOpen(run, day(today).getTime(), IST)).toBe(open)
     })
 })
+
+describe("a run that stays open", () => {
+    const run = daily({ recurrence: "WEEKLY", cutoffTime: null, staysOpen: true })
+    const yearLater = utc("2027-10-13T00:00:00").getTime()
+
+    it("is late after its due day but never ends", () => {
+        expect(runPhase(run, utc("2026-10-12T10:00:00").getTime(), IST)).toBe("open")
+        expect(runPhase(run, yearLater, IST)).toBe("late")
+        expect(isRunEnded(run, yearLater, IST)).toBe(false)
+    })
+})

@@ -88,6 +88,41 @@ export const exhibitionPeriodOn = (ranges: readonly ExhibitionSpan[], today: Dat
     return { periodKey: hit.start, periodStart, periodEnd: addDaysUTC(new Date(`${hit.end}T00:00:00.000Z`), 1) }
 }
 
+const openCycleAround = (recurrence: ChecklistRecurrence, day: Date): { first: Date; last: Date } => {
+    if (recurrence === "MONTHLY") {
+        const month = [day.getUTCFullYear(), day.getUTCMonth()] as const
+        return { first: new Date(Date.UTC(...month, 1)), last: new Date(Date.UTC(month[0], month[1] + 1, 0)) }
+    }
+    const first = addDaysUTC(day, -((day.getUTCDay() + 6) % 7))
+    return { first, last: addDaysUTC(first, 6) }
+}
+
+/**
+ * The week (Monday to Sunday) or month `now` falls in, for a checklist open on any day of it: due on its last day and
+ * open from its first, or from the start date in the cycle it starts in. `firstDay` is the cycle's own first day.
+ */
+export const getOpenCycle = (recurrence: ChecklistRecurrence, startDate: Date, now: Date, offsetMinutes: number): (Period & { earlyDays: number; firstDay: Date }) | null => {
+    const anchor = toDateOnlyUTC(startDate, offsetMinutes)
+    const today = toDateOnlyUTC(now, offsetMinutes)
+    if (today < anchor) return null
+    const { first, last } = openCycleAround(recurrence, today)
+    return { ...dayPeriod(last), earlyDays: daysBetweenUTC(anchor > first ? anchor : first, last), firstDay: first }
+}
+
+/** Every due day between two days of a checklist that is open all week or month, with how long before it opens. */
+export const openCyclesBetween = (recurrence: ChecklistRecurrence, startDate: Date, offsetMinutes: number, fromKey: string, toKey: string): { dueOn: string; earlyDays: number }[] => {
+    const anchor = toDateOnlyUTC(startDate, offsetMinutes)
+    const from = new Date(`${fromKey}T00:00:00.000Z`)
+    const cycles: { dueOn: string; earlyDays: number }[] = []
+    for (let day = anchor > from ? anchor : from; ; ) {
+        const { first, last } = openCycleAround(recurrence, day)
+        const dueOn = formatDateKey(last)
+        if (dueOn > toKey) return cycles
+        cycles.push({ dueOn, earlyDays: daysBetweenUTC(anchor > first ? anchor : first, last) })
+        day = addDaysUTC(last, 1)
+    }
+}
+
 const ONE_TIME_KEY = "ONE_TIME"
 
 export const getCurrentPeriod = (

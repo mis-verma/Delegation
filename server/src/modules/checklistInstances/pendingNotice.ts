@@ -17,19 +17,28 @@ export type PendingRun = {
     daysLeft: number
     earlyDays: number
     lateDays: number
+    /** Open until it is submitted, so reminders go on after the due date. */
+    staysOpen?: boolean
     /** The last reminder day already sent, or null when none was. */
     dueNoticeDaysLeft: number | null
 }
 
 export type RunQuestions = { total: number; first: string }
 
-type Window = Pick<PendingRun, "recurrence" | "earlyDays" | "lateDays">
+type Window = Pick<PendingRun, "recurrence" | "daysLeft" | "earlyDays" | "lateDays" | "staysOpen">
+
+const WEEK_DAYS = 7
+
+/** The day after it was due, then once a week, up to today. */
+const weeklyFrom = (daysLeft: number): number[] =>
+    [-1, ...Array.from({ length: Math.max(0, Math.floor(-daysLeft / WEEK_DAYS)) }, (_, week) => -WEEK_DAYS * (week + 1))]
 
 /** The days a run's reminders go out, counted down to its due day: 5, 2, 1, -1, -5 for a monthly one. All fall while it can be filled. */
-export const reminderDays = ({ recurrence, earlyDays, lateDays }: Window): number[] => {
+export const reminderDays = ({ recurrence, daysLeft, earlyDays, lateDays, staysOpen }: Window): number[] => {
     const farthest = noticeDaysFor(recurrence)
     const first = Math.min(farthest, earlyDays)
     const before = [first, ...COUNTDOWN_DAYS.filter((day) => day < first)]
+    if (staysOpen) return [...before, ...weeklyFrom(daysLeft)]
     const after = lateDays > 0 ? [...new Set([-1, -Math.min(farthest, lateDays)])] : []
     return [...before, ...after]
 }
@@ -38,7 +47,7 @@ export const reminderDays = ({ recurrence, earlyDays, lateDays }: Window): numbe
  * The reminder a run owes now, or null. It is the latest reminder day reached, so one missed while the server was down
  * is caught up once, and every reminder goes out at most once.
  */
-export const reminderDue = (run: Window & Pick<PendingRun, "daysLeft" | "dueNoticeDaysLeft">): number | null => {
+export const reminderDue = (run: Window & Pick<PendingRun, "dueNoticeDaysLeft">): number | null => {
     const reached = reminderDays(run).filter((day) => day >= run.daysLeft).at(-1)
     if (reached === undefined) return null
     return run.dueNoticeDaysLeft === null || run.dueNoticeDaysLeft > reached ? reached : null
@@ -75,11 +84,11 @@ const shorten = (text: string, max: number) => {
     return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean
 }
 
-const whenText = ({ daysLeft, lateDays }: PendingRun): string => {
+const whenText = ({ daysLeft, lateDays, staysOpen }: PendingRun): string => {
     if (daysLeft > 1) return `Due in ${daysLeft} days`
     if (daysLeft === 1) return "Due tomorrow"
     if (daysLeft === 0) return "Due today"
-    return -daysLeft >= lateDays ? "Overdue, last day" : "Overdue"
+    return !staysOpen && -daysLeft >= lateDays ? "Overdue, last day" : "Overdue"
 }
 
 const timingText = (run: PendingRun, many: boolean): string => {
@@ -87,6 +96,7 @@ const timingText = (run: PendingRun, many: boolean): string => {
     const them = many ? "them" : "it"
     if (run.daysLeft > 0) return `${it} is due on ${DAY_FMT.format(run.dueOn)}. You can submit ${them} early.`
     if (run.daysLeft === 0) return `${it} is due today.`
+    if (run.staysOpen) return `${it} was due on ${DAY_FMT.format(run.dueOn)}. It stays open until you submit it; it counts as filled late.`
     const lastDay = DAY_FMT.format(new Date(run.dueOn.getTime() + run.lateDays * DAY_MS))
     return `${it} was due on ${DAY_FMT.format(run.dueOn)}. You can still submit it until the end of ${lastDay}; it counts as filled late.`
 }

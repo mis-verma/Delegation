@@ -27,6 +27,11 @@ describe('noRunReason', () => {
     expect(reason({ recurrence: 'MONTHLY', earlyDays: 5 })).toBe('Staff see each run 5 days before its due date and can fill it from then.');
   });
 
+  it('says one with no fixed day runs this week or month', () => {
+    expect(reason({ recurrence: 'WEEKLY', staysOpen: true })).toBe("This week's run shows within the hour.");
+    expect(reason({ recurrence: 'MONTHLY', staysOpen: true, startDate: '2027-01-05T00:00:00.000Z' })).toMatch(/^It starts on 5 Jan \d+\.$/);
+  });
+
   it('says why a daily checklist is quiet', () => {
     expect(reason({})).toMatch(/within the hour/);
     expect(reason({ activeWeekdays: [1, 2] })).toMatch(/^Wednesday is off/);
@@ -44,6 +49,13 @@ describe('noRunReason', () => {
 });
 
 describe('scheduleFacts', () => {
+  it('shows no early, late or critical days for one that stays open', () => {
+    const shown = facts({ recurrence: 'MONTHLY', staysOpen: true, earlyDays: 5, lateDays: 5, isCritical: true });
+    expect(shown).toMatchObject({ Due: 'Any day of the month', 'Stays open': 'Until it is submitted' });
+    expect(shown).not.toHaveProperty('Shows early');
+    expect(shown).not.toHaveProperty('Critical');
+  });
+
   it('shows the times of a daily checklist', () => {
     expect(facts({ opensTime: '09:30', cutoffTime: '23:30' })).toMatchObject({ Opens: '9:30 AM', Closes: '11:30 PM' });
     expect(facts({ cutoffTime: '18:30', lateUntilTime: '21:00' })).toMatchObject({ Closes: '6:30 PM', 'Late until': '9:00 PM' });

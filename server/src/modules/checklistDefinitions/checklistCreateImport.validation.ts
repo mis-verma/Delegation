@@ -30,6 +30,7 @@ export const checklistCreateImportPublishSchema = z.object({
         dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD").optional(),
         earlyDays: z.number().int().min(0).max(MAX_EARLY_LATE_DAYS).optional(),
         lateDays: z.number().int().min(0).max(MAX_EARLY_LATE_DAYS).optional(),
+        staysOpen: z.boolean().optional(),
     })).min(1, "Nothing to create").max(100, "At most 100 checklists in one batch"),
     startDate: z.string().optional(),
     opensTime: timeOfDay.optional(),

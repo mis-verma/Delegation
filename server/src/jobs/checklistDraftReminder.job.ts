@@ -1,5 +1,5 @@
 import { scheduleJob } from '../utils/jobTracker.js';
-import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm"
 import { db } from "../config/db.js"
 import { checklistDefinitions, checklistInstances, checklistInstanceAssignees, checklistInstanceItems, checklistInstanceReviewers } from "../db/schema/index.js"
 import { notificationService } from "../modules/notifications/notification.service.js"
@@ -85,7 +85,7 @@ const notifyUnsubmittedInstances = async () => {
         .innerJoin(checklistInstanceItems, eq(checklistInstanceItems.instanceId, checklistInstances.id))
         .where(and(
             isNull(checklistInstances.submitReminderSentAt),
-            sql`${checklistInstances.periodEnd} >= DATE_SUB(NOW(), INTERVAL 3 DAY)`,
+            or(eq(checklistInstances.staysOpen, true), sql`${checklistInstances.periodEnd} >= DATE_SUB(NOW(), INTERVAL 3 DAY)`),
             inArray(checklistInstances.verificationStatus, ["NOT_SUBMITTED", "REJECTED"]),
         ))
         .groupBy(checklistInstances.id, checklistInstances.title, checklistInstances.storeId)

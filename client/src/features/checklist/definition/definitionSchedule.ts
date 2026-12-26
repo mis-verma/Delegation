@@ -1,7 +1,7 @@
 import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
 import { formatWeekdays } from '../../../components/weekdayPicker';
 import { formatDate, orgDayKey, orgWeekday, plural } from '../checklistDisplay';
-import { isDatedRecurrence, runEarlyDays } from '../recurrenceRegistry';
+import { isDatedRecurrence, runEarlyDays, staysOpenFor } from '../recurrenceRegistry';
 import { DEFAULT_HEAD_GRACE_DAYS, earlySentence, monthlyDueLabel } from './builder/dueWindow';
 import { EXHIBITION_RESET_COPY } from './builder/exhibitionReset';
 import { clockLabel } from './builder/scheduleSummary';
@@ -23,8 +23,12 @@ const timeFacts = (d: ChecklistDefinition): Fact[] => {
   ];
 };
 
-const dayFacts = (d: ChecklistDefinition): Fact[] =>
-  isDatedRecurrence(d.recurrence)
+const staysOpen = (d: ChecklistDefinition) => staysOpenFor(d.recurrence, d.staysOpen);
+const cycleOf = (d: ChecklistDefinition) => (d.recurrence === 'WEEKLY' ? 'week' : 'month');
+
+const dayFacts = (d: ChecklistDefinition): Fact[] => {
+  if (staysOpen(d)) return [{ label: 'Due', value: `Any day of the ${cycleOf(d)}` }, { label: 'Stays open', value: 'Until it is submitted' }];
+  return isDatedRecurrence(d.recurrence)
     ? [
         { label: 'Due', value: d.recurrence === 'MONTHLY' ? `${monthlyDueLabel(d.occurrenceDays ?? [])} of the month` : '' },
         { label: 'Shows early', value: plural(runEarlyDays(d), 'day') },
@@ -32,6 +36,7 @@ const dayFacts = (d: ChecklistDefinition): Fact[] =>
         { label: 'Critical', value: d.isCritical ? `Head can complete it for ${plural(d.headGraceDays ?? DEFAULT_HEAD_GRACE_DAYS, 'day')} after` : '' },
       ]
     : [];
+};
 
 /** When a checklist runs, as label and value pairs. Facts that don't apply are left out. */
 export const scheduleFacts = (d: ChecklistDefinition): Fact[] =>
@@ -47,7 +52,7 @@ type Today = { key: string; weekday: number };
 const startText = (d: ChecklistDefinition): string => {
   if (d.recurrence === 'ONE_TIME') return `It is due on ${formatDate(d.startDate)}. Staff see it that day.`;
   const starts = `It starts on ${formatDate(d.startDate)}.`;
-  return isDatedRecurrence(d.recurrence) ? `${starts} ${earlySentence(runEarlyDays(d))}.` : starts;
+  return isDatedRecurrence(d.recurrence) && !staysOpen(d) ? `${starts} ${earlySentence(runEarlyDays(d))}.` : starts;
 };
 
 // First match wins.
@@ -56,6 +61,7 @@ const NO_RUN_RULES: readonly { when: (d: ChecklistDefinition, today: Today) => b
   { when: (d) => !d.isActive, text: () => 'It is paused. Switch it on at the top to start again.' },
   { when: (d) => !d.assigneeIds.length, text: () => 'Nobody is added yet. Edit it and pick who fills it in.' },
   { when: (d, today) => orgDayKey(Date.parse(d.startDate)) > today.key, text: startText },
+  { when: staysOpen, text: (d) => `This ${cycleOf(d)}'s run shows within the hour.` },
   { when: (d) => isDatedRecurrence(d.recurrence), text: (d) => `${earlySentence(runEarlyDays(d))}.` },
   { when: (d, today) => !!d.endDate && d.endDate.slice(0, 10) < today.key, text: (d) => `It ended on ${formatDate(d.endDate!)}.` },
   {

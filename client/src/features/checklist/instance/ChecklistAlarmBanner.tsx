@@ -22,6 +22,7 @@ const questionsOpen = (n: number) => `${n} ${n === 1 ? 'question is' : 'question
 
 const ALARM_LINES: readonly { applies: (a: ChecklistAlarm) => boolean; text: (a: ChecklistAlarm) => string }[] = [
   { applies: (a) => a.asHead, text: (a) => `is critical and your team missed it. You can complete it until ${describeInstanceEnd(new Date(a.closesAt).getTime())}.` },
+  { applies: (a) => a.late && a.staysOpen, text: () => 'is overdue. It stays open until you submit it, and it will count as filled late.' },
   { applies: (a) => a.late, text: (a) => `is overdue. You can still finish it until ${describeInstanceEnd(new Date(a.closesAt).getTime())}, and it will count as filled late.` },
   { applies: (a) => a.kind === 'CLOSING', text: (a) => `closes at ${clockOf(a.deadlineAt)}.` },
   { applies: () => true, text: () => 'is due today.' },

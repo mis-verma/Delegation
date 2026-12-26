@@ -291,6 +291,7 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
         periodEnd: checklistInstances.periodEnd,
         cutoffTime: checklistInstances.cutoffTime,
         opensTime: checklistInstances.opensTime,
+        staysOpen: checklistInstances.staysOpen,
         total: sql<number>`COUNT(${checklistInstanceItems.id})`,
         done: sql<number>`COALESCE(SUM(${checklistInstanceItems.isDone}), 0)`,
         lastDoneAt: sql<Date | null>`MAX(${checklistInstanceItems.completedAt})`.mapWith(checklistInstanceItems.completedAt),
@@ -305,7 +306,7 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
         .groupBy(
             checklistInstances.id, checklistInstances.definitionId, checklistInstances.title, checklistInstances.storeId, checklistInstances.scopeKey, checklistInstances.recurrence,
             checklistInstances.periodStart, checklistInstances.periodEnd, checklistInstances.cutoffTime, checklistInstances.opensTime,
-            checklistInstances.completedFirstAt,
+            checklistInstances.completedFirstAt, checklistInstances.staysOpen,
         )
     if (!runs.length) return empty
 
@@ -367,7 +368,7 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
         if (total === 0) return false
         const date = r.periodStart.toISOString().slice(0, 10)
         // A run due on a day off drops out once its time is up. Until then it can still be filled, so it stays in view.
-        if (now >= deadlineOf(r) && isIdleHolidayRun(offDayRules, { date, recurrence: r.recurrence, complete: done === total, storeId: r.storeId }, hasExtraDay(offDayRules, date) ? assigneesByRun.get(r.id) ?? [] : [])) return false
+        if (now >= deadlineOf(r) && isIdleHolidayRun(offDayRules, { date, recurrence: r.recurrence, complete: done === total, storeId: r.storeId, staysOpen: r.staysOpen }, hasExtraDay(offDayRules, date) ? assigneesByRun.get(r.id) ?? [] : [])) return false
         if (done === 0 && opensAtOf(r) > now) return false
         return true
     })

@@ -141,11 +141,12 @@ export const storesWithoutAssigneesOn = (
 }
 
 export const isIdleHolidayRunFor = (
-    run: { recurrence: string; complete: boolean; storeId: string; onHoliday: boolean },
+    run: { recurrence: string; complete: boolean; storeId: string; onHoliday: boolean; staysOpen?: boolean },
     extras: readonly ExtraDayRule[],
     assignees: readonly WorkingPerson[],
 ): boolean => {
-    if (run.complete || !run.onHoliday || !holidayApplies(run.recurrence)) return false
+    // A run that stays open had its whole week or month, whatever day that ended on.
+    if (run.complete || run.staysOpen || !run.onHoliday || !holidayApplies(run.recurrence)) return false
     const covered = assignees.length
         ? extras.some((e) => assignees.some((a) => extraDayCovers(e, a)))
         : storesWithoutAssigneesOn([run.storeId], extras).length > 0

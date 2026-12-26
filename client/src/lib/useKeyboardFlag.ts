@@ -19,15 +19,20 @@ export const useKeyboardFlag = () => {
       if (touch.matches && opensKeyboard(document.activeElement)) root.setAttribute('data-keyboard', 'open');
       else root.removeAttribute('data-keyboard');
     };
-    const onFocusIn = () => { window.clearTimeout(timer); sync(); };
-    const onFocusOut = () => { window.clearTimeout(timer); timer = window.setTimeout(sync, 120); };
+    const syncLater = () => { window.clearTimeout(timer); timer = window.setTimeout(sync, 120); };
+    // Tapping a button focuses it mid-tap. Moving the bottom bar right then would slide the button away before the click lands.
+    const onFocusIn = () => {
+      if (!opensKeyboard(document.activeElement)) { syncLater(); return; }
+      window.clearTimeout(timer);
+      sync();
+    };
 
     document.addEventListener('focusin', onFocusIn);
-    document.addEventListener('focusout', onFocusOut);
+    document.addEventListener('focusout', syncLater);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('focusin', onFocusIn);
-      document.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('focusout', syncLater);
       root.removeAttribute('data-keyboard');
     };
   }, []);

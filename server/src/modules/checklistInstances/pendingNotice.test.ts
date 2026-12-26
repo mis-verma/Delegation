@@ -48,6 +48,18 @@ describe("reminder days", () => {
     })
 })
 
+describe("a run that stays open", () => {
+    const weekly = { recurrence: "WEEKLY", earlyDays: 6, lateDays: 0, staysOpen: true } as const
+
+    it("is mentioned the day after it was due, then every week", () => {
+        expect(timeline(weekly, 6, -22)).toEqual([3, 2, 1, -1, -7, -14, -21])
+    })
+
+    it("names no last day", () => {
+        expect(noticeContent([run({ ...weekly, daysLeft: -7 })], questions({ a: 4 })).message).toMatch(/It stays open until you submit it/)
+    })
+})
+
 describe("planNotices", () => {
     const assignees = new Map([["a", ["u1", "u2"]], ["b", ["u1"]], ["w", ["u1"]]])
     const runs = [run({ id: "a", daysLeft: 5 }), run({ id: "b", daysLeft: 1 }), run({ id: "w", recurrence: "WEEKLY", daysLeft: 3 })]

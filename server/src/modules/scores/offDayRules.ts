@@ -63,6 +63,7 @@ export const notIdleHolidayRunSql = (run: string): SQL => {
     const day = sql`DATE_FORMAT(${ci}.periodStart, '%Y-%m-%d')`
     return sql`NOT (
         ${ci}.recurrence <> 'ONE_TIME'
+        AND ${ci}.staysOpen = 0
         AND (EXISTS (SELECT 1 FROM ${holidays} h WHERE h.date = ${day}) OR DAYOFWEEK(${ci}.periodStart) = 1)
         AND (NOT EXISTS (SELECT 1 FROM ${checklistInstanceItems} hi WHERE hi.instanceId = ${ci}.id)
              OR EXISTS (SELECT 1 FROM ${checklistInstanceItems} hi WHERE hi.instanceId = ${ci}.id AND hi.isDone = 0))
@@ -93,11 +94,11 @@ export const notIdleHolidayRunSql = (run: string): SQL => {
 
 export const isIdleHolidayRun = (
     rules: OffDayRules,
-    run: { date: string; recurrence: string; complete: boolean; storeId: string },
+    run: { date: string; recurrence: string; complete: boolean; storeId: string; staysOpen?: boolean },
     assignees: readonly RunAssignee[],
 ): boolean =>
     isIdleHolidayRunFor(
-        { recurrence: run.recurrence, complete: run.complete, storeId: run.storeId, onHoliday: rules.holidayDates.has(run.date) || isSundayDate(run.date) },
+        { recurrence: run.recurrence, complete: run.complete, storeId: run.storeId, staysOpen: run.staysOpen, onHoliday: rules.holidayDates.has(run.date) || isSundayDate(run.date) },
         rules.extras.filter((e) => e.date === run.date),
         assignees,
     )

@@ -174,8 +174,8 @@ describe("grouping rows into checklists", () => {
     })
 })
 
-const NO_SCHEDULE_TEXT = { opensText: "", closesText: "", lateText: "", slotText: "", dueText: "", earlyText: "", lateDaysText: "" }
-const NO_DUE = { dueDate: null, earlyDays: null, lateDays: null }
+const NO_SCHEDULE_TEXT = { opensText: "", closesText: "", lateText: "", slotText: "", dueText: "", earlyText: "", lateDaysText: "", staysOpenText: "" }
+const NO_DUE = { dueDate: null, earlyDays: null, lateDays: null, staysOpen: null }
 
 describe("times from the sheet", () => {
     it("reads Opens/Closes columns and a time slot column", () => {
@@ -202,6 +202,14 @@ describe("times from the sheet", () => {
             .toMatchObject({ dueDate: "2027-01-07", earlyDays: 5, lateDays: 5, problems: [] })
         expect(readRowTimes({ ...NO_SCHEDULE_TEXT, dueText: "2027-03-31T00:00:00.000Z" }).dueDate).toBe("2027-03-31")
         expect(readRowTimes({ ...NO_SCHEDULE_TEXT, dueText: "15 Jun 2027" }).dueDate).toBe("2027-06-15")
+    })
+
+    it("reads whether it stays open, where that applies", () => {
+        const stays = (staysOpenText: string, recurrence: "WEEKLY" | "DAILY") => readRowTimes({ ...NO_SCHEDULE_TEXT, staysOpenText }, recurrence)
+        expect(stays("Yes", "WEEKLY").staysOpen).toBe(true)
+        expect(stays("no", "WEEKLY").staysOpen).toBe(false)
+        expect(stays("maybe", "WEEKLY").problems).toEqual(['Stays open until done "maybe"'])
+        expect(stays("maybe", "DAILY").problems).toEqual([])
     })
 
     it("lists a due date or day count it could not read", () => {

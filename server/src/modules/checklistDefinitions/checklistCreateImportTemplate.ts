@@ -6,7 +6,7 @@ import { MAX_EARLY_LATE_DAYS } from "../../db/schema/checklistDefinition.js"
 import { defaultDayWindow } from "./dayWindow.js"
 
 // The popup's paste box shows these same columns in this order; keep the two in step.
-const HEADERS = ["Checklist Name", "Type", "Question", "Answer", "Options", "Audit people", "Person", "Store", "Time Slot", "Late until", "Due date", "Shows early (days)", "Can finish late (days)"] as const
+const HEADERS = ["Checklist Name", "Type", "Question", "Answer", "Options", "Audit people", "Person", "Store", "Time Slot", "Late until", "Due date", "Shows early (days)", "Can finish late (days)", "Stays open until done"] as const
 const RECURRENCES = ["Daily", "Weekly", "Monthly", "Quarterly", "Yearly", "One time"]
 // The default comes first: most questions are a Yes/No with a photo on Yes and a remark on No.
 const ANSWER_CHOICES = ANSWER_MODES.map((m) => ANSWER_MODE_TEXT[m])
@@ -25,6 +25,7 @@ const HOW_TO_FILL: [string, string][] = [
     ["Due date", "Optional. Not used for daily checklists. The first date it is due, for example 07/01/2027 (day/month/year). Weekly repeats on that weekday, Monthly on that date every month (the last day in shorter months), Quarterly every 3 months and Yearly every year from it. Empty uses the start date you pick after uploading."],
     ["Shows early (days)", `Optional. Weekly, monthly, quarterly and yearly only. How many days before the due date it appears on the team's list and can be filled. Empty means ${defaultDayWindow("WEEKLY").earlyDays} for weekly and ${defaultDayWindow("MONTHLY").earlyDays} for the rest.`],
     ["Can finish late (days)", `Optional. Weekly, monthly, quarterly and yearly only. How many days after the due date it can still be finished. It then counts as filled late. Empty means ${defaultDayWindow("WEEKLY").lateDays} for weekly and ${defaultDayWindow("MONTHLY").lateDays} for the rest; 0 closes it at the end of the due date.`],
+    ["Stays open until done", "Optional. Weekly and monthly only. Yes means there is no fixed day: it opens every Monday (or on the 1st), can be filled any day, and stays open until it is submitted. The next one opens the following Monday (or the 1st). The Due date, Shows early and Can finish late columns are then not used."],
 ]
 
 export const buildChecklistCreateImportTemplate = async (): Promise<Buffer> => {
@@ -39,6 +40,7 @@ export const buildChecklistCreateImportTemplate = async (): Promise<Buffer> => {
         ANSWER_CHOICES,
         people,
         allStores.map((s) => s.name),
+        ["Yes", "No"],
     ]
 
     const workbook = new ExcelJS.Workbook()
@@ -54,7 +56,7 @@ export const buildChecklistCreateImportTemplate = async (): Promise<Buffer> => {
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF003860" } }
         cell.alignment = { vertical: "middle" }
     })
-    const widths = [28, 12, 46, 30, 28, 34, 34, 20, 24, 14, 14, 18, 22]
+    const widths = [28, 12, 46, 30, 28, 34, 34, 20, 24, 14, 14, 18, 22, 22]
     widths.forEach((w, i) => { sheet.getColumn(i + 1).width = w })
 
     lists.forEach((values, col) => {
@@ -98,6 +100,7 @@ export const buildChecklistCreateImportTemplate = async (): Promise<Buffer> => {
         sheet.getCell(row, column("Due date")).numFmt = "dd/mm/yyyy"
         sheet.getCell(row, column("Shows early (days)")).dataValidation = dayRule("Shows early")
         sheet.getCell(row, column("Can finish late (days)")).dataValidation = dayRule("Can finish late")
+        sheet.getCell(row, column("Stays open until done")).dataValidation = rule(4, "Stays open until done")
     }
 
     how.getColumn(1).width = 32

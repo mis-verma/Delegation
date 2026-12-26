@@ -1,13 +1,15 @@
 import {
   CalendarCheck, CalendarClock, CalendarDays, CalendarRange, Repeat, Sun, Target, type LucideIcon,
 } from 'lucide-react';
-import { MonthDayPicker, ToggleChip, WeekdayPicker } from '../../../../components';
-import { PICKER_SIZE, RECURRENCE_ORDER, RECURRENCE_REGISTRY } from '../../recurrenceRegistry';
+import { MonthDayPicker, SmoothShow, ToggleChip, WeekdayPicker } from '../../../../components';
+import { PICKER_SIZE, RECURRENCE_ORDER, RECURRENCE_REGISTRY, canStayOpen } from '../../recurrenceRegistry';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { BuilderField, BuilderSection } from './BuilderSection';
 import { ChoiceTiles } from './ChoiceTile';
 import { ScheduleNote } from './ScheduleNote';
 import { pickLatest } from './pickLatest';
+import { SettingSwitch } from './SettingRow';
+import { staysOpenHint } from './dueWindow';
 
 const RECURRENCE_ICON: Record<ChecklistRecurrence, LucideIcon> = {
   DAILY: Sun,
@@ -38,11 +40,13 @@ interface RepeatsCardProps {
   onActiveWeekdaysChange: (days: number[]) => void;
   occurrenceDays: number[];
   onOccurrenceDaysChange: (days: number[]) => void;
+  staysOpen: boolean;
+  onStaysOpenChange: (value: boolean) => void;
   tone: string;
 }
 
 export const RepeatsCard = ({
-  recurrence, onRecurrenceChange, activeWeekdays, onActiveWeekdaysChange, occurrenceDays, onOccurrenceDaysChange, tone,
+  recurrence, onRecurrenceChange, activeWeekdays, onActiveWeekdaysChange, occurrenceDays, onOccurrenceDaysChange, staysOpen, onStaysOpenChange, tone,
 }: RepeatsCardProps) => {
   const { picker } = RECURRENCE_REGISTRY[recurrence];
   const left = PICKER_SIZE - occurrenceDays.length;
@@ -83,15 +87,27 @@ export const RepeatsCard = ({
         </BuilderField>
       )}
 
-      {recurrence === 'MONTHLY' && (
-        <BuilderField label="Due every month on">
-          <div className="flex flex-col items-start gap-2">
-            <ToggleChip on={occurrenceDays.length === 0} onClick={() => onOccurrenceDaysChange([])}>Last day of the month</ToggleChip>
-            <MonthDayPicker value={occurrenceDays} onChange={onOccurrenceDaysChange} maxSelected={1} aria-label="The date it is due every month" />
-          </div>
-        </BuilderField>
-      )}
-      {(picker === 'monthDays' || recurrence === 'MONTHLY') && occurrenceDays.some((d) => d > 28) && <ScheduleNote>Shorter months use their last day.</ScheduleNote>}
+      <SmoothShow show={canStayOpen(recurrence)} className="-mb-3 -mt-3">
+        <SettingSwitch
+          id="schedule-stays-open"
+          label="Stays open until done"
+          hint={staysOpenHint(recurrence, staysOpen)}
+          checked={staysOpen}
+          onChange={onStaysOpenChange}
+        />
+      </SmoothShow>
+
+      <SmoothShow show={recurrence === 'MONTHLY' && !staysOpen} className="-mt-4">
+        <div className="pt-4">
+          <BuilderField label="Due every month on">
+            <div className="flex flex-col items-start gap-2">
+              <ToggleChip on={occurrenceDays.length === 0} onClick={() => onOccurrenceDaysChange([])}>Last day of the month</ToggleChip>
+              <MonthDayPicker value={occurrenceDays} onChange={onOccurrenceDaysChange} maxSelected={1} aria-label="The date it is due every month" />
+            </div>
+          </BuilderField>
+        </div>
+      </SmoothShow>
+      {(picker === 'monthDays' || (recurrence === 'MONTHLY' && !staysOpen)) && occurrenceDays.some((d) => d > 28) && <ScheduleNote>Shorter months use their last day.</ScheduleNote>}
     </BuilderSection>
   );
 };

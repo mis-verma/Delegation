@@ -26,6 +26,7 @@ export const alarmStatus = (alarm: ChecklistAlarm, now: number): { headline: str
       detail: `It is critical, so you can complete it for them. ${timeLeft(closesMs - now)} left, until ${lastChance}. It will count as filled late.`,
     };
   }
+  if (alarm.late && alarm.staysOpen) return { headline: 'Overdue', detail: 'It stays open until you submit it. It will count as filled late.' };
   if (alarm.late) {
     return {
       headline: 'Overdue',
@@ -38,7 +39,8 @@ export const alarmStatus = (alarm: ChecklistAlarm, now: number): { headline: str
       detail: `Finish it before ${clockOf(alarm.deadlineAt)}.`,
     };
   }
-  const lateNote = closesMs > new Date(alarm.deadlineAt).getTime() ? ` After today it counts as late; it closes at ${lastChance}.` : '';
+  const closing = alarm.staysOpen ? '.' : `; it closes at ${lastChance}.`;
+  const lateNote = closesMs > new Date(alarm.deadlineAt).getTime() ? ` After today it counts as late${closing}` : '';
   return { headline: 'Due today', detail: `Finish it today to stay on time.${lateNote}` };
 };
 

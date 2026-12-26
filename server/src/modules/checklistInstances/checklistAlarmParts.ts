@@ -28,6 +28,7 @@ export const ALARM_RUN_COLUMNS = {
     opensTime: checklistInstances.opensTime,
     lateUntilTime: checklistInstances.lateUntilTime,
     lateDays: checklistInstances.lateDays,
+    staysOpen: checklistInstances.staysOpen,
     openItems: openItemsExpr,
 }
 

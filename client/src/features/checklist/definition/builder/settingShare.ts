@@ -3,6 +3,7 @@ import type { Department } from '../../../../api/departments';
 import { formatWeekdays } from '../../../../components/weekdayPicker';
 import { matchesTerms, searchTerms } from '../../../../components/dropdown/optionFilter';
 import { plural } from '../../checklistDisplay';
+import { staysOpenFor } from '../../recurrenceRegistry';
 import { departmentLabelBeside } from '../../../departments/departmentOptions';
 import { RESPONSE_MODE_LABEL } from '../form/formConstants';
 import type { BuilderSnapshot } from './builderModel';
@@ -27,6 +28,7 @@ interface SettingRule {
 const onExhibitionDates = (s: Settings) => s.recurrence === 'DAILY' && s.exhibitions.length > 0;
 const isTimed = (s: Settings) => isTimedRecurrence(s.recurrence) && !onExhibitionDates(s);
 const lateUntil = (s: Settings) => (canOfferLateWindow(s.recurrence, s.opensTime, s.cutoffTime) ? s.lateUntilTime : '');
+const staysOpen = (s: Settings) => staysOpenFor(s.recurrence, s.staysOpen);
 const always = () => true;
 
 const RULES: readonly SettingRule[] = [
@@ -45,12 +47,12 @@ const RULES: readonly SettingRule[] = [
   {
     setting: 'dayWindow',
     applies: (s) => !isTimedRecurrence(s.recurrence),
-    value: (s) => [s.earlyDays, s.lateDays],
-    text: (s) => `Fill from ${plural(s.earlyDays, 'day')} before to ${plural(s.lateDays, 'day')} after`,
+    value: (s) => (staysOpen(s) ? [true] : [s.earlyDays, s.lateDays]),
+    text: (s) => (staysOpen(s) ? 'Stays open until done' : `Fill from ${plural(s.earlyDays, 'day')} before to ${plural(s.lateDays, 'day')} after`),
   },
   {
     setting: 'critical',
-    applies: (s) => !isTimedRecurrence(s.recurrence),
+    applies: (s) => !isTimedRecurrence(s.recurrence) && !staysOpen(s),
     value: (s) => (s.isCritical ? [true, s.headGraceDays] : [false]),
     text: (s) => (s.isCritical ? `Critical, the head gets ${plural(s.headGraceDays, 'extra day')}` : 'Not critical'),
   },

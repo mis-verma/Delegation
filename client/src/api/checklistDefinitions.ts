@@ -89,6 +89,7 @@ export type ChecklistDefinition = {
   exhibitionReset?: ChecklistExhibitionReset;
   earlyDays?: number;
   lateDays?: number;
+  staysOpen?: boolean;
   isCritical?: boolean;
   headGraceDays?: number;
   includeOnLeave?: boolean;
@@ -201,6 +202,7 @@ export type CreateChecklistDefinitionPayload = {
   exhibitionReset?: ChecklistExhibitionReset;
   earlyDays?: number;
   lateDays?: number;
+  staysOpen?: boolean;
   isCritical?: boolean;
   headGraceDays?: number;
   includeOnLeave?: boolean;
