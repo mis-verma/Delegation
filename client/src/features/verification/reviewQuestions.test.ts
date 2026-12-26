@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPlainAnswer, reviewGroups } from './reviewGroups';
+import { isPlainAnswer, reviewQuestions } from './reviewQuestions';
 import type { ChecklistInstanceItem } from '../../api/checklistInstances';
 
 const item = (id: string, order: number, over: Partial<ChecklistInstanceItem> = {}) => ({
@@ -32,12 +32,12 @@ describe('isPlainAnswer', () => {
   });
 });
 
-describe('reviewGroups', () => {
-  it('puts problems first, then photos, and leaves every question in exactly one group', () => {
-    const { toCheck, plain } = reviewGroups([
+describe('reviewQuestions', () => {
+  it('keeps every question in the checklist order, problems included', () => {
+    const { ordered, toCheck } = reviewQuestions([
       item('ok', 4), item('photo', 1, { images: [photo], requiredImageCount: 1 }), item('skipped', 3, { isDone: false, booleanAnswer: null }), item('wrong', 2, { booleanAnswer: 'NO' }),
     ]);
-    expect(toCheck.map((i) => i.id)).toEqual(['wrong', 'skipped', 'photo']);
-    expect(plain.map((i) => i.id)).toEqual(['ok']);
+    expect(ordered.map((i) => i.id)).toEqual(['photo', 'wrong', 'skipped', 'ok']);
+    expect(toCheck.map((i) => i.id)).toEqual(['photo', 'wrong', 'skipped']);
   });
 });

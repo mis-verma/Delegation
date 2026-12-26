@@ -13,21 +13,14 @@ export const isPlainAnswer = (item: ChecklistInstanceItem): boolean => {
   return !flags.needsLook && !flags.waived;
 };
 
-export interface ReviewGroups {
-  /** Problems first, then photos and longer answers, each in the checklist's own order. */
+export interface ReviewQuestions {
+  /** Every question in the checklist's own order, so number 1 always comes first. */
+  ordered: ChecklistInstanceItem[];
+  /** The ones a reviewer has to look into, in the same order. */
   toCheck: ChecklistInstanceItem[];
-  plain: ChecklistInstanceItem[];
 }
 
-export const reviewGroups = (items: readonly ChecklistInstanceItem[]): ReviewGroups => {
+export const reviewQuestions = (items: readonly ChecklistInstanceItem[]): ReviewQuestions => {
   const ordered = [...items].sort((a, b) => a.order - b.order);
-  const problems: ChecklistInstanceItem[] = [];
-  const rest: ChecklistInstanceItem[] = [];
-  const plain: ChecklistInstanceItem[] = [];
-  for (const item of ordered) {
-    if (isPlainAnswer(item)) plain.push(item);
-    else if (itemFlags(item).needsLook || (!item.isDone && !item.isNotApplicable)) problems.push(item);
-    else rest.push(item);
-  }
-  return { toCheck: [...problems, ...rest], plain };
+  return { ordered, toCheck: ordered.filter((item) => !isPlainAnswer(item)) };
 };

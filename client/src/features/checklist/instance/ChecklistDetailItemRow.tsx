@@ -174,7 +174,6 @@ export const DetailItemRow = memo(({
             <span><span className="font-semibold text-text-muted">Reviewer: </span>{item.reviewRemark}</span>
           </p>
         )}
-        {selecting && !!item.definitionItemId && <PreviousAnswerPanel instanceId={instanceId} itemId={item.id} />}
         {reason && !canEdit && (
           <NoticeBanner tone="warning" icon={AlertTriangle} className="items-center p-2.5 px-3.5 font-medium">
             {reason}
@@ -205,6 +204,11 @@ export const DetailItemRow = memo(({
             ITEM_CARD_RENDERERS[item.itemType](item, { instanceId, canWork: retaking ? false : canWork, isLocked, currentUserId, remarkControl: inlineRemark ? remarkControl : null })
           )}
           {retaking && <RetakePhotoPanel item={item} instanceId={instanceId} />}
+          {selecting && !!item.definitionItemId && (
+            <div className="border-t border-border/50 px-3 py-0.5 sm:px-4 sm:py-1">
+              <PreviousAnswerPanel instanceId={instanceId} itemId={item.id} />
+            </div>
+          )}
           <div className="border-t border-border/50 px-3 py-1.5 sm:px-4 sm:py-2 empty:hidden">
             <ItemRemarksField item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} addInline={inlineRemark || remarkInRow} />
           </div>

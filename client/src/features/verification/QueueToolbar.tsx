@@ -59,7 +59,7 @@ export const QueueToolbar = ({ params, patch, lookups, attentionAvailable, filte
   const showLabel = shownCount == null ? 'Show results' : `Show ${shownCount} ${shownCount === 1 ? 'item' : 'items'}`;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="sticky top-0 z-20 -my-2 flex flex-col gap-3 bg-background py-2">
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
         {leading}
         <div className="flex min-w-0 flex-1 items-center gap-2">

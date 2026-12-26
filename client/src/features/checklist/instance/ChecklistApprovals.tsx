@@ -108,7 +108,7 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
       )}
 
       {(query.isPending || allRows.length > 0) && (
-        <div className="flex flex-col gap-3 lg:flex-row-reverse lg:items-center">
+        <div className="sticky top-0 z-20 -my-2 flex flex-col gap-2 bg-background py-2 lg:flex-row-reverse lg:items-center lg:gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 lg:justify-end">
             <SearchField value={text} onChange={setText} label="Search checklists" placeholder="Search" />
             {cleanIds.length > 0 && (
