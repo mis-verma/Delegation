@@ -20,12 +20,14 @@ const today = orgLocalDate(new Date())
 const shift = (key: string, days: number) => new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 const morningOf = (key: string) => new Date(Date.parse(`${key}T10:00:00Z`) - env.CHECKLIST_TIMEZONE_OFFSET_MINUTES * 60_000)
 
-type Who = "admin" | "worker" | "head" | "senior" | "otherHead" | "pc"
+type Who = "admin" | "worker" | "head" | "senior" | "otherHead" | "pc" | "mainHead" | "goldWorker" | "goldHead"
 
 let app: Application
 const storeId = createId()
 const accounts = createId()
 const sales = createId()
+const showroom = createId()
+const gold = createId()
 const people: Record<Who, { id: string; role: Role; departmentId?: string }> = {
     admin: { id: createId(), role: "ADMIN" },
     worker: { id: createId(), role: "USER", departmentId: accounts },
@@ -33,6 +35,9 @@ const people: Record<Who, { id: string; role: Role; departmentId?: string }> = {
     senior: { id: createId(), role: "SENIOR", departmentId: accounts },
     otherHead: { id: createId(), role: "MANAGER", departmentId: sales },
     pc: { id: createId(), role: "PC" },
+    mainHead: { id: createId(), role: "MANAGER", departmentId: showroom },
+    goldWorker: { id: createId(), role: "USER", departmentId: gold },
+    goldHead: { id: createId(), role: "MANAGER", departmentId: gold },
 }
 const tokens = {} as Record<Who, string>
 const definitionIds: string[] = []
@@ -83,7 +88,9 @@ beforeAll(async () => {
     await db.insert(departments).values([
         { id: accounts, name: `Accounts ${tag}`, shortName: `Accounts ${tag}`, storeId },
         { id: sales, name: `Sales ${tag}`, shortName: `Sales ${tag}`, storeId },
+        { id: showroom, name: `Showroom ${tag}`, shortName: `Showroom ${tag}`, storeId },
     ])
+    await db.insert(departments).values({ id: gold, name: `Gold ${tag}`, shortName: `Gold ${tag}`, storeId, parentId: showroom })
     const passwordHash = await hashPassword(PASSWORD)
     for (const [who, person] of Object.entries(people) as [Who, (typeof people)[Who]][]) {
         const email = `${who.toLowerCase()}.${tag}@itest.local`
@@ -99,7 +106,8 @@ afterAll(async () => {
     await db.delete(auditLogs).where(inArray(auditLogs.actorId, ids))
     await db.delete(refreshTokens).where(inArray(refreshTokens.userId, ids))
     await db.delete(users).where(inArray(users.id, ids))
-    await db.delete(departments).where(inArray(departments.id, [accounts, sales]))
+    await db.delete(departments).where(eq(departments.id, gold))
+    await db.delete(departments).where(inArray(departments.id, [accounts, sales, showroom]))
     await db.delete(stores).where(eq(stores.id, storeId))
 })
 
@@ -206,5 +214,54 @@ describe("critical checklists: a department head completes what their team misse
 
         await completeAs("senior", run.id)
         expect((await alarmsFor("senior")).some((a) => a.instanceId === run.id)).toBe(false)
+    })
+})
+
+describe("critical checklists of a sub-department: the head of the main department looks after them too", () => {
+    const goldRun = (dueKey: string, extra: Record<string, unknown> = {}) => runDueOn(dueKey, { assigneeIds: [people.goldWorker.id], ...extra })
+    const statusOf = async (who: Who, runId: string) => (await as(who).get(`/checklist-instances/${runId}`)).status
+    const queueOf = async (who: Who) => ((await as(who).get("/checklist-instances/pending-verification")).body.data as { id: string }[]).map((r) => r.id)
+    const teamListOf = async (who: Who) => ((await as(who).get("/checklist-instances?limit=200")).body.data as { id: string }[]).map((r) => r.id)
+    const noticesTo = (who: Who, runId: string, type: string) => db.select().from(notifications)
+        .where(and(eq(notifications.recipientId, people[who].id), eq(notifications.checklistInstanceId, runId), eq(notifications.type, type)))
+
+    it("shows them, rings and lets the main head complete a missed one, then asks the sub-department's head to approve", async () => {
+        const run = await goldRun(shift(today, -3))
+        await ringDueAlarms(new Date(latestAlarmSlot(Date.now(), alarmClock()) + 60_000))
+        expect(await noticesTo("mainHead", run.id, "CHECKLIST_ALARM")).toHaveLength(1)
+        expect(await noticesTo("goldHead", run.id, "CHECKLIST_ALARM")).toHaveLength(1)
+        expect(await noticesTo("otherHead", run.id, "CHECKLIST_ALARM")).toHaveLength(0)
+        expect((await criticalFor("mainHead")).find((r) => r.id === run.id)).toMatchObject({ canComplete: true, assigneeNames: ["goldWorker"] })
+        expect(await teamListOf("mainHead")).toContain(run.id)
+        expect(await view("mainHead", run.id)).toMatchObject({ canCompleteAsHead: true })
+
+        expect((await completeAs("mainHead", run.id)).body.data).toMatchObject({ approvalStage: "HOD", submittedBy: people.mainHead.id })
+        expect(await queueOf("mainHead")).not.toContain(run.id)
+        expect((await as("mainHead").patch(`/checklist-instances/${run.id}/verify`).send({ action: "APPROVE" })).status).toBe(403)
+        expect(await queueOf("goldHead")).toContain(run.id)
+    })
+
+    it("lets the main head approve one, also when the sub-department has no head of its own", async () => {
+        const filled = await goldRun(shift(today, -3))
+        await completeAs("goldHead", filled.id)
+        expect(await queueOf("mainHead")).toContain(filled.id)
+        expect((await as("mainHead").patch(`/checklist-instances/${filled.id}/verify`).send({ action: "APPROVE" })).body.data).toMatchObject({ approvalStage: "PC" })
+
+        await db.update(users).set({ isActive: false }).where(eq(users.id, people.goldHead.id))
+        const open = await goldRun(today)
+        expect((await completeAs("goldWorker", open.id)).body.data).toMatchObject({ approvalStage: "HOD" })
+        expect(await queueOf("mainHead")).toContain(open.id)
+        await db.update(users).set({ isActive: true }).where(eq(users.id, people.goldHead.id))
+    })
+
+    it("leaves ordinary ones to the sub-department, and a main department's own ones to its own head", async () => {
+        const plain = await goldRun(shift(today, -2), { isCritical: false })
+        expect(await statusOf("mainHead", plain.id)).toBe(403)
+        expect(await teamListOf("mainHead")).not.toContain(plain.id)
+        expect(await statusOf("goldHead", plain.id)).toBe(200)
+
+        const above = await runDueOn(shift(today, -2), { assigneeIds: [people.mainHead.id] })
+        expect(await statusOf("goldHead", above.id)).toBe(403)
+        expect((await criticalFor("goldHead")).some((r) => r.id === above.id)).toBe(false)
     })
 })

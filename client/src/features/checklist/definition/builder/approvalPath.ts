@@ -32,29 +32,40 @@ const splitCopies = (fillers: readonly AssignableUser[], mode: ChecklistResponse
   return [...copies.values()];
 };
 
+interface ApprovalPathInput {
+  assigneeIds: readonly string[];
+  reviewerIds: readonly string[];
+  responseMode: ChecklistResponseMode;
+  storeCount: number;
+  /** Each sub-department's main department, for a critical checklist: its head looks after those as well. */
+  mainDepartmentOf?: ReadonlyMap<string, string>;
+}
+
+const NO_MAIN_DEPARTMENTS: ReadonlyMap<string, string> = new Map();
+
 /** Follows the server's rule: a head of the people's department checks first, unless they fill that checklist in too or a PC does. */
 export const approvalPathOf = (
-  { assigneeIds, reviewerIds, responseMode, storeCount }: { assigneeIds: readonly string[]; reviewerIds: readonly string[]; responseMode: ChecklistResponseMode; storeCount: number },
+  { assigneeIds, reviewerIds, responseMode, storeCount, mainDepartmentOf = NO_MAIN_DEPARTMENTS }: ApprovalPathInput,
   users: readonly AssignableUser[],
 ): ApprovalPath => {
   const picked = new Set(assigneeIds);
   const fillers = users.filter((user) => picked.has(user.id));
   const heads = users.filter(isHead);
+  const isHeadOf = (head: AssignableUser, departmentId: string) => head.departmentId === departmentId || (!!head.departmentId && head.departmentId === mainDepartmentOf.get(departmentId));
 
   const copies = splitCopies(fillers, responseMode, storeCount).map((people) => {
     const departments = new Set(people.map((person) => person.departmentId).filter((id): id is string => !!id));
     const hasPc = people.some((person) => person.role === 'PC');
-    const headIds = hasPc ? [] : heads.filter((head) => !!head.departmentId && departments.has(head.departmentId) && !people.includes(head)).map((head) => head.id);
+    const headIds = hasPc ? [] : heads.filter((head) => !people.includes(head) && [...departments].some((id) => isHeadOf(head, id))).map((head) => head.id);
     return { departments, headIds, hasPc };
   });
-  const withHead = new Set(heads.map((head) => head.departmentId));
   const headless = copies.filter((copy) => copy.headIds.length === 0);
   const admins = new Set(users.filter((user) => user.role === 'ADMIN').map((user) => user.id));
 
   return {
     headIds: [...new Set(copies.flatMap((copy) => copy.headIds))],
     skipsHead: headless.length === 0 ? 'never' : headless.length === copies.length ? 'always' : 'sometimes',
-    headlessDepartmentIds: [...new Set(headless.filter((copy) => !copy.hasPc).flatMap((copy) => [...copy.departments]))].filter((id) => !withHead.has(id)),
+    headlessDepartmentIds: [...new Set(headless.filter((copy) => !copy.hasPc).flatMap((copy) => [...copy.departments]))].filter((id) => !heads.some((head) => isHeadOf(head, id))),
     pcFillsIn: copies.some((copy) => copy.hasPc),
     ownReviewerIds: reviewerIds.filter((id) => picked.has(id) && !admins.has(id)),
   };

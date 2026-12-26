@@ -3,6 +3,7 @@ import { BellRing, CheckCheck, Info, ShieldCheck, Undo2, UserRoundX } from 'luci
 import { Button, InlineError, Skeleton } from '../../../../components';
 import { cn } from '@/lib/utils';
 import type { AssignableUser } from '../../../../api/users';
+import type { Department } from '../../../../api/departments';
 import type { ChecklistResponseMode } from '../../../../api/checklistDefinitions';
 import { useAssignableUsersQuery, useDepartmentsQuery } from '../../hook';
 import { ChecklistReviewersField } from '../form/ChecklistReviewersField';
@@ -20,6 +21,7 @@ interface BuilderReviewersPanelProps {
   storeIds: string[];
   assigneeIds: string[];
   responseMode: ChecklistResponseMode;
+  isCritical: boolean;
   reviewerIds: string[];
   onReviewerIdsChange: (ids: string[]) => void;
   people: StorePeople;
@@ -27,6 +29,7 @@ interface BuilderReviewersPanelProps {
 
 const TONE = STEPS[3].tone;
 const NO_USERS: AssignableUser[] = [];
+const NO_DEPARTMENTS: Department[] = [];
 
 interface StageProps {
   number: number;
@@ -66,17 +69,21 @@ const headText = ({ headIds, skipsHead, pcFillsIn }: ApprovalPath, hasPeople: bo
 const noHeadText = (departments: readonly string[]) =>
   `${joinNames(departments)} ${departments.length === 1 ? 'has' : 'have'} no department head, so ${departments.length === 1 ? 'it goes' : 'they go'} straight to the final approval.`;
 
-export const BuilderReviewersPanel = ({ storeIds, assigneeIds, responseMode, reviewerIds, onReviewerIdsChange, people }: BuilderReviewersPanelProps) => {
+export const BuilderReviewersPanel = ({ storeIds, assigneeIds, responseMode, isCritical, reviewerIds, onReviewerIdsChange, people }: BuilderReviewersPanelProps) => {
   const everyone = useAssignableUsersQuery();
-  const { data: departments = [] } = useDepartmentsQuery();
+  const { data: departments = NO_DEPARTMENTS } = useDepartmentsQuery();
   const users = everyone.data ?? NO_USERS;
   const { shown: active, hidden: inactive } = splitByVisible(reviewerIds, people.activePersonIds);
   const { shown: fillers } = splitByVisible(assigneeIds, people.storePersonIds);
   const hasPeople = fillers.length > 0;
 
+  const mainDepartmentOf = useMemo(
+    () => new Map(isCritical ? departments.flatMap((d) => (d.parentId ? [[d.id, d.parentId] as const] : [])) : []),
+    [departments, isCritical],
+  );
   const path = useMemo(
-    () => approvalPathOf({ assigneeIds: fillers, reviewerIds, responseMode, storeCount: storeIds.length }, users),
-    [fillers, reviewerIds, responseMode, storeIds.length, users],
+    () => approvalPathOf({ assigneeIds: fillers, reviewerIds, responseMode, storeCount: storeIds.length, mainDepartmentOf }, users),
+    [fillers, reviewerIds, responseMode, storeIds.length, mainDepartmentOf, users],
   );
   const headless = departments.filter((d) => path.headlessDepartmentIds.includes(d.id)).map((d) => d.name);
   const ownNames = users.filter((u) => path.ownReviewerIds.includes(u.id)).map((u) => u.firstName);

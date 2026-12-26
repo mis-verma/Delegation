@@ -1,22 +1,22 @@
 import { and, eq, inArray, isNull, ne, or, sql, type SQLWrapper } from "drizzle-orm"
 import { db } from "../../config/db.js"
 import { env } from "../../config/env.js"
-import { checklistInstanceAssignees, checklistInstanceItems, checklistInstances, users } from "../../db/schema/index.js"
+import { checklistInstanceItems, checklistInstances, users } from "../../db/schema/index.js"
 import { AppError } from "../../utils/AppError.js"
 import { DEPARTMENT_HEAD_ROLES, isAdminOrPc, isDepartmentHeadRole } from "../../utils/roles.js"
+import { headLooksAfterRunSql } from "./checklistHeadDepartments.js"
 import { isHeadWindowOpen, type HeadWindowRun } from "./checklistRunEnd.js"
 
 export type HeadUser = { role: string; sub?: string; departmentId?: string | null }
 
-/** Whether this person may complete a missed critical run because they head the department of someone on it. */
+/** Whether this person may complete a missed critical run because they head the department of someone on it, or the main department above. */
 export const mayCompleteAsHead = async (run: HeadWindowRun & { id: string }, user: HeadUser, now: Date = new Date()): Promise<boolean> => {
     if (!isDepartmentHeadRole(user.role) || !user.departmentId) return false
     if (!isHeadWindowOpen(run, now, env.CHECKLIST_TIMEZONE_OFFSET_MINUTES)) return false
-    const [member] = await db.select({ id: checklistInstanceAssignees.id }).from(checklistInstanceAssignees)
-        .innerJoin(users, eq(users.id, checklistInstanceAssignees.userId))
-        .where(and(eq(checklistInstanceAssignees.instanceId, run.id), eq(users.departmentId, user.departmentId)))
+    const [theirs] = await db.select({ id: checklistInstances.id }).from(checklistInstances)
+        .where(and(eq(checklistInstances.id, run.id), headLooksAfterRunSql(user.departmentId)))
         .limit(1)
-    return !!member
+    return !!theirs
 }
 
 /** Who may answer a run: the people on it, admin and PC, and the department head of a missed critical one. */

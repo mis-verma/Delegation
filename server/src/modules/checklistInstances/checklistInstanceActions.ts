@@ -25,10 +25,11 @@ import type { VerifyChecklistInstanceInput, RaiseChecklistTicketInput } from "./
 import { emitChecklistEvent } from "../../sockets/checklistEvent.js"
 import { assertCoordinatorRunReviewer } from "./checklistCoordinatorRun.js"
 import { env } from "../../config/env.js"
-import { stripSecretItemFields, sameStoredValue, getPopulatedInstanceById, assertInstanceOpen, assertInstanceEditable, canReopenItem, auditItemSnapshot, getDepartmentIdsForUserIds, assertConditionalActionsSatisfied, applyConditionalSideEffects, deriveInstanceItemCompletion, syncVerificationStatus, assertNotOwnRun, assertCanVerify, countsAgainstCompliance, loadWaivable, dropChecklistSummaries } from "./checklistInstanceShared.js"
+import { stripSecretItemFields, sameStoredValue, getPopulatedInstanceById, assertInstanceOpen, assertInstanceEditable, canReopenItem, auditItemSnapshot, assertConditionalActionsSatisfied, applyConditionalSideEffects, deriveInstanceItemCompletion, syncVerificationStatus, assertNotOwnRun, assertCanVerify, countsAgainstCompliance, loadWaivable, dropChecklistSummaries } from "./checklistInstanceShared.js"
 import { loadAuditItemScore } from "./auditScore.js"
 import { approveOutcome, canSendBackAt, firstApprovalStage, stageAuthority, stageHeadIds, stageOf } from "./checklistApprovalStage.js"
 import { assertCanFill, mayCompleteAsHead, runFillerIds } from "./checklistHeadAccess.js"
+import { headDepartmentIdsOf } from "./checklistHeadDepartments.js"
 import { isAdminOrPc, isDepartmentHeadRole } from "../../utils/roles.js"
 import { revokeWindowOpen } from "./checklistRevokeWindow.js"
 
@@ -213,7 +214,7 @@ export const setItemDone = async (itemId: string, isDone: boolean, user: AccessT
 
 const commitSubmission = async (instance: typeof checklistInstances.$inferSelect, assigneeIds: string[], actorId: string, auto = false): Promise<boolean> => {
     const now = new Date()
-    const assigneeDepartmentIds = await getDepartmentIdsForUserIds(assigneeIds)
+    const assigneeDepartmentIds = await headDepartmentIdsOf(instance, assigneeIds)
     const fillerIds = await runFillerIds({ ...instance, submittedBy: actorId }, assigneeIds)
     const stage = instance.hodApprovedAt ? "PC" : await firstApprovalStage(instance.id, fillerIds, assigneeDepartmentIds)
     const [submitted] = await db.update(checklistInstances)
@@ -395,7 +396,7 @@ export const sendBack = async (id: string, input: { itemIds: string[]; note: str
     }
 
     const assigneeLinks = await db.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, id))
-    const assigneeDepartmentIds = await getDepartmentIdsForUserIds(assigneeLinks.map((l) => l.userId))
+    const assigneeDepartmentIds = await headDepartmentIdsOf(instance, assigneeLinks.map((l) => l.userId))
     const reviewerLinks = await db.select({ userId: checklistInstanceReviewers.userId }).from(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, id))
     await assertCanVerify(assigneeDepartmentIds, reviewerLinks.map((l) => l.userId), user)
     const fillerIds = await runFillerIds(instance, assigneeLinks.map((l) => l.userId))
@@ -488,7 +489,7 @@ export const raiseTicket = async (id: string, itemId: string, input: RaiseCheckl
 
     const assigneeLinks = await db.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, id))
     const assigneeIds = assigneeLinks.map((l) => l.userId)
-    const assigneeDepartmentIds = await getDepartmentIdsForUserIds(assigneeIds)
+    const assigneeDepartmentIds = await headDepartmentIdsOf(instance, assigneeIds)
     const reviewerLinks = await db.select({ userId: checklistInstanceReviewers.userId }).from(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, id))
     await assertCanVerify(assigneeDepartmentIds, reviewerLinks.map((l) => l.userId), user)
     const fillerIds = await runFillerIds(instance, assigneeLinks.map((l) => l.userId))
@@ -630,7 +631,7 @@ export const completeAll = async (id: string, input: { reason: string }, user: A
     } else {
         if (!isAdminOrPc(user.role)) {
             if (!actor?.canCompleteAll) throw AppError.forbidden("Only an Admin, a PC or someone given Complete all can close every question at once.")
-            await assertCanVerify(await getDepartmentIdsForUserIds(assigneeIds), reviewerLinks.map((l) => l.userId), user)
+            await assertCanVerify(await headDepartmentIdsOf(instance, assigneeIds), reviewerLinks.map((l) => l.userId), user)
         }
         await assertCoordinatorRunReviewer(id, user)
         if (instance.verificationStatus === "APPROVED") throw AppError.badRequest("This checklist is already approved.")
@@ -741,7 +742,7 @@ export const verify = async (id: string, input: VerifyChecklistInstanceInput, us
     }
 
     const assigneeLinks = await db.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, id))
-    const assigneeDepartmentIds = await getDepartmentIdsForUserIds(assigneeLinks.map((l) => l.userId))
+    const assigneeDepartmentIds = await headDepartmentIdsOf(instance, assigneeLinks.map((l) => l.userId))
     const reviewerLinks = await db.select({ userId: checklistInstanceReviewers.userId }).from(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, id))
     await assertCanVerify(assigneeDepartmentIds, reviewerLinks.map((l) => l.userId), user)
     const fillerIds = await runFillerIds(instance, assigneeLinks.map((l) => l.userId))

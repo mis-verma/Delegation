@@ -44,6 +44,12 @@ describe('approvalPathOf', () => {
     expect(pathOf(['sales1', 'admin'], { reviewerIds: ['sales1', 'admin', 'pc'] }).ownReviewerIds).toEqual(['sales1']);
   });
 
+  it('sends a critical checklist of a sub-department to the head of its main department too', () => {
+    const mainDepartmentOf = new Map([['clean', 'sales']]);
+    expect(pathOf(['clean1'], { mainDepartmentOf })).toMatchObject({ headIds: ['salesHead'], skipsHead: 'never', headlessDepartmentIds: [] });
+    expect(pathOf(['clean1'], { mainDepartmentOf: new Map([['clean', 'stores']]) })).toMatchObject({ skipsHead: 'always', headlessDepartmentIds: ['clean'] });
+  });
+
   it('has nothing to skip before anyone is picked', () => {
     expect(pathOf([])).toEqual({ headIds: [], skipsHead: 'never', headlessDepartmentIds: [], pcFillsIn: false, ownReviewerIds: [] });
   });

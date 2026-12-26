@@ -3,11 +3,11 @@ import { db } from "../../config/db.js"
 import { checklistInstanceAssignees, checklistInstances, stores, tasks, tickets, users } from "../../db/schema/index.js"
 import { visibilityFilter } from "../tickets/ticket.service.js"
 import {
-    instanceInDepartmentCondition,
     isHod,
     localNowExpr,
     parentNotDeletedExpr,
 } from "../checklistInstances/checklistInstance.service.js"
+import { headLooksAfterRunSql } from "../checklistInstances/checklistHeadDepartments.js"
 import { runClosingSql } from "../checklistInstances/checklistMissedRun.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { isAdminOrPc, isDepartmentHeadRole } from "../../utils/roles.js"
@@ -88,7 +88,7 @@ const missedWhere = (user: AccessTokenPayload): SQL | undefined => {
         parentNotDeletedExpr,
         isNull(checklistInstances.submittedAt),
         eq(checklistInstances.verificationStatus, "NOT_SUBMITTED"),
-        orgWide ? undefined : instanceInDepartmentCondition(user.departmentId!),
+        orgWide ? undefined : headLooksAfterRunSql(user.departmentId!),
     )
 }
 

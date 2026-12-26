@@ -126,10 +126,10 @@ const parentNotDeleted = sql`NOT EXISTS (
     WHERE d.id = ${checklistInstances.definitionId} AND d.deletedAt IS NOT NULL
 )`
 
-export type StaleApproval = { id: string; title: string; storeId: string; waitingSince: Date; stage: 'HOD' | 'PC' | null }
+export type StaleApproval = { id: string; title: string; storeId: string; waitingSince: Date; stage: 'HOD' | 'PC' | null; isCritical: boolean }
 
 export const findStaleApprovals = async (now: Date = new Date()): Promise<{ reminders: StaleApproval[]; escalations: StaleApproval[] }> => {
-    const columns = { id: checklistInstances.id, title: checklistInstances.title, storeId: checklistInstances.storeId, waitingSince: checklistInstances.updatedAt, stage: checklistInstances.approvalStage }
+    const columns = { id: checklistInstances.id, title: checklistInstances.title, storeId: checklistInstances.storeId, waitingSince: checklistInstances.updatedAt, stage: checklistInstances.approvalStage, isCritical: checklistInstances.isCritical }
     const select = (hours: number, stamp: typeof checklistInstances.approvalReminderSentAt | typeof checklistInstances.approvalEscalatedAt) =>
         db.select(columns).from(checklistInstances)
             .where(and(
@@ -176,6 +176,7 @@ export const notifyStaleApprovals = async (now: Date = new Date()) => {
                     reviewerIds: reviewersBy.get(row.id) ?? [], assigneeIds: assigneesBy.get(row.id) ?? [],
                     hoursWaiting: hoursWaiting(row),
                     stage: row.stage,
+                    isCritical: row.isCritical,
                 })
                 notifiedIds.push(row.id)
             } catch (err) {
