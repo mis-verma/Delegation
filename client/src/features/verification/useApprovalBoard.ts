@@ -1,10 +1,10 @@
-import { useCallback } from 'react';
-import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
-import { checklistInstanceApi, type ApprovalBoardEntry, type ApprovalResponseStatus } from '../../api/checklistInstances';
+import { checklistInstanceApi, type ApprovalResponseStatus } from '../../api/checklistInstances';
 import { handleQueryRetry } from '../../lib/queryHelpers';
-import { RANGE_STEPS, rangeFrom, type RangeDays } from './approvalBoard';
+import { boardGroups, entryKey, RANGE_STEPS, rangeFrom, type RangeDays } from './approvalBoard';
 
 const RESPONSES_PAGE_SIZE = 30;
 const STALE_MS = 30_000;
@@ -35,11 +35,15 @@ export const useApprovalBoardQuery = (days: RangeDays) => {
   });
 };
 
-/** The tapped card's name and counts, so the page has its heading before its responses arrive. */
-export const useKnownBoardEntry = (definitionId: string, storeId: string, days: RangeDays): ApprovalBoardEntry | undefined =>
-  useQueryClient()
-    .getQueryData<ApprovalBoardEntry[]>(boardKey(days))
-    ?.find((entry) => entry.definitionId === definitionId && entry.storeId === storeId);
+/** The checklist being looked at, with every store that sends it in. After a tap on the board it is there at once. */
+export const useBoardGroup = (definitionId: string, storeId: string, days: RangeDays) => {
+  const { data } = useApprovalBoardQuery(days);
+  return useMemo(() => {
+    const key = entryKey({ definitionId, storeId });
+    const group = data && boardGroups(data).find(({ stores }) => stores.some((entry) => entryKey(entry) === key));
+    return { entry: group?.stores.find((entry) => entryKey(entry) === key), stores: group?.stores };
+  }, [data, definitionId, storeId]);
+};
 
 export const useApprovalResponsesQuery = (definitionId: string, storeId: string, days: RangeDays, status: ApprovalResponseStatus | undefined) => {
   const { token } = useAuth();

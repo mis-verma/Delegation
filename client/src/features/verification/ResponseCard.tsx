@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { FULL_DATE, TIME_ONLY, parseAt } from './decisionDisplay';
-import { STATE_LOOK, type ResponseState } from './responseState';
+import type { ResponseState } from './responseState';
 import { scoreOf } from './runFacts';
 import { ScoreRing } from './ScoreRing';
+import { StateTag } from './StateTag';
 import { groupOf, type ChecklistRow } from './verificationModel';
 
 interface ResponseCardProps {
@@ -17,7 +17,6 @@ interface ResponseCardProps {
 /** A response this person has nothing left to decide on: its date, who sent it, and what became of it. */
 export const ResponseCard = memo(function ResponseCard({ row, heading, state, onOpen }: ResponseCardProps) {
   const { instance, assigneeNames } = row;
-  const { label, text } = STATE_LOOK[state];
   const sentAt = instance.submittedAt ? parseAt(instance.submittedAt) : null;
   const decidedBy = state === 'approved' || state === 'sent_back' ? instance.verifiedByName : null;
   const score = Math.round(scoreOf(row.risk));
@@ -34,9 +33,9 @@ export const ResponseCard = memo(function ResponseCard({ row, heading, state, on
           {heading}
         </button>
         <span className="truncate t-meta text-text-muted" title={sentAt ? FULL_DATE.format(sentAt) : undefined}>{facts}</span>
-        <span className="truncate t-meta font-display">
-          <span className={cn('font-semibold', text)}>{label}</span>
-          {decidedBy && <span className="text-text-muted"> by {decidedBy}</span>}
+        <span className="flex min-w-0 items-center gap-2 pt-1">
+          <StateTag state={state} />
+          {decidedBy && <span className="truncate t-meta font-display text-text-muted">by {decidedBy}</span>}
         </span>
       </div>
       <ChevronRight size={16} aria-hidden className="shrink-0 text-text-muted" />

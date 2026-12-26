@@ -1,15 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, Inbox } from 'lucide-react';
 import { Button, EmptyState, InlineError, Skeleton, ViewToggle } from '../../components';
 import { TableSkeleton } from '../../components/dataTable';
-import type { ApprovalResponse, ApprovalResponseStatus } from '../../api/checklistInstances';
+import type { ApprovalBoardEntry, ApprovalResponse, ApprovalResponseStatus } from '../../api/checklistInstances';
 import { useAuth } from '../../context/AuthContext';
 import { useGoBack } from '../../lib/historyBack';
 import { cn } from '@/lib/utils';
 import { isHeadRole } from '../checklist/approvalStage';
 import { useOrgToday } from '../checklist/useOrgToday';
-import { countsAfter } from './approvalBoard';
+import { countsAfter, entryKey, responsesPath } from './approvalBoard';
 import { LAYOUT_KEY, RESPONSE_LAYOUTS, useApprovalLayout } from './approvalLayout';
 import { ApprovalCard } from './ApprovalCard';
 import { ApprovalListSkeleton } from './ApprovalList';
@@ -24,7 +24,9 @@ import { ResponsesTable } from './ResponsesTable';
 import { responseStateOf, type ResponseState } from './responseState';
 import { ReviewSheet, type SendBackPayload } from './ReviewPane';
 import { BACK_BUTTON } from './rowParts';
-import { useApprovalRange, useApprovalResponsesQuery, useKnownBoardEntry } from './useApprovalBoard';
+import { ALL_LOOK, APPROVED_LOOK, PENDING_LOOK, SENT_BACK_LOOK } from './statusPills';
+import { StoreSwitch } from './StoreSwitch';
+import { useApprovalRange, useApprovalResponsesQuery, useBoardGroup } from './useApprovalBoard';
 import { useBulkApprove } from './useBulkApprove';
 import { useChecklistRows, useQueueLookups } from './useChecklistQueue';
 import { useDeferredDecisions } from './useDeferredDecisions';
@@ -45,11 +47,14 @@ const NOTHING: Record<StatusPill, string> = {
 
 const isStatus = (value: string | null): value is ApprovalResponseStatus => value === 'pending' || value === 'approved' || value === 'sent_back';
 
-/** Every response one checklist got, latest date first. The ones still waiting are decided right here. */
-export const ChecklistResponses = () => {
-  const { definitionId = '' } = useParams();
+interface StoreResponsesProps {
+  definitionId: string;
+  storeId: string;
+}
+
+const StoreResponses = ({ definitionId, storeId }: StoreResponsesProps) => {
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const storeId = params.get('store') ?? '';
   const wanted = params.get('status');
   const pill: StatusPill = isStatus(wanted) ? wanted : 'all';
   const [days, setDays] = useApprovalRange();
@@ -61,7 +66,7 @@ export const ChecklistResponses = () => {
 
   const query = useApprovalResponsesQuery(definitionId, storeId, days, pill === 'all' ? undefined : pill);
   const { data, isPending, isPlaceholderData, isFetchingNextPage, hasNextPage, fetchNextPage, refetch } = query;
-  const known = useKnownBoardEntry(definitionId, storeId, days);
+  const { entry: known, stores } = useBoardGroup(definitionId, storeId, days);
   const responses = useMemo(() => data?.pages.flatMap((page) => page.data) ?? NO_RESPONSES, [data]);
   const responseById = useMemo(() => new Map(responses.map((response) => [response.id, response])), [responses]);
   const meta = data?.pages[0]?.meta;
@@ -112,6 +117,7 @@ export const ChecklistResponses = () => {
     return `${label}, ${detail}`;
   };
   const name = checklist?.name ?? 'this checklist';
+  const severalStores = !!stores && stores.length > 1;
 
   const markSentBack = useCallback((id: string, back: boolean) => setSentBackIds((prev) => {
     if (prev.has(id) === back) return prev;
@@ -145,11 +151,16 @@ export const ChecklistResponses = () => {
     return nextParams;
   }, { replace: true }), [setParams]);
 
+  const openStore = (store: ApprovalBoardEntry) => {
+    const status = pill === 'all' ? '' : `&status=${pill}`;
+    void navigate(`${responsesPath(store, days)}${status}`, { replace: true });
+  };
+
   const pills = [
-    { key: 'all' as const, label: 'All', count: counts?.total ?? null },
-    { key: 'pending' as const, label: 'Pending', count: counts?.pending ?? null },
-    { key: 'approved' as const, label: 'Approved', count: counts?.approved ?? null },
-    { key: 'sent_back' as const, label: 'Sent back', count: counts?.sentBack ?? null },
+    { ...ALL_LOOK, key: 'all' as const, label: 'All', count: counts?.total ?? null },
+    { ...PENDING_LOOK, key: 'pending' as const, label: 'Pending', count: counts?.pending ?? null },
+    { ...APPROVED_LOOK, key: 'approved' as const, label: 'Approved', count: counts?.approved ?? null },
+    { ...SENT_BACK_LOOK, key: 'sent_back' as const, label: 'Sent back', count: counts?.sentBack ?? null },
   ];
 
   return (
@@ -162,13 +173,15 @@ export const ChecklistResponses = () => {
         <header className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col">
             <h1 className="t-title font-display font-bold tracking-tight text-text">{checklist.name}</h1>
-            <p className="t-meta font-display text-text-muted">{checklist.storeName}</p>
+            {!severalStores && <p className="t-meta font-display text-text-muted">{checklist.storeName}</p>}
           </div>
           <div className="shrink-0"><ViewToggle iconOnly shortcuts={false} tabs={RESPONSE_LAYOUTS} value={layout} onChange={setLayout} storageKey={LAYOUT_KEY.responses} /></div>
         </header>
       ) : isPending ? (
         <div className="flex flex-col gap-2" aria-hidden><Skeleton className="h-7 w-56" /><Skeleton className="h-4 w-24" /></div>
       ) : <h1 className="t-title font-display font-bold tracking-tight text-text">Responses</h1>}
+
+      {severalStores && <StoreSwitch stores={stores} value={entryKey({ definitionId, storeId })} onPick={openStore} />}
 
       <div className="sticky top-0 z-20 -my-1 flex flex-col gap-2 bg-background py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <FilterPills label="Show responses" pills={pills} active={pill} onPick={pickPill} />
@@ -229,4 +242,13 @@ export const ChecklistResponses = () => {
       <ResponseSheet row={decidedRow} onClose={closeSheet} />
     </div>
   );
+};
+
+/** Every response one checklist got at a store, latest date first. The ones still waiting are decided right here. */
+export const ChecklistResponses = () => {
+  const { definitionId = '' } = useParams();
+  const [params] = useSearchParams();
+  const storeId = params.get('store') ?? '';
+  // Each store starts afresh, so its list never shows under another store's name.
+  return <StoreResponses key={entryKey({ definitionId, storeId })} definitionId={definitionId} storeId={storeId} />;
 };

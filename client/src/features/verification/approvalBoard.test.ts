@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApprovalBoardEntry } from '../../api/checklistInstances';
-import { boardCards, countsAfter, nextRange, rangeFrom, responsesPath } from './approvalBoard';
+import { boardGroups, countsAfter, nextRange, rangeFrom, responsesPath } from './approvalBoard';
 
 const entry = (name: string, pending: number, storeName = 'Rohru'): ApprovalBoardEntry => ({
   definitionId: name, storeId: storeName, name, storeName, latestDay: '2026-12-26T00:00:00.000Z', total: 30, pending, approved: 30 - pending, sentBack: 0,
@@ -8,15 +8,30 @@ const entry = (name: string, pending: number, storeName = 'Rohru'): ApprovalBoar
 
 const ENTRIES = [entry('Shutter closing', 0), entry('Cash tally', 1), entry('Shutter opening', 4), entry('Audit', 0, 'Shimla')];
 
-describe('boardCards', () => {
+const names = (...args: Parameters<typeof boardGroups>) => boardGroups(...args).map((group) => group.name);
+
+describe('boardGroups', () => {
   it('puts what still waits first and the rest by name', () => {
-    expect(boardCards(ENTRIES, '', null).map((e) => e.name)).toEqual(['Shutter opening', 'Cash tally', 'Audit', 'Shutter closing']);
+    expect(names(ENTRIES)).toEqual(['Shutter opening', 'Cash tally', 'Audit', 'Shutter closing']);
   });
 
   it('finds a checklist by its name or its store', () => {
-    expect(boardCards(ENTRIES, ' shutter ', null).map((e) => e.name)).toEqual(['Shutter opening', 'Shutter closing']);
-    expect(boardCards(ENTRIES, 'shimla', null).map((e) => e.name)).toEqual(['Audit']);
-    expect(boardCards(ENTRIES, '', 'Shimla').map((e) => e.name)).toEqual(['Audit']);
+    expect(names(ENTRIES, ' shutter ')).toEqual(['Shutter opening', 'Shutter closing']);
+    expect(names(ENTRIES, 'shimla')).toEqual(['Audit']);
+    expect(names(ENTRIES, '', 'Shimla')).toEqual(['Audit']);
+  });
+
+  it('nests the stores of one checklist, whether they share a template or only its name', () => {
+    const solan = { ...entry('Shutter opening', 6, 'Solan'), latestDay: '2026-12-27T00:00:00.000Z' };
+    const shimla = { ...entry('shutter  opening ', 1, 'Shimla'), definitionId: 'copy' };
+    const [group] = boardGroups([...ENTRIES, solan, shimla]);
+    expect(group).toMatchObject({ total: 90, pending: 11, approved: 79, sentBack: 0, latestDay: solan.latestDay });
+    expect(group.stores.map((store) => store.storeName)).toEqual(['Solan', 'Rohru', 'Shimla']);
+  });
+
+  it('keeps two checklists of the same name at one store apart', () => {
+    const twin = { ...entry('Cash tally', 2), definitionId: 'twin' };
+    expect(boardGroups([...ENTRIES, twin], 'cash').map((group) => group.stores.length)).toEqual([1, 1]);
   });
 });
 
