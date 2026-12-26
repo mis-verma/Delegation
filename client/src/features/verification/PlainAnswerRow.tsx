@@ -16,7 +16,7 @@ export const PlainAnswerRow = memo(function PlainAnswerRow({ item, onOpen }: { i
         {item.label}
         {item.isCritical && <Flag size={12} className="ml-1.5 inline align-baseline text-text-muted" aria-label="Critical question" />}
       </span>
-      <span className="max-w-[45%] shrink-0 truncate t-card font-display font-semibold text-success">{shortAnswer(item)}</span>
+      <span className="max-w-[50%] shrink-0 break-words text-right t-card font-display font-semibold text-success">{shortAnswer(item)}</span>
       <ChevronDown size={16} aria-hidden className="shrink-0 text-text-light" />
     </button>
   );
