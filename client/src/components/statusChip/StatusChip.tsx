@@ -62,7 +62,6 @@ export const StatusChip = ({ status, label, icon, title, className, iconOnlyOnMo
       label={label ?? config.label}
       title={title}
       className={cn('shrink-0', className)}
-      disc
       iconOnlyOnMobile={iconOnlyOnMobile}
     >
       {children}

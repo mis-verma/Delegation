@@ -1,7 +1,7 @@
 import {
-  TicketCheck, CheckSquare, ClipboardCheck, ShieldCheck, XCircle, AlarmClock, PauseCircle, Flag, Hourglass, Bell, MessageSquare, DoorOpen, CalendarClock, UserPlus, UserX, ArrowRightCircle, Siren, Ban, ShieldQuestion, Activity, Handshake, CalendarOff, ListTodo, UserCheck,
-  type LucideIcon,
+  Activity, AlarmClock, ArrowRightCircle, Ban, Bell, CalendarClock, CalendarOff, CheckSquare, ClipboardCheck, DoorOpen, Flag, Handshake, Hourglass, Layers, ListTodo, MessageSquare, PauseCircle, ShieldCheck, ShieldQuestion, Siren, TicketCheck, UserCheck, UserPlus, UserX, XCircle, type LucideIcon,
 } from 'lucide-react';
+import type { FilterPill } from '../../components/filterPills';
 import type { Notification } from '@/api/notifications';
 
 const OUTCOME: Array<{ match: string; icon: LucideIcon; tile: string }> = [
@@ -156,10 +156,10 @@ export const matchesKind = (type: string, filter: KindFilter) => {
   return filter === 'other' ? !MAIN_KIND_LABELS.has(label) : label === KIND_FILTER_LABELS[filter];
 };
 
-export const KIND_FILTERS: { value: KindFilter; label: string }[] = [
-  { value: 'all', label: 'Everything' },
-  { value: 'tickets', label: 'Tickets' },
-  { value: 'delegations', label: 'Delegations' },
-  { value: 'checklists', label: 'Checklists' },
-  { value: 'other', label: 'Other' },
+export const KIND_FILTERS: readonly FilterPill<KindFilter>[] = [
+  { key: 'all', label: 'Everything', short: 'All', icon: Layers, tone: 'bg-primary-700 dark:bg-primary-600' },
+  { key: 'tickets', label: 'Tickets', icon: TicketCheck, tone: 'bg-solid-ticket' },
+  { key: 'delegations', label: 'Delegations', short: 'Delegation', icon: CheckSquare, tone: 'bg-solid-delegation' },
+  { key: 'checklists', label: 'Checklists', icon: ClipboardCheck, tone: 'bg-solid-checklist' },
+  { key: 'other', label: 'Other', icon: Bell, tone: 'bg-solid-muted' },
 ];

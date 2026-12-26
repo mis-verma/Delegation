@@ -355,7 +355,7 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
             </span>
           </span>
           {showLabel && (
-            <span className="shrink-0 ml-2 t-meta font-bold capitalize tracking-wide px-2 py-0.5 rounded-full bg-surface-hover/80 border border-border text-text-muted">
+            <span className="shrink-0 ml-2 t-meta font-bold capitalize tracking-wide px-2 py-0.5 rounded-lg bg-surface border border-border/60 text-text-muted">
               Soon
             </span>
           )}
@@ -479,7 +479,7 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
                         className={`flex items-center justify-between gap-2 rounded-lg px-3 t-meta font-medium text-text-muted/70 cursor-not-allowed select-none ${isDrawer ? 'min-h-11 py-2.5' : 'py-1.5'}`}
                       >
                         {child.label}
-                        <span className="t-meta font-bold capitalize tracking-wide px-2 py-0.5 rounded-full bg-surface-hover/80 border border-border text-text-muted">
+                        <span className="t-meta font-bold capitalize tracking-wide px-2 py-0.5 rounded-lg bg-surface border border-border/60 text-text-muted">
                           Soon
                         </span>
                       </span>

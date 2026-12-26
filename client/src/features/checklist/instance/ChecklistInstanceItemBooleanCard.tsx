@@ -280,7 +280,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
             const done = isMet(action);
             return (
               <li key={action}>
-                <IconChip icon={done ? Check : icon} tone={done ? 'bg-success' : 'bg-warning'} label={label} labelClassName={done ? 'text-success' : 'text-warning'} />
+                <IconChip icon={done ? Check : icon} tone={done ? 'bg-success-strong' : 'bg-gold-deep'} label={label} />
               </li>
             );
           })}
@@ -506,7 +506,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
       )}
 
       {flagged && !interactive && (
-        <IconChip icon={AlertTriangle} tone="bg-danger" label="Flagged: counts against compliance, even with a reason or photo" className="h-auto min-h-7 w-fit max-w-full py-1" labelClassName="whitespace-normal text-danger" />
+        <IconChip icon={AlertTriangle} tone="bg-alert" label="Flagged: counts against compliance, even with a reason or photo" className="h-auto min-h-7 w-fit max-w-full py-1" labelClassName="whitespace-normal" />
       )}
     </ItemCardShell>
   );

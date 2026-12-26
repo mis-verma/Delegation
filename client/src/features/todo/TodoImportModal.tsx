@@ -141,7 +141,7 @@ export const TodoImportModal = ({ onClose }: TodoImportModalProps) => {
                       ? <StatusChip status="completed" label="Done" />
                       : <PriorityChip meta={PRIORITY_MAP[row.priority]} />}
                     {row.dueDate && (
-                      <IconChip icon={CalendarDays} tone={past ? 'bg-danger' : 'bg-primary-700'} label={past ? `Past, ${dueLabel(row.dueDate)}` : dueLabel(row.dueDate)} className={past ? 'border-danger/30' : undefined} labelClassName={past ? 'text-danger' : undefined} />
+                      <IconChip icon={CalendarDays} tone={past ? 'bg-alert' : 'bg-priority-medium'} label={past ? `Past, ${dueLabel(row.dueDate)}` : dueLabel(row.dueDate)} />
                     )}
                   </span>
                   {warningsOf(row).map((w) => <ImportIssue key={w} tone="check">{w}</ImportIssue>)}

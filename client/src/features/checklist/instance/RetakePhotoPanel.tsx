@@ -41,7 +41,7 @@ export const RetakePhotoPanel = ({ item, instanceId }: RetakePhotoPanelProps) =>
         <p className="t-card font-display font-semibold text-text">Add a new photo</p>
         <IconChip
           icon={Camera}
-          tone={ready ? 'bg-success' : 'bg-warning'}
+          tone={ready ? 'bg-success-strong' : 'bg-gold-deep'}
           label={`${qualifying}/${needed} new ${item.requiresLivePhoto ? 'live ' : ''}${needed === 1 ? 'photo' : 'photos'}`}
         />
       </div>

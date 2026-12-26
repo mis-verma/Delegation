@@ -18,5 +18,5 @@ interface PriorityChipProps {
 }
 
 export const PriorityChip = ({ meta, className, iconOnlyOnMobile = false, muted = false }: PriorityChipProps) => (
-  <IconChip disc icon={meta.icon} tone={muted ? 'bg-text-muted' : meta.solid} label={meta.label} className={cn('shrink-0', muted && 'text-text-muted', className)} iconOnlyOnMobile={iconOnlyOnMobile} />
+  <IconChip icon={meta.icon} tone={muted ? 'bg-solid-muted' : meta.solid} label={meta.label} className={cn('shrink-0', muted && 'text-text-muted', className)} iconOnlyOnMobile={iconOnlyOnMobile} />
 );

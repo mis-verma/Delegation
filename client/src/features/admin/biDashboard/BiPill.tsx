@@ -1,17 +1,16 @@
 import type { ReactNode } from 'react';
 import { Minus, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { BADGE_BASE, BadgeLabel, SOLID_GREEN, SOLID_RED } from '../../../components/iconChip';
+import { IconChip } from '../../../components/iconChip';
 import { formatPercent } from '../analytics/analyticsDisplay';
 import { pillToneFor, type PillTone } from './biDashboardData';
 
-/** The app's one badge style (BADGE_BASE), in the tones the dashboard needs. */
 const TONE: Record<PillTone, string> = {
-  good: SOLID_GREEN,
-  bad: SOLID_RED,
-  fair: 'border-gold/50 bg-gold/15 text-gold-deep dark:text-gold',
-  neutral: 'border-border bg-surface-hover/70 text-text-secondary',
-  brand: 'border-primary-500/25 bg-primary-500/10 text-primary-800 dark:bg-primary-500/15 dark:text-primary-200',
+  good: 'bg-success-strong',
+  bad: 'bg-alert',
+  fair: 'bg-gold-deep',
+  neutral: 'bg-solid-muted',
+  brand: 'bg-primary-600',
 };
 
 interface BiPillProps {
@@ -23,12 +22,16 @@ interface BiPillProps {
   children: ReactNode;
 }
 
-export const BiPill = ({ tone, icon: Icon, dot, title, className, children }: BiPillProps) => (
-  <span title={title} className={cn(BADGE_BASE, 'shrink-0', (Icon || dot) && 'pl-2', TONE[tone], className)}>
-    {Icon && <Icon className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden />}
-    {dot && <span className="size-2 shrink-0 rounded-full" style={{ background: tone === 'good' || tone === 'bad' ? 'var(--color-white, #fff)' : dot }} aria-hidden />}
-    <span className="truncate"><BadgeLabel>{children}</BadgeLabel></span>
-  </span>
+/** The app's one badge in the tones the dashboard needs. `dot` takes a chart colour, so the badge matches its line. */
+export const BiPill = ({ tone, icon, dot, title, className, children }: BiPillProps) => (
+  <IconChip
+    icon={icon}
+    tone={dot || (!icon && tone === 'neutral') ? undefined : TONE[tone]}
+    toneStyle={dot ? { background: dot } : undefined}
+    label={children}
+    title={title}
+    className={cn('shrink-0', className)}
+  />
 );
 
 export const DeltaPill = ({ delta }: { delta: number | null }) => {

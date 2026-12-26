@@ -296,7 +296,7 @@ export const PersonAttentionSheet = ({ userId, onClose }: PersonAttentionSheetPr
                             <span className="line-clamp-2 t-card font-display font-semibold text-text leading-snug">{tk.title}</span>
                             <span className="t-meta font-medium text-text-muted">Ticket{tk.tatDueAt ? ` · due ${new Date(tk.tatDueAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}</span>
                           </span>
-                          {tk.isOverdue ? <IconChip icon={AlertTriangle} tone="bg-danger" label="Overdue" labelClassName="text-danger" /> : <IconChip icon={CircleDot} tone="bg-primary-600 dark:bg-primary-400" label="Open" />}
+                          {tk.isOverdue ? <IconChip icon={AlertTriangle} tone="bg-alert" label="Overdue" /> : <IconChip icon={CircleDot} tone="bg-primary-600 dark:bg-primary-400" label="Open" />}
                         </RowLink>
                       </li>
                     ))}
@@ -307,7 +307,7 @@ export const PersonAttentionSheet = ({ userId, onClose }: PersonAttentionSheetPr
                             <span className="line-clamp-2 t-card font-display font-semibold text-text leading-snug">{tk.title}</span>
                             <span className="t-meta font-medium text-text-muted">Delegation{tk.dueDate ? ` · due ${new Date(tk.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}</span>
                           </span>
-                          {tk.overdue ? <IconChip icon={AlertTriangle} tone="bg-danger" label="Overdue" labelClassName="text-danger" /> : <IconChip icon={CircleDot} tone="bg-primary-600 dark:bg-primary-400" label="Open" />}
+                          {tk.overdue ? <IconChip icon={AlertTriangle} tone="bg-alert" label="Overdue" /> : <IconChip icon={CircleDot} tone="bg-primary-600 dark:bg-primary-400" label="Open" />}
                         </RowLink>
                       </li>
                     ))}

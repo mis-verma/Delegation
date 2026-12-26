@@ -308,7 +308,7 @@ const QueueRow = ({ raiseTicketFrom, raiseTicketPath, icon: Icon, title, waiting
       <div className="flex flex-wrap items-center gap-1.5">
         {chips}
         {evidence.length > 0 && (
-          <IconChip icon={Paperclip} tone="bg-text-muted" label={`${evidence.length} ${evidence.length === 1 ? 'file' : 'files'}`} />
+          <IconChip icon={Paperclip} tone="bg-solid-muted" label={`${evidence.length} ${evidence.length === 1 ? 'file' : 'files'}`} />
         )}
         {summary && summary.total > 0 && (
           <span className={cn(
@@ -432,7 +432,7 @@ export const TicketRow = memo(function TicketRow({ ticket, now, departmentName, 
           <>
             <PriorityChip meta={PRIORITY_CONFIG[ticket.priority]} />
             {departmentName && <DepartmentChip name={departmentName} />}
-            {ticket.departmentId && <IconChip icon={ShieldCheck} tone={ticket.approvalStage === 'HOD' ? 'bg-warning' : 'bg-primary-600'} label={ticket.approvalStage === 'HOD' ? 'Head approves first' : ticket.hodApprovedAt ? 'Head approved, final check' : 'Final approval'} />}
+            {ticket.departmentId && <IconChip icon={ShieldCheck} tone={ticket.approvalStage === 'HOD' ? 'bg-status-verify' : 'bg-primary-600'} label={ticket.approvalStage === 'HOD' ? 'Head approves first' : ticket.hodApprovedAt ? 'Head approved, final check' : 'Final approval'} />}
           </>
         }
         note={latest?.remark?.trim() || null}
@@ -504,7 +504,7 @@ export const TaskRow = memo(function TaskRow({ task, now, departmentName, raised
           <>
             <PriorityChip meta={PRIORITY_MAP[task.priority]} />
             {departmentName && <DepartmentChip name={departmentName} />}
-            {task.departmentId && <IconChip icon={ShieldCheck} tone={task.approvalStage === 'HOD' ? 'bg-warning' : 'bg-primary-600'} label={task.approvalStage === 'HOD' ? (headsStillWaiting(task) > 1 ? `${headsStillWaiting(task)} heads approve first` : 'Head approves first') : task.hodApprovedAt ? 'Head approved, final check' : 'Final approval'} />}
+            {task.departmentId && <IconChip icon={ShieldCheck} tone={task.approvalStage === 'HOD' ? 'bg-status-verify' : 'bg-primary-600'} label={task.approvalStage === 'HOD' ? (headsStillWaiting(task) > 1 ? `${headsStillWaiting(task)} heads approve first` : 'Head approves first') : task.hodApprovedAt ? 'Head approved, final check' : 'Final approval'} />}
           </>
         }
         note={latest?.remark?.trim() || null}

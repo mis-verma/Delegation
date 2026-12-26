@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from 'react';
-import { Ban, Camera, Check, ChevronDown, CircleSlash, ImageUp, MapPin, MessageSquare, Pencil, QrCode, Star, Video, X } from 'lucide-react';
-import { Modal, ThumbImage } from '../../../../components';
+import { Ban, Camera, Check, ChevronDown, CircleSlash, Flag, ImageUp, MapPin, MessageSquare, Pencil, QrCode, Star, Video, X } from 'lucide-react';
+import { IconChip, Modal, ThumbImage } from '../../../../components';
 import { UPLOADS_BASE } from '../../../../lib/uploadsBase';
 import { cn } from '@/lib/utils';
 import { hasInlineNa } from '../../instance/fill/inlineNa';
@@ -224,9 +224,7 @@ const QuestionPreviewCardImpl = ({ draft, index, highlighted = false }: { draft:
         </p>
       </div>
       {draft.isCritical && (
-        <span className="w-fit rounded-full bg-danger px-2.5 py-0.5 t-meta font-display font-bold text-white">
-          Critical
-        </span>
+        <IconChip icon={Flag} tone="bg-alert" label="Critical" className="w-fit" />
       )}
       {draft.referenceImageUrl && <ExamplePhoto url={draft.referenceImageUrl} />}
       <Body draft={draft} />

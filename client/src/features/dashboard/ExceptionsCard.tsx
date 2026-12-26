@@ -44,7 +44,7 @@ const ExceptionRow = memo(({ item, now, linked }: { item: ExceptionItem; now: nu
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="line-clamp-2 t-card font-display font-semibold leading-snug text-text">{item.title}</p>
         <div className="flex flex-wrap items-center gap-1.5">
-          <IconChip icon={KIND_LOOK[item.kind].icon} tone={high ? 'bg-danger' : 'bg-warning'} label={KIND_LOOK[item.kind].label} disc />
+          <IconChip icon={KIND_LOOK[item.kind].icon} tone={high ? 'bg-alert' : 'bg-gold-deep'} label={KIND_LOOK[item.kind].label} />
           {(item.kind === 'TICKET_OVERDUE' || item.kind === 'TASK_OVERDUE') && <DueChip at={item.since} now={now} />}
           {item.kind === 'TICKET_STALE' && <WaitChip since={item.since} now={now} warnAfterHours={24} dangerAfterHours={72} />}
         </div>
@@ -194,9 +194,9 @@ export const ExceptionsCard = () => {
                 )}
               </div>
               <div className="flex flex-wrap gap-1.5 px-4 pb-2 sm:px-5">
-                {redPeople.length > 0 && <IconChip icon={Siren} tone="bg-danger" label={`${redPeople.length} need you now`} disc />}
-                {orangeCount > 0 && <IconChip icon={TrendingDown} tone="bg-vivid-sky" label={`${orangeCount} falling behind`} disc />}
-                {repeatCount > 0 && <IconChip icon={Repeat} tone="bg-vivid-blue" label={`${repeatCount} repeat misses`} disc />}
+                {redPeople.length > 0 && <IconChip icon={Siren} tone="bg-alert" label={`${redPeople.length} need you now`} />}
+                {orangeCount > 0 && <IconChip icon={TrendingDown} tone="bg-gold-deep" label={`${orangeCount} falling behind`} />}
+                {repeatCount > 0 && <IconChip icon={Repeat} tone="bg-solid-checklist" label={`${repeatCount} repeat misses`} />}
               </div>
               <div className="flex flex-col divide-y divide-border/60">
                 {peopleRows.slice(0, PREVIEW_LIMIT).map((p) => (

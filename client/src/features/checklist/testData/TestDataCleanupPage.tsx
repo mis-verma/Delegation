@@ -102,9 +102,9 @@ export const TestDataCleanupPage = () => {
             {found.total > found.sample.length && <span className="block t-meta font-medium text-text-muted">Latest {found.sample.length} of {found.total}</span>}
           </h2>
           <div className="flex flex-wrap gap-1.5">
-            {found.approved > 0 && <IconChip disc icon={CheckCircle2} tone="bg-success-strong" label={`${found.approved} approved`} />}
-            {found.pending > 0 && <IconChip disc icon={Clock} tone="bg-status-verify" label={`${found.pending} waiting`} />}
-            {found.notSubmitted > 0 && <IconChip disc icon={FileClock} tone="bg-text-muted" label={`${found.notSubmitted} not submitted`} />}
+            {found.approved > 0 && <IconChip icon={CheckCircle2} tone="bg-success-strong" label={`${found.approved} approved`} />}
+            {found.pending > 0 && <IconChip icon={Clock} tone="bg-status-verify" label={`${found.pending} waiting`} />}
+            {found.notSubmitted > 0 && <IconChip icon={FileClock} tone="bg-solid-muted" label={`${found.notSubmitted} not submitted`} />}
           </div>
         </div>
         <LoadIn className={COMPACT_GRID}>

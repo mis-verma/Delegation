@@ -156,8 +156,8 @@ export const TeamWorkApprovals = () => {
 
       {!loading && !failed && (oldest !== null || withPc > 0) && (
         <ul className="flex flex-wrap gap-2" aria-label="Summary">
-          {oldest !== null && <li><IconChip icon={Clock} tone="bg-text-muted" label={`Oldest ${formatWaiting(oldest, now)}`} /></li>}
-          {withPc > 0 && <li><IconChip icon={CheckCircle2} tone="bg-success" label={`${withPc} with the final approver (PC)`} labelClassName="tabular-nums" /></li>}
+          {oldest !== null && <li><IconChip icon={Clock} tone="bg-solid-muted" label={`Oldest ${formatWaiting(oldest, now)}`} /></li>}
+          {withPc > 0 && <li><IconChip icon={CheckCircle2} tone="bg-success-strong" label={`${withPc} with the final approver (PC)`} /></li>}
         </ul>
       )}
 

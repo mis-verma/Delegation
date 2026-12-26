@@ -3,7 +3,7 @@ import { useDoneLast } from '../../../lib/useDoneLast';
 import { useRefreshOnNewDay } from '../useRefreshOnNewDay';
 import { AlertCircle, Undo2, ClipboardCheck, Store, ChevronRight, Clock, AlarmClock, ArrowDownAZ, Repeat, User, LayoutList, Table2, Kanban, Rows3, ArrowUpDown, Building2, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
-import { Skeleton, PageNav, ViewToggle, EmptyState, InlineError, PANEL_CLASS, type ViewTab, PageBackButton } from '../../../components';
+import { IconChip, Skeleton, PageNav, ViewToggle, EmptyState, InlineError, PANEL_CLASS, type ViewTab, PageBackButton } from '../../../components';
 import { CreatedRangeBanner, CreatedRangePicker } from '../../../components/createdRangeBanner';
 import { useCreatedRange } from '../../../lib/createdRange';
 import {
@@ -325,7 +325,7 @@ export const MyChecklists = () => {
           <section key={groupLabel} aria-label={groupLabel} className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <h2 className="t-card font-display font-bold text-text">{groupLabel}</h2>
-              <span className="rounded-full bg-surface px-2 py-0.5 t-meta font-display font-semibold tabular-nums text-text-secondary ring-1 ring-inset ring-border/60">{group.length}</span>
+              <IconChip label={group.length} />
               <span className="h-px flex-1 bg-border/60" aria-hidden="true" />
             </div>
             <div className={CARD_GRID}>

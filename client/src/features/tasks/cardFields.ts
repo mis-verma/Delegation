@@ -82,7 +82,7 @@ export const useCardFieldVisibility = () => {
 };
 
 export const CATEGORY_CONFIG: Record<Task['category'], { label: string; icon: LucideIcon; solid: string }> = {
-  issue: { label: 'Issue', icon: Bug, solid: 'bg-danger' },
+  issue: { label: 'Issue', icon: Bug, solid: 'bg-alert' },
   delegation: { label: 'Delegation', icon: UserCheck, solid: 'bg-info' },
 };
 

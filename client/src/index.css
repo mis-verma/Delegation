@@ -26,6 +26,12 @@
   --color-activity-delegation: #7c3aed;
   --color-activity-ticket: #0d9488;
   --color-series-compliance: #3f6f9e;
+  /* Fills behind a white icon or white text. The same in dark mode, where the colours above turn too light for white. */
+  --color-solid-checklist: #14497a;
+  --color-solid-ticket: #0f766e;
+  --color-solid-delegation: #7c3aed;
+  --color-solid-todo: #b45309;
+  --color-solid-muted: #566779;
   --color-activity-todo: #b45309;
   /* Score charts and module dots: one distinct hue per series, so a legend can tell them apart. */
   --color-score-overall: var(--color-primary-700);

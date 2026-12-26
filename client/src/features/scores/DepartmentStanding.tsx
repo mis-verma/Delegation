@@ -42,7 +42,7 @@ export const DepartmentStanding = ({ rows, ranks, homeId, total, modules }: Depa
   const ranked = rows.filter((r) => r.rankable && r.overall !== null).length;
   const gap = home.overall !== null && total.overall !== null ? Math.round(home.overall - total.overall) : null;
   const GapIcon = gap === null || gap === 0 ? Minus : gap > 0 ? TrendingUp : TrendingDown;
-  const gapTone = gap === null || gap === 0 ? 'bg-text-muted' : gap > 0 ? 'bg-success' : 'bg-danger';
+  const gapTone = gap === null || gap === 0 ? 'bg-text-muted' : gap > 0 ? 'bg-success-strong' : 'bg-alert';
   const gapLabel = gap === null ? 'No comparison yet' : gap === 0 ? 'Level with the organisation' : `${Math.abs(gap)} ${Math.abs(gap) === 1 ? 'point' : 'points'} ${gap > 0 ? 'above' : 'below'} the organisation`;
   return (
     <section aria-label="Where your department stands" className="@container flex flex-col gap-4 border-b border-border/60 pb-4">
@@ -57,8 +57,8 @@ export const DepartmentStanding = ({ rows, ranks, homeId, total, modules }: Depa
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <IconChip icon={Building2} tone="bg-primary-600" soft label="Your department" />
-          <IconChip icon={GapIcon} tone={gapTone} soft label={gapLabel} />
+          <IconChip icon={Building2} tone="bg-primary-600" label="Your department" />
+          <IconChip icon={GapIcon} tone={gapTone} label={gapLabel} />
         </div>
       </div>
       <ul className={cn('grid grid-cols-1 gap-3', modules.length > 1 && '@[50rem]:grid-cols-3')}>

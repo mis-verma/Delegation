@@ -11,18 +11,17 @@ export const TaskFlowChips = ({ task }: { task: Task }) => {
   return (
     <>
       {awaiting && (needsMyDecision ? (
-        <IconChip icon={BellRing} tone="bg-warning" label="Needs your decision" className="border-warning/40 bg-warning/15" labelClassName="text-warning" />
+        <IconChip icon={BellRing} tone="bg-alert" label="Needs your decision" />
       ) : (
-        <IconChip icon={ShieldQuestion} tone="bg-warning" label="Head approval" className="border-warning/30 bg-warning/10" labelClassName="text-warning" />
+        <IconChip icon={ShieldQuestion} tone="bg-status-verify" label="Head approval" />
       ))}
       {headApproved && (
         <IconChip
           icon={ShieldCheck}
-          tone="bg-success"
+          tone="bg-success-strong"
           label="Head approved"
           title={`Approved by ${task.assignmentApprover?.firstName ?? 'the department head'}`}
-          className="border-success/30 bg-success/10"
-          labelClassName="text-success"
+         
         />
       )}
     </>

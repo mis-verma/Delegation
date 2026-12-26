@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { CountBadge } from '../countBadge';
-import { ListFilter, SlidersHorizontal, X, Check, RotateCcw, FileDown, type LucideIcon } from 'lucide-react';
+import { ListFilter, SlidersHorizontal, X, RotateCcw, FileDown, type LucideIcon } from 'lucide-react';
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { Button } from '../button';
 import { useDraggableDialog } from '../modal/useDraggableDialog';
@@ -26,10 +26,10 @@ export const OptionSection = ({ icon: Icon, label, children, aside }: { icon?: L
 );
 
 const OPTION_TONES = [
-  'bg-primary-800 dark:from-primary-400 dark:to-primary-600',
-  'bg-coral-400',
-  'bg-success',
-  'bg-warning',
+  'bg-solid-checklist',
+  'bg-coral-500',
+  'bg-success-strong',
+  'bg-alert',
   'bg-status-approve',
   'bg-info',
 ] as const;
@@ -48,7 +48,10 @@ export const OptionSegmented = <T extends string>({ options, value, onChange }: 
   value: T;
   onChange: (v: T) => void;
 }) => (
-  <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+  <div
+    className={`grid gap-2 grid-cols-[repeat(var(--cols),minmax(0,1fr))] ${options.length > 3 ? 'max-sm:grid-cols-2' : ''}`}
+    style={{ '--cols': options.length } as CSSProperties}
+  >
     {options.map(({ value: v, label, icon, tone }, index) => {
       const active = v === value;
       return (
@@ -59,17 +62,12 @@ export const OptionSegmented = <T extends string>({ options, value, onChange }: 
           onClick={() => onChange(v)}
           className={`relative flex items-center gap-2 h-10 pointer-coarse:h-11 min-w-0 pl-1.5 pr-2 rounded-lg border text-left t-meta sm:text-xs font-display font-semibold transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.98] [-webkit-tap-highlight-color:transparent] ${
             active
-              ? 'border-primary-600 dark:border-primary-400 bg-primary-500/10 dark:bg-primary-500/15 text-primary-800 dark:text-primary-100'
-              : 'border-border/60 dark:border-white/[0.08] bg-surface text-text-secondary hover:border-primary-400/60'
+              ? 'border-transparent bg-primary-700 text-white dark:bg-primary-600'
+              : 'border-border/60 bg-surface text-text hover:border-border-hover'
           }`}
         >
           <OptionGlyph icon={icon} tone={tone ?? toneAt(index)} className="size-6 rounded-full" />
           <span className="min-w-0 flex-1 truncate leading-tight">{label}</span>
-          {active && (
-            <span className="flex shrink-0 items-center justify-center size-4 rounded-full bg-primary-600 dark:bg-primary-400 text-white">
-              <Check size={10} strokeWidth={3.5} />
-            </span>
-          )}
         </button>
       );
     })}
@@ -101,15 +99,14 @@ export const ChoiceChip = ({ active, onClick, lead, children }: { active: boolea
     type="button"
     aria-pressed={active}
     onClick={onClick}
-    className={`inline-flex items-center gap-1.5 h-8 pointer-coarse:h-11 ${lead ? 'pl-1' : 'pl-3'} pr-3 rounded-full border t-meta font-semibold transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] [-webkit-tap-highlight-color:transparent] ${
+    className={`inline-flex items-center gap-1.5 h-8 pointer-coarse:h-11 ${lead ? 'pl-1' : 'pl-3'} pr-3 rounded-lg border t-meta font-display font-semibold transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] [-webkit-tap-highlight-color:transparent] ${
       active
-        ? 'border-primary-600 dark:border-primary-400 bg-primary-500/10 dark:bg-primary-500/15 text-primary-800 dark:text-primary-100'
-        : 'border-border/60 dark:border-white/[0.08] bg-surface text-text-secondary hover:border-primary-400/60'
+        ? 'border-transparent bg-primary-700 text-white dark:bg-primary-600'
+        : 'border-border/60 bg-surface text-text hover:border-border-hover'
     }`}
   >
     {lead}
     <span className="truncate max-w-[12rem]">{children}</span>
-    {active && <Check size={14} strokeWidth={3} className="text-primary-700 dark:text-primary-200 -mr-0.5 shrink-0" />}
   </button>
 );
 

@@ -49,9 +49,9 @@ export const TicketCardClaimChips = ({ ticket }: TicketProps) => {
       {isAwaitingAssigneeClaim(ticket) && (
         <IconChip
           icon={Hand}
-          tone="bg-warning"
+          tone="bg-gold-deep"
           label={`${ticket.assignee?.firstName ?? 'Assignee'} to claim`}
-          labelClassName="text-warning"
+         
           title="Given by the department head. Their clock starts when they claim it."
         />
       )}
@@ -66,7 +66,7 @@ export const TicketDueText = ({ ticket, className, underHeading = false }: Ticke
   const finished = state === 'done_on_time' || state === 'done_late';
   const text = formatDueLabel(ticket)?.text;
   const due = underHeading && text ? dueValueText(text) : text;
-  return <IconChip disc icon={icon} tone={tone} label={finished ? label : due ?? 'No due time'} title={due} className={className} />;
+  return <IconChip icon={icon} tone={tone} label={finished ? label : due ?? 'No due time'} title={due} className={className} />;
 };
 
 export const TicketCardPriority = ({ ticket }: TicketProps) => (

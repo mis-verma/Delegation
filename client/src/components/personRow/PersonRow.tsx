@@ -25,7 +25,7 @@ const METRIC_TONE_CLASS: Record<NonNullable<PersonRowProps['metricTone']>, strin
 
 const MEDAL_CLASS: Record<number, string> = {
   0: 'bg-coral-300 text-white border-coral-700/20',
-  1: 'bg-text-light text-white border-border-hover/40',
+  1: 'bg-solid-muted text-white border-border-hover/40',
   2: 'bg-warning text-white border-warning/30',
 };
 

@@ -7,7 +7,7 @@ import {
 } from '../../../components';
 import type { Role } from '../../../api/admin';
 import { ROLE_META } from '../../admin/roleBadge';
-import { RolePill } from '../../admin/users/UserBits';
+import { RoleChip } from '../../../components/roleChip';
 import { formatDate } from '../checklistDisplay';
 import { useAuditHistoryQuery, usePersonRunsQuery } from '../hook';
 import { AuditRowCard } from '../instance/ChecklistHistory';
@@ -84,7 +84,7 @@ export const FormerPersonHistory = ({ person, onBack }: { person: FormerPersonRo
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h2 className="t-section font-display font-bold leading-snug text-text">{person.name}</h2>
-            <RolePill role={role} label={ROLE_META[role].label} />
+            <RoleChip role={role} label={ROLE_META[role].label} />
           </div>
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 t-meta font-display text-text-secondary [&>li]:flex [&>li]:items-center [&>li]:gap-1.5 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-text-muted">
             {person.departmentName && <li><Building2 aria-hidden />{person.departmentName}</li>}

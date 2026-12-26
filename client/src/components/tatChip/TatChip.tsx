@@ -21,5 +21,5 @@ export const TatChip = ({ tat, className, compact = false, hideNone = false }: T
   if (hideNone && tat.state === 'none') return null;
   const look = TAT_LOOK[tat.state];
   const text = `${compact ? look.short : look.label}${suffix(tat)}`;
-  return <IconChip disc icon={look.icon} tone={look.tone} label={text} title={look.hint} className={cn('shrink-0', className)} />;
+  return <IconChip icon={look.icon} tone={look.tone} label={text} title={look.hint} className={cn('shrink-0', className)} />;
 };

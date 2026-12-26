@@ -488,11 +488,11 @@ Who is affected: `;
       <div className="flex flex-wrap items-center gap-2">
         {summaryDepartmentName ? <DepartmentChip name={summaryDepartmentName} /> : null}
         {!ownScopeOnly && (summaryPersonId ? (
-          <IconChip icon={UserCheck} tone="bg-success" label={summaryPersonName} title="Person this ticket goes to" />
+          <IconChip icon={UserCheck} tone="bg-success-strong" label={summaryPersonName} title="Person this ticket goes to" />
         ) : (
-          <IconChip icon={UserCheck} tone="bg-text-muted" label="Nobody set yet" />
+          <IconChip icon={UserCheck} tone="bg-solid-muted" label="Nobody set yet" />
         ))}
-        <IconChip icon={Clock} tone="bg-text-muted" label={due ? `Due ${formatDayMonthYear(due)}, ${formatClock12(due)}` : summaryTatHours ? `Due in ${summaryTatHours} hours` : 'Due in the standard time'} />
+        <IconChip icon={Clock} tone="bg-solid-muted" label={due ? `Due ${formatDayMonthYear(due)}, ${formatClock12(due)}` : summaryTatHours ? `Due in ${summaryTatHours} hours` : 'Due in the standard time'} />
         <PriorityChip meta={PRIORITY_CONFIG[priority]} />
       </div>
       {!summaryPersonId && !needsHeadOk && (

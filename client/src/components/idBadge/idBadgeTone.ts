@@ -13,7 +13,7 @@ const TONES: readonly BadgeTone[] = [
   { band: 'bg-coral-500/20 text-coral-700 dark:bg-coral-500/30 dark:text-coral-300', solid: 'bg-coral-500' },
 ]
 
-export const MUTED_TONE: BadgeTone = { band: 'bg-surface-hover text-text-light', solid: 'bg-text-muted' };
+export const MUTED_TONE: BadgeTone = { band: 'bg-surface-hover text-text-light', solid: 'bg-solid-muted' };
 
 /** The same key always gets the same colour, so a department's card and its people's cards match. */
 export const badgeTone = (key: string | null | undefined): BadgeTone => {

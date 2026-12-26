@@ -142,7 +142,7 @@ export const ChecklistInstanceItemCard = memo(function ChecklistInstanceItemCard
     <ItemCardShell isLocked={isLocked}>
       <IconChip
         icon={isVideoItem ? Video : Camera}
-        tone={photosSatisfied ? 'bg-success' : 'bg-warning'}
+        tone={photosSatisfied ? 'bg-success-strong' : 'bg-gold-deep'}
         className="self-start max-w-full"
         label={
           <>

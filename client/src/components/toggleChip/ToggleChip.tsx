@@ -3,13 +3,13 @@ import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const BASE =
-  'inline-flex items-center gap-1.5 min-h-11 sm:min-h-8 px-3 rounded-md border text-sm font-medium cursor-pointer ' +
-  'transition-colors duration-150 ease-out active:scale-[0.97] outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center gap-1.5 min-h-11 sm:min-h-8 sm:pointer-coarse:min-h-11 px-3 rounded-lg border text-sm font-medium cursor-pointer ' +
+  'transition-[background-color,border-color,color,scale] duration-150 ease-out active:scale-[0.97] outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50 disabled:cursor-not-allowed';
 
 const ON: Record<NonNullable<ToggleChipProps['tone']>, string> = {
   primary: 'border-transparent bg-primary-700 text-white hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-700',
-  good: 'border-success/40 bg-success/10 text-success',
-  danger: 'border-transparent bg-danger text-white hover:bg-danger/90',
+  good: 'border-transparent bg-success-strong text-white hover:bg-success-strong/90',
+  danger: 'border-transparent bg-alert text-white hover:bg-alert/90',
   info: 'border-transparent bg-vivid-blue text-white hover:bg-vivid-blue/90',
 };
 
@@ -33,7 +33,7 @@ export const ToggleChip = ({ on, onClick, children, tone = 'primary', disabled, 
       BASE,
       on
         ? ON[tone]
-        : 'border-border bg-surface text-text-secondary hover:border-border-hover hover:text-text',
+        : 'border-border/60 bg-surface text-text-secondary hover:border-border-hover hover:text-text',
       className,
     )}
   >

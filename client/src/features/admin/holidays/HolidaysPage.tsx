@@ -79,7 +79,7 @@ export const HolidaysPage = ({ canManage }: { canManage: boolean }) => {
     return [
       h.openDepartmentIds.length
         ? { icon: Store, tone: 'bg-success', label: names.length ? `Working: ${names.join(', ')}` : 'Some departments work' }
-        : { icon: CalendarOff, tone: 'bg-text-muted', label: 'Everyone is off' },
+        : { icon: CalendarOff, tone: 'bg-solid-muted', label: 'Everyone is off' },
       ...(extra ? [{ icon: BriefcaseBusiness, tone: 'bg-status-progress', label: `Extra working day: ${extra}` }] : []),
     ];
   };

@@ -17,9 +17,9 @@ export const LateCountdownChip = ({ instance, now }: Pick<LateWindowBannerProps,
   return (
     <IconChip
       icon={AlarmClock}
-      tone="bg-danger"
+      tone="bg-alert"
       label={`${formatCountdown(instanceClosing(instance) - now)} left`}
-      labelClassName="tabular-nums text-danger"
+     
       title={`Fill by ${fillBy}`}
     />
   );
@@ -45,7 +45,7 @@ export const LateWindowBanner = ({ instance, now, onFill, className }: LateWindo
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <IconChip icon={AlarmClock} tone="bg-danger" label={`${formatCountdown(remaining)} left`} labelClassName="tabular-nums" />
+        <IconChip icon={AlarmClock} tone="bg-alert" label={`${formatCountdown(remaining)} left`} />
         {onFill && (
           <button
             type="button"

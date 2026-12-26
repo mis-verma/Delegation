@@ -369,8 +369,8 @@ export const ChecklistInstanceDetail = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 empty:hidden">
-          {doneLate && <IconChip disc icon={Clock} tone="bg-status-progress" label="Done late" iconOnlyOnMobile />}
-          {overtime && <IconChip disc icon={Clock} tone="bg-status-progress" label={`Overtime: ${overtime.reason}`} iconOnlyOnMobile />}
+          {doneLate && <IconChip icon={Clock} tone="bg-status-progress" label="Done late" iconOnlyOnMobile />}
+          {overtime && <IconChip icon={Clock} tone="bg-status-progress" label={`Overtime: ${overtime.reason}`} iconOnlyOnMobile />}
           {(isComplete || instance.verificationStatus !== 'NOT_SUBMITTED') && (
             <ApprovalStatusChip
               status={

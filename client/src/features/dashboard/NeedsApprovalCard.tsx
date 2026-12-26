@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 're
 import { Link, useNavigate } from 'react-router';
 import { cn } from '@/lib/utils';
 import { CheckCheck, ChevronRight, Undo2 } from 'lucide-react';
+import { IconChip } from '../../components/iconChip';
 import { WaitChip } from '../../components/dueChip';
 import { Skeleton } from '../../components/skeleton';
 import { InlineError } from '../../components/inlineError';
@@ -18,7 +19,7 @@ import { StatsBoundary } from './StatsBoundary';
 import { PANEL_CLASS } from '../../components/entityCard';
 import { Segmented } from '../../components/segmented/Segmented';
 import { ACTIVITY_CATEGORY_LABEL } from './dashboardDisplay';
-import { CATEGORY_PILL } from './categoryLook';
+import { CATEGORY_ICON, CATEGORY_TILE } from './categoryLook';
 import { DashCardHeader, DashCardLink } from './DashCardHeader';
 
 type ApprovalCategory = ApprovalKind;
@@ -62,7 +63,7 @@ export const ApprovalLink = memo(({ row, now, selected = false, actions }: Appro
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="line-clamp-2 t-card font-display font-semibold leading-snug text-text">{row.title.replace(/\.(\s+·|\s*$)/, '$1')}</p>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className={cn('shrink-0 rounded-full px-2 py-0.5 t-meta font-display font-bold', CATEGORY_PILL[row.category])}>{ACTIVITY_CATEGORY_LABEL[row.category]}</span>
+          <IconChip icon={CATEGORY_ICON[row.category]} tone={CATEGORY_TILE[row.category]} label={ACTIVITY_CATEGORY_LABEL[row.category]} className="shrink-0" />
           <WaitChip since={row.waitingSince} now={now} plain />
           {row.meta && <span className="min-w-0 truncate t-meta font-medium text-text-secondary max-sm:hidden">{row.meta}</span>}
         </div>
@@ -321,7 +322,7 @@ export const NeedsApprovalCard = ({ hideStats = false, full = false }: { hideSta
                     <div key={category} role="group" aria-label={`${CATEGORY_PLURAL[category]} waiting for approval`} className="flex flex-col divide-y divide-border/60">
                       <div className="flex items-center justify-between gap-3 bg-surface-hover/40 px-4 py-2 sm:px-5">
                         <h4 className="flex items-center gap-2 t-meta font-display font-bold text-text">
-                          <span className={cn('rounded-full px-2 py-0.5', CATEGORY_PILL[category])}>{CATEGORY_PLURAL[category]}</span>
+                          <IconChip icon={CATEGORY_ICON[category]} tone={CATEGORY_TILE[category]} label={CATEGORY_PLURAL[category]} />
                           <span className="tabular-nums text-text-muted">{groupTotal}</span>
                         </h4>
                         {hidden > 0 && (

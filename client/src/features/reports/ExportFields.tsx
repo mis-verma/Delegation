@@ -51,8 +51,8 @@ export const FormatField = ({ value, onChange }: { value: ReportFormat; onChange
 );
 
 const FORMAT_LOOK: Record<ReportFormat, { label: string; icon: LucideIcon; tone: string }> = {
-  xlsx: { label: 'Excel file', icon: FileSpreadsheet, tone: 'bg-success' },
-  pdf: { label: 'PDF file', icon: FileText, tone: 'bg-danger' },
+  xlsx: { label: 'Excel file', icon: FileSpreadsheet, tone: 'bg-success-strong' },
+  pdf: { label: 'PDF file', icon: FileText, tone: 'bg-alert' },
   csv: { label: 'CSV file', icon: Table, tone: 'bg-primary-700 dark:bg-primary-400' },
 };
 

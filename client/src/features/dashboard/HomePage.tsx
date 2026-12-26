@@ -145,7 +145,7 @@ export const HomePage = () => {
         <SlidersHorizontal size={14} aria-hidden="true" />
         Customize Home
         {hiddenCount > 0 && (
-          <span className="rounded-full bg-primary-500/10 px-2 py-0.5 tabular-nums text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">{hiddenCount} hidden</span>
+          <span className="tabular-nums text-text-muted">{hiddenCount} hidden</span>
         )}
       </button>
       <p className="t-meta text-text-muted">

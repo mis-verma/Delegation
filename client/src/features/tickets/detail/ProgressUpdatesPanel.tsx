@@ -6,7 +6,7 @@ import { Avatar } from '../../../components/avatar';
 import { NOTE_FIELD_CLASS } from '../../../components/textarea';
 import { CountBadge } from '../../../components/countBadge';
 import { useNow } from '../../verification/useChecklistQueue';
-import { FRESHNESS_LOOK, freshnessOf, lastWorkTouchOf, progressUpdatesOf, timeAgo } from '../../../lib/ticketProgress';
+import { FRESHNESS_TONE, freshnessOf, lastWorkTouchOf, progressUpdatesOf, timeAgo } from '../../../lib/ticketProgress';
 import { useTicketProgressMutation } from '../hook';
 import { PhotoAttachments } from '../TicketStatusRemarkDialog';
 import { UPLOADS_BASE } from './detailConstants';
@@ -68,7 +68,6 @@ export const ProgressUpdatesPanel = ({ ticket, canPost, onPreview }: ProgressUpd
   const visibleUpdates = showEarlier ? updates : updates.slice(0, VISIBLE_UPDATES);
   const hiddenCount = updates.length - VISIBLE_UPDATES;
   const lastTouch = lastWorkTouchOf(ticket);
-  const look = lastTouch ? FRESHNESS_LOOK[freshnessOf(lastTouch, now)] : null;
   const trimmed = text.trim();
   const canSend = trimmed.length > 0 && !postMut.isPending;
 
@@ -109,13 +108,11 @@ export const ProgressUpdatesPanel = ({ ticket, canPost, onPreview }: ProgressUpd
           Remarks and updates
           {updates.length > 0 && <CountBadge count={updates.length} max={99} label={`${updates.length} updates`} />}
         </h3>
-        {lastTouch && look && (
+        {lastTouch && (
           <IconChip
             icon={History}
-            tone={look.tone}
+            tone={FRESHNESS_TONE[freshnessOf(lastTouch, now)]}
             label={freshnessOf(lastTouch, now) === 'stale' ? `No update since ${timeAgo(lastTouch, now)}` : `${updates.length > 0 ? 'Updated' : 'Started'} ${timeAgo(lastTouch, now)}`}
-            className={look.chip}
-            labelClassName={look.text}
           />
         )}
       </div>
@@ -134,7 +131,7 @@ export const ProgressUpdatesPanel = ({ ticket, canPost, onPreview }: ProgressUpd
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <UpdateMeta update={u} now={now} />
                     {i === 0 && (
-                      <span className="inline-flex h-5 items-center rounded-full bg-primary-500/10 px-2 t-meta font-display font-semibold text-primary-700 dark:text-primary-300">Latest</span>
+                      <IconChip tone="bg-priority-medium" label="Latest" />
                     )}
                   </div>
                   <UpdateBody update={u} onPreview={onPreview} />

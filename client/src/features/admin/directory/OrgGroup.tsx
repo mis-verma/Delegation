@@ -23,7 +23,7 @@ export const OrgGroup = ({ storeId, title, note, muted = false, action, fold, ch
       <header className={cn('relative flex min-w-0 items-center gap-3 border-b px-3 py-2.5 transition-colors duration-150 ease-out sm:px-4', fold ? 'hover:bg-surface-hover/60' : null, fold && !fold.open ? 'border-transparent' : 'border-border/60')}>
         <span
           aria-hidden="true"
-          className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg text-white', muted ? 'bg-text-muted' : badgeTone(storeId).solid)}
+          className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg text-white', muted ? 'bg-solid-muted' : badgeTone(storeId).solid)}
         >
           <Icon className="size-4" />
         </span>

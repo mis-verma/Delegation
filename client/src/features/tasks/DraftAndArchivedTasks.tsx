@@ -28,12 +28,12 @@ import { CATEGORY_CONFIG, formatShortDate } from './cardFields';
 import type { Task } from '../../api/task';
 
 const STATUS_CHIP_META: Record<Task['status'], { tone: string; icon: LucideIcon }> = {
-  draft: { tone: 'bg-text-light', icon: FileEdit },
+  draft: { tone: 'bg-solid-muted', icon: FileEdit },
   todo: { tone: 'bg-status-todo', icon: CircleDashed },
   in_progress: { tone: 'bg-status-progress', icon: Clock },
   pending_approval: { tone: 'bg-status-approve', icon: ShieldCheck },
   done: { tone: 'bg-status-done', icon: CheckCircle2 },
-  on_hold: { tone: 'bg-warning', icon: PauseCircle },
+  on_hold: { tone: 'bg-gold-deep', icon: PauseCircle },
 };
 
 const RowSkeleton = () => (

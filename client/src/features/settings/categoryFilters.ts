@@ -13,7 +13,7 @@ export type CategoryNeed = 'head' | 'late' | 'idle' | 'nodue';
 
 export const CATEGORY_NEEDS: Record<CategoryNeed, { label: string; icon: LucideIcon; tone: string; usesReport?: boolean; test: (c: Category, usage: UsageById) => boolean }> = {
   head: { label: 'Team head picks', icon: Crown, tone: 'bg-gold-deep', test: (c) => c.isActive && c.assigneeIds.length === 0 },
-  late: { label: 'Often late', icon: TimerOff, tone: 'bg-danger', usesReport: true, test: (c, usage) => onTimeOf(usage, c) < LATE_BELOW },
+  late: { label: 'Often late', icon: TimerOff, tone: 'bg-alert', usesReport: true, test: (c, usage) => onTimeOf(usage, c) < LATE_BELOW },
   idle: { label: 'No tickets lately', icon: Moon, tone: 'bg-status-approve', usesReport: true, test: (c, usage) => ticketsOf(usage, c) === 0 },
   nodue: { label: 'No due time', icon: CalendarOff, tone: 'bg-primary-600', test: (c) => c.tatHours === null },
 };

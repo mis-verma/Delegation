@@ -53,7 +53,7 @@ const TableRow = memo(({ instance, storeName, assignees, assigneeCount, storePen
       <td className={CELL_CLASS}>
         <div className="flex flex-wrap items-center gap-1.5">
           <RunStatusChips instance={instance} now={now} withVerification={false} />
-          {inLateWindow && lateUntil && <IconChip disc icon={AlarmClock} tone="bg-alert" label={`Fill by ${lateUntil}`} />}
+          {inLateWindow && lateUntil && <IconChip icon={AlarmClock} tone="bg-alert" label={`Fill by ${lateUntil}`} />}
         </div>
       </td>
 

@@ -1,14 +1,14 @@
 import type { LucideIcon } from 'lucide-react';
-import { Pill, type PillTone } from '../pill';
 import { cn } from '@/lib/utils';
+import { IconChip } from '../iconChip';
 
 export type StatusVariant = 'success' | 'warning' | 'critical' | 'neutral';
 
-const VARIANT_TONE: Record<StatusVariant, PillTone> = {
-  success: 'success',
-  warning: 'info',
-  critical: 'danger',
-  neutral: 'neutral',
+const TONE: Record<StatusVariant, string> = {
+  success: 'bg-success-strong',
+  warning: 'bg-gold-deep',
+  critical: 'bg-alert',
+  neutral: 'bg-solid-muted',
 };
 
 interface StatusBadgeProps {
@@ -17,11 +17,9 @@ interface StatusBadgeProps {
   label: string | number;
   title?: string;
   className?: string;
-  labelClassName?: string;
 }
 
-export const StatusBadge = ({ variant, icon, label, title, className, labelClassName }: StatusBadgeProps) => (
-  <Pill tone={VARIANT_TONE[variant]} icon={icon || undefined} dot={icon === false} title={title} className={cn(className, labelClassName)}>
-    {label}
-  </Pill>
+/** `IconChip` with a meaning instead of a colour. A neutral badge without an icon is only its words or count. */
+export const StatusBadge = ({ variant, icon, label, title, className }: StatusBadgeProps) => (
+  <IconChip icon={icon} tone={icon || variant !== 'neutral' ? TONE[variant] : undefined} label={label} title={title} className={cn('shrink-0', className)} />
 );

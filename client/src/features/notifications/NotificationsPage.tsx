@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Bell, BellRing, CheckCheck } from 'lucide-react';
-import { Button, EmptyState, InlineError, PageHeader, PANEL_CLASS, Skeleton, SlidingTabs, ToggleChip } from '../../components';
+import { Button, EmptyState, FilterPills, InlineError, PageHeader, PANEL_CLASS, Skeleton, SlidingTabs } from '../../components';
 import { cn } from '@/lib/utils';
 import type { Notification } from '../../api/notifications';
 import { haptic } from '../../lib/haptics';
@@ -77,13 +77,7 @@ export const NotificationsPage = () => {
             { value: 'unread', label: 'Unread', badge: unreadCount, badgeTone: 'danger' },
           ]}
         />
-        <div role="group" aria-label="Filter by kind" className="flex flex-wrap gap-2">
-          {KIND_FILTERS.map((f) => (
-            <ToggleChip key={f.value} on={kind === f.value} onClick={() => setKind(f.value)} className="pointer-coarse:min-h-11">
-              {f.label}
-            </ToggleChip>
-          ))}
-        </div>
+        <FilterPills label="Filter by kind" pills={KIND_FILTERS} active={kind} onPick={setKind} />
       </div>
 
       {loading && <ListSkeleton />}

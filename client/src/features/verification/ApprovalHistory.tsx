@@ -4,7 +4,7 @@ import { useCanReopen } from '../checklist/instance/useCanReopen';
 import { useReopenApprovalMutation } from '../checklist/hook';
 import { useOrgToday } from '../checklist/useOrgToday';
 import { monthsBack } from './decisionMonths';
-import { FilterPills, type FilterPill } from './FilterPills';
+import { FilterPills, type FilterPill } from '../../components/filterPills';
 import type { ReopenControl } from './HistoryDay';
 import { HistoryMonth } from './HistoryMonth';
 import type { ChecklistDecision, ChecklistDecisionResult } from './useChecklistDecisions';

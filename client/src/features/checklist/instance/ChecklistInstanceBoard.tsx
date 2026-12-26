@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { Clock, AlarmClock, CalendarClock, CheckCircle2, Inbox } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { EmptyState } from '../../../components';
+import { IconChip, EmptyState } from '../../../components';
 import { ChecklistInstanceCard } from './ChecklistInstanceCard';
 import { getInstanceView } from '../checklistDisplay';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
@@ -44,7 +44,7 @@ const BoardColumn = memo(({ col, items, assigneesOf, storeNameOf }: BoardColumnP
         <h3 className="t-card truncate font-display font-bold text-text">{col.label}</h3>
       </div>
 
-      <span className="rounded-full bg-surface px-2 py-0.5 t-meta font-display font-semibold tabular-nums text-text-secondary ring-1 ring-inset ring-border/60">{items.length}</span>
+      <IconChip label={items.length} />
     </div>
 
     <div className="flex flex-col gap-2.5 lg:gap-3 lg:min-h-40">

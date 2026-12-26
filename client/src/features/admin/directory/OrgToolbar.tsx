@@ -115,7 +115,7 @@ export const OrgStatusSection = ({ value, onChange, counts }: {
       options={[
         { value: 'all', label: `All ${counts.all}`, icon: ListFilter, tone: 'bg-primary-600' },
         { value: 'active', label: `Active ${counts.active}`, icon: CheckCircle2, tone: 'bg-success-strong' },
-        { value: 'inactive', label: `Inactive ${counts.inactive}`, icon: CircleOff, tone: 'bg-text-muted' },
+        { value: 'inactive', label: `Inactive ${counts.inactive}`, icon: CircleOff, tone: 'bg-solid-muted' },
       ]}
       value={value}
       onChange={onChange}

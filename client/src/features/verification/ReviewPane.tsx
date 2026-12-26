@@ -161,13 +161,13 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
             {risk.sentBackTimes > 0 && (
               <IconChip
                 icon={CornerUpLeft}
-                tone="bg-danger"
+                tone="bg-alert"
                 label={risk.sentBackTimes === 1 ? 'Sent back once' : `Sent back ${risk.sentBackTimes} times`}
                 title="Total times questions in this run were sent back"
               />
             )}
             {risk.ticketsRaised > 0 && (
-              <IconChip icon={Ticket} tone="bg-danger" label={risk.ticketsRaised === 1 ? '1 ticket raised' : `${risk.ticketsRaised} tickets raised`} />
+              <IconChip icon={Ticket} tone="bg-alert" label={risk.ticketsRaised === 1 ? '1 ticket raised' : `${risk.ticketsRaised} tickets raised`} />
             )}
           </div>
         )}

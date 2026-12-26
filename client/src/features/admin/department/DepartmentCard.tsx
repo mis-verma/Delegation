@@ -64,7 +64,7 @@ export const DepartmentCard = memo(({
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
-          className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg text-white sm:size-11 sm:rounded-xl', department.isActive ? badgeTone(department.id).solid : 'bg-text-light')}
+          className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg text-white sm:size-11 sm:rounded-xl', department.isActive ? badgeTone(department.id).solid : 'bg-solid-muted')}
         >
           <Building2 className="size-4 sm:size-5" />
         </span>

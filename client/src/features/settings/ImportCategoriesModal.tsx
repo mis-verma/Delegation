@@ -77,7 +77,7 @@ const SubcategoryBreakdown = ({ rowName, subcategories }: SubcategoryBreakdownPr
             {sub.departmentId ? (
               <IconChip icon={Building2} label={sub.departmentName ?? 'Department'} title="Department" />
             ) : (
-              <IconChip icon={Building2} tone="bg-border" label="Uses category department" title={sub.departmentName ? `"${sub.departmentName}" did not match a department` : 'No department on this row'} />
+              <IconChip icon={Building2} tone="bg-solid-muted" label="Uses category department" title={sub.departmentName ? `"${sub.departmentName}" did not match a department` : 'No department on this row'} />
             )}
             {sub.priority && <PriorityChip meta={PRIORITY_CONFIG[sub.priority]} />}
             {sub.tatHours !== null && <IconChip icon={Clock} label={formatTatHours(sub.tatHours)} title="Due time" />}

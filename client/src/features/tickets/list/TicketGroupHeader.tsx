@@ -22,7 +22,7 @@ export const TicketGroupHeader = ({ label, groupBy, ticketCount, stats }: Ticket
       </div>
 
       {stats.total > 0 && (
-        <IconChip className="hidden sm:inline-flex shrink-0" icon={ListChecks} tone="bg-primary-600" label={`${stats.done}/${stats.total} checklist items`} labelClassName="tabular-nums" />
+        <IconChip className="hidden sm:inline-flex shrink-0" icon={ListChecks} tone="bg-primary-600" label={`${stats.done}/${stats.total} checklist items`} />
       )}
     </div>
   );

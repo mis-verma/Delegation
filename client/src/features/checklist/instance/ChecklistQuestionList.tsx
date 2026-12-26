@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { Ban, CheckCircle2, ChevronRight, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { PANEL_CLASS } from '../../../components';
+import { IconChip, PANEL_CLASS } from '../../../components';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
 import { formatDateTime, instanceDeadline } from '../checklistDisplay';
 import { groupQuestions, questionHref, type QuestionRow } from './questionView';
@@ -45,9 +45,7 @@ export const ChecklistQuestionList = ({ instances }: { instances: readonly Check
         <section key={group.key} aria-label={`${group.label} questions`} className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <h2 className="t-card font-display font-bold text-text">{group.label} questions</h2>
-            <span className="rounded-full bg-surface px-2 py-0.5 t-meta font-display font-semibold tabular-nums text-text-secondary ring-1 ring-inset ring-border/60">
-              {group.open > 0 ? `${group.open} to answer` : 'All answered'}
-            </span>
+            <IconChip label={group.open > 0 ? `${group.open} to answer` : 'All answered'} />
             <span className="h-px flex-1 bg-border/60" aria-hidden="true" />
           </div>
           <ul className={cn(PANEL_CLASS, 'flex flex-col divide-y divide-border/60 overflow-hidden')}>

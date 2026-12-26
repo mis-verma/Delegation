@@ -33,10 +33,10 @@ export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPen
         <p className="text-sm sm:t-card font-display font-semibold leading-snug text-text break-words">{item.label}</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {item.isCritical && (
-            <IconChip icon={Flag} tone="bg-danger" label="Critical" title="Critical question: a bad answer counts double against compliance" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />
+            <IconChip icon={Flag} tone="bg-alert" label="Critical" title="Critical question: a bad answer counts double against compliance" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />
           )}
-          {!item.isDone && item.sendBackNote && <IconChip icon={CornerUpLeft} tone="bg-danger" label="Sent back" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
-          {item.isDone && isFlaggedAnswer(item) && !interactive && <IconChip icon={AlertTriangle} tone="bg-warning" label="Flagged" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
+          {!item.isDone && item.sendBackNote && <IconChip icon={CornerUpLeft} tone="bg-alert" label="Sent back" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
+          {item.isDone && isFlaggedAnswer(item) && !interactive && <IconChip icon={AlertTriangle} tone="bg-gold-deep" label="Flagged" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
           {!item.isDone && requirementBadges.map((badge) => (
             <IconChip key={badge.label} icon={badge.icon} tone={badge.tone} label={badge.label} title={badge.title} iconOnlyOnMobile className={badge.label === 'Can mark N/A' ? `${ICON_WINDOW_CLASS} max-sm:hidden` : ICON_WINDOW_CLASS} />
           ))}

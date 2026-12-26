@@ -76,8 +76,7 @@ export const PhotoScoreCard = ({ item, instanceId, canWork, isLocked }: PhotoSco
         <li>
           <IconChip
             icon={needMore === 0 ? Check : Camera}
-            tone={needMore === 0 ? 'bg-success' : 'bg-warning'}
-            labelClassName={needMore === 0 ? 'text-success' : 'text-warning'}
+            tone={needMore === 0 ? 'bg-success-strong' : 'bg-gold-deep'}
             label={`${qualifying}/${item.requiredImageCount} ${item.requiresLivePhoto ? 'live ' : ''}${item.requiredImageCount === 1 ? 'photo' : 'photos'}${item.maxImageCount != null ? ` · max ${item.maxImageCount}` : ''}`}
           />
         </li>

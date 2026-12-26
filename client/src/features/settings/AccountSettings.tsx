@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { User as UserIcon, Phone, Mail, KeyRound, Eye, EyeOff, CalendarOff, Smartphone } from 'lucide-react';
-import { Input, Button, Skeleton, AvatarUpload, WeekdayPicker, weekdayShortName, RoleChip, InlineError } from '../../components';
+import { IconChip, Input, Button, Skeleton, AvatarUpload, WeekdayPicker, weekdayShortName, RoleChip, InlineError } from '../../components';
 import { resolveAvatarUrl } from '../../lib/uploadsBase';
 import { GetAppOptions } from '../getApp';
 import {
@@ -53,7 +53,7 @@ const WeekOffCard = ({ initial, isSaving, onSave, readOnly }: { initial: number[
     <SettingsCard
       icon={CalendarOff}
       title="Week off"
-      aside={<span className="rounded-full border border-border/60 bg-surface-hover/50 px-2 py-0.5 t-meta font-display font-semibold text-text-secondary">{days.length ? days.map(weekdayShortName).join(', ') : 'None'}</span>}
+      aside={<IconChip label={days.length ? days.map(weekdayShortName).join(', ') : 'None'} />}
       hint={readOnly ? 'An admin or PC sets your days off. Ask them if they need to change.' : "You won't get daily checklists on these days."}
     >
       <WeekdayPicker value={days} onChange={setDays} tone="off" maxSelected={6} disabled={readOnly} aria-label="Your weekly days off" />

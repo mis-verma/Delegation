@@ -137,7 +137,7 @@ export const ChecklistNaPage = () => {
             options={[
               { value: 'all', label: `All ${all.length}`, icon: ListFilter, tone: 'bg-primary-600' },
               { value: 'on', label: `N/A on ${onCount}`, icon: CheckCircle2, tone: 'bg-success-strong' },
-              { value: 'off', label: `N/A off ${all.length - onCount}`, icon: CircleOff, tone: 'bg-text-muted' },
+              { value: 'off', label: `N/A off ${all.length - onCount}`, icon: CircleOff, tone: 'bg-solid-muted' },
             ]}
             value={rule}
             onChange={setRule}

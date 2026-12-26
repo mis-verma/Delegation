@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { BadgeIconTile, CardFact, CardFacts, CompactCard, COMPACT_CARD_TITLE, EntityCardActions, MUTED_TONE, ROLE_LOOK, Switch } from '../../../components';
 import type { CustomRole } from '../../../api/customRoles';
 import { ROLE_META } from '../roleBadge';
-import { RolePill } from '../users/UserBits';
+import { RoleChip } from '../../../components/roleChip';
 import { peopleCount } from '../users/userDisplay';
 import { REACH_LABEL, roleBadgeTone } from './roleLookTone';
 
@@ -35,7 +35,7 @@ export const CustomRoleCard = memo(({ role, isUpdating, isDeleting, onEdit, onDe
       tags={
         <>
           <span className="t-meta font-display text-text-muted">Behaves like</span>
-          <RolePill role={role.baseRole} label={base.label} />
+          <RoleChip role={role.baseRole} label={base.label} />
         </>
       }
       phoneLine={[base.label, role.peopleCount === 0 ? 'Nobody yet' : peopleCount(role.peopleCount), !role.isActive && 'Turned off']}

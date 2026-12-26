@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Ban, Building2, CheckCheck, Copy, FileQuestion } from 'lucide-react';
-import { Button, Modal } from '../../../components';
+import { Button, Modal, ToggleChip } from '../../../components';
 import { NOTE_FIELD_CLASS } from '../../../components/textarea';
 import { haptic } from '../../../lib/haptics';
 
@@ -52,25 +52,12 @@ export const DeclineTicketDialog = ({ noun = 'ticket', open, ticketTitle, isPend
       <div className="flex flex-col gap-3">
         <p className="rounded-lg border border-border/60 bg-surface-hover/50 px-3 py-2 t-card font-display font-semibold text-text line-clamp-2 break-words">{ticketTitle}</p>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick reasons">
-          {quickReasons.map(({ label, icon: Icon }) => {
-            const active = trimmed === label;
-            return (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setReason(label)}
-                className={`inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 px-3 rounded-full border t-meta font-display font-semibold transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 ${
-                  active
-                    ? 'border-danger/40 bg-danger/10 text-danger'
-                    : 'border-border/60 bg-surface text-text-secondary hover:border-border-hover'
-                }`}
-              >
-                <Icon size={14} strokeWidth={2.25} aria-hidden="true" />
-                {label}
-              </button>
-            );
-          })}
+          {quickReasons.map(({ label, icon: Icon }) => (
+            <ToggleChip key={label} tone="danger" on={trimmed === label} onClick={() => setReason(label)}>
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
+            </ToggleChip>
+          ))}
         </div>
         <label htmlFor="decline-reason" className="t-label">Why are you declining it?</label>
         <textarea

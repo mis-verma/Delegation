@@ -3,7 +3,7 @@ import { StatusChip, type StatusChipStatus } from '../statusChip/StatusChip';
 import { PriorityChip } from '../priorityChip/PriorityChip';
 import { PRIORITY_MAP, STATUS_LABEL } from '../../features/tasks/taskDisplay';
 import { PRIORITY_CONFIG } from '../../features/tickets/ticketDisplay';
-import { BADGE_BASE, IconChip } from '../iconChip';
+import { IconChip } from '../iconChip';
 import { cn } from '../../lib/utils';
 import { labelDotClass } from '../../lib/labelColors';
 import type { AuditEntityType } from '../../api/auditLogs';
@@ -70,7 +70,7 @@ export const ActivityValue = ({
     return (
       <span className={`inline-flex flex-wrap items-center gap-1 ${dim}`}>
         {text.split(', ').map((name) => (
-          <IconChip key={name} disc icon={TagIcon} tone={name.startsWith('+') || name.startsWith('#') ? 'bg-text-muted' : labelDotClass(name)} label={name} />
+          <IconChip key={name} icon={TagIcon} tone={name.startsWith('+') || name.startsWith('#') ? 'bg-solid-muted' : labelDotClass(name)} label={name} />
         ))}
       </span>
     );
@@ -81,11 +81,6 @@ export const ActivityValue = ({
   }
 
   return (
-    <span
-      title={text}
-      className={cn(BADGE_BASE, 'max-w-64 border-border/60 bg-surface', side === 'before' ? 'text-text-muted' : 'text-text')}
-    >
-      <span className="truncate">{text}</span>
-    </span>
+    <IconChip label={text} title={text} className={cn('max-w-64', side === 'before' && 'text-text-muted')} />
   );
 };

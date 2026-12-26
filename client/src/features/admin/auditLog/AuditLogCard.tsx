@@ -53,7 +53,7 @@ export const AuditLogCard = memo(({ log, resolvers }: { log: AuditLog; resolvers
 
           {isDelete && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <IconChip icon={Trash2} tone="bg-danger" label="Removed for good" labelClassName="text-danger" />
+              <IconChip icon={Trash2} tone="bg-alert" label="Removed for good" />
             </div>
           )}
 
