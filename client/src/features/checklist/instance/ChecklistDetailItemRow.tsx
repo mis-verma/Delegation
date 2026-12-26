@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { memo, type ReactElement } from 'react';
+import { memo, useContext, type ReactElement } from 'react';
 import { AlertTriangle, Camera, Check, Copy, CornerUpLeft, History, ImageOff, MessageSquareText, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ROW_PILL, ROW_PILL_NEUTRAL } from './rowPill';
@@ -30,7 +30,8 @@ import { RaiseTicketAction } from './RaiseTicketAction';
 import { WaiveAction } from './WaiveAction';
 import { complianceReason, countsAgainstCompliance, waiveNotice } from '../checklistCompliance';
 import type { ChecklistInstanceItem } from '../../../api/checklistInstances';
-import { ItemNumberContext } from './itemNumber';
+import { lostMarks } from '../pointsScore';
+import { AuditRunContext, ItemNumberContext } from './itemNumber';
 import { isPhotoRating } from '../photoRating';
 
 const QUESTION_NOTE_MAX = 200;
@@ -117,7 +118,9 @@ export const DetailItemRow = memo(({
   const canEdit = canWork && !isLocked;
   const inlineRemark = (item.itemType === 'YES_NO' || item.itemType === 'PASS_FAIL') && !item.isNotApplicable;
   const remarkControl = <RemarkAddControl item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} />;
-  const reason = complianceReason(item);
+  // An audit shows the mark itself, so it needs no line on what counts against compliance.
+  const audit = useContext(AuditRunContext);
+  const reason = audit ? null : complianceReason(item);
   const waived = waiveNotice(item);
   const flags = itemFlags(item);
   const photos = photoBreakdown(item);
@@ -127,7 +130,7 @@ export const DetailItemRow = memo(({
   const showPhotoRule = item.requiredImageCount > 0 && !item.isNotApplicable && (!canEdit || item.isDone) && !isPhotoRating(item);
   const suggestedReasons = itemProblems(item);
   const showPickedPanel = selecting && picked && !!onNoteChange;
-  const showWaive = canWaive && (!!item.waivedAt || countsAgainstCompliance(item));
+  const showWaive = canWaive && (!!item.waivedAt || (audit ? lostMarks(item) : countsAgainstCompliance(item)));
   const showActionRow = selecting || canRaiseTicket || !!item.reviewTicketId || showWaive;
   // While reviewing, the add-remark button joins the action row instead of taking a row of its own.
   const remarkInRow = showActionRow && !inlineRemark;

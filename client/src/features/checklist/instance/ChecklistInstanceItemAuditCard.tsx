@@ -145,7 +145,7 @@ export const ChecklistInstanceItemAuditCard = memo(function ChecklistInstanceIte
 
       {submissions.length === 0 ? (
         <p className="text-sm text-text-muted">
-          Nobody to audit yet. Add people under "Who gets audited?" in the checklist builder.
+          Nobody to check yet. Add people under "Who gets checked?" in the checklist builder.
         </p>
       ) : (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-x-5 lg:items-start">
@@ -375,7 +375,7 @@ const SubmissionPanel = ({ item, submission, instanceId, storeName, isMe, intera
 
   return (
     <section
-      aria-label={`Audit for ${name}`}
+      aria-label={`Check for ${name}`}
       className="flex flex-col gap-4 animate-in fade-in duration-200 ease-out"
     >
       <div className="flex items-center gap-3 min-h-11">

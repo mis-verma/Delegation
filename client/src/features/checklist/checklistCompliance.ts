@@ -4,7 +4,7 @@ import { AUDIT_PASS_PCT, auditItemScore, auditMissedCritical, auditPasses, audit
 
 export type { AnswerVerdict };
 
-type Scorable = Pick<
+export type Scorable = Pick<
   ChecklistInstanceItem,
   'itemType' | 'isDone' | 'isNotApplicable' | 'sendBackCount' | 'reviewTicketId' | 'booleanAnswer' | 'textValue' | 'numericValue' | 'acceptableAnswers' | 'acceptableMin' | 'acceptableMax'
 > & { isCritical?: boolean; waivedAt?: string | null; waiveReason?: string | null; submissions?: readonly AuditPerson[] };
@@ -13,10 +13,8 @@ const auditScoreOf = (item: Scorable): number | null => (item.itemType === 'AUDI
 
 export const wasSentBack = (item: Pick<Scorable, 'sendBackCount'>): boolean => item.sendBackCount > 0;
 
-export const answerVerdict = (item: Scorable): AnswerVerdict | null => {
-  if (item.isNotApplicable) return null;
-  if (item.waivedAt) return null;
-  if (wasSentBack(item)) return 'bad';
+/** Good or bad by the question's own rule, whatever happened to it in review. */
+export const ruleVerdict = (item: Scorable): AnswerVerdict | null => {
   if (!item.isDone) return null;
   if (item.itemType === 'AUDIT') {
     const score = auditScoreOf(item);
@@ -40,6 +38,11 @@ export const answerVerdict = (item: Scorable): AnswerVerdict | null => {
   return null;
 };
 
+export const answerVerdict = (item: Scorable): AnswerVerdict | null => {
+  if (item.isNotApplicable || item.waivedAt) return null;
+  return wasSentBack(item) ? 'bad' : ruleVerdict(item);
+};
+
 const BOOLEAN_LABEL: Record<string, Record<string, string>> = {
   YES_NO: { YES: 'Yes', NO: 'No' },
   PASS_FAIL: { YES: 'Pass', NO: 'Fail' },
@@ -57,8 +60,8 @@ export const complianceReason = (item: Scorable): string | null => {
     const score = auditScoreOf(item);
     if (score === null) return null;
     return auditMissedCritical(item.submissions)
-      ? `Counts against compliance. A critical item was missed, so the audit fails (score ${auditPct(score)}%).`
-      : `Counts against compliance. The audit scored ${auditPct(score)}%, below the ${AUDIT_PASS_PCT}% pass line.`;
+      ? `Counts against compliance. A critical item was missed, so the team check fails (score ${auditPct(score)}%).`
+      : `Counts against compliance. The team check scored ${auditPct(score)}%, below the ${AUDIT_PASS_PCT}% pass line.`;
   }
   const accepted = item.acceptableAnswers ?? [];
   if (modelOf(item.itemType).scoring === 'range') {
@@ -94,7 +97,7 @@ export type RunScores = {
   criticalFailed: number;
 };
 
-export const runScores = (items: Scorable[]): RunScores => {
+export const runScores = (items: readonly Scorable[]): RunScores => {
   let total = 0;
   let done = 0;
   let scored = 0;

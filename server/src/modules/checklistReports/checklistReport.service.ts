@@ -88,12 +88,13 @@ export type ChecklistReport = {
 
 export const REPORT_NOTES = [
     "A person is counted on every checklist assigned to them. A department, a store and the overall total count each checklist once, even when several people share it, so a department can differ from the sum of its people.",
+    "Audits are not counted here. An audit has its own score, shown on the audit and in the submissions report.",
     "Checklists due = completed + missed. A checklist is due once its cutoff has passed or it is completed. One still open before its cutoff is shown as Open and is in no percentage.",
     "Completion % = completed / due. There is no partial credit for a checklist that is only partly filled.",
     "On time % = completed before the cutoff / completed. Met deadline % = completed before the cutoff / due, so a missed checklist counts against it. A checklist with no cutoff is due at the end of its day.",
     "Compliance % is pooled: the weighted good answers divided by the weighted checked answers (Answers checked counts each question once). A critical question counts double, for or against. It is never an average of people's percentages.",
     "Only completed questions with an accepted-answer rule are checked. A question a reviewer sent back counts as a failed check for the person who had done it, even if it was redone well, and even if it has no accepted-answer rule. Not applicable and waived questions are left out.",
-    "An audit counts as one checked answer worth its audit score: each person's ticked items divided by the items on their list, averaged across the people checked (people marked not applicable are left out). 80% or more is a pass and counts as an answer right; in Compliance % a 64% audit adds 0.64 of a good answer.",
+    "A team check counts as one checked answer worth its score: each person's ticked items divided by the items on their list, averaged across the people checked (people marked not applicable are left out). 80% or more is a pass and counts as an answer right; in Compliance % a 64% team check adds 0.64 of a good answer.",
     "A person's Compliance % covers the answers credited to them on the checklists assigned to them (the same on their own card and in every list), a department's the answers credited to its people, and a store's and the overall total every checked answer on those checklists, whoever gave it.",
     "This report covers every kind of checklist (daily, weekly, monthly and one-time), so its totals can be higher than the daily-only Fill report. A checklist that has not opened yet, has no questions, or is a daily one left unfinished on a holiday (with no extra working day covering it) is not counted.",
 ]
@@ -137,6 +138,7 @@ export type ChecklistPeriodReport = {
 }
 
 export const PERIOD_NOTES = [
+    "Audits are not counted here. An audit has its own score, shown on the audit and in the submissions report.",
     "Questions due counts every question in the checklists that ran in the period, so a daily checklist with 8 questions over 7 days is 56. A checklist that has not opened yet, has no questions, or is a daily one left on a holiday is not counted.",
     "Questions done counts answered questions and questions marked not applicable. Questions % = questions done / questions due.",
     "Completion % = checklists completed / checklists due, the same figure the score uses.",
@@ -257,6 +259,31 @@ const weightedGoodBody = sql`(CASE
     ELSE 0 END)`
 export const weightedScoredExpr = sql<number>`SUM(${weightedScoredBody})`
 export const weightedGoodExpr = sql<number>`SUM(${weightedGoodBody})`
+
+/**
+ * An audit's marks, the same way the app shows them (the client's pointsScore.ts): a rating is worth its scale and
+ * every other question with a good answer is worth one mark. An open question earns nothing, a team check earns its
+ * share of the mark, and N/A or waived questions are left out of both sides.
+ */
+const counted = sql`(${item.isNotApplicable} = 0 AND ${item.waivedAt} IS NULL)`
+const isRating = sql`${item.itemType} = 'RATING'`
+const ruleGood = sql`(
+    (${boolScored} AND JSON_CONTAINS(${item.acceptableAnswers}, JSON_QUOTE(${item.booleanAnswer})))
+    OR (${textScored} AND JSON_CONTAINS(${item.acceptableAnswers}, JSON_QUOTE(${item.textValue})))
+    OR (${numScored} AND (${item.acceptableMin} IS NULL OR ${item.numericValue} >= ${item.acceptableMin})
+        AND (${item.acceptableMax} IS NULL OR ${item.numericValue} <= ${item.acceptableMax}))
+)`
+export const marksMaxExpr = sql<number>`COALESCE(SUM(CASE
+    WHEN NOT ${counted} THEN 0
+    WHEN ${isRating} THEN GREATEST(COALESCE(${item.ratingScale}, 0), 0)
+    WHEN ${checkableQuestion} THEN 1
+    ELSE 0 END), 0)`
+export const marksEarnedExpr = sql<number>`COALESCE(SUM(CASE
+    WHEN NOT ${counted} OR ${item.isDone} = 0 THEN 0
+    WHEN ${isRating} THEN LEAST(GREATEST(COALESCE(${item.numericValue}, 0), 0), GREATEST(COALESCE(${item.ratingScale}, 0), 0))
+    WHEN ${item.itemType} = 'AUDIT' THEN COALESCE(${auditFraction}, 0)
+    WHEN ${ruleGood} THEN 1
+    ELSE 0 END), 0)`
 
 /** Whether the credited person is in this department or one that reports to it. */
 const creditedToDepartment = (departmentId: string) => sql`EXISTS (
@@ -535,6 +562,8 @@ export const checklistReportService = {
             gte(checklistInstances.periodStart, new Date(`${from}T00:00:00.000Z`)),
             lte(checklistInstances.periodStart, new Date(`${to}T00:00:00.000Z`)),
             parentNotDeletedExpr,
+            // An audit has its own score, so no checklist figure counts it.
+            eq(checklistInstances.scoringMode, "RULE"),
         ]
         if (storeId) runConditions.push(eq(checklistInstances.storeId, storeId))
         if (query.recurrence) runConditions.push(sql`${checklistInstances.recurrence} = ${query.recurrence}`)

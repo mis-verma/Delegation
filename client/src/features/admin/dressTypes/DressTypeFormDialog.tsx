@@ -96,7 +96,7 @@ export const DressTypeFormDialog = ({ onClose, dressType, onCreated, prefillName
       onClose={requestClose}
       icon={<Shirt className="w-5 h-5" />}
       title={isEditing ? 'Edit dress type' : 'New dress type'}
-      description="A dress type has its own list of things to check in an audit."
+      description="A dress type has its own list of things to look at in a team check."
       size="sm"
       footer={footer}
     >

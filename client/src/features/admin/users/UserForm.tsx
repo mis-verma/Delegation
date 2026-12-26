@@ -841,7 +841,7 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
                 <FormField
                   htmlFor="dressTypeId"
                   label="Dress type (optional)"
-                  hint="An audit checks them against this type's list. No type uses their gender's list."
+                  hint="A team check looks at them against this type's list. No type uses their gender's list."
                 >
                   <Controller
                     control={control}

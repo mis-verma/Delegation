@@ -14,6 +14,7 @@ import { ScheduleSummary, type ScheduleSummaryProps } from '../ScheduleSummary';
 import { SummaryFigures, SummaryLine } from '../SummaryList';
 import { STEPS } from '../builderModel';
 import { peopleCount } from '../useStorePeople';
+import { useAuditBuilder } from '../embeddedBuilder';
 import type { ItemDraft } from '../../itemDraft';
 import type { ChecklistResponseMode } from '../../../../../api/checklistDefinitions';
 
@@ -142,6 +143,7 @@ export const BuilderReviewStep = ({
   const droppedAssignees = assigneeIds.length - keptAssignees.length;
 
   const outcome = outcomeOf(sectionValidity.filter((valid) => !valid).length, hasPeople, isEditing);
+  const audit = useAuditBuilder();
   const questionHint = [plural(named.length, 'question'), photos > 0 && `${photos} with a photo`, critical > 0 && `${critical} critical`].filter(Boolean).join(' · ');
 
   return (
@@ -177,6 +179,7 @@ export const BuilderReviewStep = ({
     >
       <ReviewCard step={0} valid={sectionValidity[0]} onEdit={onEditSection}>
         <div className="flex min-w-0 flex-col gap-0.5">
+          {audit && <span className="t-meta font-semibold text-text-secondary">Audit</span>}
           <span className={cn('break-words t-card font-display font-semibold', name.trim() ? 'text-text' : 'text-text-muted')}>{name.trim() || 'No name yet'}</span>
           <span className="break-words text-sm text-text-muted">{description.trim() || 'No description'}</span>
         </div>

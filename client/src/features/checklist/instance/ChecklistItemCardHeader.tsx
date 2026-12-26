@@ -7,7 +7,8 @@ import { ICON_WINDOW_CLASS } from './iconWindow';
 import { ITEM_TYPE_ICON, itemRequirementBadges } from './checklistItemIcon';
 import { formatDateTime, isFlaggedAnswer } from '../checklistDisplay';
 import { useCanReopen } from './useCanReopen';
-import { ItemNumberContext } from './itemNumber';
+import { AuditRunContext, ItemNumberContext } from './itemNumber';
+import { ItemMark } from './ItemMark';
 import { useAuth } from '../../../context/AuthContext';
 import type { ChecklistInstanceItem } from '../../../api/checklistInstances';
 
@@ -23,6 +24,7 @@ interface ChecklistItemCardHeaderProps {
 export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPending, subtitle, hidePhotoBadge }: ChecklistItemCardHeaderProps) => {
   const canReopen = useCanReopen();
   const number = useContext(ItemNumberContext);
+  const audit = useContext(AuditRunContext);
   const { user } = useAuth();
   const by = item.completedByName ? ` by ${item.completedBy === user?.id ? 'you' : item.completedByName}` : '';
   const requirementBadges = itemRequirementBadges(item).filter((badge) => !hidePhotoBadge || badge.label === 'Can mark N/A');
@@ -33,7 +35,7 @@ export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPen
         <p className="text-sm sm:t-card font-display font-semibold leading-snug text-text break-words">{item.label}</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {item.isCritical && (
-            <IconChip icon={Flag} tone="bg-alert" label="Critical" title="Critical question: a bad answer counts double against compliance" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />
+            <IconChip icon={Flag} tone="bg-alert" label="Critical" title={audit ? 'Critical question' : 'Critical question: a bad answer counts double against compliance'} iconOnlyOnMobile className={ICON_WINDOW_CLASS} />
           )}
           {!item.isDone && item.sendBackNote && <IconChip icon={CornerUpLeft} tone="bg-alert" label="Sent back" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
           {item.isDone && isFlaggedAnswer(item) && !interactive && <IconChip icon={AlertTriangle} tone="bg-gold-deep" label="Flagged" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
@@ -46,6 +48,7 @@ export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPen
           <p className="hidden t-meta text-text-muted font-display sm:block">Completed {formatDateTime(item.completedAt)}{by}</p>
         )}
       </div>
+      <ItemMark item={item} className="pt-0.5" />
       {interactive && item.isDone && onReopen && canReopen && (
         <button
           type="button"

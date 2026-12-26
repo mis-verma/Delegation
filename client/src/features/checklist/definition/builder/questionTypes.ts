@@ -33,14 +33,14 @@ export const QUESTION_TYPES: QuestionTypeEntry[] = [
   { id: 'QR_SCAN', label: 'QR / barcode', hint: 'Scan a code, optionally a set one', icon: ScanLine, group: 'verify', patch: { itemType: 'QR_SCAN' } },
   { id: 'GPS', label: 'Location', hint: 'Prove they were on site', icon: MapPin, group: 'verify', patch: { itemType: 'GPS' } },
   { id: 'CASH_TALLY', label: 'Cash tally', hint: 'Count against an expected amount', icon: Wallet, group: 'verify', patch: { itemType: 'CASH_TALLY' } },
-  { id: 'AUDIT', label: 'Audit', hint: 'Check a named list of people, one by one', icon: ClipboardCheck, group: 'verify', patch: { itemType: 'AUDIT' } },
+  { id: 'AUDIT', label: 'Team check', hint: 'Check a named list of people, one by one', icon: ClipboardCheck, group: 'verify', patch: { itemType: 'AUDIT' } },
 ];
 
 const SHORT_LABEL: Record<string, string> = {
   YES_NO: 'Y/N', PASS_FAIL: 'Pass/Fail', MULTIPLE_CHOICE: 'Choice', DROPDOWN: 'Dropdown', TEXT_BOX: 'Text',
   NUMBER_ENTRY: 'Number', DATE_TIME: 'Date', RATING: 'Rating', CHECKBOX: 'Tick', PHOTO: 'Photo',
   VIDEO_UPLOAD: 'Video', SIGNATURE: 'Sign', DUAL_SIGNATURE: '2 signs', QR_SCAN: 'QR', GPS: 'Location',
-  CASH_TALLY: 'Cash', AUDIT: 'Audit',
+  CASH_TALLY: 'Cash', AUDIT: 'Team check',
 };
 
 export const shortQuestionLabel = (entry: QuestionTypeEntry): string => SHORT_LABEL[entry.id] ?? entry.label;

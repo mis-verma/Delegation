@@ -22,7 +22,7 @@ export const FormerPersonCard = memo(({ person, onOpen }: { person: FormerPerson
         <CardFact icon={Building2} name="Department" quiet={!departmentName} title={departmentName ?? undefined}>{departmentName ?? 'No department'}</CardFact>
         <CardFact icon={Store} name="Store" quiet={!storeName} title={storeName ?? undefined}>{storeName ?? 'No store'}</CardFact>
         <CardFact icon={ClipboardList} name="Checklists" quiet={person.runsAssigned === 0} className="tabular-nums">{filledText(person)}</CardFact>
-        <CardFact icon={ScanSearch} name="Audits on them" quiet={auditsOnThem === 0} className="tabular-nums">{auditsOnThem === 0 ? 'No audits' : plural(auditsOnThem, 'audit')}</CardFact>
+        <CardFact icon={ScanSearch} name="Team checks on them" quiet={auditsOnThem === 0} className="tabular-nums">{auditsOnThem === 0 ? 'No team checks' : plural(auditsOnThem, 'team check')}</CardFact>
       </CardFacts>
     </CompactCard>
   );

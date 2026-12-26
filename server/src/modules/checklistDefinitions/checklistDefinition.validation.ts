@@ -31,6 +31,8 @@ const accessoriesByTypeSchema = z
         return kept.length ? Object.fromEntries(kept) : null
     })
 
+const BOOLEAN_TYPES = new Set(["YES_NO", "PASS_FAIL"])
+
 type AccessoryLists = {
     itemType?: string | null
     accessories?: string[] | null
@@ -39,6 +41,12 @@ type AccessoryLists = {
     accessoriesByType?: Record<string, string[]> | null
     criticalAccessories?: string[] | null
     accessoryPoints?: Record<string, number> | null
+}
+
+/** In an audit, Yes (or Pass) earns the mark unless the question names another good answer. */
+export const goodAnswersFor = (item: { itemType?: string | null; acceptableAnswers?: string[] | null }, isAudit: boolean): string[] | null => {
+    if (item.acceptableAnswers?.length) return item.acceptableAnswers
+    return isAudit && BOOLEAN_TYPES.has(item.itemType ?? "") ? ["YES"] : null
 }
 
 export const criticalAccessoriesFor = (item: AccessoryLists): string[] | null => {

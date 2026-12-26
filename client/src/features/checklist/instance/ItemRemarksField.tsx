@@ -42,7 +42,7 @@ const COPY: Record<Mode, { title: string; hint: string; placeholder: string; sav
 };
 
 const AUDIT_NA_COPY = {
-  hint: "Say why there's nobody to check today. The whole audit counts as done, and the reviewer sees your reason.",
+  hint: "Say why there's nobody to check today. The whole check counts as done, and the reviewer sees your reason.",
   placeholder: 'e.g. Store was closed today',
 };
 

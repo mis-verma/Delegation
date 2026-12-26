@@ -26,6 +26,10 @@ const rating = (instanceId: string, numericValue: number | null, extra: Partial<
     id: createId(), instanceId, label: "Rate it", itemType: "RATING" as const, ratingScale: 5, numericValue, isDone: numericValue !== null, ...extra,
 })
 
+const yesNo = (instanceId: string, booleanAnswer: "YES" | "NO" | null, extra: Partial<typeof checklistInstanceItems.$inferInsert> = {}) => ({
+    id: createId(), instanceId, label: "Clean?", itemType: "YES_NO" as const, acceptableAnswers: ["YES"], booleanAnswer, isDone: booleanAnswer !== null, ...extra,
+})
+
 beforeAll(async () => {
     assertThrowawayDatabase()
     await settingsService.init()
@@ -43,6 +47,11 @@ beforeAll(async () => {
         rating(auditRun, null),
         rating(auditRun, 5, { isNotApplicable: true }),
         rating(auditRun, 1, { waivedAt: new Date() }),
+        yesNo(auditRun, "YES"),
+        yesNo(auditRun, "YES", { sendBackCount: 1 }),
+        yesNo(auditRun, "NO"),
+        yesNo(auditRun, null),
+        yesNo(auditRun, "YES", { acceptableAnswers: null }),
         { id: createId(), instanceId: auditRun, label: "Tick", itemType: "STANDARD", isDone: true },
         { id: createId(), instanceId: dailyRun, label: "Open?", itemType: "YES_NO", isDone: true, booleanAnswer: "YES", acceptableAnswers: ["YES"] },
     ])
@@ -57,11 +66,11 @@ afterAll(async () => {
 })
 
 describe("audit score in the submissions report", () => {
-    it("counts rating points the way the run's own Audit score does", async () => {
+    it("adds rating stars and one mark for each good answer, the way the run's own Audit score does", async () => {
         const page = await checklistSubmissionsService.list(checklistSubmissionsQuerySchema.parse({ storeIds: storeId, from: "2031-05-01", to: "2031-05-31", status: "all" }))
         const audit = page.rows.find((r) => r.id === auditRun)!
-        expect(audit).toMatchObject({ scoringMode: "POINTS", pointsEarned: 7, pointsMax: 15, pointsPct: 46.7 })
+        expect(audit).toMatchObject({ scoringMode: "POINTS", pointsEarned: 9, pointsMax: 19, pointsPct: 47.4 })
         const daily = page.rows.find((r) => r.id === dailyRun)!
-        expect(daily).toMatchObject({ scoringMode: "RULE", pointsMax: 0, pointsPct: null, compliancePct: 100 })
+        expect(daily).toMatchObject({ scoringMode: "RULE", compliancePct: 100 })
     })
 })

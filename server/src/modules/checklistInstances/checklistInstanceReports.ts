@@ -30,7 +30,7 @@ import { hasExtraDay, isIdleHolidayRun, loadOffDayRules, type RunAssignee } from
 import { isRankable, metDeadlinePct, onTimeOfFinishedPct, pooledCompliancePct, runCompletionPct, tallyRuns, type RunOutcome } from "../scores/scoreFormulas.js"
 import { isAdminOrPc } from "../../utils/roles.js"
 import { clockParts } from "../../utils/clock.js"
-import { parentNotDeletedExpr, paginate, buildMeta, isHod, instanceInWholeDepartmentCondition, instanceInTeamCondition, headTeamOf, dayStartUtc } from "./checklistInstanceShared.js"
+import { notAuditExpr, parentNotDeletedExpr, paginate, buildMeta, isHod, instanceInWholeDepartmentCondition, instanceInTeamCondition, headTeamOf, dayStartUtc } from "./checklistInstanceShared.js"
 import { addRunQuestions, emptyQuestionTally, fillCountsOf, type FillCounts, type QuestionTally } from "./fillCounts.js"
 import { foldDayStates } from "./foldDayStates.js"
 import { exhibitionDayCover } from "./exhibitionRunPlan.js"
@@ -269,6 +269,7 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
         gt(checklistInstances.periodEnd, new Date(startMs)),
         lte(checklistInstances.periodStart, new Date(endMs)),
         parentNotDeletedExpr,
+        notAuditExpr,
     ]
     if (storeId) conditions.push(eq(checklistInstances.storeId, storeId))
     if (!isAdminOrPc(user.role)) {

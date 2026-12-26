@@ -104,7 +104,7 @@ const SETTINGS: readonly QuestionSetting[] = [
   { fields: ['cashExpectedAmount'], fits: bothOf('CASH_TALLY'), text: (d) => `Expected: ${d.cashExpectedAmount || 'not set'}` },
   { fields: ['gpsTargetLat', 'gpsTargetLng', 'gpsRadiusMeters'], fits: bothOf('GPS'), text: (d) => (d.gpsTargetLat ? `Within ${d.gpsRadiusMeters || '?'} m of a set spot` : 'Any location') },
   { fields: ['qrExpectedValue'], fits: bothOf('QR_SCAN'), text: (d) => (d.qrExpectedValue.trim() ? `Code: ${d.qrExpectedValue.trim()}` : 'Any code') },
-  { fields: ['auditUserIds'], fits: bothOf('AUDIT'), text: (d) => `People to audit: ${d.auditUserIds.length}` },
+  { fields: ['auditUserIds'], fits: bothOf('AUDIT'), text: (d) => `People to check: ${d.auditUserIds.length}` },
   {
     fields: ['accessories', 'accessoriesFemale', 'accessoriesMale', 'accessoriesByType', 'criticalAccessories', 'accessoryPoints'],
     fits: bothOf('AUDIT'),

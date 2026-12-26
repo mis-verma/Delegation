@@ -24,9 +24,9 @@ describe('formatRunDay', () => {
 describe('submissionResult', () => {
   const rules = { compliancePct: 75, compliant: 3, scored: 4 };
 
-  it('shows the audit score for a points checklist', () => {
+  it('shows the marks an audit scored', () => {
     expect(submissionResult({ ...rules, scoringMode: 'POINTS', pointsEarned: 12, pointsMax: 15, pointsPct: 80 }))
-      .toEqual({ audit: true, pct: 80, detail: '12 / 15 points', count: '12 / 15' });
+      .toEqual({ audit: true, pct: 80, detail: '12 / 15 marks', count: '12 / 15' });
   });
 
   it('has no audit score when nothing on the run is worth points', () => {

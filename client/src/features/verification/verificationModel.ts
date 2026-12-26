@@ -1,4 +1,4 @@
-import { runScores } from '../checklist/checklistCompliance';
+import { scoresOf } from '../checklist/pointsScore';
 import { conditionalPhoto, itemFlags, photoBreakdown } from '../checklist/instance/reviewFlags';
 import type { ChecklistInstance } from '../../api/checklistInstances';
 
@@ -53,8 +53,8 @@ export interface ChecklistRisk {
   needsAttention: boolean;
 }
 
-export const computeRisk = (instance: Pick<ChecklistInstance, 'items'>): ChecklistRisk => {
-  const scores = runScores(instance.items);
+export const computeRisk = (instance: Pick<ChecklistInstance, 'items' | 'scoringMode'>): ChecklistRisk => {
+  const scores = scoresOf(instance);
   let badAnswers = 0;
   let missingPhotos = 0;
   let reusedPhotos = 0;

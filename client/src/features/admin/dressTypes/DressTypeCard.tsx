@@ -54,8 +54,8 @@ export const DressTypeCard = memo(({ type, busy, onToggleActive, onEdit, onDelet
     >
       <CardFacts>
         <CardFact icon={Users} name="People with this type" quiet={people === 0} className="tabular-nums">{peopleText}</CardFact>
-        <CardFact icon={ClipboardCheck} name="Audit questions that use it" quiet={questions === 0} className="tabular-nums">
-          {questions === 0 ? 'Not in audits' : `${questions} audit ${questions === 1 ? 'question' : 'questions'}`}
+        <CardFact icon={ClipboardCheck} name="Team checks that use it" quiet={questions === 0} className="tabular-nums">
+          {questions === 0 ? 'Not in team checks' : `${questions} team ${questions === 1 ? 'check' : 'checks'}`}
         </CardFact>
       </CardFacts>
     </CompactCard>

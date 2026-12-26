@@ -7,6 +7,7 @@ import { PhotoRulesPanel } from './PhotoRulesPanel';
 import { SettingBlock, SettingList, SettingRow, SettingSwitch } from './SettingRow';
 import { booleanLabelsOf } from './questionSettings';
 import { isScorableType, modelOf, type ScoringKind } from '../../questionTypes/model';
+import { useAuditBuilder } from './embeddedBuilder';
 import type { ChecklistItemType } from '../../../../api/checklistDefinitions';
 import type { ItemDraft } from '../itemDraft';
 
@@ -226,7 +227,26 @@ const OptionsFields = ({ draft, onChange }: ItemTypeFieldsProps) => (
   </SettingBlock>
 );
 
+const MARK_HINT = '1 mark. None picked = no mark';
+
 type GoodAnswer = 'NONE' | 'YES' | 'NO';
+
+/** An audit always marks a Yes/No, so there is no "Not scored" to pick. Yes is the good answer until No is. */
+const MarkedBoolean = ({ draft, onChange }: ItemTypeFieldsProps) => {
+  const { yes, no } = booleanLabelsOf(draft);
+  const noIsGood = draft.acceptableAnswers[0] === 'NO';
+  return (
+    <SettingRow label="Good answer">
+      <Segmented<'YES' | 'NO'>
+        label="Which answer earns the mark"
+        value={noIsGood ? 'NO' : 'YES'}
+        onChange={(next) => onChange({ acceptableAnswers: [next] })}
+        options={[{ value: 'YES', label: yes }, { value: 'NO', label: no }]}
+      />
+      <p className="t-meta text-text-muted">{noIsGood ? `${no} earns 1 mark, ${yes} earns 0.` : `${yes} earns 1 mark, ${no} earns 0.`}</p>
+    </SettingRow>
+  );
+};
 
 const GoodBoolean = ({ draft, onChange }: ItemTypeFieldsProps) => {
   const { yes, no } = booleanLabelsOf(draft);
@@ -250,12 +270,13 @@ const GoodBoolean = ({ draft, onChange }: ItemTypeFieldsProps) => {
 };
 
 const GoodOptions = ({ draft, onChange }: ItemTypeFieldsProps) => {
+  const audit = useAuditBuilder();
   const { options, acceptableAnswers: accepted } = draft;
   if (options.length < 2) return null;
   const toggle = (option: string) =>
     onChange({ acceptableAnswers: accepted.includes(option) ? accepted.filter((answer) => answer !== option) : [...accepted, option] });
   return (
-    <SettingRow label="Good answers" hint="Others lower the score">
+    <SettingRow label="Good answers" hint={audit ? MARK_HINT : 'Others lower the score'}>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <ToggleChip key={option} tone="good" on={accepted.includes(option)} onClick={() => toggle(option)}>{option}</ToggleChip>
@@ -266,7 +287,7 @@ const GoodOptions = ({ draft, onChange }: ItemTypeFieldsProps) => {
 };
 
 const GoodRange = ({ draft, onChange }: ItemTypeFieldsProps) => (
-  <SettingRow label="Good answers" hint="Others lower the score">
+  <SettingRow label="Good answers" hint={useAuditBuilder() ? MARK_HINT : 'Others lower the score'}>
     <div className="flex flex-wrap items-end gap-3">
       <Input
         id={fid(draft, 'good-min')}
@@ -323,12 +344,28 @@ const GOOD_ANSWER_BY_SCORING: Record<ScoringKind, FieldRenderer> = {
   range: GoodRange,
 };
 
+const GoodAnswerFields = (props: ItemTypeFieldsProps) => {
+  const audit = useAuditBuilder();
+  const { itemType } = props.draft;
+  const { scoring } = modelOf(itemType);
+  // In an audit a rating's stars are its marks, so it has no good answer to set.
+  if (!scoring || (audit && itemType === 'RATING')) return null;
+  if (audit && scoring === 'boolean') return <MarkedBoolean {...props} />;
+  const Fields = GOOD_ANSWER_BY_SCORING[scoring];
+  return <Fields {...props} />;
+};
+
+const criticalHint = (itemType: ChecklistItemType, audit: boolean) => {
+  if (audit) return 'Flagged for the reviewer. It carries the same mark.';
+  return isScorableType(itemType) ? 'A bad answer counts double.' : 'Counts double if sent back.';
+};
+
 const FlagFields = ({ draft, onChange }: ItemTypeFieldsProps) => (
   <>
     <SettingSwitch
       id={fid(draft, 'critical')}
       label="Critical"
-      hint={isScorableType(draft.itemType) ? 'A bad answer counts double.' : 'Counts double if sent back.'}
+      hint={criticalHint(draft.itemType, useAuditBuilder())}
       checked={draft.isCritical}
       onChange={(isCritical) => onChange({ isCritical })}
     />
@@ -344,13 +381,11 @@ const FlagFields = ({ draft, onChange }: ItemTypeFieldsProps) => (
 
 export const ItemTypeConfigFields = (props: ItemTypeFieldsProps) => {
   const { itemType } = props.draft;
-  const { scoring } = modelOf(itemType);
   const TypeFields = FIELDS_BY_TYPE[itemType];
-  const GoodAnswerFields = scoring && GOOD_ANSWER_BY_SCORING[scoring];
   return (
     <SettingList>
       <TypeFields {...props} />
-      {GoodAnswerFields && <GoodAnswerFields {...props} />}
+      <GoodAnswerFields {...props} />
       <FlagFields {...props} />
     </SettingList>
   );

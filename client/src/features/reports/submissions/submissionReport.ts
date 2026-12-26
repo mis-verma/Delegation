@@ -1,13 +1,19 @@
 import type { ChecklistInstanceItem } from '../../../api/checklistInstances';
 import { answerVerdict, runScores, type RunScores } from '../../checklist/checklistCompliance';
-import { totalPoints, type PointsTally } from '../../checklist/pointsScore';
+import { itemPoints, totalPoints, type PointsTally } from '../../checklist/pointsScore';
 
 export type ItemOutcome = 'compliant' | 'not_compliant' | 'na' | 'waived' | 'answered' | 'open';
 
-export const itemOutcome = (item: ChecklistInstanceItem): ItemOutcome => {
+/** An audit question is compliant when its final answer took every mark. */
+const auditVerdict = (item: ChecklistInstanceItem) => {
+  const points = item.isDone ? itemPoints(item) : null;
+  return points && (points.earned === points.max ? 'good' : 'bad');
+};
+
+export const itemOutcome = (item: ChecklistInstanceItem, audit = false): ItemOutcome => {
   if (item.isNotApplicable) return 'na';
   if (item.waivedAt) return 'waived';
-  const verdict = answerVerdict(item);
+  const verdict = audit ? auditVerdict(item) : answerVerdict(item);
   if (verdict === 'good') return 'compliant';
   if (verdict === 'bad') return 'not_compliant';
   return item.isDone ? 'answered' : 'open';
@@ -38,8 +44,8 @@ export interface ReportSection extends ReportTally {
   items: ChecklistInstanceItem[];
 }
 
-const tally = (items: ChecklistInstanceItem[]): ReportTally => {
-  const outcomes = items.map(itemOutcome);
+const tally = (items: ChecklistInstanceItem[], audit: boolean): ReportTally => {
+  const outcomes = items.map((item) => itemOutcome(item, audit));
   return {
     questions: items.length,
     answered: items.filter((i) => i.isDone || i.isNotApplicable).length,
@@ -55,7 +61,7 @@ const sectionLabel = (item: Pick<ChecklistInstanceItem, 'floor' | 'section'>) =>
   [item.floor, item.section].filter((part): part is string => !!part?.trim()).join(' › ') || 'General';
 
 /** Groups questions in the order they appear, so the report reads like the checklist itself. */
-export const buildReport = (items: readonly ChecklistInstanceItem[]): { total: ReportTally; sections: ReportSection[] } => {
+export const buildReport = (items: readonly ChecklistInstanceItem[], audit = false): { total: ReportTally; sections: ReportSection[] } => {
   const ordered = [...items].sort((a, b) => a.order - b.order);
   const groups = new Map<string, ChecklistInstanceItem[]>();
   for (const item of ordered) {
@@ -64,8 +70,8 @@ export const buildReport = (items: readonly ChecklistInstanceItem[]): { total: R
     if (list) list.push(item);
     else groups.set(key, [item]);
   }
-  const sections = [...groups.entries()].map(([key, list]) => ({ key, label: sectionLabel(list[0]), items: list, ...tally(list) }));
-  return { total: tally(ordered), sections };
+  const sections = [...groups.entries()].map(([key, list]) => ({ key, label: sectionLabel(list[0]), items: list, ...tally(list, audit) }));
+  return { total: tally(ordered, audit), sections };
 };
 
 /** When the first question was answered: the closest thing a run has to a start time. */

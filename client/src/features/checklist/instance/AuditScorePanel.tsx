@@ -1,86 +1,89 @@
-import { memo, useMemo } from 'react';
-import { Building2, Layers, User } from 'lucide-react';
+import { memo, useMemo, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { PANEL_CLASS } from '../../../components';
 import { useAssignableUsersQuery } from '../hook';
-import { floorPoints, totalPoints, type PointScorable } from '../pointsScore';
+import { floorPoints, marksText, totalPoints, type PointScorable, type PointsTally, type SectionTally } from '../pointsScore';
 import { complianceToneClass } from '../checklistDisplay';
 
+type Items = readonly PointScorable[];
+
+const isAnswered = (section: SectionTally) => section.answered === section.scored;
+
+const Tile = ({ label, tone = 'text-text', children }: { label: string; tone?: string; children: ReactNode }) => (
+  <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border/60 px-3 py-2.5">
+    <dt className="t-meta font-medium text-text-muted">{label}</dt>
+    <dd className={cn('t-stat font-display font-bold leading-none tabular-nums', tone)}>{children}</dd>
+  </div>
+);
+
 interface AuditScorePanelProps {
-  items: readonly PointScorable[];
-  className?: string;
+  items: Items;
+  /** Every question is answered, so the score is final and takes its colour. */
+  complete: boolean;
 }
 
-const Figure = ({ earned, max, pct }: { earned: number; max: number; pct: number | null }) => (
-  <span className="flex shrink-0 items-baseline gap-2 tabular-nums font-display">
-    <span className="t-meta text-text-muted">{earned}/{max}</span>
-    <span className={cn('t-card font-bold', pct === null ? 'text-text-light' : complianceToneClass(pct))}>
-      {pct === null ? '-' : `${pct}%`}
-    </span>
+/** What an audit scored: marks earned of the marks on offer, then the same as a percentage. */
+export const AuditScorePanel = memo(function AuditScorePanel({ items, complete }: AuditScorePanelProps) {
+  const total = useMemo(() => totalPoints(items), [items]);
+  if (total.pct === null) return null;
+  const tone = complete ? complianceToneClass(total.pct) : undefined;
+  return (
+    <section aria-label="Audit score" className="flex flex-col gap-2">
+      <dl className="grid grid-cols-2 gap-2">
+        <Tile label="Audit score">
+          {marksText(total.earned)}
+          <span className="t-card font-semibold text-text-muted"> / {marksText(total.max)}</span>
+        </Tile>
+        <Tile label="Audit compliance" tone={tone}>{total.pct}%</Tile>
+      </dl>
+      <AuditSections items={items} />
+    </section>
+  );
+});
+
+/** Coloured once everything in it is answered, like the total. */
+const Figure = ({ tally, complete, strong = false }: { tally: PointsTally; complete: boolean; strong?: boolean }) => (
+  <span className="flex shrink-0 items-baseline gap-2 font-display tabular-nums">
+    <span className="t-meta text-text-muted">{marksText(tally.earned)}/{marksText(tally.max)}</span>
+    {tally.pct !== null && <span className={cn('min-w-10 text-right font-bold', strong ? 't-card' : 't-meta', complete ? complianceToneClass(tally.pct) : 'text-text-secondary')}>{tally.pct}%</span>}
   </span>
 );
 
-export const AuditScorePanel = memo(function AuditScorePanel({ items, className }: AuditScorePanelProps) {
-  const { data: people = [] } = useAssignableUsersQuery();
+/** The score of each floor and section. Nothing for an audit without sections. */
+export const AuditSections = memo(function AuditSections({ items }: { items: Items }) {
+  const floors = useMemo(() => floorPoints(items), [items]);
+  const { data: people } = useAssignableUsersQuery();
   const nameById = useMemo(
-    () => new Map(people.map((p) => [p.id, `${p.firstName}${p.lastName ? ` ${p.lastName}` : ''}`])),
+    () => new Map(people?.map((p) => [p.id, [p.firstName, p.lastName].filter(Boolean).join(' ')])),
     [people],
   );
-  const floors = useMemo(() => floorPoints(items), [items]);
-  const total = useMemo(() => totalPoints(items), [items]);
-
-  if (total.max === 0) return null;
+  if (!floors.some((f) => f.floor || f.sections.some((s) => s.section))) return null;
 
   return (
-    <section aria-label="Audit score" className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3.5 sm:p-4', className)}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white" aria-hidden="true">
-            <Building2 size={15} strokeWidth={2.5} />
-          </span>
-          <span className="t-card font-display font-bold text-text">Audit score</span>
-        </span>
-        <span className="flex items-baseline gap-2 tabular-nums font-display">
-          <span className="t-meta font-medium text-text-muted">{total.earned} of {total.max} points</span>
-          <span className={cn('t-section font-bold', total.pct === null ? 'text-text-light' : complianceToneClass(total.pct))}>
-            {total.pct === null ? '-' : `${total.pct}%`}
-          </span>
-        </span>
-      </div>
-
-      <ul className="flex flex-col gap-2">
-        {floors.map((floor) => (
-          <li key={floor.floor ?? 'none'} className="flex flex-col gap-1.5 rounded-xl border border-border/60 bg-surface-hover/25 p-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <span className="flex min-w-0 items-center gap-1.5 t-meta font-display font-bold text-text">
-                <Layers size={14} className="shrink-0 text-text-muted" aria-hidden />
-                <span className="min-w-0 truncate">{floor.floor ?? 'No floor'}</span>
-              </span>
-              <Figure earned={floor.earned} max={floor.max} pct={floor.pct} />
+    <ul aria-label="Score by section" className="flex flex-col divide-y divide-border/50 rounded-xl border border-border/60 px-3">
+      {floors.map((floor) => (
+        <li key={floor.floor ?? ''} className="flex flex-col py-1.5">
+          {floor.floor && (
+            <div className="flex min-h-8 items-center justify-between gap-3">
+              <span className="min-w-0 truncate t-card font-display font-bold text-text">{floor.floor}</span>
+              <Figure tally={floor} complete={floor.sections.every(isAnswered)} strong />
             </div>
-
-            <ul className="flex flex-col divide-y divide-border/40">
-              {floor.sections.map((section) => (
-                <li key={section.key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-1.5">
-                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span className="min-w-0 truncate t-meta font-display font-semibold text-text-secondary">
-                      {section.section ?? 'No section'}
-                    </span>
-                    {section.sectionOwnerId && (
-                      <span className="flex min-w-0 items-center gap-1 t-meta font-display text-text-muted">
-                        <User size={12} className="shrink-0" aria-hidden />
-                        <span className="min-w-0 truncate">{nameById.get(section.sectionOwnerId) ?? 'Unknown'}</span>
-                      </span>
-                    )}
-                    <span className="t-meta tabular-nums text-text-light">{section.answered}/{section.scored} answered</span>
+          )}
+          <ul className="flex flex-col">
+            {floor.sections.map((section) => (
+              <li key={section.key} className="flex min-h-8 items-center justify-between gap-3">
+                <span className="min-w-0 truncate t-meta text-text-secondary">
+                  <span className="font-semibold">{section.section ?? 'No section'}</span>
+                  <span className="text-text-muted">
+                    {' '}{section.answered}/{section.scored} answered
+                    {section.sectionOwnerId && nameById.has(section.sectionOwnerId) && `, ${nameById.get(section.sectionOwnerId)}`}
                   </span>
-                  <Figure earned={section.earned} max={section.max} pct={section.pct} />
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
-    </section>
+                </span>
+                <Figure tally={section} complete={isAnswered(section)} />
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
   );
 });

@@ -70,21 +70,21 @@ export const formatRunPeriod = (start: string, end: string) => {
 export { dayKey, keyToDate } from '../../../lib/dayKey';
 
 export interface SubmissionResult {
-  /** An audit scores points; every other checklist scores right answers. */
+  /** An audit scores marks; every other checklist scores right answers. */
   audit: boolean;
   pct: number | null;
-  /** The count behind the percentage: "12 / 15 points" or "3 / 4 right". */
+  /** The count behind the percentage: "12 / 15 marks" or "3 / 4 right". */
   detail: string;
   /** The same count for a narrow column: "12 / 15" or "3 / 4", or "-" when nothing scores. */
   count: string;
 }
 
-/** What a submission scored: the audit score for a points checklist, compliance for the rest. */
+/** What a submission scored: the audit score for an audit, compliance for the rest. */
 export const submissionResult = (r: Pick<ChecklistSubmissionRow, 'scoringMode' | 'pointsEarned' | 'pointsMax' | 'pointsPct' | 'compliancePct' | 'compliant' | 'scored'>): SubmissionResult => {
   if (r.scoringMode === 'POINTS') {
     const max = r.pointsMax ?? 0;
     const earned = r.pointsEarned ?? 0;
-    return { audit: true, pct: max ? r.pointsPct ?? null : null, detail: `${earned} / ${max} points`, count: max ? `${earned} / ${max}` : '-' };
+    return { audit: true, pct: max ? r.pointsPct ?? null : null, detail: `${earned} / ${max} marks`, count: max ? `${earned} / ${max}` : '-' };
   }
   return { audit: false, pct: r.compliancePct, detail: `${r.compliant} / ${r.scored} right`, count: r.scored ? `${r.compliant} / ${r.scored}` : '-' };
 };

@@ -58,7 +58,7 @@ const RULES: readonly SettingRule[] = [
   },
   { setting: 'includeOnLeave', applies: (s) => s.recurrence === 'DAILY', value: (s) => s.includeOnLeave, text: (s) => (s.includeOnLeave ? 'People on leave fill it too' : 'People on leave skip it') },
   { setting: 'responseMode', applies: always, value: (s) => s.responseMode, text: (s) => RESPONSE_MODE_LABEL[s.responseMode] },
-  { setting: 'scoringMode', applies: always, value: (s) => s.scoringMode, text: (s) => (s.scoringMode === 'RULE' ? 'Scored by good answers' : 'Scored by points') },
+  { setting: 'scoringMode', applies: always, value: (s) => s.scoringMode, text: (s) => (s.scoringMode === 'RULE' ? 'A checklist, counted in scores' : 'An audit, kept out of scores') },
   { setting: 'reviewers', applies: always, value: (s) => [...s.reviewerIds].sort(), text: (s) => (s.reviewerIds.length ? plural(s.reviewerIds.length, 'approver') : 'No approvers') },
 ];
 

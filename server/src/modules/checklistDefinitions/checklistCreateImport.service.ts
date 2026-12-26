@@ -13,12 +13,13 @@ import type { CreateChecklistDefinitionInput } from "./checklistDefinition.valid
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { canStayOpen, isTimedRecurrence, lateWindowProblem, sameOpenAndCloseProblem } from "./lateWindow.js"
 import { parseClockText, parseDateText, parseDayCount, parseTimeSlot } from "./checklistImportTimes.js"
-import { answerItemFields, CHOICE_ANSWER_MODES, DEFAULT_ANSWER_MODE, parseOptions, readAnswerMode, readAuditItems, type AnswerMode } from "./checklistCreateAnswer.js"
+import { answerItemFields, CHOICE_ANSWER_MODES, DEFAULT_ANSWER_MODE, parseOptions, readAnswerMode, readAuditAnswer, readAuditItems, readIsAudit, type AnswerMode } from "./checklistCreateAnswer.js"
 
 export type CreateImportRawRow = {
     rowIndex: number
     checklistName: string
     recurrenceText: string
+    kindText: string
     question: string
     answerText: string
     optionsText: string
@@ -52,6 +53,7 @@ export type CreateImportMatchedRow = {
     answer: AnswerMode
     // The Answer text was filled but is not a known type, so the default was used.
     answerUnknown?: boolean
+    isAudit?: boolean
     options: string[]
     auditPeople?: { ids: string[]; unmatched: string[] }
     times?: RowTimes
@@ -67,7 +69,7 @@ export type CreateImportItemPreview = {
     answer: AnswerMode
     options: string[]
     conflict: boolean
-    /** Only for an audit: what to tick, and who is checked. */
+    /** Only for a team check: what to tick, and who is checked. */
     audit?: { accessories: string[]; criticalAccessories: string[]; auditUserIds: string[] }
 }
 
@@ -75,6 +77,8 @@ export type CreateImportGroupPreview = {
     key: string
     checklistName: string
     recurrence: ChecklistRecurrence | null
+    /** Scored by marks and kept out of the checklist scores. One row saying so is enough. */
+    isAudit: boolean
     rowIndexes: number[]
     items: CreateImportItemPreview[]
     personIds: string[]
@@ -118,6 +122,8 @@ const HEADER_ALIASES: Record<string, keyof Omit<CreateImportRawRow, "rowIndex">>
     "type": "recurrenceText",
     "recurrence": "recurrenceText",
     "frequency": "recurrenceText",
+    "kind": "kindText",
+    "checklist or audit": "kindText",
     "question": "question",
     "task": "question",
     "item": "question",
@@ -237,6 +243,7 @@ const buildRowFromRecord = (record: SheetRecord, rowIndex: number): CreateImport
         rowIndex,
         checklistName: mapped.checklistName ?? "",
         recurrenceText: mapped.recurrenceText ?? "",
+        kindText: mapped.kindText ?? "",
         question: mapped.question ?? "",
         answerText: mapped.answerText ?? "",
         optionsText: mapped.optionsText ?? "",
@@ -317,26 +324,27 @@ export const buildGroupPreviews = (rows: CreateImportMatchedRow[]): CreateImport
         const key = groupKeyOf(row.raw.checklistName, row.recurrence)
         let group = groups.get(key)
         if (!group) {
-            group = { key, checklistName: row.raw.checklistName, recurrence: row.recurrence, rowIndexes: [], items: [], personIds: [], unmatchedPeople: [], storeIds: [], unmatchedStores: [], opensTime: null, cutoffTime: null, lateUntilTime: null, dueDate: null, earlyDays: null, lateDays: null, staysOpen: null, timeConflict: false, timeProblems: [] }
+            group = { key, checklistName: row.raw.checklistName, recurrence: row.recurrence, isAudit: false, rowIndexes: [], items: [], personIds: [], unmatchedPeople: [], storeIds: [], unmatchedStores: [], opensTime: null, cutoffTime: null, lateUntilTime: null, dueDate: null, earlyDays: null, lateDays: null, staysOpen: null, timeConflict: false, timeProblems: [] }
             groups.set(key, group)
         }
         group.rowIndexes.push(row.rowIndex)
+        if (row.isAudit) group.isAudit = true
 
         if (row.raw.question.trim()) {
             const existingItem = group.items.find((i) => i.label.trim().toLowerCase() === row.raw.question.trim().toLowerCase())
-            const isAudit = row.answer === "AUDIT"
-            const options = isAudit || CHOICE_ANSWER_MODES.has(row.answer) ? row.options : []
+            const isTeamCheck = row.answer === "AUDIT"
+            const options = isTeamCheck || CHOICE_ANSWER_MODES.has(row.answer) ? row.options : []
             const auditUserIds = row.auditPeople?.ids ?? []
             if (!existingItem) {
                 group.items.push({
                     label: row.raw.question.trim(), answer: row.answer, options, conflict: false,
-                    ...(isAudit ? { audit: { ...readAuditItems(options), auditUserIds } } : {}),
+                    ...(isTeamCheck ? { audit: { ...readAuditItems(options), auditUserIds } } : {}),
                 })
             }
             else if (existingItem.answer !== row.answer || (options.length > 0 && existingItem.options.join("|") !== options.join("|"))) existingItem.conflict = true
-            // The same audit repeated on more rows adds the people named there.
+            // The same team check repeated on more rows adds the people named there.
             else if (existingItem.audit) existingItem.audit.auditUserIds = [...new Set([...existingItem.audit.auditUserIds, ...auditUserIds])]
-            if (isAudit) group.unmatchedPeople.push(...(row.auditPeople?.unmatched ?? []).filter((name) => !group.unmatchedPeople.includes(name)))
+            if (isTeamCheck) group.unmatchedPeople.push(...(row.auditPeople?.unmatched ?? []).filter((name) => !group.unmatchedPeople.includes(name)))
         }
 
         if (row.raw.personName.trim()) {
@@ -384,6 +392,8 @@ export const dueScheduleFor = (group: Pick<CreateImportGroupInput, "recurrence" 
     staysOpen: group.staysOpen,
 })
 
+const shortRowList = (rows: readonly string[]) => `${rows.slice(0, 5).join(", ")}${rows.length > 5 ? ` and ${rows.length - 5} more` : ""}`
+
 export const checklistCreateImportService = {
     async parseFile(buffer: Buffer, mimetype: string): Promise<{ rows: CreateImportRawRow[]; warnings: string[] }> {
         const { records, warnings } = await parseSheetRecords(buffer, mimetype)
@@ -405,18 +415,23 @@ export const checklistCreateImportService = {
 
         const people = allUsers.map(({ firstName, lastName, ...u }) => ({ ...u, name: personLabel({ firstName, lastName }) }))
         const unknownAnswers: string[] = []
+        const unknownKinds: string[] = []
         const rows: CreateImportMatchedRow[] = rawRows.map((raw) => {
             const storeMatch = matchExactOrFuzzy(raw.storeName, allStores, (s) => s.name)
             const personMatch = matchPerson(raw.personName, people, { storeId: storeMatch.match?.id })
 
             const recurrence = parseRecurrenceText(raw.recurrenceText)
-            const answer = readAnswerMode(raw.answerText)
+            const auditAnswer = readAuditAnswer(raw.answerText, !!raw.optionsText || !!raw.auditPeopleText)
+            const answer = auditAnswer ?? readAnswerMode(raw.answerText)
+            const kind = readIsAudit(raw.kindText)
+            if (kind === null) unknownKinds.push(`row ${raw.rowIndex + 1} "${raw.kindText}"`)
             if (!answer) unknownAnswers.push(`row ${raw.rowIndex + 1} "${raw.answerText}"`)
             return {
                 rowIndex: raw.rowIndex,
                 raw: { checklistName: raw.checklistName, recurrenceText: raw.recurrenceText, question: raw.question, personName: raw.personName, storeName: raw.storeName },
                 answer: answer ?? DEFAULT_ANSWER_MODE,
                 answerUnknown: !answer,
+                isAudit: !!kind || auditAnswer === "YES_NO",
                 options: parseOptions(raw.optionsText),
                 ...(answer === "AUDIT" ? { auditPeople: matchAuditPeople(raw.auditPeopleText, people, storeMatch.match?.id) } : {}),
                 times: readRowTimes(raw, recurrence),
@@ -434,9 +449,10 @@ export const checklistCreateImportService = {
             existingNames: existing.map((d) => d.name.trim().toLowerCase()),
             stores: allStores,
             users: people.map(({ id, name, email }) => ({ id, name, email })),
-            warnings: unknownAnswers.length
-                ? [`Unknown type, set to Y/N + proof: ${unknownAnswers.slice(0, 5).join(", ")}${unknownAnswers.length > 5 ? ` and ${unknownAnswers.length - 5} more` : ""}.`]
-                : [],
+            warnings: [
+                ...(unknownAnswers.length ? [`Unknown type, set to Y/N + proof: ${shortRowList(unknownAnswers)}.`] : []),
+                ...(unknownKinds.length ? [`Unknown kind, set to Checklist: ${shortRowList(unknownKinds)}.`] : []),
+            ],
         }
     },
 
@@ -451,6 +467,7 @@ export const checklistCreateImportService = {
                 const input: CreateChecklistDefinitionInput = {
                     name: group.name,
                     recurrence: group.recurrence,
+                    scoringMode: group.isAudit ? "POINTS" : "RULE",
                     storeIds: group.storeIds,
                     assigneeIds: group.assigneeIds,
                     ...dueScheduleFor(group, startDate),

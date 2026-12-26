@@ -2,7 +2,7 @@ import { CircleDashed, Eye, Send, ShieldCheck, ShieldX, type LucideIcon } from '
 import type { ChecklistRecurrence } from '../../api/checklistDefinitions';
 import type { ChecklistVerificationStatus, ChecklistInstanceItem } from '../../api/checklistInstances';
 import type { StatusChipStatus } from '../../components/statusChip';
-import { runScores } from './checklistCompliance';
+import { isPointsScored, scoresOf } from './pointsScore';
 import { GOOD_FROM, FAIR_FROM } from '../../lib/scoreBands';
 import { ORG_TZ_OFFSET_MS, orgDayKey, startOfOrgDay } from './orgTime';
 import { formatClock12, formatDayMonth, formatDayMonthUtc, formatDayMonthYear, formatDayMonthYearUtc, formatDayTimeUtc, formatDayYearTime } from '../../lib/dateFormat';
@@ -25,10 +25,10 @@ export const formatDate = (iso: string) => formatDayMonthYearUtc(new Date(iso));
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** "Exhibition" for a run on an exhibition day (whole-exhibition or fresh each day), else the recurrence name. */
-export const runCadenceLabel = (instance: { recurrence: keyof typeof RECURRENCE_LABEL; periodStart: string; periodEnd: string; exhibition?: boolean }): string =>
+export const runCadenceLabel = (instance: { recurrence: keyof typeof RECURRENCE_LABEL; periodStart: string; periodEnd: string; exhibition?: boolean; scoringMode?: string | null }): string =>
   instance.exhibition || (instance.recurrence === 'DAILY' && new Date(instance.periodEnd).getTime() - new Date(instance.periodStart).getTime() > DAY_MS)
     ? 'Exhibition'
-    : RECURRENCE_LABEL[instance.recurrence];
+    : isPointsScored(instance) ? `${RECURRENCE_LABEL[instance.recurrence]} audit` : RECURRENCE_LABEL[instance.recurrence];
 
 export const formatPeriodSpan = (instance: { periodStart: string; periodEnd: string }, short = false): string => {
   const fmt = short ? formatDateShort : formatDate;
@@ -347,10 +347,10 @@ export type InstanceView = {
   dueInDays: number | null;
 };
 
-type ViewableInstance = InstanceWindow & { items: ChecklistInstanceItem[]; verificationStatus: ChecklistVerificationStatus; completedFirstAt?: string | null };
+type ViewableInstance = InstanceWindow & { items: ChecklistInstanceItem[]; verificationStatus: ChecklistVerificationStatus; completedFirstAt?: string | null; scoringMode?: string | null };
 
 export const getInstanceView = (instance: ViewableInstance, now: number = Date.now()): InstanceView => {
-  const scores = runScores(instance.items);
+  const scores = scoresOf(instance);
   const isComplete = instance.items.length > 0 && instance.items.every(i => i.isDone || i.isNotApplicable);
   const overdue = isInstanceOverdue(instance, isComplete, now);
   const closed = !isComplete

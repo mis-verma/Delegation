@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { buildGroupPreviews, dueScheduleFor, fillBlankCells, groupKeyOf, parseRecurrenceText, readRowTimes, scheduleTimesFor, type CreateImportMatchedRow, type CreateImportRawRow } from "./checklistCreateImport.service.js"
-import { ANSWER_MODES, ANSWER_MODE_TEXT, answerItemFields, parseAnswerMode, parseOptions, readAnswerMode, readAuditItems, type AnswerMode } from "./checklistCreateAnswer.js"
+import { ANSWER_MODES, ANSWER_MODE_TEXT, answerItemFields, parseAnswerMode, parseOptions, readAnswerMode, readAuditAnswer, readAuditItems, readIsAudit, type AnswerMode } from "./checklistCreateAnswer.js"
 import { checklistCreateImportPublishSchema } from "./checklistCreateImport.validation.js"
 
-const row = (over: Partial<CreateImportMatchedRow["raw"]> & { rowIndex: number; answer?: AnswerMode; options?: string[]; auditPeople?: CreateImportMatchedRow["auditPeople"]; personId?: string | null; storeId?: string | null }): CreateImportMatchedRow => ({
+const row = (over: Partial<CreateImportMatchedRow["raw"]> & { rowIndex: number; answer?: AnswerMode; options?: string[]; auditPeople?: CreateImportMatchedRow["auditPeople"]; isAudit?: boolean; personId?: string | null; storeId?: string | null }): CreateImportMatchedRow => ({
     rowIndex: over.rowIndex,
     raw: {
         checklistName: over.checklistName ?? "Stock & Tagging",
@@ -15,6 +15,7 @@ const row = (over: Partial<CreateImportMatchedRow["raw"]> & { rowIndex: number; 
     answer: over.answer ?? "YES_PHOTO_NO_REMARKS",
     options: over.options ?? [],
     auditPeople: over.auditPeople,
+    isAudit: over.isAudit,
     recurrence: parseRecurrenceText(over.recurrenceText ?? "Daily"),
     personId: over.personId === undefined ? "u1" : over.personId,
     personMatchConfidence: over.personId === null ? "none" : "exact",
@@ -278,7 +279,26 @@ describe("cells left empty under a checklist's first row", () => {
     })
 })
 
-describe("audit rows", () => {
+describe("audits in the sheet", () => {
+    it("reads the answer Audit as a Yes/No with a mark, unless it names items or people to check", () => {
+        expect(readAuditAnswer("Audit", false)).toBe("YES_NO")
+        expect(readAuditAnswer(" audit ", true)).toBe("AUDIT")
+        expect(readAuditAnswer("Yes/No", false)).toBeNull()
+        expect(readAnswerMode("Team check")).toBe("AUDIT")
+    })
+
+    it("reads the Kind column", () => {
+        expect(["Audit", "checklist", "", "weekly"].map(readIsAudit)).toEqual([true, false, false, null])
+    })
+
+    it("makes the whole checklist an audit when one of its rows is", () => {
+        const [group] = buildGroupPreviews([row({ rowIndex: 1 }), row({ rowIndex: 2, question: "Lights off", isAudit: true })])
+        expect(group).toMatchObject({ isAudit: true, items: [{ answer: "YES_PHOTO_NO_REMARKS" }, { label: "Lights off" }] })
+        expect(buildGroupPreviews([row({ rowIndex: 1 })])[0]!.isAudit).toBe(false)
+    })
+})
+
+describe("team check rows", () => {
     const audit = (rowIndex: number, auditPeople: CreateImportMatchedRow["auditPeople"], options: string[] = []) => row({ rowIndex, question: "Uniform", answer: "AUDIT", options, auditPeople })
 
     it("reads a star as critical and keeps a comma inside brackets", () => {

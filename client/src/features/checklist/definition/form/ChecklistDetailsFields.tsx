@@ -1,4 +1,4 @@
-import { Eye, Shapes, Type } from 'lucide-react';
+import { ClipboardCheck, Eye, Gauge, ListChecks, Shapes, Type } from 'lucide-react';
 import { Input, Textarea, ToggleChip } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { useDebouncedValue } from '../../../../lib/useDebouncedValue';
@@ -6,9 +6,17 @@ import { ChecklistIconTile } from '../ChecklistIconTile';
 import { CHECKLIST_ICON_MAP, CHECKLIST_ICON_KEYS } from '../checklistIconMap';
 import { onRadioKeyDown } from '../builder/radioGroupKeys';
 import { BuilderColumns, BuilderSection } from '../builder/BuilderSection';
-import type { ChecklistIcon } from '../../../../api/checklistDefinitions';
+import { ChoiceTiles, type ChoiceOption } from '../builder/ChoiceTile';
+import type { ChecklistIcon, ChecklistScoringMode } from '../../../../api/checklistDefinitions';
+
+const KIND_OPTIONS: readonly ChoiceOption<ChecklistScoringMode>[] = [
+  { value: 'RULE', label: 'Checklist', hint: 'Daily work. Counts in everyone’s scores', icon: ListChecks },
+  { value: 'POINTS', label: 'Audit', hint: 'Yes = 1, No = 0. Not in checklist scores', icon: ClipboardCheck },
+];
 
 interface ChecklistDetailsFieldsProps {
+  scoringMode: ChecklistScoringMode;
+  onScoringModeChange: (value: ChecklistScoringMode) => void;
   name: string;
   onNameChange: (value: string) => void;
   description: string;
@@ -39,6 +47,8 @@ const ICON_NAME: Partial<Record<ChecklistIcon, string>> = {
 };
 
 export const ChecklistDetailsFields = ({
+  scoringMode,
+  onScoringModeChange,
   name,
   onNameChange,
   description,
@@ -68,6 +78,10 @@ export const ChecklistDetailsFields = ({
         </BuilderSection>
       }
     >
+      <BuilderSection title="What it is" icon={Gauge} tone="bg-vivid-sky">
+        <ChoiceTiles label="What it is" options={KIND_OPTIONS} value={scoringMode} tone="bg-vivid-sky" onChange={onScoringModeChange} className="grid-cols-2" />
+      </BuilderSection>
+
       <BuilderSection title="Name and description" icon={Type} tone="bg-vivid-sky">
         <div className="flex flex-col gap-1.5">
           <Input

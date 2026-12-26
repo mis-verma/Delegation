@@ -5,7 +5,7 @@ import { firstFilledList, type AuditSetup } from '../builder/auditLists';
 import { modelOf } from '../../questionTypes/model';
 import { NEEDS_OPTIONS, parseOptions } from './answerTypes';
 import { DEFAULT_CUTOFF_TIME, DEFAULT_LATE_UNTIL_TIME, DEFAULT_OPENS_TIME } from '../builder/builderModel';
-import { RECURRENCE_LABEL, canStayOpen, defaultDayWindow, staysOpenFor, type DayWindow } from '../../recurrenceRegistry';
+import { RECURRENCE_LABEL, auditStaysOpen, canStayOpen, defaultDayWindow, staysOpenFor, type DayWindow } from '../../recurrenceRegistry';
 import { clockLabel } from '../builder/scheduleSummary';
 import { hasScheduleTimeMismatch, isTimedRecurrence, lateWindowProblem } from '../builder/scheduleWindow';
 
@@ -28,6 +28,7 @@ export type EditableGroup = ScheduleTimes & {
   key: string;
   name: string;
   recurrence: ChecklistRecurrence | '';
+  isAudit: boolean;
   excluded: boolean;
   items: EditableItem[];
   personIds: string[];
@@ -62,6 +63,7 @@ export const toEditable = (g: CreateImportGroupPreview, found: { guesses?: NameG
   key: g.key,
   name: g.checklistName,
   recurrence: isRecurrence(g.recurrence) ? g.recurrence : '',
+  isAudit: g.isAudit,
   excluded: false,
   items: g.items.map((i, index) => ({ id: `${g.key}#${index}`, label: i.label, answer: i.answer, optionsText: i.answer === 'AUDIT' ? '' : i.options.join(' | '), conflict: i.conflict, audit: { ...EMPTY_AUDIT, ...i.audit } })),
   personIds: g.personIds,
@@ -76,7 +78,7 @@ export const toEditable = (g: CreateImportGroupPreview, found: { guesses?: NameG
   dueDate: g.dueDate,
   earlyDays: g.earlyDays,
   lateDays: g.lateDays,
-  staysOpen: g.staysOpen ?? false,
+  staysOpen: g.staysOpen ?? (g.isAudit && !g.dueDate && auditStaysOpen(g.recurrence ?? '')),
   timeConflict: g.timeConflict,
   unread: g.timeProblems,
 });
@@ -101,9 +103,16 @@ export const toEditableGroups = (preview: CreateImportPreviewResponse): Editable
   return preview.groups.map((g) => toEditable(g, { guesses: guessesIn(g, preview), exists: existing.has(g.checklistName.trim().toLowerCase()) }));
 };
 
+// Making it an audit, or changing how often an audit runs, sets the schedule an audit starts out with.
+const auditSchedule = (g: EditableGroup, patch: Partial<EditableGroup>): Partial<EditableGroup> => {
+  const recurrence = patch.recurrence ?? g.recurrence;
+  if (patch.isAudit) return auditStaysOpen(recurrence) ? { staysOpen: true } : {};
+  return g.isAudit && patch.recurrence !== undefined ? { staysOpen: auditStaysOpen(recurrence) } : {};
+};
+
 // An edit settles what it touches: a new name is no longer the taken one, and a guess goes with the person or store it named.
 export const patchGroup = (g: EditableGroup, patch: Partial<EditableGroup>): EditableGroup => {
-  const next = { ...g, ...patch, failure: null };
+  const next = { ...g, ...patch, ...auditSchedule(g, patch), failure: null };
   const kept = { person: new Set(next.personIds), store: new Set(next.storeIds) };
   return {
     ...next,
@@ -119,7 +128,7 @@ export const needsMoreOptions = (item: Pick<EditableItem, 'answer' | 'optionsTex
 
 const auditMissing = ({ answer, audit }: EditableItem): string | null => {
   if (answer !== 'AUDIT') return null;
-  if (audit.auditUserIds.length === 0) return 'pick who gets audited';
+  if (audit.auditUserIds.length === 0) return 'pick who gets checked';
   return firstFilledList(audit) ? null : 'add at least one item to tick';
 };
 
@@ -280,6 +289,7 @@ const timesPayload = (g: EditableGroup, batch: ScheduleTimes) => {
 export const toGroupPayload = (g: EditableGroup, batch: ScheduleTimes): CreateImportGroupPayload => ({
   name: g.name.trim(),
   recurrence: g.recurrence as ChecklistRecurrence,
+  isAudit: g.isAudit || undefined,
   storeIds: g.storeIds,
   assigneeIds: g.personIds,
   items: g.items.map((i) => ({
@@ -357,6 +367,6 @@ const whenText = (g: EditableGroup, batch?: ScheduleState): string =>
 
 /** A checklist in two short lines: how often and when, then where, how much and who. With `batch`, as it will be created. */
 export const describeGroup = (g: EditableGroup, stores: readonly { id: string; name: string }[], batch?: ScheduleState) => ({
-  when: g.recurrence ? `${RECURRENCE_LABEL[g.recurrence]} · ${whenText(g, batch)}` : 'How often?',
+  when: g.recurrence ? `${RECURRENCE_LABEL[g.recurrence]}${g.isAudit ? ' audit' : ''} · ${whenText(g, batch)}` : 'How often?',
   where: [shortList(namesOf(g.storeIds, stores)) || 'No store yet', plural(g.items.length, 'question'), peopleText(g.personIds.length)].join(' · '),
 });

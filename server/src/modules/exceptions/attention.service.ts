@@ -17,6 +17,7 @@ import {
 } from "../../db/schema/index.js"
 import { closedFromPastDayExpr, localNowSql, missedFromPastDayExpr, runClosingSql, runDeadlineSql } from "../checklistInstances/checklistMissedRun.js"
 import { isHod, parentNotDeletedExpr } from "../checklistInstances/checklistInstance.service.js"
+import { notAuditExpr } from "../checklistInstances/checklistInstanceShared.js"
 import { notificationService } from "../notifications/notification.service.js"
 import { scoreService } from "../scores/score.service.js"
 import { notIdleHolidayRunSql } from "../scores/offDayRules.js"
@@ -178,10 +179,10 @@ const loadTodayRuns = async (where: SQL | undefined, now: number): Promise<Today
 }
 
 /**
- * Scores leaves out an unfinished run due on a Sunday or holiday, so the day grid does too. While it can still be
- * filled it stays in view.
+ * Scores leaves out audits, and an unfinished run due on a Sunday or holiday, so the day grid does too. While that
+ * run can still be filled it stays in view.
  */
-const countsInScoresSql = sql`(${runDeadlineSql} > ${localNowSql} OR ${notIdleHolidayRunSql("`ChecklistInstance`")})`
+const countsInScoresSql = sql`(${notAuditExpr} AND (${runDeadlineSql} > ${localNowSql} OR ${notIdleHolidayRunSql("`ChecklistInstance`")}))`
 
 const loadDailyFill = async (where: SQL | undefined, from: string, to: string, today: string): Promise<Map<string, Map<string, { total: number; missed: number; done: number }>>> => {
     const dueDay = sql<string>`DATE_FORMAT(DATE_SUB(${runDeadlineSql}, INTERVAL 1 SECOND), '%Y-%m-%d')`

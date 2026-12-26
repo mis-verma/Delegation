@@ -24,7 +24,7 @@ import { useStorePeople, splitByVisible, peopleCount } from './useStorePeople';
 import { revealAfterRender, questionFieldOf } from './reveal';
 import { BuilderSchedulePanel } from './BuilderSchedulePanel';
 import { canOfferLateWindow, hasScheduleTimeMismatch, isDateBeforeToday, isTimedRecurrence, lateWindowProblem } from './scheduleWindow';
-import { PICKER_SIZE, RECURRENCE_REGISTRY, defaultDayWindow, staysOpenFor } from '../../recurrenceRegistry';
+import { PICKER_SIZE, RECURRENCE_REGISTRY, auditStaysOpen, defaultDayWindow, staysOpenFor } from '../../recurrenceRegistry';
 import { BuilderAssignPanel } from './BuilderAssignPanel';
 import { BuilderQuestionsStep } from './BuilderQuestionsStep';
 import { BuilderQuickAdd } from './BuilderQuickAdd';
@@ -33,7 +33,7 @@ import { BuilderStepper } from './wizard/BuilderStepper';
 import { BuilderStepFrame } from './wizard/BuilderStepFrame';
 import { BuilderReviewStep } from './wizard/BuilderReviewStep';
 import { BuilderFooter } from './wizard/BuilderFooter';
-import { EmbeddedBuilderContext } from './embeddedBuilder';
+import { AuditBuilderContext, EmbeddedBuilderContext } from './embeddedBuilder';
 import { BuilderHeader } from './BuilderHeader';
 import { rangeProblem, rosterEnvelope, rosterFromPayload, rosterProblem, rosterToPayload, summariseRange, type ExhibitionDraft } from './exhibitionRange';
 import { BuilderSkeleton } from './BuilderSkeleton';
@@ -98,6 +98,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const [storeIds, setStoreIds] = useState<string[]>([]);
   const [recurrence, setRecurrence] = useState<ChecklistRecurrence>('DAILY');
   const [scoringMode, setScoringMode] = useState<ChecklistScoringMode>('RULE');
+  const isAudit = scoringMode === 'POINTS';
   const [startDate, setStartDate] = useState(orgTodayKey);
   const [opensTime, setOpensTime] = useState(DEFAULT_OPENS_TIME);
   const [cutoffTime, setCutoffTime] = useState(DEFAULT_CUTOFF_TIME);
@@ -503,9 +504,15 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     return STEP_BLOCK_REASON[index] ?? '';
   };
 
+  const handleKindChange = (next: ChecklistScoringMode) => {
+    setScoringMode(next);
+    if (next === 'POINTS' && auditStaysOpen(recurrence)) setStaysOpen(true);
+  };
+
   const handleRecurrenceChange = (next: ChecklistRecurrence) => {
     if (pickerOf(next) !== pickerOf(recurrence)) setOccurrenceDays([]);
     setRecurrence(next);
+    if (isAudit) setStaysOpen(auditStaysOpen(next));
     // Days still on the old recurrence's defaults follow the new one; days set by hand stay.
     const before = defaultDayWindow(recurrence);
     const after = defaultDayWindow(next);
@@ -676,6 +683,8 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
   const stepBody: Record<StepKey, () => ReactNode> = {
     basics: () => (
       <ChecklistDetailsFields
+        scoringMode={scoringMode}
+        onScoringModeChange={handleKindChange}
         name={name}
         onNameChange={setName}
         description={description}
@@ -727,8 +736,6 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     items: () => (
       <BuilderQuestionsStep
         name={name}
-        scoringMode={scoringMode}
-        onScoringModeChange={setScoringMode}
         templates={templates}
         onImportTemplate={handleImportTemplate}
         itemDrafts={itemDrafts}
@@ -801,6 +808,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
 
   return (
     <EmbeddedBuilderContext.Provider value={embedded}>
+    <AuditBuilderContext.Provider value={isAudit}>
       <div ref={pageTopRef} className={cn('flex min-w-0 flex-col', embedded ? 'min-h-0 flex-1' : 'scroll-mt-24 gap-4 pt-1 sm:pt-2.5')}>
         {!embedded && <Breadcrumbs items={[...TRAIL, { label: isCopying ? 'Duplicate Checklist' : existing?.name ?? 'New Checklist' }]} className="max-sm:hidden" />}
         <div className={cn('relative flex min-w-0 flex-col', embedded ? 'min-h-0 flex-1' : PANEL_CLASS)}>
@@ -882,6 +890,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
           </div>
         </div>
       </div>
+    </AuditBuilderContext.Provider>
     </EmbeddedBuilderContext.Provider>
   );
 };

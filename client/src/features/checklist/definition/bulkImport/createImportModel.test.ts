@@ -8,6 +8,7 @@ const preview = (over: Partial<CreateImportGroupPreview> = {}): CreateImportGrou
   key: 'opening::DAILY',
   checklistName: 'Opening',
   recurrence: 'DAILY',
+  isAudit: false,
   rowIndexes: [1, 2],
   items: [
     { label: 'Floor clean', answer: 'PASS_FAIL', options: [], conflict: false },
@@ -224,11 +225,11 @@ describe('bulk create import model', () => {
     expect(describeGroup({ ...monthly, dueDate: null }, stores, DEFAULT_SCHEDULE).when).toBe('Monthly · Starts today · 5d early, 5d late');
   });
 
-  it('asks for the people and items an audit is missing, then sends its setup', () => {
+  it('asks for the people and items a team check is missing, then sends its setup', () => {
     const audit = { accessories: ['ID card', 'Tie'], criticalAccessories: ['Tie'], auditUserIds: [] };
     const g = toEditable(preview({ items: [{ label: 'Uniform', answer: 'AUDIT', options: ['ID card', 'Tie*'], conflict: false, audit }] }));
     const { id } = g.items[0]!;
-    expect(groupProblems(g)).toEqual(['"Uniform": pick who gets audited']);
+    expect(groupProblems(g)).toEqual(['"Uniform": pick who gets checked']);
     const [empty] = setAudit([g], g.key, id, { auditUserIds: ['u1'], accessories: [] });
     expect(groupProblems(empty!)).toEqual(['"Uniform": add at least one item to tick']);
     const [ready] = setAudit([g], g.key, id, { auditUserIds: ['u1'], accessoryPoints: { Tie: 5 } });
@@ -238,5 +239,26 @@ describe('bulk create import model', () => {
       audit: { auditUserIds: ['u1'], accessories: ['ID card', 'Tie'], criticalAccessories: ['Tie'], accessoryPoints: { Tie: 5 } },
     });
     expect(toPublishPayload(setAnswer([ready!], 'YES_NO', {}), DEFAULT_SCHEDULE).groups[0]!.items[0]).not.toHaveProperty('audit');
+  });
+
+  it('keeps a monthly audit open until done, and a weekly one on its day', () => {
+    const audit = (over: Partial<CreateImportGroupPreview>) => toEditable(preview({ isAudit: true, ...over }));
+    expect(audit({ recurrence: 'MONTHLY' }).staysOpen).toBe(true);
+    expect(audit({ recurrence: 'WEEKLY' }).staysOpen).toBe(false);
+    // What the sheet says wins.
+    expect(audit({ recurrence: 'MONTHLY', staysOpen: false }).staysOpen).toBe(false);
+    expect(audit({ recurrence: 'MONTHLY', dueDate: '2027-01-10' }).staysOpen).toBe(false);
+    expect(toEditable(preview({ recurrence: 'MONTHLY' })).staysOpen).toBe(false);
+  });
+
+  it('sets the audit schedule when the kind or how often changes', () => {
+    const monthly = toEditable(preview({ recurrence: 'MONTHLY' }));
+    const audit = patchGroup(monthly, { isAudit: true });
+    expect(audit).toMatchObject({ isAudit: true, staysOpen: true });
+    expect(patchGroup(audit, { recurrence: 'WEEKLY' }).staysOpen).toBe(false);
+    expect(patchGroup(audit, { staysOpen: false }).staysOpen).toBe(false);
+    expect(patchGroup(monthly, { recurrence: 'WEEKLY', staysOpen: true }).staysOpen).toBe(true);
+    expect(describeGroup(audit, []).when).toBe('Monthly audit · Start date set later · open until done');
+    expect(toPublishPayload([audit, monthly], DEFAULT_SCHEDULE).groups.map((g) => g.isAudit)).toEqual([true, undefined]);
   });
 });

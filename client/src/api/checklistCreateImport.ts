@@ -29,6 +29,7 @@ export type CreateImportGroupPreview = {
   key: string;
   checklistName: string;
   recurrence: ChecklistRecurrence | null;
+  isAudit: boolean;
   rowIndexes: number[];
   items: { label: string; answer: AnswerMode; options: string[]; conflict: boolean; audit?: { accessories: string[]; criticalAccessories: string[]; auditUserIds: string[] } }[];
   personIds: string[];
@@ -59,6 +60,7 @@ export type CreateImportPreviewResponse = {
 export type CreateImportGroupPayload = {
   name: string;
   recurrence: ChecklistRecurrence;
+  isAudit?: boolean;
   storeIds: string[];
   assigneeIds: string[];
   items: { label: string; answer: AnswerMode; options?: string[]; audit?: Partial<CreateChecklistDefinitionItemPayload> }[];

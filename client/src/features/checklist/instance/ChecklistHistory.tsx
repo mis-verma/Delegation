@@ -94,7 +94,7 @@ export const AuditRowCard = memo(({ row }: { row: AuditHistoryRow }) => {
             <li key={img.id} className="size-16">
               <PhotoTile
                 src={`${UPLOADS_BASE}${img.url}`}
-                alt={img.originalFilename ?? `photo ${i + 1} from the audit of ${personName(row)}`}
+                alt={img.originalFilename ?? `photo ${i + 1} from the check of ${personName(row)}`}
                 live={img.captureMethod === 'LIVE'}
                 onOpen={() => setPreviewSrc(`${UPLOADS_BASE}${img.url}`)}
                 className="rounded-lg"
@@ -136,7 +136,7 @@ const ListSkeleton = () => (
 
 const TAB_OPTIONS: readonly SlidingTabOption<Tab>[] = [
   { value: 'checklists', label: 'Checklists', icon: ListChecks },
-  { value: 'audits', label: 'Audits', icon: ClipboardCheck },
+  { value: 'audits', label: 'Team checks', icon: ClipboardCheck },
 ];
 
 export const ChecklistHistory = () => {
@@ -208,7 +208,7 @@ export const ChecklistHistory = () => {
       {!active.isPending && !active.isError && rowCount === 0 && (
         <EmptyState
           icon={SearchX}
-          title={tab === 'audits' ? 'No audits in this range' : 'No checklists in this range'}
+          title={tab === 'audits' ? 'No team checks in this range' : 'No checklists in this range'}
           description={hasFilters ? 'Try a wider date range or another store.' : 'Nothing has been recorded yet.'}
           action={hasFilters ? { label: 'Clear filters', onClick: clearFilters } : undefined}
         />

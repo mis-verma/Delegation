@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { ArrowLeft, CalendarDays, CheckCircle2, CircleDashed, CircleDot, FileDown, Hash, MinusCircle, ShieldAlert, ShieldCheck, Store as StoreIcon, UserRound, XCircle, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -9,7 +9,9 @@ import { useChecklistInstanceQuery } from '../../checklist/hook';
 import { answerTextFor } from '../../checklist/questionTypes/model';
 import { complianceToneClass } from '../../checklist/checklistDisplay';
 import { answerVerdict } from '../../checklist/checklistCompliance';
-import { isPointsScored } from '../../checklist/pointsScore';
+import { isPointsScored, marksText, scoresOf } from '../../checklist/pointsScore';
+import { AuditRunContext } from '../../checklist/instance/itemNumber';
+import { ItemMark } from '../../checklist/instance/ItemMark';
 import type { ChecklistInstance, ChecklistInstanceItem } from '../../../api/checklistInstances';
 import { SubmissionStatusTag } from './SubmissionsTable';
 import { ComplianceBar, ReportBadge, type BadgeTone } from './ReportBadge';
@@ -72,11 +74,13 @@ const Figure = ({ label, value, dot }: { label: string; value: string; dot: stri
   </div>
 );
 
+const marksOf = ({ points }: ReportTally) => `${marksText(points.earned)} / ${marksText(points.max)}`;
+
 const Summary = ({ tally, points, weighted }: { tally: ReportTally; points: boolean; weighted: boolean }) => (
   <section aria-labelledby="report-summary" className={BLOCK}>
     <h2 id="report-summary" className={SECTION_TITLE}>Summary</h2>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 print:grid-cols-5 max-sm:[&>*:last-child]:col-span-2">
-      <Figure dot="bg-primary-500" label={points ? 'Points' : 'Right answers'} value={points ? `${tally.points.earned} / ${tally.points.max}` : `${tally.scores.good} / ${tally.scores.scored}`} />
+      <Figure dot="bg-primary-500" label={points ? 'Audit score' : 'Right answers'} value={points ? marksOf(tally) : `${tally.scores.good} / ${tally.scores.scored}`} />
       <Figure dot="bg-success" label="Compliant" value={String(tally.compliant)} />
       <Figure dot="bg-danger" label="Not compliant" value={String(tally.notCompliant)} />
       <Figure dot="bg-text-muted/50" label="N/A" value={String(tally.notApplicable)} />
@@ -107,7 +111,7 @@ const SectionSummary = ({ sections, points }: { sections: ReportSection[]; point
             <span className="flex flex-wrap gap-x-3 gap-y-0.5 t-meta tabular-nums text-text-secondary">
               {pct !== null && (
                 <>
-                  <span>{points ? `${s.points.earned} / ${s.points.max} points` : `${s.scores.good} / ${s.scores.scored} right`}</span>
+                  <span>{points ? `${marksOf(s)} marks` : `${s.scores.good} / ${s.scores.scored} right`}</span>
                   <span className={cn(s.notCompliant > 0 && 'font-semibold text-danger')}>{s.notCompliant} not compliant</span>
                 </>
               )}
@@ -127,8 +131,8 @@ const SectionSummary = ({ sections, points }: { sections: ReportSection[]; point
             <th scope="col" className={cn(TH, 'text-right')}>Compliant</th>
             <th scope="col" className={cn(TH, 'text-right')}>Not compliant</th>
             <th scope="col" className={cn(TH, 'text-right')}>N/A</th>
-            <th scope="col" className={cn(TH, 'text-right')}>{points ? 'Points' : 'Right'}</th>
-            <th scope="col" className={cn(TH, 'w-40')}>{points ? 'Score' : 'Compliance'}</th>
+            <th scope="col" className={cn(TH, 'text-right')}>{points ? 'Marks' : 'Right'}</th>
+            <th scope="col" className={cn(TH, 'w-40')}>Compliance</th>
           </tr>
         </thead>
         <tbody>
@@ -141,7 +145,7 @@ const SectionSummary = ({ sections, points }: { sections: ReportSection[]; point
                 <td className={cn(TD, 'text-right')}>{s.compliant}</td>
                 <td className={cn(TD, 'text-right', s.notCompliant > 0 && 'font-semibold text-danger')}>{s.notCompliant}</td>
                 <td className={cn(TD, 'text-right')}>{s.notApplicable}</td>
-                <td className={cn(TD, 'text-right')}>{points ? `${s.points.earned} / ${s.points.max}` : `${s.scores.good} / ${s.scores.scored}`}</td>
+                <td className={cn(TD, 'text-right')}>{points ? marksOf(s) : `${s.scores.good} / ${s.scores.scored}`}</td>
                 <td className={TD}>
                   {pct === null ? (
                     <span className="text-text-muted">No rules</span>
@@ -180,7 +184,7 @@ const photosOf = (item: ChecklistInstanceItem) => [
 ].filter((img) => !img.mimeType.startsWith('video/'));
 
 const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: number }) => {
-  const outcome = itemOutcome(item);
+  const outcome = itemOutcome(item, useContext(AuditRunContext));
   const look = OUTCOME_LOOK[outcome];
   const answer = item.isNotApplicable ? null : answerTextFor(item);
   const photos = photosOf(item);
@@ -193,6 +197,7 @@ const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: nu
           <span className="flex shrink-0 flex-wrap items-center gap-1.5">
             {item.isCritical && <ReportBadge tone="plain" icon={ShieldAlert} label="Critical" className="text-danger ring-danger/50" />}
             <ReportBadge tone={look.tone} icon={look.icon} label={OUTCOME_LABEL[outcome]} />
+            <ItemMark item={item} />
           </span>
         </div>
         {answer && <p className="text-sm font-medium text-text">{answer}</p>}
@@ -259,17 +264,17 @@ const Answers = ({ sections }: { sections: ReportSection[] }) => {
 };
 
 const Report = ({ run }: { run: ChecklistInstance & RunLabels }) => {
-  const report = useMemo(() => buildReport(run.items), [run.items]);
   const points = isPointsScored(run);
+  const report = useMemo(() => buildReport(run.items, points), [run.items, points]);
   const answered = run.items.filter((i) => i.isDone || i.isNotApplicable).length;
   const score = points ? report.total.points.pct : report.total.scores.compliance;
-  const critical = report.total.scores.criticalFailed;
+  const critical = scoresOf(run).criticalFailed;
   return (
     <article className="flex w-full max-w-5xl flex-col gap-5 overflow-hidden rounded-2xl border border-border/60 bg-surface print:max-w-none print:overflow-visible print:rounded-none print:border-0">
       <header className="flex flex-col gap-3 border-b border-border/60 bg-primary-500/5 px-4 py-4 sm:px-6 dark:bg-primary-500/10 print:bg-transparent print:px-0 print:pt-0">
         <div className="flex items-center justify-between gap-3">
           <BrandLogo className="size-5" textClassName="t-meta" />
-          <span className="t-meta font-semibold uppercase tracking-wide text-text-muted">Checklist report</span>
+          <span className="t-meta font-semibold uppercase tracking-wide text-text-muted">{points ? 'Audit report' : 'Checklist report'}</span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 flex-1 basis-72 flex-col gap-2">
@@ -282,7 +287,7 @@ const Report = ({ run }: { run: ChecklistInstance & RunLabels }) => {
               {critical > 0 && <ReportBadge tone="bad" icon={ShieldAlert} label={`${critical} critical failed`} />}
             </div>
           </div>
-          <ScoreRing pct={score} label={points ? 'Score' : 'Compliance'} />
+          <ScoreRing pct={score} label="Compliance" />
         </div>
       </header>
 
@@ -303,7 +308,9 @@ const Report = ({ run }: { run: ChecklistInstance & RunLabels }) => {
 
         <Summary tally={report.total} points={points} weighted={!points && run.items.some((i) => i.isCritical && answerVerdict(i) !== null)} />
         {report.sections.length > 1 && <SectionSummary sections={report.sections} points={points} />}
-        <Answers sections={report.sections} />
+        <AuditRunContext.Provider value={points}>
+          <Answers sections={report.sections} />
+        </AuditRunContext.Provider>
 
         <footer className="flex flex-wrap justify-between gap-2 border-t border-border/60 pt-3 t-meta text-text-muted">
           <span>Printed {formatDateTime(new Date().toISOString())}</span>
