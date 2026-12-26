@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm"
+import { and, eq, gte, inArray, isNull, or, sql } from "drizzle-orm"
 import { scheduleJob } from "../utils/jobTracker.js"
 import { db } from "../config/db.js"
 import { checklistInstances, checklistInstanceItems } from "../db/schema/index.js"
@@ -21,7 +21,7 @@ export const autoSubmitForgottenRuns = async (now: Date = new Date()) => {
         .where(and(
             isNull(checklistInstances.deletedAt),
             inArray(checklistInstances.verificationStatus, ["NOT_SUBMITTED", "REJECTED"]),
-            gte(checklistInstances.periodEnd, recentFrom),
+            or(gte(checklistInstances.periodEnd, recentFrom), eq(checklistInstances.staysOpen, true)),
             parentNotDeletedExpr,
         ))
         .groupBy(checklistInstances.id)

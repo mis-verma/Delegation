@@ -4,15 +4,14 @@ import { formatCountdown, instanceClosing, instanceLateUntilLabel } from '../che
 import type { ChecklistInstance } from '../../../api/checklistInstances';
 
 interface LateWindowOverlayProps {
-  instance: Pick<ChecklistInstance, 'periodStart' | 'periodEnd' | 'opensTime' | 'cutoffTime' | 'lateUntilTime' | 'lateDays'>;
+  instance: Pick<ChecklistInstance, 'periodStart' | 'periodEnd' | 'opensTime' | 'cutoffTime' | 'lateUntilTime' | 'lateDays' | 'staysOpen'>;
   now: number;
   className?: string;
 }
 
 export const LateWindowOverlay = ({ instance, now, className }: LateWindowOverlayProps) => {
   const fillBy = instanceLateUntilLabel(instance);
-  if (!fillBy) return null;
-  const remaining = instanceClosing(instance) - now;
+  if (!fillBy && !instance.staysOpen) return null;
   return (
     <div
       role="alert"
@@ -20,11 +19,13 @@ export const LateWindowOverlay = ({ instance, now, className }: LateWindowOverla
     >
       <span className="flex min-w-0 items-center gap-1.5 t-meta font-display font-bold">
         <AlarmClock size={14} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
-        <span className="leading-snug text-pretty">Overdue. Fill by {fillBy}</span>
+        <span className="leading-snug text-pretty">{fillBy ? `Overdue. Fill by ${fillBy}` : 'Overdue. Open until it is submitted'}</span>
       </span>
-      <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 t-meta font-display font-bold tabular-nums">
-        {formatCountdown(remaining)} left
-      </span>
+      {fillBy && (
+        <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 t-meta font-display font-bold tabular-nums">
+          {formatCountdown(instanceClosing(instance) - now)} left
+        </span>
+      )}
     </div>
   );
 };

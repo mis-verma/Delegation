@@ -1,3 +1,5 @@
+import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
+import { RECURRENCE_REGISTRY } from '../../recurrenceRegistry';
 import { ordinalDay } from '../../../../components/monthDayPicker';
 
 export const MAX_EARLY_LATE_DAYS = 30;
@@ -24,6 +26,13 @@ const pick = (rules: typeof EARLY_TEXT, n: number) => rules.find((r) => r.applie
 export const earlySentence = (earlyDays: number): string => pick(EARLY_TEXT, earlyDays);
 
 export const dueWindowSentence = (earlyDays: number, lateDays: number): string => `${earlySentence(earlyDays)}. ${pick(LATE_TEXT, lateDays)}`;
+
+export const staysOpenSentence = (recurrence: ChecklistRecurrence): string =>
+  `Open any day until it is submitted. The next one opens ${RECURRENCE_REGISTRY[recurrence].nextOpens}`;
+
+/** Under the switch, in the builder and in bulk create. */
+export const staysOpenHint = (recurrence: ChecklistRecurrence, on: boolean): string =>
+  on ? `${staysOpenSentence(recurrence)}.` : 'Turn on when there is no fixed day.';
 
 export const criticalSentence = (headGraceDays: number): string =>
   headGraceDays > 0

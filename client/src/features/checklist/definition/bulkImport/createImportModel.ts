@@ -5,7 +5,7 @@ import { firstFilledList, type AuditSetup } from '../builder/auditLists';
 import { modelOf } from '../../questionTypes/model';
 import { NEEDS_OPTIONS, parseOptions } from './answerTypes';
 import { DEFAULT_CUTOFF_TIME, DEFAULT_LATE_UNTIL_TIME, DEFAULT_OPENS_TIME } from '../builder/builderModel';
-import { RECURRENCE_LABEL, defaultDayWindow, type DayWindow } from '../../recurrenceRegistry';
+import { RECURRENCE_LABEL, canStayOpen, defaultDayWindow, staysOpenFor, type DayWindow } from '../../recurrenceRegistry';
 import { clockLabel } from '../builder/scheduleSummary';
 import { hasScheduleTimeMismatch, isTimedRecurrence, lateWindowProblem } from '../builder/scheduleWindow';
 
@@ -42,6 +42,7 @@ export type EditableGroup = ScheduleTimes & {
   dueDate: string | null;
   earlyDays: number | null;
   lateDays: number | null;
+  staysOpen: boolean;
   timeConflict: boolean;
   // Schedule cells that couldn't be read. Setting the field, or leaving it out on purpose, clears them.
   unread: string[];
@@ -75,6 +76,7 @@ export const toEditable = (g: CreateImportGroupPreview, found: { guesses?: NameG
   dueDate: g.dueDate,
   earlyDays: g.earlyDays,
   lateDays: g.lateDays,
+  staysOpen: g.staysOpen ?? false,
   timeConflict: g.timeConflict,
   unread: g.timeProblems,
 });
@@ -129,8 +131,12 @@ export const dayWindowOf = (g: Pick<EditableGroup, 'recurrence' | 'earlyDays' | 
   return { earlyDays: g.earlyDays ?? fallback.earlyDays, lateDays: g.lateDays ?? fallback.lateDays };
 };
 
-// Runs on a date: everything except daily.
-export const isDated = (g: Pick<EditableGroup, 'recurrence'>) => g.recurrence !== '' && g.recurrence !== 'DAILY';
+export const offersStaysOpen = (g: Pick<EditableGroup, 'recurrence'>) => g.recurrence !== '' && canStayOpen(g.recurrence);
+
+export const isOpenUntilDone = (g: Pick<EditableGroup, 'recurrence' | 'staysOpen'>) => g.recurrence !== '' && staysOpenFor(g.recurrence, g.staysOpen);
+
+// Runs on a date: everything except daily, and what has no fixed day.
+export const isDated = (g: Pick<EditableGroup, 'recurrence' | 'staysOpen'>) => g.recurrence !== '' && g.recurrence !== 'DAILY' && !isOpenUntilDone(g);
 
 export const hasOwnTimes = (g: Pick<ScheduleTimes, 'opensTime' | 'cutoffTime'>) => !!(g.opensTime || g.cutoffTime);
 
@@ -284,7 +290,7 @@ export const toGroupPayload = (g: EditableGroup, batch: ScheduleTimes): CreateIm
   })),
   ...timesPayload(g, batch),
   ...(isDated(g) ? { dueDate: g.dueDate ?? undefined } : {}),
-  ...(isTimed(g) ? {} : { earlyDays: g.earlyDays ?? undefined, lateDays: g.lateDays ?? undefined }),
+  ...(isOpenUntilDone(g) ? { staysOpen: true } : isTimed(g) ? {} : { earlyDays: g.earlyDays ?? undefined, lateDays: g.lateDays ?? undefined }),
 });
 
 const DUE_DAY_FMT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -292,7 +298,7 @@ const DUE_DAY_FMT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
 export const dueDayLabel = (dayKey: string) => DUE_DAY_FMT.format(new Date(`${dayKey}T00:00:00Z`));
 
 // A due date the sheet gave wins; daily checklists, and dated ones with no date, start on the batch start date.
-export const usesStartDate = (g: Pick<EditableGroup, 'recurrence' | 'dueDate'>) => !isDated(g) || !g.dueDate;
+export const usesStartDate = (g: Pick<EditableGroup, 'recurrence' | 'dueDate' | 'staysOpen'>) => !isDated(g) || !g.dueDate;
 
 export const toDayKey = (d: Date | null) =>
   d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
@@ -329,7 +335,7 @@ export const shortList = (names: readonly string[]) => (names.length > 2 ? `${na
 const peopleText = (n: number) => (n === 0 ? 'No one yet' : `${n} ${n === 1 ? 'person' : 'people'}`);
 
 const dayText = (g: EditableGroup, batch?: ScheduleState): string => {
-  if (g.dueDate) return `Due ${dueDayLabel(g.dueDate)}`;
+  if (!usesStartDate(g)) return `Due ${dueDayLabel(g.dueDate!)}`;
   if (!batch) return 'Start date set later';
   return batch.startDate ? `Starts ${dueDayLabel(batch.startDate)}` : 'Starts today';
 };
@@ -341,12 +347,13 @@ const timeText = (g: EditableGroup, batch?: ScheduleState): string => {
 };
 
 const windowText = (g: EditableGroup): string => {
+  if (isOpenUntilDone(g)) return 'open until done';
   const { earlyDays, lateDays } = dayWindowOf(g);
   return `${earlyDays}d early, ${lateDays}d late`;
 };
 
 const whenText = (g: EditableGroup, batch?: ScheduleState): string =>
-  [isDated(g) && dayText(g, batch), isTimed(g) ? timeText(g, batch) : windowText(g)].filter(Boolean).join(' · ');
+  [g.recurrence !== 'DAILY' && dayText(g, batch), isTimed(g) ? timeText(g, batch) : windowText(g)].filter(Boolean).join(' · ');
 
 /** A checklist in two short lines: how often and when, then where, how much and who. With `batch`, as it will be created. */
 export const describeGroup = (g: EditableGroup, stores: readonly { id: string; name: string }[], batch?: ScheduleState) => ({

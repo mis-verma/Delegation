@@ -50,6 +50,8 @@ export const checklistInstances = mysqlTable(
     openedNotifiedAt: datetime('openedNotifiedAt', { mode: 'date' }),
     earlyDays: int('earlyDays').notNull().default(DEFAULT_EARLY_DAYS),
     lateDays: int('lateDays').notNull().default(0),
+    /** Never closes by itself: it stays fillable, late after its due date, until it is submitted. */
+    staysOpen: boolean('staysOpen').notNull().default(false),
     isCritical: boolean('isCritical').notNull().default(false),
     headGraceDays: int('headGraceDays').notNull().default(0),
     /** The last reminder day sent, counted down to the due day: 5, 2, 1, -1, -5. Null before the first. */
@@ -96,6 +98,7 @@ export const checklistInstances = mysqlTable(
     index('ChecklistInstance_overdueNotifiedAt_idx').on(table.overdueNotifiedAt),
     index('ChecklistInstance_draftReminderSentAt_idx').on(table.draftReminderSentAt),
     index('ChecklistInstance_deletedAt_idx').on(table.deletedAt),
+    index('ChecklistInstance_staysOpen_verificationStatus_idx').on(table.staysOpen, table.verificationStatus),
     index('ChecklistInstance_isCritical_periodStart_idx').on(table.isCritical, table.periodStart),
   ],
 );

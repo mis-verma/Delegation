@@ -138,6 +138,7 @@ type InstanceWindow = {
   cutoffTime: string | null;
   lateUntilTime?: string | null;
   lateDays?: number;
+  staysOpen?: boolean;
 };
 
 export { ORG_TZ_OFFSET_MS, orgDayKey, orgWeekday, setOrgTzOffsetMinutes } from './orgTime';
@@ -168,12 +169,16 @@ export const instanceDeadline = (instance: InstanceWindow): number => {
   return deadline.getTime() - ORG_TZ_OFFSET_MS;
 };
 
+// A date nobody reaches, the same one the server uses.
+const NEVER_CLOSES_MS = Date.parse('2999-12-31');
+
 const toMinutes = (time: string): number => {
   const [hours, minutes] = time.split(':').map(Number);
   return hours * 60 + minutes;
 };
 
 export const instanceClosing = (instance: InstanceWindow): number => {
+  if (instance.staysOpen) return NEVER_CLOSES_MS;
   const deadline = instanceDeadline(instance);
   if (instance.lateDays) return deadline + instance.lateDays * DAY_MS;
   if (!instance.lateUntilTime || !instance.cutoffTime) return deadline;
@@ -182,10 +187,11 @@ export const instanceClosing = (instance: InstanceWindow): number => {
 };
 
 export const isInstanceInLateWindow = (instance: InstanceWindow, isComplete: boolean, now: number = Date.now()): boolean =>
-  (!!instance.lateUntilTime || !!instance.lateDays) && !isComplete && instanceDeadline(instance) <= now && now < instanceClosing(instance);
+  (!!instance.lateUntilTime || !!instance.lateDays || !!instance.staysOpen) && !isComplete && instanceDeadline(instance) <= now && now < instanceClosing(instance);
 
-
+/** When a late run stops taking answers. Nothing for one that stays open until it is submitted. */
 export const instanceLateUntilLabel = (instance: InstanceWindow): string | null => {
+  if (instance.staysOpen) return null;
   if (instance.lateDays) return `the end of ${formatDayMonthUtc(new Date(new Date(instance.periodStart).getTime() + instance.lateDays * DAY_MS))}`;
   return instance.lateUntilTime ? formatClockTime(instance.lateUntilTime) : null;
 };

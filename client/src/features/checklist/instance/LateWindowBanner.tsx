@@ -5,7 +5,7 @@ import { formatCountdown, instanceClosing, instanceLateUntilLabel } from '../che
 import type { ChecklistInstance } from '../../../api/checklistInstances';
 
 interface LateWindowBannerProps {
-  instance: Pick<ChecklistInstance, 'periodStart' | 'periodEnd' | 'opensTime' | 'cutoffTime' | 'lateUntilTime' | 'lateDays'>;
+  instance: Pick<ChecklistInstance, 'periodStart' | 'periodEnd' | 'opensTime' | 'cutoffTime' | 'lateUntilTime' | 'lateDays' | 'staysOpen'>;
   now: number;
   onFill?: () => void;
   className?: string;
@@ -13,6 +13,7 @@ interface LateWindowBannerProps {
 
 export const LateCountdownChip = ({ instance, now }: Pick<LateWindowBannerProps, 'instance' | 'now'>) => {
   const fillBy = instanceLateUntilLabel(instance);
+  if (instance.staysOpen) return <IconChip icon={AlarmClock} tone="bg-alert" label="Late" title="Open until it is submitted" />;
   if (!fillBy) return null;
   return (
     <IconChip
@@ -27,8 +28,7 @@ export const LateCountdownChip = ({ instance, now }: Pick<LateWindowBannerProps,
 
 export const LateWindowBanner = ({ instance, now, onFill, className }: LateWindowBannerProps) => {
   const fillBy = instanceLateUntilLabel(instance);
-  if (!fillBy) return null;
-  const remaining = instanceClosing(instance) - now;
+  if (!fillBy && !instance.staysOpen) return null;
   return (
     <div
       className={cn('flex flex-col gap-3 rounded-xl border border-danger/40 bg-danger/10 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4', className)}
@@ -40,12 +40,12 @@ export const LateWindowBanner = ({ instance, now, onFill, className }: LateWindo
         <div role="alert" className="flex min-w-0 flex-col gap-0.5">
           <p className="t-card font-display font-bold text-danger">Overdue. Please fill this in now.</p>
           <p className="t-meta font-display text-text-secondary">
-            {instance.lateDays ? 'The due date has passed' : 'The closing time has passed'}, but you can still fill it in until {fillBy}. It will count as filled late.
+            {instance.staysOpen || instance.lateDays ? 'The due date has passed' : 'The closing time has passed'}, but {fillBy ? `you can still fill it in until ${fillBy}` : 'it stays open until you submit it'}. It will count as filled late.
           </p>
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <IconChip icon={AlarmClock} tone="bg-alert" label={`${formatCountdown(remaining)} left`} />
+        {fillBy && <IconChip icon={AlarmClock} tone="bg-alert" label={`${formatCountdown(instanceClosing(instance) - now)} left`} />}
         {onFill && (
           <button
             type="button"

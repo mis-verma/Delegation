@@ -604,7 +604,7 @@ export const NOT_FINISHED_STATUSES: readonly InstanceStatusFilter[] = ["OPEN", "
 
 export const inWindowExpr = (now: Date = new Date()): SQL => {
     const windowStart = new Date(`${addDays(orgLocalDate(now), -SUMMARY_WINDOW_DAYS)}T00:00:00.000Z`)
-    return sql`(${checklistInstances.recurrence} = 'ONE_TIME' OR ${checklistInstances.periodStart} >= ${utcSql(windowStart)})`
+    return sql`(${checklistInstances.recurrence} = 'ONE_TIME' OR ${checklistInstances.staysOpen} = 1 OR ${checklistInstances.periodStart} >= ${utcSql(windowStart)})`
 }
 
 export const dayStartUtc = (day: string) => new Date(`${day}T00:00:00.000Z`)

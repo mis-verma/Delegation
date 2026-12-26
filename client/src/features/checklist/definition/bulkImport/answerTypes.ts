@@ -62,6 +62,7 @@ export const TEMPLATE_COLUMNS: readonly SheetColumn[] = [
   { name: 'Due date', required: false, help: 'Not for daily. First due date, day/month/year' },
   { name: 'Shows early (days)', required: false, help: `Weekly and longer. Empty = ${WEEKLY_DAYS.earlyDays} for weekly, ${LONGER_DAYS.earlyDays} for the rest` },
   { name: 'Can finish late (days)', required: false, help: `Weekly and longer. Empty = ${WEEKLY_DAYS.lateDays} for weekly, ${LONGER_DAYS.lateDays} for the rest` },
+  { name: 'Stays open until done', required: false, help: 'Weekly and monthly. Yes = no fixed day, open until submitted. The next opens the following Monday or on the 1st' },
 ];
 
 // Same split as the server: | ; or new lines, else commas.

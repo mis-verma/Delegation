@@ -160,6 +160,8 @@ export type ChecklistInstance = {
   lateUntilTime?:   string | null;
   earlyDays?:       number;
   lateDays?:        number;
+  /** Never closes by itself: it can be filled, late after its due date, until it is submitted. */
+  staysOpen?:       boolean;
   /** Its department head may complete it once their team misses it. */
   isCritical?:      boolean;
   headClosesAt?:    string | null;
@@ -508,6 +510,7 @@ export type ChecklistAlarm = {
   deadlineAt: string;
   closesAt: string;
   late: boolean;
+  staysOpen: boolean;
   /** The viewer's team missed this critical checklist, and it is theirs to complete now. */
   asHead: boolean;
   openItems: number;

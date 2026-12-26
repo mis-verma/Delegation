@@ -29,6 +29,12 @@ describe('settingChanges', () => {
     expect(edit({ earlyDays: 1, lateDays: 3 }, { recurrence: 'WEEKLY', earlyDays: 0, lateDays: 0 })[0].text).toBe('Fill from 1 day before to 3 days after');
   });
 
+  it('shares staying open in place of the days, and no critical mark with it', () => {
+    const weekly = { recurrence: 'WEEKLY' as const };
+    expect(edit({ staysOpen: true, isCritical: true, earlyDays: 1 }, weekly)).toEqual([{ setting: 'dayWindow', text: 'Stays open until done' }]);
+    expect(edit({ staysOpen: true }, { recurrence: 'YEARLY' })).toEqual([]);
+  });
+
   it('shares the critical mark on weekly and longer checklists, and the days only while it is on', () => {
     const weekly = { recurrence: 'WEEKLY' as const };
     expect(edit({ isCritical: true })).toEqual([]);

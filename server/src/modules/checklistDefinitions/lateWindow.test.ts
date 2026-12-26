@@ -50,6 +50,7 @@ describe('runHeadWindowFor', () => {
     it('drops them on daily and one-time checklists, and when the mark is off', () => {
         const none = { isCritical: false, headGraceDays: 0 }
         expect(runHeadWindowFor('DAILY', critical)).toEqual(none)
+        expect(runHeadWindowFor('WEEKLY', { ...critical, staysOpen: true })).toEqual(none)
         expect(runHeadWindowFor('ONE_TIME', critical)).toEqual(none)
         expect(runHeadWindowFor('MONTHLY', { ...critical, isCritical: false })).toEqual(none)
     })

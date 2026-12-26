@@ -120,6 +120,8 @@ export const checklistDefinitions = mysqlTable(
     includeOnLeave: boolean('includeOnLeave').notNull().default(false),
     earlyDays: int('earlyDays').notNull().default(DEFAULT_EARLY_DAYS),
     lateDays: int('lateDays').notNull().default(0),
+    /** Weekly or monthly only: open any day until it is submitted, and the next one waits for it. */
+    staysOpen: boolean('staysOpen').notNull().default(false),
     /** Missed by its people, a critical checklist (weekly or longer) can still be completed by their department head. */
     isCritical: boolean('isCritical').notNull().default(false),
     /** How many days the head has after it closes for its people. */

@@ -11,7 +11,7 @@ import { checklistDefinitionService } from "./checklistDefinition.service.js"
 import type { ChecklistCreateImportPublishInput } from "./checklistCreateImport.validation.js"
 import type { CreateChecklistDefinitionInput } from "./checklistDefinition.validation.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
-import { isTimedRecurrence, lateWindowProblem, sameOpenAndCloseProblem } from "./lateWindow.js"
+import { canStayOpen, isTimedRecurrence, lateWindowProblem, sameOpenAndCloseProblem } from "./lateWindow.js"
 import { parseClockText, parseDateText, parseDayCount, parseTimeSlot } from "./checklistImportTimes.js"
 import { answerItemFields, CHOICE_ANSWER_MODES, DEFAULT_ANSWER_MODE, parseOptions, readAnswerMode, readAuditItems, type AnswerMode } from "./checklistCreateAnswer.js"
 
@@ -32,6 +32,7 @@ export type CreateImportRawRow = {
     dueText: string
     earlyText: string
     lateDaysText: string
+    staysOpenText: string
 }
 
 export type RowTimes = {
@@ -41,6 +42,7 @@ export type RowTimes = {
     dueDate: string | null
     earlyDays: number | null
     lateDays: number | null
+    staysOpen: boolean | null
     problems: string[]
 }
 
@@ -85,6 +87,7 @@ export type CreateImportGroupPreview = {
     dueDate: string | null
     earlyDays: number | null
     lateDays: number | null
+    staysOpen: boolean | null
     timeConflict: boolean
     timeProblems: string[]
 }
@@ -178,6 +181,9 @@ const HEADER_ALIASES: Record<string, keyof Omit<CreateImportRawRow, "rowIndex">>
     "can finish late": "lateDaysText",
     "late days": "lateDaysText",
     "grace days": "lateDaysText",
+    "stays open until done": "staysOpenText",
+    "stays open": "staysOpenText",
+    "open until done": "staysOpenText",
 }
 
 const EMPTY_ITEM_DEFAULTS = {
@@ -244,6 +250,7 @@ const buildRowFromRecord = (record: SheetRecord, rowIndex: number): CreateImport
         dueText: mapped.dueText ?? "",
         earlyText: mapped.earlyText ?? "",
         lateDaysText: mapped.lateDaysText ?? "",
+        staysOpenText: mapped.staysOpenText ?? "",
     }
 }
 
@@ -264,7 +271,9 @@ export const fillBlankCells = (rows: CreateImportRawRow[]): CreateImportRawRow[]
     })
 }
 
-export const readRowTimes = (row: Pick<CreateImportRawRow, "opensText" | "closesText" | "lateText" | "slotText" | "dueText" | "earlyText" | "lateDaysText">, recurrence: ChecklistRecurrence | null = null): RowTimes => {
+const YES_NO_WORDS: Record<string, boolean> = { yes: true, y: true, true: true, "1": true, on: true, no: false, n: false, false: false, "0": false, off: false }
+
+export const readRowTimes = (row: Pick<CreateImportRawRow, "opensText" | "closesText" | "lateText" | "slotText" | "dueText" | "earlyText" | "lateDaysText" | "staysOpenText">, recurrence: ChecklistRecurrence | null = null): RowTimes => {
     const problems: string[] = []
     const timed = recurrence === null || isTimedRecurrence(recurrence)
     const dated = recurrence !== "DAILY"
@@ -285,6 +294,7 @@ export const readRowTimes = (row: Pick<CreateImportRawRow, "opensText" | "closes
         dueDate: read(row.dueText, "Due date", dated, parseDateText),
         earlyDays: read(row.earlyText, "Shows early", windowed, days),
         lateDays: read(row.lateDaysText, "Can finish late", windowed, days),
+        staysOpen: read(row.staysOpenText, "Stays open until done", recurrence === null || canStayOpen(recurrence), (text) => YES_NO_WORDS[text.trim().toLowerCase()] ?? null),
         problems,
     }
 }
@@ -299,7 +309,7 @@ const matchAuditPeople = <T extends MatchablePerson & { id: string }>(text: stri
 export const groupKeyOf = (checklistName: string, recurrence: ChecklistRecurrence | null): string =>
     `${checklistName.trim().toLowerCase()}::${recurrence ?? ""}`
 
-const SCHEDULE_FIELDS = ["opensTime", "cutoffTime", "lateUntilTime", "dueDate", "earlyDays", "lateDays"] as const
+const SCHEDULE_FIELDS = ["opensTime", "cutoffTime", "lateUntilTime", "dueDate", "earlyDays", "lateDays", "staysOpen"] as const
 
 export const buildGroupPreviews = (rows: CreateImportMatchedRow[]): CreateImportGroupPreview[] => {
     const groups = new Map<string, CreateImportGroupPreview>()
@@ -307,7 +317,7 @@ export const buildGroupPreviews = (rows: CreateImportMatchedRow[]): CreateImport
         const key = groupKeyOf(row.raw.checklistName, row.recurrence)
         let group = groups.get(key)
         if (!group) {
-            group = { key, checklistName: row.raw.checklistName, recurrence: row.recurrence, rowIndexes: [], items: [], personIds: [], unmatchedPeople: [], storeIds: [], unmatchedStores: [], opensTime: null, cutoffTime: null, lateUntilTime: null, dueDate: null, earlyDays: null, lateDays: null, timeConflict: false, timeProblems: [] }
+            group = { key, checklistName: row.raw.checklistName, recurrence: row.recurrence, rowIndexes: [], items: [], personIds: [], unmatchedPeople: [], storeIds: [], unmatchedStores: [], opensTime: null, cutoffTime: null, lateUntilTime: null, dueDate: null, earlyDays: null, lateDays: null, staysOpen: null, timeConflict: false, timeProblems: [] }
             groups.set(key, group)
         }
         group.rowIndexes.push(row.rowIndex)
@@ -366,11 +376,12 @@ export const scheduleTimesFor = (group: Pick<CreateImportGroupInput, "recurrence
 const orgMidnightIso = (dayKey: string): string =>
     new Date(Date.parse(`${dayKey}T00:00:00.000Z`) - env.CHECKLIST_TIMEZONE_OFFSET_MINUTES * 60_000).toISOString()
 
-export const dueScheduleFor = (group: Pick<CreateImportGroupInput, "recurrence" | "dueDate" | "earlyDays" | "lateDays">, fallbackStart: string) => ({
+export const dueScheduleFor = (group: Pick<CreateImportGroupInput, "recurrence" | "dueDate" | "earlyDays" | "lateDays" | "staysOpen">, fallbackStart: string) => ({
     startDate: group.dueDate ? orgMidnightIso(group.dueDate) : fallbackStart,
     occurrenceDays: group.recurrence === "MONTHLY" && group.dueDate ? [Number(group.dueDate.slice(8, 10))] : undefined,
     earlyDays: group.earlyDays,
     lateDays: group.lateDays,
+    staysOpen: group.staysOpen,
 })
 
 export const checklistCreateImportService = {

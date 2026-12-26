@@ -5,7 +5,7 @@ import { checklistInstances, checklistInstanceAssignees, checklistInstanceItems 
 import { notificationService } from "../modules/notifications/notification.service.js"
 import { settingsService } from "../modules/settings/settings.service.js"
 import { deadlineExpr, localNowExpr, parentNotDeletedExpr } from "../modules/checklistInstances/checklistInstance.service.js"
-import { missedInstanceIds } from "../modules/checklistInstances/checklistMissedRun.js"
+import { asleepRunSql, missedInstanceIds } from "../modules/checklistInstances/checklistMissedRun.js"
 import { hasRunClosingPassed, runClosingMs } from "../modules/checklistInstances/checklistRunEnd.js"
 import { formatClock } from "../modules/checklistDefinitions/lateWindow.js"
 import { env } from "../config/env.js"
@@ -18,6 +18,7 @@ const isOverdueAndIncomplete = sql`(
     OR EXISTS (SELECT 1 FROM ${checklistInstanceItems} i WHERE i.instanceId = ${checklistInstances.id} AND i.isDone = 0)
 ) AND ${deadlineExpr} <= ${localNowExpr}
   AND ${parentNotDeletedExpr}
+  AND NOT ${asleepRunSql}
   AND ${checklistInstances.periodStart} >= DATE_SUB(DATE(${localNowExpr}), INTERVAL (3 + ${checklistInstances.lateDays}) DAY)`
 
 const notifyOverdueInstances = async () => {
@@ -33,6 +34,7 @@ const notifyOverdueInstances = async () => {
         opensTime: checklistInstances.opensTime,
         lateUntilTime: checklistInstances.lateUntilTime,
         lateDays: checklistInstances.lateDays,
+        staysOpen: checklistInstances.staysOpen,
     })
         .from(checklistInstances)
         .where(and(isOverdueAndIncomplete, isNull(checklistInstances.overdueNotifiedAt)))
@@ -64,8 +66,8 @@ const notifyOverdueInstances = async () => {
                 _id: row.id,
                 title: row.title,
                 storeId: row.storeId,
-                // A run with late days reminds its people through sendPendingNotices; here only the store's PC hears of it.
-                assigneeIds: row.lateDays > 0 ? [] : assigneeIdsByInstance.get(row.id) ?? [],
+                // A run with late days, or one that stays open, reminds its people through sendPendingNotices; here only the store's PC hears of it.
+                assigneeIds: row.lateDays > 0 || row.staysOpen ? [] : assigneeIdsByInstance.get(row.id) ?? [],
                 closed: closedIds.has(row.id),
                 fillUntil: !closedIds.has(row.id) && row.lateUntilTime ? formatClock(row.lateUntilTime) : undefined,
             })

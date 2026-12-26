@@ -256,6 +256,7 @@ const checklistDefinitionFields = {
     exhibitionReset: z.enum(CHECKLIST_EXHIBITION_RESETS).optional(),
     earlyDays: dayCount("Shows early").optional(),
     lateDays: dayCount("Can finish late").optional(),
+    staysOpen: z.boolean().optional(),
     isCritical: z.boolean().optional(),
     headGraceDays: dayCount("Head's extra days").optional(),
     exhibitionRanges: z.array(exhibitionRangeShape).min(1, "Add at least one exhibition or clear the roster").max(MAX_EXHIBITIONS, `A roster can hold at most ${MAX_EXHIBITIONS} exhibitions`).nullable().optional(),

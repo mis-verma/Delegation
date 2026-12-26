@@ -12,6 +12,7 @@ const alarm = (over: Partial<ChecklistAlarm>): ChecklistAlarm => ({
   deadlineAt: new Date(NOW + 60 * MIN).toISOString(),
   closesAt: new Date(NOW + 60 * MIN).toISOString(),
   late: false,
+  staysOpen: false,
   asHead: false,
   openItems: 2,
   openQuestions: ['GSTR-1 filed', 'TDS paid'],
@@ -32,6 +33,12 @@ describe('timeLeft', () => {
 });
 
 describe('alarmStatus', () => {
+  it('names no closing day for a checklist that stays open', () => {
+    const open = { staysOpen: true, closesAt: '2999-12-31T00:00:00.000Z' };
+    expect(alarmStatus(alarm({ ...open, late: true }), NOW).detail).toBe('It stays open until you submit it. It will count as filled late.');
+    expect(alarmStatus(alarm(open), NOW).detail).toBe('Finish it today to stay on time. After today it counts as late.');
+  });
+
   it('counts down a run about to close', () => {
     expect(alarmStatus(alarm({ kind: 'CLOSING', deadlineAt: new Date(NOW + 12 * MIN).toISOString() }), NOW).headline).toBe('Closes in 12 min');
   });

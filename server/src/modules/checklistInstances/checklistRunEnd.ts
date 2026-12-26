@@ -14,10 +14,15 @@ export type RunEndInput = {
     opensTime: string | null
     lateUntilTime?: string | null
     lateDays?: number | null
+    staysOpen?: boolean | null
 }
 
 const MINUTE_MS = 60_000
 const DAY_MS = 24 * 60 * MINUTE_MS
+
+/** When a run that stays open until it is submitted closes: a date nobody reaches, and one MySQL can still add days to. Keep in step with runClosingSql. */
+export const NEVER_CLOSES = "2999-12-31"
+const NEVER_CLOSES_MS = Date.parse(NEVER_CLOSES)
 
 export const runDeadlineMs = (run: Pick<RunEndInput, "periodStart" | "periodEnd" | "cutoffTime" | "opensTime">, offsetMinutes: number): number => {
     const offsetMs = offsetMinutes * MINUTE_MS
@@ -29,7 +34,8 @@ export const runDeadlineMs = (run: Pick<RunEndInput, "periodStart" | "periodEnd"
 
 const toMs = (now: Date | number) => (typeof now === "number" ? now : now.getTime())
 
-export const runClosingMs = (run: Pick<RunEndInput, "periodStart" | "periodEnd" | "cutoffTime" | "opensTime" | "lateUntilTime" | "lateDays">, offsetMinutes: number): number => {
+export const runClosingMs = (run: Pick<RunEndInput, "periodStart" | "periodEnd" | "cutoffTime" | "opensTime" | "lateUntilTime" | "lateDays" | "staysOpen">, offsetMinutes: number): number => {
+    if (run.staysOpen) return NEVER_CLOSES_MS
     const deadline = runDeadlineMs(run, offsetMinutes)
     if (run.lateDays) return deadline + run.lateDays * DAY_MS
     if (!run.lateUntilTime || !run.cutoffTime) return deadline
@@ -67,7 +73,7 @@ export const runPhase = (
     if (!isRunEnded(run, now, offsetMinutes)) {
         const complete = run.totalItems > 0 && run.doneItems === run.totalItems
         const pastDeadline = hasRunDeadlinePassed(run, now, offsetMinutes)
-        return pastDeadline && !complete && run.recurrence !== "ONE_TIME" && (!!run.lateUntilTime || !!run.lateDays) ? "late" : "open"
+        return pastDeadline && !complete && run.recurrence !== "ONE_TIME" && (!!run.lateUntilTime || !!run.lateDays || !!run.staysOpen) ? "late" : "open"
     }
     return "closed"
 }

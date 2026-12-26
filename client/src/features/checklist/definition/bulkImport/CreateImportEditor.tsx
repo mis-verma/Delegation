@@ -12,12 +12,14 @@ import { AuditFields } from '../builder/AuditFields';
 import { listIdsOf, listItems } from '../builder/auditLists';
 import { peopleCount, splitByVisible } from '../builder/peopleSplit';
 import { useStorePeople } from '../builder/useStorePeople';
+import { staysOpenHint } from '../builder/dueWindow';
+import { SettingSwitch } from '../builder/SettingRow';
 import { DayWindowFields } from '../builder/DayWindowFields';
 import { AnswerTypeSelect, ItemOptionsField, ProofSelect } from './AnswerTypeControls';
 import { TimeFields } from './TimeFields';
 import { NEEDS_OPTIONS } from './answerTypes';
 import {
-  SUPPORTED_RECURRENCES, dayWindowOf, groupChecks, groupProblems, hasOwnTimes, isDated, isTimed, plural, toDayKey, toggleIds,
+  SUPPORTED_RECURRENCES, dayWindowOf, groupChecks, groupProblems, hasOwnTimes, isDated, isTimed, offersStaysOpen, plural, toDayKey, toggleIds,
   type EditableGroup, type EditableItem,
 } from './createImportModel';
 import type { ReviewActions } from './reviewActions';
@@ -83,8 +85,17 @@ const Schedule = ({ group, update }: { group: EditableGroup; update: (patch: Par
   const emptyTime = hasOwnTimes(group) ? undefined : 'Set later';
   return (
     <>
-      {isDated(group) && (
-        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+      <SmoothShow show={offersStaysOpen(group)} className="-my-3">
+        <SettingSwitch
+          id={`${group.key}-stays-open`}
+          label="Stays open until done"
+          hint={staysOpenHint(group.recurrence || 'WEEKLY', group.staysOpen)}
+          checked={group.staysOpen}
+          onChange={(staysOpen) => set({ staysOpen })}
+        />
+      </SmoothShow>
+      <SmoothShow show={isDated(group)} className="-mt-4">
+        <div className="grid grid-cols-2 items-end gap-3 pt-4 sm:grid-cols-3">
           <Field label={isTimed(group) ? 'Due date' : 'First due'} className="col-span-2 sm:col-span-1">
             <DatePicker
               value={group.dueDate ? new Date(`${group.dueDate}T00:00`) : null}
@@ -101,7 +112,7 @@ const Schedule = ({ group, update }: { group: EditableGroup; update: (patch: Par
             />
           )}
         </div>
-      )}
+      </SmoothShow>
       {isTimed(group) && <TimeFields times={group} onChange={set} emptyOpens={emptyTime} emptyCloses={emptyTime} />}
     </>
   );

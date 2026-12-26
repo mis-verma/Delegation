@@ -279,6 +279,7 @@ export type RunRow = {
     periodEnd: Date
     cutoffTime: string | null
     opensTime: string | null
+    staysOpen: boolean
     verificationStatus: string
     rejectionCount: number
     submittedAt: Date | null
@@ -308,6 +309,7 @@ export const runSelect = {
     periodEnd: checklistInstances.periodEnd,
     cutoffTime: checklistInstances.cutoffTime,
     opensTime: checklistInstances.opensTime,
+    staysOpen: checklistInstances.staysOpen,
     verificationStatus: checklistInstances.verificationStatus,
     rejectionCount: checklistInstances.rejectionCount,
     submittedAt: checklistInstances.submittedAt,
@@ -323,7 +325,7 @@ export const runSelect = {
 export const runGroupBy = [
     checklistInstances.id, checklistInstances.definitionId, checklistInstances.title, checklistInstances.storeId, checklistInstances.recurrence, checklistInstances.periodStart,
     checklistInstances.periodEnd, checklistInstances.cutoffTime, checklistInstances.opensTime, checklistInstances.verificationStatus, checklistInstances.rejectionCount,
-    checklistInstances.submittedAt, checklistInstances.completedFirstAt,
+    checklistInstances.submittedAt, checklistInstances.completedFirstAt, checklistInstances.staysOpen,
 ] as const
 
 export type RunFlagContext = { offDayRules: OffDayRules; assigneesByRun: Map<string, RunAssignee[]>; offsetMs: number; now: number }
@@ -341,7 +343,7 @@ export const runFlagsOf = (r: RunRow, ctx: RunFlagContext): RunFlags => {
         opensAt += (oh * 60 + om) * 60_000
     }
     const date = r.periodStart.toISOString().slice(0, 10)
-    const idleHoliday = isIdleHolidayRun(offDayRules, { date, recurrence: r.recurrence, complete, storeId: r.storeId }, hasExtraDay(offDayRules, date) ? assigneesByRun.get(r.id) ?? [] : [])
+    const idleHoliday = isIdleHolidayRun(offDayRules, { date, recurrence: r.recurrence, complete, storeId: r.storeId, staysOpen: r.staysOpen }, hasExtraDay(offDayRules, date) ? assigneesByRun.get(r.id) ?? [] : [])
     const skip = total === 0 || idleHoliday || (done === 0 && opensAt > now)
     return {
         id: r.id,

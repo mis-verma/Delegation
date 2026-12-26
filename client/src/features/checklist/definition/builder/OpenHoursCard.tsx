@@ -1,5 +1,5 @@
 import { Clock, Moon, Sun, Sunrise, Sunset, type LucideIcon } from 'lucide-react';
-import { DatePicker, TimePicker, ToggleChip } from '../../../../components';
+import { DatePicker, SmoothShow, TimePicker, ToggleChip } from '../../../../components';
 import { cn } from '@/lib/utils';
 import { isTimedRecurrence, canOfferLateWindow, hasScheduleTimeMismatch, isOvernightWindow, lateWindowProblem } from './scheduleWindow';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
@@ -37,12 +37,13 @@ interface OpenHoursCardProps {
   onEarlyDaysChange: (value: number) => void;
   lateDays: number;
   onLateDaysChange: (value: number) => void;
+  staysOpen: boolean;
   tone: string;
 }
 
 export const OpenHoursCard = ({
   recurrence, startDate, onStartDateChange, opensTime, onOpensTimeChange, cutoffTime, onCutoffTimeChange,
-  lateUntilTime, onLateUntilTimeChange, earlyDays, onEarlyDaysChange, lateDays, onLateDaysChange, tone,
+  lateUntilTime, onLateUntilTimeChange, earlyDays, onEarlyDaysChange, lateDays, onLateDaysChange, staysOpen, tone,
 }: OpenHoursCardProps) => {
   const isOneTime = recurrence === 'ONE_TIME';
   const timed = isTimedRecurrence(recurrence);
@@ -58,7 +59,7 @@ export const OpenHoursCard = ({
   ].find(Boolean);
 
   const dateField = (
-    <BuilderField label={isOneTime ? 'Due date' : 'Start date'} hint={startDateHint(recurrence, startDate) || (isOneTime ? 'Pick the day it is due' : 'Pick the first day')}>
+    <BuilderField label={isOneTime ? 'Due date' : 'Start date'} hint={startDateHint(recurrence, startDate, staysOpen) || (isOneTime ? 'Pick the day it is due' : 'Pick the first day')}>
       <DatePicker
         value={parseDateStr(startDate)}
         onChange={(d) => onStartDateChange(d ? toDateStr(d) : '')}
@@ -73,15 +74,19 @@ export const OpenHoursCard = ({
   if (!timed) {
     return (
       <BuilderSection title="When it starts" icon={Clock} tone={tone}>
-        <div className="grid grid-cols-2 items-start gap-3 @2xl/step:grid-cols-3">
-          <div className="col-span-full @2xl/step:col-span-1">{dateField}</div>
-          <DayWindowFields
-            idPrefix="schedule"
-            earlyDays={earlyDays}
-            onEarlyDaysChange={onEarlyDaysChange}
-            lateDays={lateDays}
-            onLateDaysChange={onLateDaysChange}
-          />
+        <div className="grid grid-cols-1 items-start gap-x-3 @2xl/step:grid-cols-3">
+          {dateField}
+          <SmoothShow show={!staysOpen} className="@2xl/step:col-span-2">
+            <div className="grid grid-cols-2 items-start gap-3 pt-3 @2xl/step:pt-0">
+              <DayWindowFields
+                idPrefix="schedule"
+                earlyDays={earlyDays}
+                onEarlyDaysChange={onEarlyDaysChange}
+                lateDays={lateDays}
+                onLateDaysChange={onLateDaysChange}
+              />
+            </div>
+          </SmoothShow>
         </div>
       </BuilderSection>
     );

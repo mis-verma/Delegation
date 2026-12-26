@@ -19,7 +19,7 @@ import type { CreateChecklistDefinitionInput, UpdateChecklistDefinitionInput, Se
 import { accessoryPointsFor, criticalAccessoriesFor } from "./checklistDefinition.validation.js"
 import { clearSummariesForDefinition, dropUntouchedCurrentRunsFor, generateInstanceForDefinition, loadDefinitionForGeneration, syncLiveInstances, type LiveRunsSummary } from "../../jobs/checklistInstanceGenerator.job.js"
 import { env } from "../../config/env.js"
-import { definitionDayWindow, runHeadWindowFor, isBeforeToday, sameLocalDate, windowTimesFor } from "./lateWindow.js"
+import { definitionDayWindow, runHeadWindowFor, staysOpenFor, isBeforeToday, sameLocalDate, windowTimesFor } from "./lateWindow.js"
 import { auditService } from "../audit/audit.service.js";
 import { definitionOrder, emitToStores, NOT_DELETED, DEFAULT_WORKING_WEEKDAYS, pickedDaysFor, scheduleBounds, type ListChecklistDefinitionsFilter, type DefinitionScopeFilter, paginateDefinitions, buildDefinitionsMeta, hydrateDefinitions, assertUsersBelongToStores, closedForToday, countActiveUsers, assertReviewersValid, scopeConditionsFor, noAssigneesExpr } from "./checklistDefinitionSupport.js"
 import { cached, cacheKey } from "../../config/queryCache.js"
@@ -45,19 +45,22 @@ type DefinitionRow = typeof checklistDefinitions.$inferSelect
 const SHARED_COLUMNS: Record<Exclude<SharedSetting, "reviewers">, (source: DefinitionRow) => Partial<DefinitionRow>> = {
     times: ({ opensTime, cutoffTime, lateUntilTime }) => ({ opensTime, cutoffTime, lateUntilTime }),
     activeWeekdays: ({ activeWeekdays }) => ({ activeWeekdays }),
-    dayWindow: ({ earlyDays, lateDays }) => ({ earlyDays, lateDays }),
+    dayWindow: ({ earlyDays, lateDays, staysOpen }) => ({ earlyDays, lateDays, staysOpen }),
     critical: ({ isCritical, headGraceDays }) => ({ isCritical, headGraceDays }),
     includeOnLeave: ({ includeOnLeave }) => ({ includeOnLeave }),
     responseMode: ({ responseMode }) => ({ responseMode }),
     scoringMode: ({ scoringMode }) => ({ scoringMode }),
 }
 
-/** Runs already missed follow a new critical mark or a new number of days too, so a head can pick them up at once. */
-const refreshHeadWindow = async (definitionId: string) => {
-    const [definition] = await db.select({ recurrence: checklistDefinitions.recurrence, isCritical: checklistDefinitions.isCritical, headGraceDays: checklistDefinitions.headGraceDays })
+/**
+ * Runs already missed follow a new critical mark or a new number of days too, so a head can pick them up at once.
+ * One kept open by a checklist that no longer stays open closes as missed.
+ */
+const refreshWaitingRuns = async (definitionId: string) => {
+    const [definition] = await db.select({ recurrence: checklistDefinitions.recurrence, isCritical: checklistDefinitions.isCritical, headGraceDays: checklistDefinitions.headGraceDays, staysOpen: checklistDefinitions.staysOpen })
         .from(checklistDefinitions).where(eq(checklistDefinitions.id, definitionId)).limit(1)
     if (!definition) return
-    await db.update(checklistInstances).set(runHeadWindowFor(definition.recurrence, definition))
+    await db.update(checklistInstances).set({ ...runHeadWindowFor(definition.recurrence, definition), ...(staysOpenFor(definition.recurrence, definition) ? {} : { staysOpen: false }) })
         .where(and(eq(checklistInstances.definitionId, definitionId), inArray(checklistInstances.verificationStatus, ["NOT_SUBMITTED", "REJECTED"])))
 }
 
@@ -180,6 +183,7 @@ export const checklistDefinitionService = {
                 ...scheduleBounds(input),
                 ...windowTimesFor(input.recurrence, input),
                 ...definitionDayWindow(input.recurrence, input),
+                staysOpen: staysOpenFor(input.recurrence, input),
                 isCritical: input.isCritical,
                 headGraceDays: input.headGraceDays,
                 assigneeRoles: input.assigneeRoles ?? [],
@@ -330,6 +334,7 @@ export const checklistDefinitionService = {
                 ...windowTimesFor(input.recurrence, input),
                 ...(input.earlyDays !== undefined ? { earlyDays: input.earlyDays } : {}),
                 ...(input.lateDays !== undefined ? { lateDays: input.lateDays } : {}),
+                ...(input.staysOpen !== undefined ? { staysOpen: staysOpenFor(input.recurrence, input) } : {}),
                 isCritical: input.isCritical,
                 headGraceDays: input.headGraceDays,
                 assigneeRoles: input.assigneeRoles ?? [],
@@ -452,7 +457,7 @@ export const checklistDefinitionService = {
             }
         }
 
-        await refreshHeadWindow(id)
+        await refreshWaitingRuns(id)
         const updated = await this.getById(id)
         lateToday = wentLive && closedForToday(updated)
         await auditService.record({ entityType: "ChecklistDefinition", entityId: id, action: "UPDATE", actorId, after: updated })
@@ -598,7 +603,7 @@ export const checklistDefinitionService = {
                     if (reviewerIds.length) await tx.insert(checklistDefinitionReviewers).values(reviewerIds.map((userId) => ({ definitionId: target.id, userId })))
                 })
                 await refreshLiveRuns(target, now)
-                await refreshHeadWindow(target.id)
+                await refreshWaitingRuns(target.id)
                 await auditService.record({ entityType: "ChecklistDefinition", entityId: target.id, action: "UPDATE", actorId, after: { ...patch, ...(reviewerIds ? { reviewerIds } : {}), copiedFrom: source.name } })
                 applied.push({ id: target.id, name: target.name })
             } catch (err) {

@@ -995,6 +995,13 @@
       "when": 1796115600000,
       "tag": "0141_department_reports_to",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "5",
+      "when": 1796202000000,
+      "tag": "0142_stays_open_until_done",
+      "breakpoints": true
     }
   ]
 }

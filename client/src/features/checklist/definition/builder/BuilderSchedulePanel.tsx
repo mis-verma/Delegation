@@ -4,6 +4,7 @@ import type { ChecklistExhibitionReset, ChecklistRecurrence } from '../../../../
 import { BuilderColumns, BuilderSection } from './BuilderSection';
 import { isTimedRecurrence } from './scheduleWindow';
 import { STEPS } from './builderModel';
+import { staysOpenFor } from '../../recurrenceRegistry';
 import type { ExhibitionDraft } from './exhibitionRange';
 import { CriticalCard } from './CriticalCard';
 import { HowLongCard } from './HowLongCard';
@@ -41,6 +42,8 @@ interface BuilderSchedulePanelProps {
   onEarlyDaysChange: (value: number) => void;
   lateDays: number;
   onLateDaysChange: (value: number) => void;
+  staysOpen: boolean;
+  onStaysOpenChange: (value: boolean) => void;
   isCritical: boolean;
   onCriticalChange: (value: boolean) => void;
   headGraceDays: number;
@@ -55,6 +58,7 @@ interface BuilderSchedulePanelProps {
 export const BuilderSchedulePanel = (props: BuilderSchedulePanelProps) => {
   const { storeIds, recurrence, startDate, endDate, activeWeekdays, occurrenceDays, exhibitions, exhibitionReset, opensTime, cutoffTime, includeOnLeave } = props;
   const isDaily = recurrence === 'DAILY';
+  const staysOpen = staysOpenFor(recurrence, props.staysOpen);
   const hasRoster = isDaily && exhibitions.length > 0;
 
   return (
@@ -74,6 +78,8 @@ export const BuilderSchedulePanel = (props: BuilderSchedulePanelProps) => {
         onActiveWeekdaysChange={props.onActiveWeekdaysChange}
         occurrenceDays={occurrenceDays}
         onOccurrenceDaysChange={props.onOccurrenceDaysChange}
+        staysOpen={props.staysOpen}
+        onStaysOpenChange={props.onStaysOpenChange}
         tone={TONE}
       />
       {!hasRoster && (
@@ -91,10 +97,11 @@ export const BuilderSchedulePanel = (props: BuilderSchedulePanelProps) => {
           onEarlyDaysChange={props.onEarlyDaysChange}
           lateDays={props.lateDays}
           onLateDaysChange={props.onLateDaysChange}
+          staysOpen={staysOpen}
           tone={TONE}
         />
       )}
-      {!isTimedRecurrence(recurrence) && (
+      {!isTimedRecurrence(recurrence) && !staysOpen && (
         <CriticalCard
           isCritical={props.isCritical}
           onCriticalChange={props.onCriticalChange}

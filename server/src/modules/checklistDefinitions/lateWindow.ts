@@ -29,11 +29,19 @@ export const definitionDayWindow = (recurrence: string, input: DayWindowInput) =
 export const runDayWindowFor = (recurrence: string, input: DayWindowInput) =>
     isTimedRecurrence(recurrence) ? { earlyDays: 0, lateDays: 0 } : definitionDayWindow(recurrence, input)
 
-export type HeadWindowInput = { isCritical: boolean; headGraceDays: number }
+const STAYS_OPEN_RECURRENCES: readonly string[] = ["WEEKLY", "MONTHLY"]
 
-/** Critical only means something where people get days, not hours: weekly and longer checklists. */
-export const runHeadWindowFor = (recurrence: string, input: HeadWindowInput): HeadWindowInput =>
-    input.isCritical && !isTimedRecurrence(recurrence)
+export const canStayOpen = (recurrence: string): boolean => STAYS_OPEN_RECURRENCES.includes(recurrence)
+
+/** Open any day of its week or month and until it is submitted. Only weekly and monthly checklists can be. */
+export const staysOpenFor = (recurrence: string, input: { staysOpen?: boolean | null }): boolean =>
+    !!input.staysOpen && canStayOpen(recurrence)
+
+export type HeadWindowInput = { isCritical: boolean; headGraceDays: number; staysOpen?: boolean | null }
+
+/** Critical only means something where people get days, not hours, and where a run can be missed: one that stays open can't. */
+export const runHeadWindowFor = (recurrence: string, input: HeadWindowInput): Pick<HeadWindowInput, "isCritical" | "headGraceDays"> =>
+    input.isCritical && !isTimedRecurrence(recurrence) && !staysOpenFor(recurrence, input)
         ? { isCritical: true, headGraceDays: input.headGraceDays }
         : { isCritical: false, headGraceDays: 0 }
 

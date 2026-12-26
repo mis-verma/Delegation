@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dueDaysBetween, getCurrentPeriod, getUpcomingPeriod } from "./period.js"
+import { dueDaysBetween, getCurrentPeriod, getOpenCycle, getUpcomingPeriod, openCyclesBetween } from "./period.js"
 
 const start = new Date("2026-10-16T00:00:00.000Z")
 const at = (iso: string) => new Date(iso)
@@ -157,5 +157,34 @@ describe("per-checklist early days and a picked monthly date", () => {
     expect(dueDaysBetween("MONTHLY", jan, 330, [7], "2027-01-01", "2027-03-31")).toEqual(["2027-01-07", "2027-02-07", "2027-03-07"])
     expect(dueDaysBetween("QUARTERLY", new Date("2026-07-31T00:00:00.000Z"), 330, null, "2026-07-01", "2027-02-28")).toEqual(["2026-07-31", "2026-10-31", "2027-01-31"])
     expect(dueDaysBetween("DAILY", jan, 330, null, "2027-01-01", "2027-01-31")).toEqual([])
+  })
+})
+
+describe("getOpenCycle", () => {
+  const cycle = (recurrence: "WEEKLY" | "MONTHLY", now: string, from = start) => {
+    const found = getOpenCycle(recurrence, from, at(now), 330)
+    return found && [found.periodKey, found.earlyDays, found.firstDay.toISOString().slice(0, 10)]
+  }
+
+  it("runs a week from Monday to Sunday", () => {
+    expect(cycle("WEEKLY", "2026-10-19T06:00:00.000Z")).toEqual(["2026-10-25", 6, "2026-10-19"])
+    expect(cycle("WEEKLY", "2026-10-25T06:00:00.000Z")).toEqual(["2026-10-25", 6, "2026-10-19"])
+    // Already Monday in India, still Sunday in UTC.
+    expect(cycle("WEEKLY", "2026-10-25T19:00:00.000Z")).toEqual(["2026-11-01", 6, "2026-10-26"])
+  })
+
+  it("runs a month from the 1st to its last day", () => {
+    expect(cycle("MONTHLY", "2026-12-15T06:00:00.000Z")).toEqual(["2026-12-31", 30, "2026-12-01"])
+    expect(cycle("MONTHLY", "2027-02-01T06:00:00.000Z")).toEqual(["2027-02-28", 27, "2027-02-01"])
+  })
+
+  it("opens on the start date in the cycle it starts in, and not before", () => {
+    expect(cycle("WEEKLY", "2026-10-16T06:00:00.000Z")).toEqual(["2026-10-18", 2, "2026-10-12"])
+    expect(cycle("MONTHLY", "2026-10-15T06:00:00.000Z")).toBeNull()
+  })
+
+  it("lists the due days between two days", () => {
+    expect(openCyclesBetween("WEEKLY", start, 330, "2026-10-01", "2026-10-31")).toEqual([{ dueOn: "2026-10-18", earlyDays: 2 }, { dueOn: "2026-10-25", earlyDays: 6 }])
+    expect(openCyclesBetween("MONTHLY", start, 330, "2026-11-10", "2027-01-31").map((c) => c.dueOn)).toEqual(["2026-11-30", "2026-12-31", "2027-01-31"])
   })
 })

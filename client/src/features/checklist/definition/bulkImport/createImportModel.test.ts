@@ -23,6 +23,7 @@ const preview = (over: Partial<CreateImportGroupPreview> = {}): CreateImportGrou
   dueDate: null,
   earlyDays: null,
   lateDays: null,
+  staysOpen: null,
   timeConflict: false,
   timeProblems: [],
   ...over,
@@ -160,9 +161,19 @@ describe('bulk create import model', () => {
   });
 
   it('uses the batch start date only where the sheet gave no due date', () => {
-    expect(usesStartDate({ recurrence: 'MONTHLY', dueDate: '2027-01-18' })).toBe(false);
-    expect(usesStartDate({ recurrence: 'YEARLY', dueDate: null })).toBe(true);
-    expect(usesStartDate({ recurrence: 'DAILY', dueDate: '2027-01-18' })).toBe(true);
+    expect(usesStartDate({ recurrence: 'MONTHLY', dueDate: '2027-01-18', staysOpen: false })).toBe(false);
+    expect(usesStartDate({ recurrence: 'YEARLY', dueDate: null, staysOpen: false })).toBe(true);
+    expect(usesStartDate({ recurrence: 'DAILY', dueDate: '2027-01-18', staysOpen: false })).toBe(true);
+  });
+
+  it('sends no due date or days for one that stays open, and only weekly and monthly ones can', () => {
+    const sheet = { dueDate: '2027-01-07', earlyDays: 5, lateDays: 2, staysOpen: true };
+    const [weekly, yearly] = toPublishPayload([toEditable(preview({ ...sheet, recurrence: 'WEEKLY' })), toEditable(preview({ ...sheet, recurrence: 'YEARLY' }))], DEFAULT_SCHEDULE).groups;
+    expect(weekly).toMatchObject({ staysOpen: true });
+    expect([weekly!.dueDate, weekly!.earlyDays, weekly!.lateDays]).toEqual([undefined, undefined, undefined]);
+    expect(yearly).toMatchObject({ dueDate: '2027-01-07', earlyDays: 5 });
+    expect(yearly!.staysOpen).toBeUndefined();
+    expect(describeGroup(toEditable(preview({ ...sheet, recurrence: 'WEEKLY' })), [], DEFAULT_SCHEDULE).when).toBe('Weekly · Starts today · open until done');
   });
 
   it('stops a name or question too long for the server to take', () => {
