@@ -12,6 +12,7 @@ import { AlertCircle, Check, FileClock, Type, AlignLeft, Building2, Flag, Camera
 import { Button, Modal, Input, Combobox, ColorIconTile, DepartmentChip, IconChip, PriorityChip } from '../../components';
 import { cn } from '@/lib/utils';
 import { useConfirm } from '@/components/confirmDialog';
+import { leadsDepartment } from '../../lib/departmentHead';
 import { useCreateTicketMutation, useAssignableUsersQuery, useDepartmentsQuery, useDepartmentsWithHeadQuery } from './hook';
 import { useCategoriesQuery } from '../settings/hook';
 import { buildCategoryIndex, hasActiveSubcategory, ticketDefaultsFor } from './ticketCategoryIndex';
@@ -464,7 +465,7 @@ Who is affected: `;
   const summaryTatHours = summary?.tatHours;
 
   const targetDepartmentId = (assignmentMode === 'MANUAL' && departmentId) || summary?.departmentId || '';
-  const isTargetHead = (user?.role === 'MANAGER' || user?.role === 'SENIOR') && user.departmentId === targetDepartmentId;
+  const isTargetHead = leadsDepartment(user, targetDepartmentId);
   const noActiveHead = !!headDepartmentIds && !!targetDepartmentId && !headDepartmentIds.has(targetDepartmentId);
   const needsHeadOk = !!targetDepartmentId && !isTargetHead && !noActiveHead;
   const targetDepartmentName = departments?.find((d) => d.id === targetDepartmentId)?.name;

@@ -3,7 +3,6 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
 import {
   ticketsBoardQueryOptions,
-  departmentsQueryOptions,
   storesQueryOptions,
   assignableUsersQueryOptions,
 } from '../features/tickets/hook';
@@ -13,6 +12,7 @@ import { usersQueryOptions } from '../features/admin/hook';
 import { todosQueryOptions } from '../features/todo/hook';
 import { categoriesQueryOptions } from '../features/settings/hook';
 import { tagsQueryOptions } from '../features/tags/hook';
+import { departmentsQueryOptions } from './departmentsQuery';
 import { preloadWhenIdle } from './preloadWhenIdle';
 
 type Prefetcher = (queryClient: QueryClient) => void;

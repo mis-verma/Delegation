@@ -71,6 +71,10 @@ export const departmentLabelBeside = (department: Pick<Department, 'name' | 'sho
 /** Whether a missing head is a gap to fix: not when it needs none, or when the head of the department it reports to looks after it. */
 export const needsOwnHead = ({ headOptional, reportsToId }: Pick<Department, 'headOptional' | 'reportsToId'>): boolean => !headOptional && !reportsToId;
 
-/** A department and the ones that report to it: the people whose checklists and scores its head sees. */
+/** The departments that report to this one. */
+export const reportingDepartmentIds = (departments: readonly Pick<Department, 'id' | 'reportsToId'>[], id: string | null | undefined): string[] =>
+  id ? departments.filter((d) => d.reportsToId === id).map((d) => d.id) : [];
+
+/** A department and the ones that report to it: everyone its head looks after. */
 export const teamDepartmentIds = (departments: readonly Pick<Department, 'id' | 'reportsToId'>[], id: string): Set<string> =>
-  new Set([id, ...departments.filter((d) => d.reportsToId === id).map((d) => d.id)]);
+  new Set([id, ...reportingDepartmentIds(departments, id)]);

@@ -4,7 +4,7 @@ import { db } from "../config/db.js"
 import { env } from "../config/env.js"
 import { personLeaves, users } from "../db/schema/core.js"
 import { orgLocalDate } from "../modules/checklistInstances/checklistReportRange.js"
-import { activeDepartmentHeadIds } from "../modules/tickets/ticketApproval.js"
+import { departmentHeadIds } from "../modules/departments/departmentTeams.js"
 import { leaveUserIdsOn } from "../modules/leave/leaveLookup.js"
 import { notifyLeaveHodReminder } from "../modules/leave/leaveNotifications.js"
 import { leaveService } from "../modules/leave/leave.service.js"
@@ -60,7 +60,7 @@ export const remindPendingLeave = async (now: Date = new Date()) => {
                 hours: (now.getTime() - row.createdAt.getTime()) / HOUR_MS,
                 autoApproveAt: autoApproveAtOf(row, offset),
             }
-            const heads = await activeDepartmentHeadIds(row.departmentId, [row.userId])
+            const heads = row.departmentId ? await departmentHeadIds([row.departmentId], [row.userId]) : []
             const away = heads.length ? await leaveUserIdsOn(today, heads) : new Set<string>()
             await notifyLeaveHodReminder(leave, heads.filter((id) => !away.has(id)))
             await db.update(personLeaves).set({ reminderSentAt: now }).where(eq(personLeaves.id, row.id))

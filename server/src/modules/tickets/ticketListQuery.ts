@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, notInArray, or, sql, type SQL } from "drizzle-orm"
 import { db } from "../../config/db.js"
 import { tickets, ticketTags, TICKET_PRIORITIES, TICKET_STATUSES } from "../../db/schema/index.js"
+import { inTeamOf } from "../departments/departmentTeams.js"
 import { AWAITING_CLAIM, CLAIM_POOL } from "./ticketShared.js"
 import type { TicketListBucket, TicketListHandler, TicketListSort } from "./ticketListParams.js"
 
@@ -59,7 +60,7 @@ export const ticketScopeConditions = (scope: TicketListScope): (SQL | undefined)
         if (scope.dueFrom) conditions.push(gte(tickets.tatDueAt, scope.dueFrom))
         if (scope.dueTo) conditions.push(lt(tickets.tatDueAt, scope.dueTo))
     }
-    if (scope.departmentId) conditions.push(eq(tickets.departmentId, scope.departmentId))
+    if (scope.departmentId) conditions.push(inTeamOf(tickets.departmentId, scope.departmentId))
     if (scope.storeId) conditions.push(eq(tickets.storeId, scope.storeId))
     return conditions
 }
@@ -68,7 +69,7 @@ export const ticketOptionConditions = (options: TicketListOptions): (SQL | undef
     const conditions: (SQL | undefined)[] = []
     if (options.status) conditions.push(eq(tickets.status, options.status))
     if (options.priority?.length) conditions.push(inArray(tickets.priority, options.priority))
-    if (options.departmentId) conditions.push(eq(tickets.departmentId, options.departmentId))
+    if (options.departmentId) conditions.push(inTeamOf(tickets.departmentId, options.departmentId))
     if (options.categoryId) conditions.push(eq(tickets.categoryId, options.categoryId))
     if (options.subcategoryId) conditions.push(eq(tickets.subcategoryId, options.subcategoryId))
     if (options.assigneeIds?.length) conditions.push(inArray(tickets.assigneeId, options.assigneeIds))

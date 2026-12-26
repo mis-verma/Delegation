@@ -9,8 +9,9 @@ import { eq } from "drizzle-orm";
 import { cached } from "../../config/queryCache.js";
 import { AUTH_USER_TTL_SECONDS, authUserKey } from "./authCache.js";
 import { settingsService } from "../../modules/settings/settings.service.js";
+import { reportingDepartmentIdsOf } from "../../modules/departments/departmentTeams.js";
 
-export type AccessTokenPayload = { sub: string; role: Role; departmentId?: string; storeId?: string; iat?: number };
+export type AccessTokenPayload = { sub: string; role: Role; departmentId?: string; storeId?: string; reportingDepartmentIds?: string[]; iat?: number };
 
 export const passwordChangeStamp = () => new Date(Math.floor(Date.now() / 1000) * 1000);
 
@@ -41,7 +42,7 @@ const loadAuthUser = (id: string) => cached(authUserKey(id), AUTH_USER_TTL_SECON
         passwordChangedAt: users.passwordChangedAt,
         mustChangePassword: users.mustChangePassword,
     }).from(users).where(eq(users.id, id)).limit(1);
-    return row ?? null;
+    return row ? { ...row, reportingDepartmentIds: await reportingDepartmentIdsOf(row) } : null;
 });
 
 const READ_ONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -114,6 +115,7 @@ export const authenticate = asyncHandler(async (req: Request, _res: Response, ne
             role: effectiveRole(target.role),
             departmentId: target.departmentId ?? undefined,
             storeId: target.storeId ?? undefined,
+            reportingDepartmentIds: target.reportingDepartmentIds,
         };
         req.viewingAs = { adminId: payload.sub };
         return next();
@@ -124,6 +126,7 @@ export const authenticate = asyncHandler(async (req: Request, _res: Response, ne
         role: effectiveRole(currentUser.role),
         departmentId: currentUser.departmentId ?? undefined,
         storeId: currentUser.storeId ?? undefined,
+        reportingDepartmentIds: currentUser.reportingDepartmentIds,
     };
     next();
 });

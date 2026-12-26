@@ -214,7 +214,7 @@ describe("completion across departments", () => {
         expect((await as("pc", request(app).post(`/tasks/${task.id}/approve-assignment`))).status).toBe(200)
         const started = await as("workerA", request(app).patch(`/tasks/${task.id}`)).send({ status: "in_progress", statusRemark: "starting" })
         expect(started.status).toBe(200)
-        const submitted = await as("workerA", request(app).patch(`/tasks/${task.id}`)).send({ status: "pending_approval" })
+        const submitted = await as("workerA", request(app).patch(`/tasks/${task.id}`)).send({ status: "pending_approval", statusRemark: "finished" })
         expect(submitted.status).toBe(200)
         return { id: task.id, submitted: submitted.body.data }
     }
@@ -263,7 +263,7 @@ describe("completion across departments", () => {
         const rows = await rowsFor(id)
         expect(rows.every((r) => r.completionStatus === "none")).toBe(true)
 
-        const again = await as("workerA", request(app).patch(`/tasks/${id}`)).send({ status: "pending_approval" })
+        const again = await as("workerA", request(app).patch(`/tasks/${id}`)).send({ status: "pending_approval", statusRemark: "fixed" })
         expect(again.status).toBe(200)
         expect(again.body.data.departmentApprovals.filter((r: { completion: string }) => r.completion === "pending")).toHaveLength(2)
     })

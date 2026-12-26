@@ -301,14 +301,14 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
 
             {reportsHere.length > 0 ? (
               <p className="t-meta font-display text-text-muted">
-                {joinNames(reportsHere.map((d) => d.name))} {reportsHere.length === 1 ? 'reports' : 'report'} here: checklists come to this head, and scores count here.
+                {joinNames(reportsHere.map((d) => d.name))} {reportsHere.length === 1 ? 'reports' : 'report'} here: approvals and leave come to this head, and scores count here.
               </p>
             ) : !parentIdValue && (reportsToOptions.length > 0 || !!reportsToValue) && (
               <FormField
                 htmlFor="reportsToId"
                 label="Reports to (optional)"
                 hint={reportsToName
-                  ? `${leads.length > 0 ? `${joinNames(leads)} ${leads.length === 1 ? 'approves' : 'approve'}` : 'It has no head yet, so Admin or PC approve'} its checklists, and its score counts in ${reportsToName}. Tickets, delegations and leave stay here.`
+                  ? `${leads.length > 0 ? `${joinNames(leads)} ${leads.length === 1 ? 'approves' : 'approve'}` : 'It has no head yet, so Admin or PC approve'} its checklists, tickets, delegations and leave, and its score counts in ${reportsToName}.`
                   : 'Pick one when a head in another store leads this team.'}
               >
                 <Controller

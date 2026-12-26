@@ -422,8 +422,6 @@ export const attentionService = {
         return cached(cacheKey("exceptions", "action-points", scopeKey), ACTION_POINTS_TTL_SECONDS, async () => {
             const now = Date.now()
             const where = userScope(scope)
-            // Tickets and delegations stay with the department that has them; only checklists go to the one it reports to.
-            const ownPeople = and(where, scope.departmentId ? eq(users.departmentId, scope.departmentId) : undefined)
             const dueBefore = new Date(now)
             const [runs, [ticketRow], [primaryRow], [additionalRow]] = await Promise.all([
                 loadTodayRuns(where, now),
@@ -431,18 +429,18 @@ export const attentionService = {
                     .select({ open: sql<number>`COUNT(*)`, overdue: sql<number>`COALESCE(SUM(${tickets.isOverdue} = 1 AND ${tickets.status} IN ('OPEN', 'IN_PROGRESS')), 0)` })
                     .from(tickets)
                     .innerJoin(users, eq(users.id, tickets.assigneeId))
-                    .where(and(isNull(tickets.deletedAt), isNull(tickets.declinedAt), inArray(tickets.status, [...ticketOpenStatuses]), ownPeople)),
+                    .where(and(isNull(tickets.deletedAt), isNull(tickets.declinedAt), inArray(tickets.status, [...ticketOpenStatuses]), where)),
                 db
                     .select({ open: sql<number>`COUNT(*)`, overdue: sql<number>`COALESCE(SUM(${tasks.dueDate} IS NOT NULL AND ${tasks.dueDate} < ${dueBefore}), 0)` })
                     .from(tasks)
                     .innerJoin(users, eq(users.id, tasks.assigneeId))
-                    .where(and(openDelegationSql, ownPeople)),
+                    .where(and(openDelegationSql, where)),
                 db
                     .select({ open: sql<number>`COUNT(*)`, overdue: sql<number>`COALESCE(SUM(${tasks.dueDate} IS NOT NULL AND ${tasks.dueDate} < ${dueBefore}), 0)` })
                     .from(taskAdditionalAssignees)
                     .innerJoin(tasks, eq(tasks.id, taskAdditionalAssignees.taskId))
                     .innerJoin(users, eq(users.id, taskAdditionalAssignees.userId))
-                    .where(and(openDelegationSql, sql`(${tasks.assigneeId} IS NULL OR ${tasks.assigneeId} <> ${taskAdditionalAssignees.userId})`, ownPeople)),
+                    .where(and(openDelegationSql, sql`(${tasks.assigneeId} IS NULL OR ${tasks.assigneeId} <> ${taskAdditionalAssignees.userId})`, where)),
             ])
             return {
                 openTickets: Number(ticketRow?.open ?? 0),

@@ -1,13 +1,16 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi, type Role } from '../api/auth';
 import { viewAsApi } from '../api/viewAs';
+import { reportingDepartmentIds } from '../features/departments/departmentOptions';
+import { isHeadRole } from '../lib/departmentHead';
+import { departmentsQueryOptions } from '../lib/departmentsQuery';
 import { forgetAppPush } from '../lib/nativePush';
 import { forgetWebPush } from '../lib/push';
 import { tokenStore } from '../lib/tokenStore';
 import { viewAsStore } from '../lib/viewAsStore';
 
-type User = { id: string; name: string; email: string; role: Role; departmentId: string | null; storeId: string | null; mustChangePassword?: boolean };
+type User = { id: string; name: string; email: string; role: Role; departmentId: string | null; storeId: string | null; mustChangePassword?: boolean; reportingDepartmentIds?: string[] };
 
 type AuthContextType = {
   user:       User | null;
@@ -117,7 +120,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const canPreview = realUser?.role === 'ADMIN';
-  const effective = canPreview && viewed ? viewed : realUser;
+  const signedIn = canPreview && viewed ? viewed : realUser;
+  const { data: departments } = useQuery({ ...departmentsQueryOptions(), enabled: !!token && isHeadRole(signedIn?.role) });
+  // Worked out here rather than at sign in, so a department that starts reporting to theirs counts straight away.
+  const effective = useMemo(
+    () => (signedIn && departments && isHeadRole(signedIn.role)
+      ? { ...signedIn, reportingDepartmentIds: reportingDepartmentIds(departments, signedIn.departmentId) }
+      : signedIn),
+    [signedIn, departments],
+  );
 
   return (
     <AuthContext.Provider value={{ user: effective, realUser, isPreviewing: !!(canPreview && viewed), token, login, logout, updateUser, startViewAs, stopViewAs }}>

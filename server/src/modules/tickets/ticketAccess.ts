@@ -8,7 +8,7 @@ import { eq, and, or, inArray } from "drizzle-orm"
 import { AppError } from "../../utils/AppError.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { canApproveAtStage, type ApprovalStage } from "./ticketApproval.js"
-import { isAdminOrPc, isOwnScopeRole } from "../../utils/roles.js"
+import { isAdminOrPc, isDepartmentHeadRole, isOwnScopeRole, leadsDepartment, ledDepartmentIds } from "../../utils/roles.js"
 import { CLAIM_POOL, type TicketRow } from "./ticketShared.js"
 import { reviewerTicketIds } from "./ticketRelations.js"
 import { approvalCoverService } from "../approvalCover/approvalCover.service.js"
@@ -33,9 +33,9 @@ const ownVisibilityFilter = async (user: AccessTokenPayload) => {
 
   let base: ReturnType<typeof or>
 
-  if (user.role === "MANAGER" || user.role === "SENIOR") {
+  if (isDepartmentHeadRole(user.role)) {
     const or_conditions = [eq(tickets.userId, user.sub)]
-    if (user.departmentId) or_conditions.push(eq(tickets.departmentId, user.departmentId))
+    if (user.departmentId) or_conditions.push(inArray(tickets.departmentId, ledDepartmentIds(user)))
     if (user.storeId) or_conditions.push(eq(tickets.storeId, user.storeId))
     base = or(...or_conditions)
   } else if (isOwnScopeRole(user.role)) {
@@ -66,12 +66,6 @@ export const assertCanVerify = async (
   throw AppError.forbidden("Only PC or an admin can approve this ticket.")
 }
 
-export const isSameDeptOrStore = (user: AccessTokenPayload, ticket: Pick<TicketRow, "departmentId" | "storeId">) => {
-  const sameDept = Boolean(user.departmentId) && ticket.departmentId === user.departmentId
-  const sameStore = Boolean(user.storeId) && ticket.storeId === user.storeId
-  return sameDept || sameStore
-}
-
 export const assertCanMutate = (user: AccessTokenPayload, ticket: Pick<TicketRow, "userId" | "assigneeId" | "departmentId" | "storeId">) => {
   if (isAdminOrPc(user.role)) return
   if (isOwnScopeRole(user.role)) {
@@ -80,8 +74,9 @@ export const assertCanMutate = (user: AccessTokenPayload, ticket: Pick<TicketRow
     throw AppError.forbidden("Not your ticket")
   }
 
-  if (user.role === "MANAGER" || user.role === "SENIOR") {
-    if (isSameDeptOrStore(user, ticket)) return
+  if (isDepartmentHeadRole(user.role)) {
+    const sameStore = Boolean(user.storeId) && ticket.storeId === user.storeId
+    if (sameStore || leadsDepartment(user, ticket.departmentId)) return
     throw AppError.forbidden("This ticket belongs to another team. Ask its department head.")
   }
 

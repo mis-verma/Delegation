@@ -8,7 +8,7 @@ import { canApproveAtStage, type ApprovalStage } from "../tickets/ticketApproval
 import { approvalRowsOf, canApproveCompletion, completionPendingDepartments } from "./taskDepartmentApprovals.js"
 import { approvalCoverService } from "../approvalCover/approvalCover.service.js"
 import { borrowAuthority } from "../approvalCover/coverAuthority.js"
-import { isAdminOrPc, isOwnScopeRole } from "../../utils/roles.js"
+import { isAdminOrPc, isOwnScopeRole, ledDepartmentIds } from "../../utils/roles.js"
 
 export const selfAndDepartmentCondition = (user: AccessTokenPayload) =>
     or(eq(tasks.userId, user.sub), eq(tasks.assigneeId, user.sub));
@@ -29,8 +29,8 @@ export const reviewerTaskIds = async (userId: string): Promise<string[]> => {
     return rows.map((r) => r.taskId);
 };
 
-export const departmentApprovalInvolves = (departmentId: string) =>
-    sql`${tasks.id} IN (SELECT taskId FROM TaskDepartmentApproval WHERE departmentId = ${departmentId})`;
+const departmentApprovalInvolves = (departmentIds: string[]) =>
+    sql`${tasks.id} IN (SELECT taskId FROM TaskDepartmentApproval WHERE departmentId IN ${departmentIds})`;
 
 export const buildVisibilityCondition = async (user: AccessTokenPayload) => {
     const own = await buildOwnVisibilityCondition(user);
@@ -59,9 +59,8 @@ const buildOwnVisibilityCondition = async (user: AccessTokenPayload) => {
         ? or(selfCondition, inArray(tasks.id, reviewedIds))
         : selfCondition;
 
-    if ((user.role === "MANAGER" || user.role === "SENIOR") && user.departmentId) {
-        return or(eq(tasks.departmentId, user.departmentId), departmentApprovalInvolves(user.departmentId), withReviewer);
-    }
+    const led = ledDepartmentIds(user);
+    if (led.length) return or(inArray(tasks.departmentId, led), departmentApprovalInvolves(led), withReviewer);
 
     return withReviewer;
 };

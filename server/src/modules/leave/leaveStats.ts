@@ -1,6 +1,7 @@
 import { and, count, eq, gte, lte } from "drizzle-orm"
 import { db } from "../../config/db.js"
 import { departments, personLeaves, users } from "../../db/schema/core.js"
+import { inTeamOf } from "../departments/departmentTeams.js"
 import type { LEAVE_STATUSES } from "../../db/schema/core.js"
 
 type LeaveStatus = (typeof LEAVE_STATUSES)[number]
@@ -73,7 +74,7 @@ export const summariseLeave = (rows: readonly LeaveStatRow[], from: string, to: 
 
 const peopleFilter = (filter: LeaveFilter) => and(
     filter.storeId ? eq(users.storeId, filter.storeId) : undefined,
-    filter.departmentId ? eq(users.departmentId, filter.departmentId) : undefined,
+    filter.departmentId ? inTeamOf(users.departmentId, filter.departmentId) : undefined,
 )
 
 /** Active people in the filtered team, and how many of them joined in the last 30 days. */

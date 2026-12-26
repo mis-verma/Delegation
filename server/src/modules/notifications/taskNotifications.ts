@@ -1,27 +1,25 @@
 import { db } from '../../config/db.js';
 import { notifications, users } from '../../db/schema/core.js';
+import { taskDepartmentApprovals } from '../../db/schema/index.js';
 import { eq, and, inArray, ne } from 'drizzle-orm';
+import { departmentHeadIds, reportingDepartmentIdsOf } from '../departments/departmentTeams.js';
 import { notifyMany, formatWaiting, activeVerifierIds, activeEscalationIds } from './notificationCore.js';
 
 const pendingDepartmentIds = (task: { departmentId?: string | null; departmentIds?: string[] }): string[] =>
   task.departmentIds?.length ? task.departmentIds : task.departmentId ? [task.departmentId.toString()] : [];
-
-const headsOf = async (departmentIds: string[]) => {
-  if (!departmentIds.length) return [];
-  return db
-    .select({ id: users.id })
-    .from(users)
-    .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), inArray(users.departmentId, departmentIds), eq(users.isActive, true)));
-};
 
 const HEAD_NOTICE_TYPES = ['TASK_AWAITING_HEAD', 'TASK_AWAITING_HEAD_REMINDER', 'TASK_AWAITING_HEAD_ESCALATION'];
 
 const settleHeadNotices = async (taskId: string, deciderId: string, scope: 'department' | 'everyone') => {
   let recipientIds: string[] | null = null;
   if (scope === 'department') {
-    const [decider] = await db.select({ departmentId: users.departmentId }).from(users).where(eq(users.id, deciderId)).limit(1);
+    const [decider] = await db.select({ role: users.role, departmentId: users.departmentId }).from(users).where(eq(users.id, deciderId)).limit(1);
     if (!decider?.departmentId) return;
-    recipientIds = (await headsOf([decider.departmentId])).map((h) => h.id).filter((id) => id !== deciderId);
+    // A head who still has another department of this delegation to decide for keeps the notice.
+    const pending = await db.select({ departmentId: taskDepartmentApprovals.departmentId }).from(taskDepartmentApprovals)
+      .where(and(eq(taskDepartmentApprovals.taskId, taskId), eq(taskDepartmentApprovals.status, 'pending')));
+    const stillAsked = await departmentHeadIds(pending.map((row) => row.departmentId));
+    recipientIds = await departmentHeadIds([decider.departmentId, ...await reportingDepartmentIdsOf(decider)], [deciderId, ...stillAsked]);
     if (!recipientIds.length) return;
   }
   await db.update(notifications).set({ isRead: true }).where(and(
@@ -37,8 +35,8 @@ export const notifyTaskAwaitingHead = async (task: { _id: string; title: string;
   const departmentIds = pendingDepartmentIds(task);
   if (!departmentIds.length) return [];
   const raiserId = task.userId ? task.userId.toString() : null;
-  const heads = await headsOf(departmentIds);
-  return notifyMany(heads.map((h) => h.id).filter((id) => id !== raiserId), {
+  const heads = await departmentHeadIds(departmentIds);
+  return notifyMany(heads.filter((id) => id !== raiserId), {
     type: 'TASK_AWAITING_HEAD',
     title: 'New delegation needs your approval',
     message: `"${task.title}" was given to your department. Approve it first, then the team can start.`,
@@ -50,8 +48,8 @@ export const notifyTaskHeadDecisionReminder = async (task: { _id: string; title:
   const departmentIds = pendingDepartmentIds(task);
   if (!departmentIds.length) return [];
   const raiserId = task.userId ? task.userId.toString() : null;
-  const heads = await headsOf(departmentIds);
-  return notifyMany(heads.map((h) => h.id).filter((id) => id !== raiserId), {
+  const heads = await departmentHeadIds(departmentIds);
+  return notifyMany(heads.filter((id) => id !== raiserId), {
     type: 'TASK_AWAITING_HEAD_REMINDER',
     title: 'A delegation is waiting for your decision',
     message: `"${task.title}" has waited ${formatWaiting(hoursWaiting)}. Nobody can start until you approve or decline it.`,
@@ -143,13 +141,7 @@ export const notifyTaskAssigned = async (task: { _id: string; title: string; use
 
 export const notifyTaskUnassigned = async (task: { _id: string; title: string; departmentId?: string | null }, actorId: string) => {
   let recipientIds: string[] = [];
-  if (task.departmentId) {
-    const heads = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(and(eq(users.role, 'MANAGER'), eq(users.departmentId, task.departmentId), eq(users.isActive, true)));
-    recipientIds = heads.map((h) => h.id);
-  }
+  if (task.departmentId) recipientIds = await departmentHeadIds([task.departmentId]);
   if (!recipientIds.length) recipientIds = await activeVerifierIds();
   recipientIds = recipientIds.filter((id) => id !== actorId);
 

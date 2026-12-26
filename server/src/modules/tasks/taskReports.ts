@@ -8,6 +8,8 @@ import { cached, cacheKey, bumpVersions, versionTag } from "../../config/queryCa
 import { orgDayStartUtc } from "../../utils/orgDay.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { resolveReportRange, bucketSql, utcSql, type ReportGroupBy } from "../checklistInstances/checklistReportRange.js"
+import { inTeamOf } from "../departments/departmentTeams.js"
+import { ledDepartmentIds } from "../../utils/roles.js"
 import { selfAndDepartmentCondition, NOT_DELETED, additionalAssigneeTaskIds, buildVisibilityCondition, NOT_GATED } from "./taskAccess.js"
 
 export type TaskOwnerStatsRow = {
@@ -101,7 +103,7 @@ export const complianceReport = async (groupBy: ReportGroupBy, departmentId?: st
         sql`tci.createdAt >= ${utcSql(range.from)}`,
         sql`tci.createdAt <= ${utcSql(range.to)}`,
     ];
-    if (departmentId) conditions.push(sql`t.departmentId = ${departmentId}`);
+    if (departmentId) conditions.push(inTeamOf(sql`t.departmentId`, departmentId));
     if (departmentIds !== undefined) {
         conditions.push(departmentIds.length
             ? sql`t.departmentId IN (${sql.join(departmentIds.map((id) => sql`${id}`), sql`, `)})`
@@ -171,7 +173,7 @@ export const ownerStats = async (scope: "department" | "user" | "org", from?: st
             ? sql`t.departmentId IN (${sql.join(departmentIds.map((id) => sql`${id}`), sql`, `)})`
             : sql`1 = 0`);
     } else if (departmentId) {
-        baseConditions.push(sql`t.departmentId = ${departmentId}`);
+        baseConditions.push(inTeamOf(sql`t.departmentId`, departmentId));
     }
 
     if (scope === "department") return taskOwnerStatsByColumn(sql`t.departmentId`, baseConditions, true);
@@ -237,6 +239,7 @@ export const summary = async (user: AccessTokenPayload, scope?: TaskSummaryScope
 
 export const pendingApproval = async (user: AccessTokenPayload, limit = 8): Promise<{ data: TaskPendingApprovalRow[]; meta: { total: number; over24h: number } }> => {
     const POOL = 200;
+    const led = ledDepartmentIds(user);
     const stageScope = user.role === "ADMIN"
         ? undefined
         : user.role === "PC"
@@ -246,11 +249,11 @@ export const pendingApproval = async (user: AccessTokenPayload, limit = 8): Prom
             )
             : and(
                 eq(tasks.approvalStage, "HOD"),
-                user.departmentId
+                led.length
                     ? or(
-                        sql`EXISTS (SELECT 1 FROM TaskDepartmentApproval a WHERE a.taskId = ${tasks.id} AND a.departmentId = ${user.departmentId} AND a.completionStatus = 'pending')`,
+                        sql`EXISTS (SELECT 1 FROM TaskDepartmentApproval a WHERE a.taskId = ${tasks.id} AND a.departmentId IN ${led} AND a.completionStatus = 'pending')`,
                         and(
-                            eq(tasks.departmentId, user.departmentId),
+                            inArray(tasks.departmentId, led),
                             sql`NOT EXISTS (SELECT 1 FROM TaskDepartmentApproval a WHERE a.taskId = ${tasks.id} AND a.completionStatus <> 'none')`,
                         ),
                     )

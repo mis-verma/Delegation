@@ -1,6 +1,7 @@
 import { db } from '../../config/db.js';
 import { users } from '../../db/schema/core.js';
-import { eq, and, or, inArray } from 'drizzle-orm';
+import { eq, and, or } from 'drizzle-orm';
+import { departmentHeadIds } from '../departments/departmentTeams.js';
 import { notifyMany, formatWaiting, activeVerifierIds, activeEscalationIds, type VerifiableEntity } from './notificationCore.js';
 
 export const notifyAdminsOfRisk = async (kind: string, title: string, message: string) => {
@@ -22,14 +23,7 @@ export const notifyPendingVerification = async (entity: VerifiableEntity, kind: 
   const idFieldOf = () => (kind === 'TICKET' ? { ticketId: entity._id.toString() } : { taskId: entity._id.toString() });
   if (stage === 'HOD') {
     const headDepartments = entity.departmentIds?.length ? entity.departmentIds : entity.departmentId ? [entity.departmentId.toString()] : [];
-    const heads = headDepartments.length
-      ? await db
-          .select({ id: users.id })
-          .from(users)
-          .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), inArray(users.departmentId, headDepartments), eq(users.isActive, true)))
-      : [];
-    const people = new Set([entity.assigneeId, entity.userId, ...(entity.additionalAssigneeIds ?? [])].filter((id): id is string => Boolean(id)));
-    const headIds = heads.map((h) => h.id).filter((id) => !people.has(id));
+    const headIds = await departmentHeadIds(headDepartments, [entity.assigneeId, entity.userId, ...(entity.additionalAssigneeIds ?? [])]);
     if (headIds.length) {
       return notifyMany(headIds, {
         type: `${kind}_PENDING_VERIFICATION`,
@@ -139,14 +133,8 @@ export const notifyOverdueHeadChase = async (
   hoursLate: number,
   personName: string | null,
 ) => {
-  const heads = entity.departmentIds.length
-    ? await db
-        .select({ id: users.id })
-        .from(users)
-        .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), inArray(users.departmentId, entity.departmentIds), eq(users.isActive, true)))
-    : [];
   const workers = new Set(entity.workerIds);
-  let recipientIds = heads.map((h) => h.id).filter((id) => !workers.has(id));
+  let recipientIds = await departmentHeadIds(entity.departmentIds, entity.workerIds);
   if (!recipientIds.length) recipientIds = (await activeVerifierIds()).filter((id) => !workers.has(id));
   const idField = kind === 'TICKET' ? { ticketId: entity._id } : { taskId: entity._id };
   const who = personName ? `${personName} was reminded and has not finished it.` : 'It was already reminded and is not finished.';
@@ -160,13 +148,7 @@ export const notifyOverdueHeadChase = async (
 
 export const notifyUnassignedReminder = async (entity: { _id: string; title: string; departmentId?: string | null }, kind: 'TICKET' | 'TASK') => {
   let recipientIds: string[] = [];
-  if (entity.departmentId) {
-    const heads = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), eq(users.departmentId, entity.departmentId), eq(users.isActive, true)));
-    recipientIds = heads.map((h) => h.id);
-  }
+  if (entity.departmentId) recipientIds = await departmentHeadIds([entity.departmentId]);
   if (!recipientIds.length) recipientIds = await activeVerifierIds();
   const idField = kind === 'TICKET' ? { ticketId: entity._id } : { taskId: entity._id };
   return notifyMany(recipientIds, {

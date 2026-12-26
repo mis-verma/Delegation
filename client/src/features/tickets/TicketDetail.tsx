@@ -34,6 +34,7 @@ import { DetailLabelsField } from '../tags/DetailLabelsField';
 import { useAuth } from '../../context/AuthContext';
 import { OWN_SCOPE_ROLES } from '../../api/auth';
 import { getTicketStatusLabel } from '../../lib/ticketStatusLabel';
+import { leadsDepartment } from '../../lib/departmentHead';
 import { getInitials } from '../../lib/getInitials';
 import { avatarColorClass } from '../../lib/avatarColors';
 import { errorMessage } from '../../lib/queryHelpers';
@@ -233,7 +234,7 @@ export const TicketDetail = ({ ticket: initialTicket, onClose }: TicketDetailPro
 
   const statusLabel = ticket.declinedAt ? 'Declined' : getTicketStatusLabel(ticket.status);
   const assigneeName = ticket.assignee?.firstName ?? null;
-  const isDepartmentHead = approvers.some((a) => (a.role === 'MANAGER' || a.role === 'SENIOR') && !!a.departmentId && a.departmentId === ticket.departmentId);
+  const isDepartmentHead = approvers.some((a) => leadsDepartment(a, ticket.departmentId));
   const canDecline = !ticket.declinedAt
     && !awaitingHead
     && (ticket.status === 'OPEN' || ticket.status === 'IN_PROGRESS' || ticket.status === 'ON_HOLD')

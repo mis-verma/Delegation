@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm"
 import { db } from "../../config/db.js"
 import { resolveReportRange, utcSql } from "../checklistInstances/checklistReportRange.js"
+import { inTeamOf } from "../departments/departmentTeams.js"
 import { round1 } from "./ticketShared.js"
 import { HOD_TAT_HOURS } from "./ticketTat.js"
 
@@ -84,7 +85,7 @@ const merge = (
 export const tatLegReport = async (from?: string, to?: string, departmentId?: string, storeId?: string): Promise<TatLegReport> => {
   const range = resolveReportRange("none", from, to)
   const scope: SQL[] = [sql`t.deletedAt IS NULL`]
-  if (departmentId) scope.push(sql`t.departmentId = ${departmentId}`)
+  if (departmentId) scope.push(inTeamOf(sql`t.departmentId`, departmentId))
   if (storeId) scope.push(sql`t.storeId = ${storeId}`)
   const scoped = sql.join(scope, sql` AND `)
   const breachSeconds = HOD_TAT_HOURS * 3600

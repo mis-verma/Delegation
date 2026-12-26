@@ -2,10 +2,12 @@ import { db } from "../../config/db.js";
 import { departments, occupations, stores, users, categories } from "../../db/schema/core.js";
 import { tickets, tasks, checklistTemplates } from "../../db/schema/index.js";
 import { describeBlockers } from "../../utils/lookupModule.js";
-import { eq, ne, and, asc, sql, isNull, isNotNull, inArray } from "drizzle-orm";
+import { eq, ne, and, asc, sql, or, isNull, inArray } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
 import { AppError } from "../../utils/AppError.js";
 import type { CreateDepartmentInput, UpdateDepartmentInput } from "./department.validation.js";
+import { invalidateAuthUsers } from "../../middleware/auth/authCache.js";
+import { DEPARTMENT_HEAD_ROLES } from "../../utils/roles.js";
 import { auditService } from "../audit/audit.service.js";
 import { cached, invalidate, cacheKey } from "../../config/queryCache.js";
 import { emitOrgChanged } from "../../sockets/socket.js";
@@ -44,6 +46,13 @@ const parentOf = async (parentId: string | null | undefined) => {
     if (!parent) throw AppError.badRequest("That department no longer exists. Pick another one.");
     if (parent.parentId) throw AppError.badRequest(`${parent.shortName} is a sub-department itself. Pick a main department.`);
     return parent;
+};
+
+/** What a head decides for is kept with their account, so it has to be read again when a department starts or stops reporting to theirs. */
+const refreshHeadsOf = async (...departmentIds: (string | null)[]) => {
+    const heads = await db.select({ id: users.id }).from(users)
+        .where(and(inArray(users.role, DEPARTMENT_HEAD_ROLES), inArray(users.departmentId, departmentIds.filter((id): id is string => !!id))));
+    await invalidateAuthUsers(...heads.map((h) => h.id));
 };
 
 /**
@@ -102,9 +111,10 @@ const departmentBlockers = async (department: { id: string; name: string }) => {
 
 export const departmentService = {
     async idsWithActiveHead() {
-        const rows = await db.selectDistinct({ departmentId: users.departmentId }).from(users)
-            .where(and(inArray(users.role, ["MANAGER", "SENIOR"]), eq(users.isActive, true), isNotNull(users.departmentId)));
-        return rows.map((r) => r.departmentId as string);
+        const rows = await db.selectDistinct({ id: departments.id }).from(departments)
+            .innerJoin(users, or(eq(users.departmentId, departments.id), eq(users.departmentId, departments.reportsToId)))
+            .where(and(inArray(users.role, DEPARTMENT_HEAD_ROLES), eq(users.isActive, true)));
+        return rows.map((r) => r.id);
     },
 
     async list(page?: number, limit?: number) {
@@ -162,6 +172,7 @@ export const departmentService = {
         }
 
         const created = await getByIdOrThrow(id);
+        if (created.reportsToId) await refreshHeadsOf(created.reportsToId);
         await auditService.record({ entityType: "Department", entityId: id, action: "CREATE", actorId, after: created });
         await dropCache();
         emitOrgChanged("department", id);
@@ -179,7 +190,7 @@ export const departmentService = {
         if (parentId === id) throw AppError.badRequest("A department can't sit inside itself.");
         if (parentId && subs.length) throw AppError.badRequest(`${before.shortName} has sub-departments of its own, so it can't go inside another department.`);
         if (reporter && (parentId || (before.isActive && input.isActive === false))) {
-            throw AppError.badRequest(`${reporter.name} reports to ${before.shortName}. Change that first, so its checklists still have someone to approve them.`);
+            throw AppError.badRequest(`${reporter.name} reports to ${before.shortName}. Change that first, so its work still has someone to approve it.`);
         }
         const parent = await parentOf(parentId);
         if (parent && !parent.isActive && (input.isActive || parentId !== before.parentId)) throw AppError.badRequest(`${parent.shortName} is inactive. Activate it first.`);
@@ -211,6 +222,7 @@ export const departmentService = {
         }
 
         const after = await getByIdOrThrow(id);
+        if (after.reportsToId !== before.reportsToId) await refreshHeadsOf(before.reportsToId, after.reportsToId);
         await auditService.record({ entityType: "Department", entityId: id, action: "UPDATE", actorId, before, after });
         await dropCache();
         emitOrgChanged("department", id);

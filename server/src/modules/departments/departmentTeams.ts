@@ -1,11 +1,32 @@
-import { and, eq, sql, type SQL, type SQLWrapper } from "drizzle-orm"
+import { and, eq, inArray, notInArray, or, sql, type SQL, type SQLWrapper } from "drizzle-orm"
 import { db } from "../../config/db.js"
-import { departments } from "../../db/schema/core.js"
+import { departments, users } from "../../db/schema/core.js"
+import { DEPARTMENT_HEAD_ROLES, isDepartmentHeadRole, type DepartmentLead } from "../../utils/roles.js"
 
 /*
  * A department answers for itself and for the departments that report to it (Department.reportsToId): their people,
- * checklists and score count in it, while each person keeps the name of their own department.
+ * checklists, tickets, delegations, leave and score come to it, while each person keeps the name of their own department.
  */
+
+/** The departments that report to this head's, for ledDepartmentIds. */
+export const reportingDepartmentIdsOf = async ({ role, departmentId }: DepartmentLead): Promise<string[]> => {
+    if (!isDepartmentHeadRole(role) || !departmentId) return []
+    return (await db.select({ id: departments.id }).from(departments).where(eq(departments.reportsToId, departmentId))).map((d) => d.id)
+}
+
+/** Active heads who decide for any of these departments: their own heads, and those of the department each reports to. */
+export const departmentHeadIds = async (departmentIds: string[], excludeIds: (string | null | undefined)[] = []): Promise<string[]> => {
+    if (!departmentIds.length) return []
+    const excluded = excludeIds.filter((id): id is string => !!id)
+    const reportedTo = db.select({ id: departments.reportsToId }).from(departments).where(inArray(departments.id, departmentIds))
+    const rows = await db.select({ id: users.id }).from(users).where(and(
+        inArray(users.role, DEPARTMENT_HEAD_ROLES),
+        eq(users.isActive, true),
+        or(inArray(users.departmentId, departmentIds), inArray(users.departmentId, reportedTo)),
+        excluded.length ? notInArray(users.id, excluded) : undefined,
+    ))
+    return rows.map((r) => r.id)
+}
 
 /** Whether this department id column is the given department or one that reports to it. */
 export const inTeamOf = (column: SQLWrapper, departmentId: string): SQL =>

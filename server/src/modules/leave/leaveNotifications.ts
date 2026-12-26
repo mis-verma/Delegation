@@ -1,7 +1,5 @@
-import { and, eq, inArray, ne } from "drizzle-orm"
-import { db } from "../../config/db.js"
 import { env } from "../../config/env.js"
-import { users } from "../../db/schema/core.js"
+import { departmentHeadIds } from "../departments/departmentTeams.js"
 import { activeVerifierIds, formatWaiting, notifyMany } from "../notifications/notificationCore.js"
 
 const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })
@@ -9,17 +7,6 @@ const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", t
 export const leaveRangeText = (startDate: string, endDate: string) => {
     const from = DAY.format(new Date(`${startDate}T00:00:00Z`))
     return startDate === endDate ? from : `${from} to ${DAY.format(new Date(`${endDate}T00:00:00Z`))}`
-}
-
-const headsFor = async (userId: string, departmentId: string | null) => {
-    if (!departmentId) return []
-    const rows = await db.select({ id: users.id }).from(users).where(and(
-        inArray(users.role, ["MANAGER", "SENIOR"]),
-        eq(users.departmentId, departmentId),
-        eq(users.isActive, true),
-        ne(users.id, userId),
-    ))
-    return rows.map((r) => r.id)
 }
 
 const MOMENT = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "UTC" })
@@ -31,7 +18,7 @@ const finalApproversFor = async (personId: string) => (await activeVerifierIds()
 
 /** The department's heads, or PC and Admin when it has none. */
 const approversFor = async (person: { id: string; departmentId: string | null }) => {
-    const heads = await headsFor(person.id, person.departmentId)
+    const heads = person.departmentId ? await departmentHeadIds([person.departmentId], [person.id]) : []
     return heads.length ? heads : finalApproversFor(person.id)
 }
 

@@ -19,6 +19,7 @@ import { LabelsField } from '../tags/LabelsField';
 import { TaskDescriptionField } from './TaskDescriptionField';
 import { AttachFilesToolbar } from './AttachFilesToolbar';
 import { StagedFileChips } from './StagedFileChips';
+import { leadsDepartment } from '../../lib/departmentHead';
 import { useDepartmentsQuery, useDepartmentsWithHeadQuery } from '../tickets/hook';
 import { useAuth } from '../../context/AuthContext';
 import { OWN_SCOPE_ROLES } from '../../api/auth';
@@ -193,9 +194,8 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
     else setAssigneeIds([]);
   };
 
-  const headOfDepartment = (user?.role === 'MANAGER' || user?.role === 'SENIOR') ? user.departmentId ?? null : null;
   const involvedDepartmentIds = [...new Set([departmentId, ...assigneeIds.map(userDepartmentOf)].filter((id): id is string => !!id))];
-  const approvalDepartmentIds = involvedDepartmentIds.filter((id) => id !== headOfDepartment && (!headDepartmentIds || headDepartmentIds.has(id)));
+  const approvalDepartmentIds = involvedDepartmentIds.filter((id) => !leadsDepartment(user, id) && (!headDepartmentIds || headDepartmentIds.has(id)));
   const needsHeadOk = approvalDepartmentIds.length > 0 && !saveAsDraft;
   const approvalDepartmentNames = approvalDepartmentIds.map((id) => departments?.find((d) => d.id === id)?.name).filter((n): n is string => !!n);
   const approvalNamesLabel = approvalDepartmentNames.length > 1

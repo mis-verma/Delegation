@@ -1,11 +1,9 @@
-import type { Role } from '../api/auth';
+import { leadsDepartment, type DepartmentLead } from './departmentHead';
 
 export type ApprovalStage = 'HOD' | 'PC';
 
-interface Approver {
+interface Approver extends DepartmentLead {
   id: string;
-  role: Role;
-  departmentId?: string | null;
 }
 
 interface ApprovalTicket {
@@ -21,7 +19,7 @@ interface ApprovalTicket {
 export const stageOf = (ticket: Pick<ApprovalTicket, 'approvalStage'>): ApprovalStage => ticket.approvalStage ?? 'PC';
 
 export const isDepartmentHead = (user: Approver, ticket: Pick<ApprovalTicket, 'departmentId'>): boolean =>
-  (user.role === 'MANAGER' || user.role === 'SENIOR') && !!user.departmentId && ticket.departmentId === user.departmentId;
+  leadsDepartment(user, ticket.departmentId);
 
 type Approvers = Approver | readonly Approver[] | null | undefined;
 
@@ -39,8 +37,7 @@ const canApproveAs = (user: Approver | null | undefined, ticket: ApprovalTicket)
   if (ticket.assigneeId === user.id || ticket.assigneeIds?.includes(user.id)) return false;
   if (stageOf(ticket) === 'HOD') {
     if (ticket.completionPendingDepartmentIds?.length) {
-      const mine = user.role === 'MANAGER' || user.role === 'SENIOR' ? user.departmentId : null;
-      return !!mine && ticket.userId !== user.id && ticket.completionPendingDepartmentIds.includes(mine);
+      return ticket.userId !== user.id && ticket.completionPendingDepartmentIds.some((id) => leadsDepartment(user, id));
     }
     return isDepartmentHead(user, ticket) && ticket.userId !== user.id;
   }
