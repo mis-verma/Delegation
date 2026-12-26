@@ -355,10 +355,17 @@ export const runGroupBy = [
     checklistInstances.submittedAt, checklistInstances.completedFirstAt, checklistInstances.staysOpen,
 ] as const
 
-export type RunFlagContext = { offDayRules: OffDayRules; assigneesByRun: Map<string, RunAssignee[]>; offsetMs: number; now: number }
+export type RunFlagContext = {
+    offDayRules: OffDayRules
+    assigneesByRun: Map<string, RunAssignee[]>
+    offsetMs: number
+    now: number
+    /** Counts a run from the day it opens for filling, not only from its due day, even when that day is a holiday. */
+    fromOpening?: boolean
+}
 
 export const runFlagsOf = (r: RunRow, ctx: RunFlagContext): RunFlags => {
-    const { offDayRules, assigneesByRun, offsetMs, now } = ctx
+    const { offDayRules, assigneesByRun, offsetMs, now, fromOpening = false } = ctx
     const total = Number(r.total)
     const done = Number(r.done)
     const complete = total > 0 && done === total
@@ -371,7 +378,7 @@ export const runFlagsOf = (r: RunRow, ctx: RunFlagContext): RunFlags => {
     }
     const date = r.periodStart.toISOString().slice(0, 10)
     const idleHoliday = isIdleHolidayRun(offDayRules, { date, recurrence: r.recurrence, complete, storeId: r.storeId, staysOpen: r.staysOpen }, hasExtraDay(offDayRules, date) ? assigneesByRun.get(r.id) ?? [] : [])
-    const skip = total === 0 || idleHoliday || (done === 0 && opensAt > now)
+    const skip = total === 0 || (idleHoliday && !(fromOpening && now < deadline)) || (!fromOpening && done === 0 && opensAt > now)
     return {
         id: r.id,
         storeId: r.storeId,

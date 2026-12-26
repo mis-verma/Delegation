@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
+import { WINDOW_LABEL, type WindowUnit } from './cadenceWindow';
 
 export type MyChecklistsQuickFilterKey = 'pending' | 'completed' | 'due' | 'overdue';
 
@@ -10,15 +11,27 @@ export interface MyChecklistsQuickFilterCounts {
   overdue: number;
 }
 
-const ITEMS: readonly StatusFigureItem<MyChecklistsQuickFilterKey>[] = [
-  { key: 'pending', kind: 'pending', label: 'Not done', note: 'This month', help: 'Checklists you still have to finish this month. Tap to show only these, tap again to show all.' },
-  { key: 'completed', kind: 'completed', label: 'Done today', short: 'Done', note: 'Today', help: 'Checklists you finished today. Tap to show only these, tap again to show all.' },
-  { key: 'due', kind: 'due', label: 'In time', note: 'Not late yet', help: 'Checklists still inside their time this month. Tap to show only these, tap again to show all.' },
-  { key: 'overdue', kind: 'late', label: 'Missed', note: 'This month', help: 'Checklists that closed before they were finished this month. Tap to show only these, tap again to show all.' },
-];
+const TAP = 'Tap to show only these, tap again to show all.';
+
+const itemsFor = (unit: WindowUnit, doneToday: boolean): readonly StatusFigureItem<MyChecklistsQuickFilterKey>[] => {
+  const period = WINDOW_LABEL[unit];
+  const inPeriod = period.toLowerCase();
+  return [
+    { key: 'pending', kind: 'pending', label: 'Not done', note: period, help: `Checklists you still have to finish ${inPeriod}. ${TAP}` },
+    doneToday
+      ? { key: 'completed', kind: 'completed', label: 'Done today', short: 'Done', note: 'Today', help: `Checklists you finished today. ${TAP}` }
+      : { key: 'completed', kind: 'completed', label: 'Done', note: period, help: `Checklists you finished ${inPeriod}. ${TAP}` },
+    { key: 'due', kind: 'due', label: 'In time', note: 'Not late yet', help: `Checklists still inside their time ${inPeriod}. ${TAP}` },
+    { key: 'overdue', kind: 'late', label: 'Missed', note: period, help: `Checklists that closed before they were finished ${inPeriod}. ${TAP}` },
+  ];
+};
 
 interface MyChecklistsQuickStatsProps {
   counts: MyChecklistsQuickFilterCounts;
+  /** The period the figures count. */
+  unit: WindowUnit;
+  /** Done counts today only, not the whole period. */
+  doneToday: boolean;
   active: MyChecklistsQuickFilterKey | null;
   onToggle: (key: MyChecklistsQuickFilterKey) => void;
   isLoading?: boolean;
@@ -26,7 +39,7 @@ interface MyChecklistsQuickStatsProps {
   onRetry?: () => void;
 }
 
-export const MyChecklistsQuickStats = memo((props: MyChecklistsQuickStatsProps) => (
-  <StatusFigureStats items={ITEMS} label="Checklist figures" {...props} />
+export const MyChecklistsQuickStats = memo(({ unit, doneToday, ...props }: MyChecklistsQuickStatsProps) => (
+  <StatusFigureStats items={itemsFor(unit, doneToday)} label="Checklist figures" {...props} />
 ));
 MyChecklistsQuickStats.displayName = 'MyChecklistsQuickStats';

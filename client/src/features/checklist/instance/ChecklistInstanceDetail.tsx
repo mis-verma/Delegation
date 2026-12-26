@@ -24,7 +24,7 @@ import { AuditRunContext } from './itemNumber';
 import { STICKY_HEAD, focusRow, rowDomId } from './focusRow';
 import { ReviewEditsProvider } from './ReviewEditsProvider';
 import { PhotoRemovalProvider, isSubmittedStatus } from './PhotoRemovalContext';
-import { ReviewEditBar } from './ReviewEditBar';
+import { DIVIDED, ReviewEditBar } from './ReviewEditBar';
 import { CompleteAllAction } from './CompleteAllAction';
 import { SelfCompleteAllAction } from './SelfCompleteAllAction';
 import { useMyProfileQuery } from '../../settings/hook';
@@ -269,7 +269,7 @@ export const ChecklistInstanceDetail = () => {
     (instance.verificationStatus === 'NOT_SUBMITTED' && !!verificationNote) ||
     instance.verificationStatus === 'REJECTED';
   const metaParts = isMine
-    ? [namesLine(labels.assigneeNames, true)].filter(Boolean)
+    ? [isAudit && runCadenceLabel(instance), namesLine(labels.assigneeNames, true)].filter(Boolean)
     : [
         labels.storeName,
         namesLine(labels.assigneeNames),
@@ -374,8 +374,10 @@ export const ChecklistInstanceDetail = () => {
             <h1 className="t-title font-display font-bold leading-snug text-text break-words">
               {questionView ? `${runCadenceLabel(instance)} questions, ${formatPeriodSpan(instance)}` : displayTitle(instance.title)}
             </h1>
-            <p className="t-meta font-display text-text-muted line-clamp-2">{metaParts.join(' · ')}</p>
-            <KeyDates instance={instance} />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="t-meta font-display text-text-muted line-clamp-2">{metaParts.join(' · ')}</p>
+              <KeyDates instance={instance} />
+            </div>
           </div>
           <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">
             <StatusChip status={chipStatus} title={dueTooltip(instance, chipStatus, now)} iconOnlyOnMobile />
@@ -384,7 +386,6 @@ export const ChecklistInstanceDetail = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 empty:hidden">
-          {isAudit && <IconChip icon={ClipboardCheck} tone="bg-primary-600" label={runCadenceLabel(instance)} />}
           {doneLate && <IconChip icon={Clock} tone="bg-status-progress" label="Done late" iconOnlyOnMobile />}
           {overtime && <IconChip icon={Clock} tone="bg-status-progress" label={`Overtime: ${overtime.reason}`} iconOnlyOnMobile />}
           {!(isComplete && photosOwed(instance) > 0) && (isComplete || instance.verificationStatus !== 'NOT_SUBMITTED') && (
@@ -430,7 +431,7 @@ export const ChecklistInstanceDetail = () => {
           <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={compliance} className={cn(showAside && 'lg:hidden')} />
         )}
 
-        {fillerCanChange && <ReviewEditBar locked={false} filling />}
+        {fillerCanChange && <ReviewEditBar locked={false} filling className={cn(DIVIDED, isAudit && 'max-lg:hidden')} />}
 
         {showCompleteAll && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
@@ -572,7 +573,7 @@ export const ChecklistInstanceDetail = () => {
 
           {canStartOver && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-surface px-3.5 py-2.5">
-              <p className="min-w-0 flex-1 t-meta font-display text-text-muted">Made a mistake? Change any answer, use Undo at the top, or start over.</p>
+              <p className="min-w-0 flex-1 t-meta font-display text-text-muted">Made a mistake? Change any answer, tap Undo, or start over.</p>
               <Button
                 variant="outline"
                 size="sm"
@@ -598,6 +599,7 @@ export const ChecklistInstanceDetail = () => {
               late={lateChip}
               selfCompleteAll={showSelfCompleteAll ? <SelfCompleteAllAction instanceId={instance.id} openCount={left} onDone={goBackToList} /> : undefined}
               autoSubmitAt={autoSubmitAt}
+              canUndo={isAudit && fillerCanChange}
             />
           )}
 

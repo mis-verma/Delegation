@@ -6,7 +6,7 @@ import { arrayField, withArrayDefaults, normalizeWith, n } from './normalize';
 import type { ApiResponse, ChecklistRecurrence, ChecklistScoringMode, ChecklistItemType, ChecklistConditionalAction } from './checklistDefinitions';
 
 /** A cadence tab on the checklist lists; Weekly covers twice-weekly runs and Monthly twice-monthly ones (server-side). */
-export type ChecklistCadence = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'QUARTERLY';
+export type ChecklistCadence = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
 import type { CaptureMethod } from './ticket';
 
 export type ChecklistRunSort = 'recent' | 'due' | 'title';
@@ -485,6 +485,17 @@ export type ChecklistDueDate = {
   lateDays: number;
 };
 
+/** A weekly or longer checklist that is not open yet: the next day it opens and is due. */
+export type UpcomingChecklist = {
+  definitionId: string;
+  name: string;
+  recurrence: ChecklistRecurrence;
+  opensOn: string;
+  dueOn: string;
+  assigneeIds: string[];
+  storeIds: string[];
+};
+
 /** A critical checklist of a head's department that isn't handed in yet. */
 export type HeadCriticalRun = {
   id: string;
@@ -723,6 +734,9 @@ export const checklistInstanceApi = {
 
   myDueDates: (from: string, to: string) =>
     apiFetch<ApiResponse<ChecklistDueDate[]>>(`/checklist-instances/mine/due-dates?${new URLSearchParams({ from, to })}`).then(r => r.data),
+
+  upcoming: (scope: 'mine' | 'team', cadence: ChecklistCadence) =>
+    apiFetch<ApiResponse<UpcomingChecklist[]>>(`/checklist-instances/upcoming?${new URLSearchParams({ scope, cadence })}`).then(r => r.data),
 
   snoozeAlarm: (id: string, choice: AlarmSnoozeChoice) =>
     apiFetch<ApiResponse<{ instanceId: string; snoozedUntil: string }>>(`/checklist-instances/${id}/alarm/snooze`, {

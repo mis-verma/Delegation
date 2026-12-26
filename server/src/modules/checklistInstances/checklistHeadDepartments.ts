@@ -1,7 +1,7 @@
 import { eq, inArray, sql, type SQL, type SQLWrapper } from "drizzle-orm"
 import { alias } from "drizzle-orm/mysql-core"
 import { db } from "../../config/db.js"
-import { checklistInstanceAssignees, checklistInstances, departments, users } from "../../db/schema/index.js"
+import { checklistDefinitionAssignees, checklistDefinitions, checklistInstanceAssignees, checklistInstances, departments, users } from "../../db/schema/index.js"
 
 const mainDepartments = alias(departments, "md")
 
@@ -20,13 +20,21 @@ export const headDepartmentIdsOf = async (run: { isCritical: boolean }, assignee
     return new Set(ids.filter((id): id is string => !!id))
 }
 
-/** Whether the head of this department looks after the run in the outer query. */
-export const headLooksAfterRunSql = (departmentId: SQLWrapper | string): SQL => sql`EXISTS (
-    SELECT 1 FROM ${checklistInstanceAssignees} ha
+/** `people` is the table of who fills it, joined as `ha` on `link`. */
+const headLooksAfterSql = ({ people, link, isCritical }: { people: SQLWrapper; link: SQL; isCritical: SQLWrapper }, departmentId: SQLWrapper | string): SQL => sql`EXISTS (
+    SELECT 1 FROM ${people} ha
     JOIN ${users} hm ON hm.id = ha.userId
     LEFT JOIN ${departments} hd ON hd.id = hm.departmentId
     LEFT JOIN ${departments} hp ON hp.id = hd.parentId
-    WHERE ha.instanceId = ${checklistInstances.id}
+    WHERE ${link}
         AND (hm.departmentId = ${departmentId} OR hd.reportsToId = ${departmentId}
-            OR (${checklistInstances.isCritical} = 1 AND (hd.parentId = ${departmentId} OR hp.reportsToId = ${departmentId})))
+            OR (${isCritical} = 1 AND (hd.parentId = ${departmentId} OR hp.reportsToId = ${departmentId})))
 )`
+
+/** Whether the head of this department looks after the run in the outer query. */
+export const headLooksAfterRunSql = (departmentId: SQLWrapper | string): SQL =>
+    headLooksAfterSql({ people: checklistInstanceAssignees, link: sql`ha.instanceId = ${checklistInstances.id}`, isCritical: checklistInstances.isCritical }, departmentId)
+
+/** The same for a checklist whose next run does not exist yet. */
+export const headLooksAfterDefinitionSql = (departmentId: SQLWrapper | string): SQL =>
+    headLooksAfterSql({ people: checklistDefinitionAssignees, link: sql`ha.definitionId = ${checklistDefinitions.id}`, isCritical: checklistDefinitions.isCritical }, departmentId)

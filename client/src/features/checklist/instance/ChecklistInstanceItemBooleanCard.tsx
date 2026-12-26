@@ -118,7 +118,6 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const needsPhoto = activeActions.includes('REQUIRE_PHOTO');
   const needsReason = activeActions.includes('ASK_REASON');
   const photoOnSomeAnswer = yesActions.includes('REQUIRE_PHOTO') || noActions.includes('REQUIRE_PHOTO');
-  const showPhotoIcon = needsPhoto || (interactive && !shownAnswer && photoOnSomeAnswer);
   const conditionalPurpose = shownAnswer ? (`CONDITIONAL_${shownAnswer}` as const) : null;
   const images = (item.images ?? []).filter((img) => img.purpose === conditionalPurpose);
   const sessionPhotos = images.filter((img) => !baselinePhotos.current.has(img.id));
@@ -131,6 +130,8 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const photoReady = !needsPhoto || passingPhotos(images).length > 0;
   const canAddHere = interactive && !photoLater && pendingAnswer === null && photoRoom > 0;
   const capturesHere = interactive && (photoLater ? pendingAnswer === null : pendingAnswer !== null);
+  // In an audit the photo buttons under the answer already say it is needed.
+  const showPhotoIcon = needsPhoto ? !(audit && capturesHere) : interactive && !shownAnswer && photoOnSomeAnswer;
   const showPhotos = needsPhoto && !(photoLater && pendingAnswer !== null);
   const readyToSave = pendingAnswer !== null && reasonReady;
 
@@ -253,7 +254,8 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const flagged = !audit && item.isDone && isFlaggedAnswer(item);
   const resetTo = edits.original(item);
   const canFollowUp = yesActions.length > 0 || noActions.length > 0 || !!item.conditionalReasonValue;
-  const canMarkNa = interactive && !item.isDone && pendingAnswer === null && !setItemDone.isPending && item.allowNotApplicable !== false;
+  // An audit keeps all three answers in reach, so changing one never needs the answer cleared first.
+  const canMarkNa = interactive && (audit || !item.isDone) && pendingAnswer === null && !setItemDone.isPending && item.allowNotApplicable !== false;
 
   const pendingTone = pendingAnswer ? toneFor(accepted, pendingAnswer) : 'plain';
   const pendingLabel = pendingAnswer === 'NO' ? labels.no : labels.yes;
@@ -412,7 +414,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
         item={item}
         interactive={interactive}
         reopenPending={setItemDone.isPending}
-        onReopen={() => { closeEditor(); setReasonDraft(''); setItemDone.mutate({ itemId: item.id, isDone: false, booleanAnswer: item.booleanAnswer ?? undefined }); }}
+        onReopen={audit && !edits.reviewing ? undefined : () => { closeEditor(); setReasonDraft(''); setItemDone.mutate({ itemId: item.id, isDone: false, booleanAnswer: item.booleanAnswer ?? undefined }); }}
       />
 
       <ItemError error={setItemDone.error} fallback="Couldn't save that answer." />
@@ -421,7 +423,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
         <p className="t-meta text-text-muted">You answered {previousAnswer} last time. Please take another look and answer again.</p>
       )}
 
-      <div className="flex items-center gap-2 max-sm:pl-9">
+      <div className={cn('flex items-center gap-2', !audit && 'max-sm:pl-9')}>
         <div className={cn('grid min-w-0 flex-1 gap-1.5 sm:max-w-lg sm:gap-2', canMarkNa ? 'grid-cols-[1fr_1fr_auto] sm:grid-cols-3' : 'grid-cols-2')} role="group" aria-label={`Answer: ${item.label}`}>
           {answerButton('YES')}
           {answerButton('NO')}
@@ -477,7 +479,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
       )}
 
       {canFollowUp && pendingAnswer === null && showFollowUp && (
-        <div className="view-enter flex flex-col gap-3 rounded-xl border border-border/60 bg-surface-hover/40 p-3">
+        <div className={cn('view-enter flex flex-col gap-3 rounded-xl border border-border/60 bg-surface-hover/40 p-3', audit && 'max-sm:border-0 max-sm:bg-transparent max-sm:p-0')}>
           {followUpBody}
         </div>
       )}

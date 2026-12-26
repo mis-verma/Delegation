@@ -21,7 +21,9 @@ import { ChecklistCadenceTabs, ChecklistScopeTabs } from './ChecklistListTabs';
 import { ChecklistQuestionList } from './ChecklistQuestionList';
 import { ChecklistQuestionFeed, FeedSkeleton } from './ChecklistQuestionFeed';
 import { useMyProfileQuery } from '../../settings/hook';
-import { useCadenceTab } from './useCadenceTab';
+import { cadenceWord, useCadenceTab } from './useCadenceTab';
+import { cadenceRange, isDatedCadence, OWN_WINDOW, WINDOW_LABEL } from './cadenceWindow';
+import { UpcomingChecklists } from './UpcomingChecklists';
 import { CompletedGroup } from './CompletedGroup';
 import { ChecklistInstanceTable } from './ChecklistInstanceTable';
 import { ChecklistInstanceBoard } from './ChecklistInstanceBoard';
@@ -211,7 +213,12 @@ export const MyChecklists = () => {
 
   const todayBound = todayPeriodBoundIso();
   const windowTo = todayBound.slice(0, 10);
-  const windowFrom = `${windowTo.slice(0, 8)}01`;
+  // Weekly and longer tabs count their own period, with what is already open ahead of its due day.
+  const dated = isDatedCadence(cadence);
+  const ownWindow = OWN_WINDOW[cadenceTab];
+  const figures = cadenceRange(cadence, ownWindow, windowTo);
+  const doneWindow = dated ? figures : { from: windowTo, to: windowTo };
+  const listed = quickFilter === 'completed' ? doneWindow : quickFilter ? figures : undefined;
   const createdRange = useCreatedRange();
   const rangeFrom = createdRange.range ? new Date(createdRange.range.from).toISOString() : undefined;
   const rangeTo = createdRange.range ? new Date(createdRange.range.to - 1).toISOString() : undefined;
@@ -226,8 +233,8 @@ export const MyChecklists = () => {
   const instanceFilter = {
     ...scope,
     status: quickFilter ? QUICK_FILTER_STATUS[quickFilter] : undefined,
-    from: rangeFrom ?? (quickFilter === 'completed' ? windowTo : quickFilter ? windowFrom : undefined),
-    to: rangeTo ?? (quickFilter ? windowTo : undefined),
+    from: rangeFrom ?? listed?.from,
+    to: rangeTo ?? listed?.to,
   };
   const { data: instancePage, isPending, isError, refetch, dataUpdatedAt } = useMyChecklistInstancesPageQuery(instanceFilter, { page, limit: PAGE_SIZE });
   const allInstances = instancePage?.data ?? NO_INSTANCES;
@@ -255,8 +262,8 @@ export const MyChecklists = () => {
 
   const clearAllFilters = () => { clearOptions(); setQuickFilter(null); setCadenceTab('ALL'); };
 
-  const { data: summary, isPending: summaryIsPending, isError: summaryIsError, refetch: refetchSummary } = useChecklistInstanceSummaryQuery({ mine: true, ...scope, from: windowFrom, to: windowTo });
-  const { data: todaySummary, isPending: todaySummaryIsPending, isError: todaySummaryIsError, refetch: refetchTodaySummary } = useChecklistInstanceSummaryQuery({ mine: true, ...scope, from: windowTo, to: windowTo });
+  const { data: summary, isPending: summaryIsPending, isError: summaryIsError, refetch: refetchSummary } = useChecklistInstanceSummaryQuery({ mine: true, ...scope, ...figures });
+  const { data: todaySummary, isPending: todaySummaryIsPending, isError: todaySummaryIsError, refetch: refetchTodaySummary } = useChecklistInstanceSummaryQuery({ mine: true, ...scope, ...doneWindow });
   const summaryPending = summaryIsPending || todaySummaryIsPending;
   const summaryFailed = (summaryIsError && !summary) || (todaySummaryIsError && !todaySummary);
   const retrySummaries = () => { void refetchSummary(); void refetchTodaySummary(); };
@@ -362,6 +369,7 @@ export const MyChecklists = () => {
   };
 
   const hasActiveFilters = !!quickFilter || activeOptionsCount > 0 || !!cadence;
+  const onlyDatedTab = dated && !quickFilter && activeOptionsCount === 0;
 
   return (
     <div className="flex flex-col gap-3 pt-2.5 mx-auto w-full max-w-(--container-width)">
@@ -401,7 +409,7 @@ export const MyChecklists = () => {
         {!summaryPending && missedCount > 0 && quickFilter !== 'overdue' && (
           <DangerStrip icon={AlertCircle} onClick={() => toggleQuickFilter('overdue')}>
             <span className="min-w-0 flex-1 t-card font-display font-semibold">
-              {missedCount} {missedCount === 1 ? 'checklist' : 'checklists'} missed this month
+              {missedCount} {missedCount === 1 ? 'checklist' : 'checklists'} missed {WINDOW_LABEL[ownWindow].toLowerCase()}
             </span>
             <span className="flex shrink-0 items-center gap-0.5 t-meta font-display font-semibold">
               View
@@ -412,13 +420,15 @@ export const MyChecklists = () => {
 
         <MyChecklistsQuickStats
           counts={shownCounts}
+          unit={ownWindow}
+          doneToday={!dated}
           active={quickFilter}
           onToggle={toggleQuickFilter}
           isLoading={summaryPending}
           error={summaryFailed}
           onRetry={retrySummaries}
         />
-        {summary && (
+        {summary && !dated && (
           <p className="hidden t-meta font-display text-text-muted sm:block">
             {windowLabel(summary.window.from, summary.window.to)}
             {summary.notCounted > 0 && ` (${summary.notCounted} not counted: no questions, not opened yet, or a holiday)`}
@@ -567,9 +577,10 @@ export const MyChecklists = () => {
               || (storeId && 'No checklists for this store')
               || (departmentId && 'No checklists shared with this department')
               || (assigneeIds.length > 0 && 'No checklists shared with this person')
+              || (dated && `No ${cadenceWord(cadence)} checklist to fill right now`)
               || 'Nothing to fill in right now'}
-            description={hasActiveFilters ? 'Try clearing the filter to see all your checklists.' : "Nothing is due today. It may be a holiday or your day off, or today's checklists have not been created yet. They show up here as soon as they are. If you were never given a checklist, ask an admin to assign one."}
-            action={hasActiveFilters ? { label: 'Clear filters', onClick: clearAllFilters } : undefined}
+            description={onlyDatedTab ? 'It shows here from the day it opens.' : hasActiveFilters ? 'Try clearing the filter to see all your checklists.' : "Nothing is due today. It may be a holiday or your day off, or today's checklists have not been created yet. They show up here as soon as they are. If you were never given a checklist, ask an admin to assign one."}
+            action={hasActiveFilters && !onlyDatedTab ? { label: 'Clear filters', onClick: clearAllFilters } : undefined}
           />
         )}
 
@@ -580,6 +591,8 @@ export const MyChecklists = () => {
             <PageNav page={page} totalPages={totalPages} onPageChange={setPage} />
           </div>
         )}
+
+        {onlyDatedTab && !isPending && <UpcomingChecklists key={cadence} scope="mine" cadence={cadence} />}
       </div>
     </div>
   );

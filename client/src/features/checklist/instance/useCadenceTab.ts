@@ -12,8 +12,12 @@ export const CADENCE_TABS: readonly SlidingTabOption<CadenceTab>[] = [
   { value: 'WEEKLY', label: 'Weekly', shortLabel: 'Week' },
   { value: 'MONTHLY', label: 'Monthly', shortLabel: 'Month' },
   { value: 'QUARTERLY', label: 'Quarterly', shortLabel: 'Qtr' },
+  { value: 'YEARLY', label: 'Yearly', shortLabel: 'Year' },
 ];
 export const isCadenceTab = (value: string | null): value is CadenceTab => CADENCE_TABS.some((t) => t.value === value);
+
+/** "yearly", for a sentence about the tab. */
+export const cadenceWord = (cadence: ChecklistCadence): string => cadence.toLowerCase();
 
 /** The cadence tab, kept in the URL so it survives a refresh and moving between My own and My team. */
 export const useCadenceTab = (onChange?: () => void): [CadenceTab, ChecklistCadence | undefined, (next: CadenceTab) => void] => {

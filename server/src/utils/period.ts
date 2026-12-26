@@ -193,3 +193,27 @@ export const dueDaysBetween = (
     }
     return days
 }
+
+const NEXT_DUE_LOOKAHEAD_DAYS = 370
+
+/** The first due day after `today` of a checklist that is not open yet: one whose opening, `earlyDays` before it, is still ahead. */
+export const nextDueToOpen = (recurrence: ChecklistRecurrence, startDate: Date, now: Date, offsetMinutes: number, earlyDays: number, picked: PickedDays): string | null => {
+    if (recurrence === "DAILY" || recurrence === "ONE_TIME") return null
+    const anchor = toDateOnlyUTC(startDate, offsetMinutes)
+    const firstUnopened = addDaysUTC(toDateOnlyUTC(now, offsetMinutes), earlyDays + 1)
+    const from = anchor > firstUnopened ? anchor : firstUnopened
+    for (let ahead = 0; ahead <= NEXT_DUE_LOOKAHEAD_DAYS; ahead++) {
+        const day = addDaysUTC(from, ahead)
+        if (occurrenceOn(recurrence, anchor, day, picked)) return formatDateKey(day)
+    }
+    return null
+}
+
+/** The next week or month a checklist that is open all of it opens in, after the one `now` falls in. */
+export const nextCycleToOpen = (recurrence: ChecklistRecurrence, startDate: Date, now: Date, offsetMinutes: number): { dueOn: string; earlyDays: number } => {
+    const anchor = toDateOnlyUTC(startDate, offsetMinutes)
+    const today = toDateOnlyUTC(now, offsetMinutes)
+    const opensOn = anchor > today ? anchor : addDaysUTC(openCycleAround(recurrence, today).last, 1)
+    const { last } = openCycleAround(recurrence, opensOn)
+    return { dueOn: formatDateKey(last), earlyDays: daysBetweenUTC(opensOn, last) }
+}

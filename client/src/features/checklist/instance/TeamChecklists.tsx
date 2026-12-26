@@ -8,7 +8,9 @@ import { ChoiceChip, ChoiceWrap, OptionSection, OptionsSheet } from '../../../co
 import { ChecklistInstanceTable } from './ChecklistInstanceTable';
 import { ChecklistInstanceCard } from './ChecklistInstanceCard';
 import { ChecklistCadenceTabs, ChecklistScopeTabs } from './ChecklistListTabs';
-import { useCadenceTab } from './useCadenceTab';
+import { cadenceWord, useCadenceTab } from './useCadenceTab';
+import { cadenceRange, isDatedCadence, TEAM_WINDOWS, WINDOW_LABEL } from './cadenceWindow';
+import { UpcomingChecklists } from './UpcomingChecklists';
 import { ChecklistInstanceBoard } from './ChecklistInstanceBoard';
 import { StatusFigureStats, type StatusFigureItem } from '../../dashboard/StatusFigureStats';
 import { CriticalRunsPanel } from './CriticalRunsPanel';
@@ -19,13 +21,13 @@ import { useAuth } from '../../../context/AuthContext';
 import { useNow } from '../../../lib/useNow';
 import { handleQueryRetry } from '../../../lib/queryHelpers';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
-import { checklistInstanceApi, type ChecklistInstance, type ChecklistInstanceStatus, type ChecklistRunSort } from '../../../api/checklistInstances';
+import { checklistInstanceApi, type ChecklistInstance, type ChecklistInstanceStatus, type ChecklistRunSort, type UpcomingChecklist } from '../../../api/checklistInstances';
 import { useStoresQuery, useAssignableUsersQuery } from '../../tickets/hook';
 import { useChecklistInstanceSummaryQuery } from '../hook';
 import { runCadenceLabel, formatPeriodSpan, getInstanceView, isUnderReview, todayPeriodBoundIso, displayTitle } from '../checklistDisplay';
 
 type Tab = 'pending' | 'due' | 'overdue' | 'completed' | 'all';
-type Window = 'today' | 'month';
+type Window = 'current' | 'longer';
 
 const TABS: readonly Tab[] = ['pending', 'due', 'overdue', 'completed', 'all'];
 const PAGE_SIZE = 40;
@@ -58,11 +60,6 @@ const TAB_ITEMS: readonly StatusFigureItem<Tab>[] = [
   { key: 'overdue', kind: 'late', label: 'Overdue', short: 'Late', help: 'Checklists that missed their deadline.' },
   { key: 'completed', kind: 'completed', label: 'Completed', short: 'Done', help: 'Checklists that are finished.' },
   { key: 'all', kind: 'total', label: 'All', help: 'Every checklist in this period.' },
-];
-
-const WINDOW_OPTIONS: readonly SlidingTabOption<Window>[] = [
-  { value: 'today', label: 'Today' },
-  { value: 'month', label: 'This month', shortLabel: 'Month' },
 ];
 
 const SORT_OPTIONS: readonly { value: ChecklistRunSort; label: string }[] = [
@@ -118,7 +115,6 @@ export const TeamChecklists = () => {
   const [params, setParams] = useSearchParams();
   const requested = params.get('status');
   const tab: Tab = isTab(requested) ? requested : 'pending';
-  const windowKey: Window = params.get('window') === 'month' ? 'month' : 'today';
   const requestedView = params.get('view');
   const layout: View = isView(requestedView) ? requestedView : 'list';
   const storeId = params.get('store') ?? '';
@@ -130,6 +126,10 @@ export const TeamChecklists = () => {
   const [page, setPage] = useState(1);
   const toFirstPage = useCallback(() => setPage(1), []);
   const [cadenceTab, cadence, setCadenceTab] = useCadenceTab(toFirstPage);
+  const windows = TEAM_WINDOWS[cadenceTab];
+  const windowKey: Window = windows.length > 1 && params.get('window') === 'longer' ? 'longer' : 'current';
+  const unit = windows[windowKey === 'longer' ? 1 : 0];
+  const windowOptions: readonly SlidingTabOption<Window>[] = windows.map((w, i) => ({ value: i === 0 ? 'current' : 'longer', label: WINDOW_LABEL[w] }));
   const [showFilters, setShowFilters] = useState(false);
 
   const changeSearch = (value: string) => { setSearch(value); setPage(1); };
@@ -147,8 +147,7 @@ export const TeamChecklists = () => {
   };
 
   const todayBound = todayPeriodBoundIso();
-  const to = todayBound.slice(0, 10);
-  const from = windowKey === 'today' ? to : `${to.slice(0, 8)}01`;
+  const { from, to } = cadenceRange(cadence, unit, todayBound.slice(0, 10));
 
   const { data: stores } = useStoresQuery();
   const { data: people } = useAssignableUsersQuery();
@@ -202,6 +201,19 @@ export const TeamChecklists = () => {
     { key: 'store', label: 'Store', all: 'All stores', find: 'Find a store', options: storeOptions, value: storeId },
   ];
 
+  const emptyHint = windowKey === 'current' && windows.length > 1
+    ? `Try ${WINDOW_LABEL[windows[1]]} to see earlier ones.`
+    : `None for ${WINDOW_LABEL[unit].toLowerCase()} yet.`;
+
+  const upcomingMatches = (row: UpcomingChecklist) =>
+    (!storeId || row.storeIds.includes(storeId))
+    && (!personId || row.assigneeIds.includes(personId))
+    && (!q || row.name.toLowerCase().includes(q.toLowerCase()));
+  const upcomingOwner = (row: UpcomingChecklist) => [
+    row.storeIds.length > 2 ? `${row.storeIds.length} stores` : row.storeIds.map((id) => storeNames.get(id)).filter(Boolean).join(', '),
+    assigneeNames(row.assigneeIds, peopleNames),
+  ].filter(Boolean).join(' · ');
+
   const bodyEmpty = (list.isError && !rows) || (!list.isPending && visible.length === 0);
   const framed = layout === 'list' || layout === 'table' || bodyEmpty;
 
@@ -238,15 +250,19 @@ export const TeamChecklists = () => {
           placeholder="Search checklist, store or person"
           className="w-full flex-none sm:w-auto sm:flex-1"
         />
-        <SlidingTabs
-          label="Period"
-          value={windowKey}
-          options={WINDOW_OPTIONS}
-          onChange={(key) => patch({ window: key === 'today' ? null : key })}
-          size="sm"
-          fill="phone"
-          className="min-w-0 flex-1 sm:flex-none"
-        />
+        {windowOptions.length > 1 ? (
+          <SlidingTabs
+            label="Period"
+            value={windowKey}
+            options={windowOptions}
+            onChange={(key) => patch({ window: key === 'current' ? null : key })}
+            size="sm"
+            fill="phone"
+            className="min-w-0 flex-1 sm:flex-none"
+          />
+        ) : (
+          <p className="min-w-0 flex-1 px-1 t-card font-display font-semibold text-text-secondary sm:flex-none">{WINDOW_LABEL[unit]}</p>
+        )}
         <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
           <OptionsSheet
             isOpen={showFilters}
@@ -302,10 +318,10 @@ export const TeamChecklists = () => {
         ) : visible.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
-            title={hiddenOnThisPage > 0 ? `Nothing on page ${page} matches` : filtered ? 'No checklists match' : tab === 'pending' ? 'Nothing pending' : 'Nothing here'}
+            title={hiddenOnThisPage > 0 ? `Nothing on page ${page} matches` : filtered ? 'No checklists match' : isDatedCadence(cadence) ? `No ${cadenceWord(cadence)} checklist here` : tab === 'pending' ? 'Nothing pending' : 'Nothing here'}
             description={hiddenOnThisPage > 0
               ? `${hiddenOnThisPage} on this page ${hiddenOnThisPage === 1 ? 'was' : 'were'} hidden by your search or the Not started filter. There ${totalPages - page === 1 ? 'is 1 more page' : `are ${totalPages - page} more pages`} to look through.`
-              : filtered ? 'Try clearing a filter or the search.' : windowKey === 'today' ? 'Try This month to see earlier runs.' : 'No checklists in this period.'}
+              : filtered ? 'Try clearing a filter or the search.' : emptyHint}
             action={hiddenOnThisPage > 0 && page < totalPages
               ? { label: 'Look on the next page', onClick: () => setPage(page + 1) }
               : filtered
@@ -389,6 +405,10 @@ export const TeamChecklists = () => {
           </div>
         )}
       </section>
+
+      {isDatedCadence(cadence) && !list.isPending && (
+        <UpcomingChecklists key={cadence} scope="team" cadence={cadence} matches={upcomingMatches} describe={upcomingOwner} />
+      )}
     </div>
   );
 };

@@ -7,7 +7,7 @@ import type { ChecklistInstance } from '../../../api/checklistInstances';
 import { formatDateTime, instanceDeadline } from '../checklistDisplay';
 import { groupQuestions, questionHref, type QuestionRow } from './questionView';
 
-// The questions-only view of My Checklists: questions grouped Daily / Weekly / Monthly / Quarterly, with no checklist
+// The questions-only view of My Checklists: questions grouped Daily / Weekly / Monthly / Quarterly / Yearly, with no checklist
 // names. Tapping one opens its run at that question.
 
 const QuestionLine = ({ row }: { row: QuestionRow }) => {

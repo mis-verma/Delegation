@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dueDaysBetween, getCurrentPeriod, getOpenCycle, getUpcomingPeriod, openCyclesBetween } from "./period.js"
+import { dueDaysBetween, getCurrentPeriod, getOpenCycle, getUpcomingPeriod, nextCycleToOpen, nextDueToOpen, openCyclesBetween } from "./period.js"
 
 const start = new Date("2026-10-16T00:00:00.000Z")
 const at = (iso: string) => new Date(iso)
@@ -186,5 +186,35 @@ describe("getOpenCycle", () => {
   it("lists the due days between two days", () => {
     expect(openCyclesBetween("WEEKLY", start, 330, "2026-10-01", "2026-10-31")).toEqual([{ dueOn: "2026-10-18", earlyDays: 2 }, { dueOn: "2026-10-25", earlyDays: 6 }])
     expect(openCyclesBetween("MONTHLY", start, 330, "2026-11-10", "2027-01-31").map((c) => c.dueOn)).toEqual(["2026-11-30", "2026-12-31", "2027-01-31"])
+  })
+})
+
+describe("nextDueToOpen", () => {
+  const now = at("2026-12-26T06:00:00.000Z")
+  it("skips the run that is already open and gives the next one", () => {
+    expect(nextDueToOpen("MONTHLY", start, now, 330, 5, [28])).toBe("2027-01-28")
+    expect(nextDueToOpen("MONTHLY", start, now, 330, 1, [28])).toBe("2026-12-28")
+  })
+  it("finds quarterly and yearly days far ahead", () => {
+    expect(nextDueToOpen("QUARTERLY", start, now, 330, 5, null)).toBe("2027-01-16")
+    expect(nextDueToOpen("YEARLY", at("2026-12-20T00:00:00.000Z"), now, 330, 5, null)).toBe("2027-12-20")
+  })
+  it("starts from the first due day of a checklist that has not begun", () => {
+    expect(nextDueToOpen("YEARLY", at("2027-03-31T00:00:00.000Z"), now, 330, 5, null)).toBe("2027-03-31")
+  })
+  it("has nothing for daily and one-time ones", () => {
+    expect(nextDueToOpen("DAILY", start, now, 330, 0, null)).toBeNull()
+    expect(nextDueToOpen("ONE_TIME", start, now, 330, 0, null)).toBeNull()
+  })
+})
+
+describe("nextCycleToOpen", () => {
+  const now = at("2026-12-26T06:00:00.000Z")
+  it("opens with the following Monday or the 1st", () => {
+    expect(nextCycleToOpen("WEEKLY", start, now, 330)).toEqual({ dueOn: "2027-01-03", earlyDays: 6 })
+    expect(nextCycleToOpen("MONTHLY", start, now, 330)).toEqual({ dueOn: "2027-01-31", earlyDays: 30 })
+  })
+  it("opens on its start date when that is still ahead", () => {
+    expect(nextCycleToOpen("MONTHLY", at("2026-12-29T00:00:00.000Z"), now, 330)).toEqual({ dueOn: "2026-12-31", earlyDays: 2 })
   })
 })
