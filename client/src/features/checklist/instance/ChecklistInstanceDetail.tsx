@@ -17,8 +17,9 @@ import { runHasResponses, useResetRun } from './useResetRun';
 import { useReviewDraft } from '../../verification/useReviewDraft';
 import { canCompleteAllRun, canSelfCompleteAllRun, canWaiveRun } from './canWaive';
 import { answerRightsOf } from './answerRights';
+import { NO_MARKS_TEXT, marksOptions, type MarksShow } from './marksFilter';
 import { AuditScorePanel, AuditSectionHeading } from './AuditScorePanel';
-import { isFinishedOnMarks, isPointsScored, sectionPoints, sectionStarting } from '../pointsScore';
+import { isFinishedOnMarks, isPointsScored, markStateOf, sectionPoints, sectionStarting } from '../pointsScore';
 import { AuditRunContext } from './itemNumber';
 import { STICKY_HEAD, focusRow, rowDomId } from './focusRow';
 import { ReviewEditsProvider } from './ReviewEditsProvider';
@@ -55,7 +56,7 @@ import { auditPeopleProgress, photosMissingOf, photosOwed, type FillProgress } f
 
 const NO_ITEMS: ChecklistInstanceItem[] = [];
 
-type ShowMode = 'all' | 'left' | 'one';
+type ShowMode = 'all' | 'left' | 'one' | MarksShow;
 type RunLabels = { storeName?: string | null; assigneeNames?: string[] };
 
 const isAnswered = (i: ChecklistInstanceItem) => i.isDone || i.isNotApplicable;
@@ -231,7 +232,9 @@ export const ChecklistInstanceDetail = () => {
     ? instance.items.filter((i) => !answered(i))
     : show === 'one'
       ? instance.items.slice(currentIndex, currentIndex + 1)
-      : instance.items;
+      : show === 'all'
+        ? instance.items
+        : instance.items.filter((i) => markStateOf(i) === show);
   const goToItem = (target: ChecklistInstanceItem) => {
     const move = () => requestAnimationFrame(() => focusRow(target.id));
     if (show === 'one') {
@@ -239,7 +242,7 @@ export const ChecklistInstanceDetail = () => {
       requestAnimationFrame(move);
       return;
     }
-    const switching = show === 'left' && !shownItems.includes(target);
+    const switching = show !== 'all' && !shownItems.includes(target);
     if (switching) setShow('all');
     if (settling.size > 0) window.setTimeout(move, SETTLE_AND_MOVE_MS);
     else if (switching) requestAnimationFrame(move);
@@ -274,8 +277,9 @@ export const ChecklistInstanceDetail = () => {
       ].filter(Boolean);
   const showOptions: SlidingTabOption<ShowMode>[] = [
     { value: 'all', label: 'All' },
+    ...(isAudit ? marksOptions(instance.items) : []),
     ...(left > 0 || show === 'left' ? [{ value: 'left' as const, label: `Left ${left}` }] : []),
-    { value: 'one', label: 'One by one' },
+    ...(filling ? [{ value: 'one' as const, label: 'One by one', wideOnly: true }] : []),
   ];
   const changeShow = (next: ShowMode) => {
     if (next === 'one') setOneIndex(Math.max(0, instance.items.findIndex((i) => !answered(i))));
@@ -410,7 +414,7 @@ export const ChecklistInstanceDetail = () => {
               <ChecklistScoreBreakdown definitionId={instance.definitionId} title={displayTitle(instance.title)} />
             </div>
           )}
-          {filling && (
+          {filling && !isAudit && (
             <SlidingTabs
               label="Show questions"
               size="sm"
@@ -439,6 +443,9 @@ export const ChecklistInstanceDetail = () => {
       </div>
 
       {isAudit && <AuditScorePanel items={instance.items} done={done} total={total} />}
+      {isAudit && instance.items.length > 0 && (
+        <SlidingTabs label="Show questions" size="sm" fill="phone" value={show} options={showOptions} onChange={changeShow} className="self-start max-sm:self-stretch" />
+      )}
 
       {showBanners && (
         <div className="flex flex-col gap-3">
@@ -522,12 +529,15 @@ export const ChecklistInstanceDetail = () => {
                   <p className="t-card font-display font-semibold text-text">Every question is answered.{canSubmit ? ' Submit it below.' : ''}</p>
                 </div>
               )}
+              {(show === 'full' || show === 'cut') && shownItems.length === 0 && (
+                <p className={cn(PANEL_CLASS, 'p-4 t-card font-display font-semibold text-text')}>{NO_MARKS_TEXT[show]}</p>
+              )}
               {shownItems.map((item, index) => {
                 const heading = isAudit ? sectionStarting(item, shownItems[index - 1], sections) : null;
                 return (
                   <Fragment key={item.id}>
                     {heading && <AuditSectionHeading section={heading} />}
-                    <SmoothItem active={show === 'left'}>
+                    <SmoothItem active={show !== 'all' && show !== 'one'}>
                       <DetailItemRow
                         item={item}
                         number={instance.items.indexOf(item) + 1}

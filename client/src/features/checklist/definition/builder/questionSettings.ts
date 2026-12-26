@@ -42,6 +42,12 @@ export const booleanLabelsOf = (draft: Pick<ItemDraft, 'itemType'>) => BOOLEAN_L
 export const needsFollowUpPhoto = (draft: Pick<ItemDraft, 'yesActions' | 'noActions'>) =>
   draft.yesActions.includes('REQUIRE_PHOTO') || draft.noActions.includes('REQUIRE_PHOTO');
 
+/** An audit never asks for a reason, so its questions show without that follow-up. */
+export const withoutReasons = (draft: ItemDraft): ItemDraft => {
+  const drop = (actions: ChecklistConditionalAction[]) => actions.filter((action) => action !== 'ASK_REASON');
+  return { ...draft, yesActions: drop(draft.yesActions), noActions: drop(draft.noActions) };
+};
+
 const rulesText = (answer: string, actions: ChecklistConditionalAction[]) =>
   `${answer}: ${actions.map((action) => ACTION_WORD[action]).join(' + ') || 'no follow-up'}`;
 

@@ -3,6 +3,7 @@ import { ToggleChip } from '../../../../components';
 import { cn } from '@/lib/utils';
 import type { ChecklistConditionalAction } from '../../../../api/checklistDefinitions';
 import type { ItemDraft } from '../itemDraft';
+import { useAuditBuilder } from './embeddedBuilder';
 import { PhotoSourceChips } from './PhotoRulesPanel';
 import { SettingRow } from './SettingRow';
 import { booleanLabelsOf, needsFollowUpPhoto } from './questionSettings';
@@ -26,6 +27,7 @@ const AnswerRules = ({ side, answer, actions, onChange }: {
   onChange: (actions: ChecklistConditionalAction[]) => void;
 }) => {
   const { icon: AnswerIcon, tile } = ANSWER_TONE[side];
+  const audit = useAuditBuilder();
   const toggle = (value: ChecklistConditionalAction) =>
     onChange(actions.includes(value) ? actions.filter((action) => action !== value) : [...actions, value]);
   return (
@@ -40,7 +42,7 @@ const AnswerRules = ({ side, answer, actions, onChange }: {
       }
     >
       <div role="group" aria-label={`When the answer is ${answer}`} className="grid w-full grid-cols-2 gap-2 @md:flex @md:flex-wrap">
-        {ACTIONS.map(({ value, label, hint, icon: Icon }) => {
+        {ACTIONS.filter(({ value }) => !audit || value !== 'ASK_REASON').map(({ value, label, hint, icon: Icon }) => {
           const on = actions.includes(value);
           const ChipIcon = on ? Check : Icon;
           return (
@@ -55,21 +57,21 @@ const AnswerRules = ({ side, answer, actions, onChange }: {
   );
 };
 
-const ruleNotes = (draft: ItemDraft) => {
+const ruleNotes = (draft: ItemDraft, audit: boolean) => {
   const { yes, no } = booleanLabelsOf(draft);
   const hasYes = draft.yesActions.length > 0;
   const hasNo = draft.noActions.length > 0;
   const alertsOnGood = draft.yesActions.includes('CREATE_ISSUE') || draft.yesActions.includes('NOTIFY_AREA_MANAGER');
   return [
-    { show: hasYes !== hasNo, warn: false, text: `Answering ${hasYes ? yes : no} lowers the score, even with a reason or photo.` },
-    { show: hasYes && hasNo, warn: false, text: 'Both answers have a follow-up, so neither lowers the score.' },
+    { show: !audit && hasYes !== hasNo, warn: false, text: `Answering ${hasYes ? yes : no} lowers the score, even with a reason or photo.` },
+    { show: !audit && hasYes && hasNo, warn: false, text: 'Both answers have a follow-up, so neither lowers the score.' },
     { show: alertsOnGood, warn: true, text: `This raises a ticket or alert when the answer is ${yes}. Is that right?` },
   ].filter((note) => note.show);
 };
 
 export const FollowUpRules = ({ draft, onChange }: { draft: ItemDraft; onChange: (patch: Partial<ItemDraft>) => void }) => {
   const { yes, no } = booleanLabelsOf(draft);
-  const notes = ruleNotes(draft);
+  const notes = ruleNotes(draft, useAuditBuilder());
   return (
     <>
       <AnswerRules side="yes" answer={yes} actions={draft.yesActions} onChange={(yesActions) => onChange({ yesActions })} />

@@ -157,7 +157,8 @@ export const setItemDone = async (itemId: string, isDone: boolean, user: AccessT
         // required photo is there, so nothing is let through, only reordered.
         if (!photoOnly) {
             VALUE_VALIDATORS_BY_ITEM_TYPE[item.itemType]?.(mergedItem, values)
-            assertConditionalActionsSatisfied(mergedItem, values)
+            // An audit asks for no reason: a wrong answer simply loses its marks.
+            if (instanceRow.scoringMode !== "POINTS") assertConditionalActionsSatisfied(mergedItem, values)
         }
     }
 

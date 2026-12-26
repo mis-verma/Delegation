@@ -9,7 +9,8 @@ import { patchForEntry, type ItemDraft } from '../itemDraft';
 import { ItemTypeConfigFields } from './ItemTypeConfigFields';
 import { QuestionPhonePreview } from './QuestionPhonePreview';
 import { QuestionTypeMenu } from './QuestionTypeMenu';
-import { questionFacts } from './questionSettings';
+import { useAuditBuilder } from './embeddedBuilder';
+import { questionFacts, withoutReasons } from './questionSettings';
 import { GROUP_TILE, questionTypeOf } from './questionTypes';
 import { questionFieldId, questionToggleId } from './reveal';
 
@@ -32,7 +33,8 @@ interface QuestionRowProps {
 const QuestionFacts = ({ draft, index }: { draft: ItemDraft; index: number }) => {
   const type = questionTypeOf(draft);
   const Icon = type.icon;
-  const facts = questionFacts(draft);
+  const audit = useAuditBuilder();
+  const facts = questionFacts(audit ? withoutReasons(draft) : draft);
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 t-meta text-text-muted">
       <span className="font-semibold tabular-nums sm:hidden">{index + 1}.</span>

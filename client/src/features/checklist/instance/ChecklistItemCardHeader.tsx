@@ -10,6 +10,7 @@ import { formatDateTime, isFlaggedAnswer } from '../checklistDisplay';
 import { useCanReopen } from './useCanReopen';
 import { photoTimeText } from './answerTimes';
 import { AuditRunContext, ItemNumberContext } from './itemNumber';
+import { lostMarks } from '../pointsScore';
 import { ItemMark } from './ItemMark';
 import { useAuth } from '../../../context/AuthContext';
 import type { ChecklistInstanceItem } from '../../../api/checklistInstances';
@@ -35,7 +36,7 @@ export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPen
   const requirementBadges = itemRequirementBadges(item).filter((badge) => !hidePhotoBadge || badge.label === 'Can mark N/A');
   return (
     <div className="flex items-start gap-3">
-      <ChecklistItemIconTile icon={ITEM_TYPE_ICON[item.itemType]} done={item.isDone} number={number} />
+      <ChecklistItemIconTile icon={ITEM_TYPE_ICON[item.itemType]} done={item.isDone} number={number} cut={audit && lostMarks(item)} />
       <div className="flex-1 min-w-0 flex flex-col gap-1">
         <p className="text-sm sm:t-card font-display font-semibold leading-snug text-text break-words">{item.label}</p>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -43,7 +44,7 @@ export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPen
             <IconChip icon={Flag} tone="bg-alert" label="Critical" title={audit ? 'Critical question' : 'Critical question: a bad answer counts double against compliance'} iconOnlyOnMobile className={ICON_WINDOW_CLASS} />
           )}
           {!item.isDone && item.sendBackNote && <IconChip icon={CornerUpLeft} tone="bg-alert" label="Sent back" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
-          {item.isDone && isFlaggedAnswer(item) && !interactive && <IconChip icon={AlertTriangle} tone="bg-gold-deep" label="Flagged" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
+          {!audit && item.isDone && isFlaggedAnswer(item) && !interactive && <IconChip icon={AlertTriangle} tone="bg-gold-deep" label="Flagged" iconOnlyOnMobile className={ICON_WINDOW_CLASS} />}
           {!item.isDone && requirementBadges.map((badge) => (
             <IconChip key={badge.label} icon={badge.icon} tone={badge.tone} label={badge.label} title={badge.title} iconOnlyOnMobile className={badge.label === 'Can mark N/A' ? `${ICON_WINDOW_CLASS} max-sm:hidden` : ICON_WINDOW_CLASS} />
           ))}

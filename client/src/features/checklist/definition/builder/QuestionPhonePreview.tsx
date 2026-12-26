@@ -4,7 +4,8 @@ import { IconChip, Modal, ThumbImage } from '../../../../components';
 import { UPLOADS_BASE } from '../../../../lib/uploadsBase';
 import { cn } from '@/lib/utils';
 import { hasInlineNa } from '../../instance/fill/inlineNa';
-import { ACTION_WORD, booleanLabelsOf, needsFollowUpPhoto } from './questionSettings';
+import { useAuditBuilder } from './embeddedBuilder';
+import { ACTION_WORD, booleanLabelsOf, needsFollowUpPhoto, withoutReasons } from './questionSettings';
 import { firstFilledList, listItems } from './auditLists';
 import type { ItemDraft } from '../itemDraft';
 import type { ChecklistConditionalAction } from '../../../../api/checklistDefinitions';
@@ -128,7 +129,8 @@ const AuditPreview = ({ draft }: { draft: ItemDraft }) => {
   );
 };
 
-const Body = ({ draft }: { draft: ItemDraft }) => {
+const Body = ({ draft: saved }: { draft: ItemDraft }) => {
+  const draft = useAuditBuilder() ? withoutReasons(saved) : saved;
   switch (draft.itemType) {
     case 'YES_NO':
     case 'PASS_FAIL': {

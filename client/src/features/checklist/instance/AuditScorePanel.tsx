@@ -1,4 +1,4 @@
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { PANEL_CLASS } from '../../../components';
 import { RadialGauge } from '../../../components/radialGauge/RadialGauge';
@@ -23,13 +23,15 @@ const useNameById = () => {
 const sectionNote = (section: SectionTally, nameById: ReadonlyMap<string, string>) =>
   [section.scored > 0 && `${section.answered}/${section.scored} answered`, section.sectionOwnerId && nameById.get(section.sectionOwnerId)].filter(Boolean).join(', ');
 
-const Stat = ({ label, value, of }: { label: string; value: ReactNode; of: ReactNode }) => (
-  <div className="flex min-w-0 flex-col gap-1.5">
-    <dt className="t-meta font-medium text-text-muted">{label}</dt>
-    <dd className="t-stat font-display font-bold leading-none tabular-nums text-text">
-      {value}
-      <span className="t-card font-semibold text-text-muted"> / {of}</span>
-    </dd>
+const Ring = ({ label, pct, note, tone }: { label: string; pct: number; note: string; tone: string }) => (
+  <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+    <RadialGauge percent={pct} size={48} variant="circle" gradientFrom="currentColor" gradientTo="currentColor" ariaLabel={`${label} ${pct}%`} className={tone}>
+      <span className="t-meta font-display font-bold tabular-nums">{pct}%</span>
+    </RadialGauge>
+    <p className="flex min-w-0 flex-col gap-0.5 font-display">
+      <span className="t-card font-bold leading-tight text-text">{label}</span>
+      <span className="t-meta tabular-nums text-text-muted">{note}</span>
+    </p>
   </div>
 );
 
@@ -39,22 +41,18 @@ interface AuditScorePanelProps {
   total: number;
 }
 
-/** An audit's scorecard: compliance as a ring, the marks behind it, and how much is answered. The ring takes its colour once every question is. */
+const NEUTRAL = 'text-primary-600 dark:text-primary-300';
+
+/** An audit's scorecard: compliance is the marks it got, completion how much is answered. Compliance takes its colour once every question is. */
 export const AuditScorePanel = memo(function AuditScorePanel({ items, done, total: questions }: AuditScorePanelProps) {
-  const total = useMemo(() => totalPoints(items), [items]);
-  const pct = total.pct ?? 0;
-  const tone = done >= questions ? complianceToneClass(pct) : 'text-primary-600 dark:text-primary-300';
+  const marks = useMemo(() => totalPoints(items), [items]);
+  const complete = done >= questions;
   return (
-    <section aria-label="Audit score" {...STICKY_HEAD} className={cn(PANEL_CLASS, 'sticky top-0 z-20 flex items-center gap-4 px-3.5 py-2.5 sm:gap-6 sm:px-4')}>
-      {total.pct !== null && (
-        <RadialGauge percent={pct} size={64} variant="circle" gradientFrom="currentColor" gradientTo="currentColor" ariaLabel={`Audit compliance ${pct}%`} className={tone}>
-          <span className="t-card font-display font-bold tabular-nums">{pct}%</span>
-        </RadialGauge>
+    <section aria-label="Audit score" {...STICKY_HEAD} className={cn(PANEL_CLASS, 'sticky top-0 z-20 flex items-center gap-3 px-3 py-2.5 sm:gap-6 sm:px-4')}>
+      {marks.pct !== null && (
+        <Ring label="Compliance" pct={marks.pct} note={`${marksText(marks.earned)}/${marksText(marks.max)} marks`} tone={complete ? complianceToneClass(marks.pct) : NEUTRAL} />
       )}
-      <dl className="grid flex-1 grid-cols-2 gap-3">
-        {total.pct !== null && <Stat label="Audit score" value={marksText(total.earned)} of={marksText(total.max)} />}
-        <Stat label="Answered" value={done} of={questions} />
-      </dl>
+      <Ring label="Completion" pct={questions > 0 ? Math.floor((done / questions) * 100) : 0} note={`${done}/${questions} done`} tone={complete ? 'text-success' : NEUTRAL} />
     </section>
   );
 });

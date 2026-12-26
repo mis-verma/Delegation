@@ -19,13 +19,20 @@ export const itemOutcome = (item: ChecklistInstanceItem, audit = false): ItemOut
   return item.isDone ? 'answered' : 'open';
 };
 
-export const OUTCOME_LABEL: Record<ItemOutcome, string> = {
+const OUTCOME_LABEL: Record<ItemOutcome, string> = {
   compliant: 'Compliant',
   not_compliant: 'Not compliant',
   na: 'N/A',
   waived: 'Waived',
   answered: 'Answered',
   open: 'Not answered',
+};
+
+/** An audit speaks of marks, everything else of compliance. */
+export const outcomeLabel = (outcome: ItemOutcome, audit: boolean): string => {
+  if (audit && outcome === 'compliant') return 'Got marks';
+  if (audit && outcome === 'not_compliant') return 'Marks cut';
+  return OUTCOME_LABEL[outcome];
 };
 
 export interface ReportTally {

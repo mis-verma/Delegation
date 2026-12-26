@@ -13,6 +13,8 @@ export interface SlidingTabOption<T extends string> {
   badgeTone?: 'primary' | 'danger';
   trailing?: LucideIcon;
   ariaLabel?: string;
+  /** Left out below sm, where there is no room for it. */
+  wideOnly?: boolean;
 }
 
 interface SlidingTabsProps<T extends string> {
@@ -48,7 +50,7 @@ export function SlidingTabs<T extends string>({ label, value, options, onChange,
             aria-label={option.ariaLabel}
             tabIndex={pressed || active ? 0 : -1}
             onClick={() => choose(option.value)}
-            className={cn(TOGGLE_ITEM, small ? TOGGLE_SIZE_SM : TOGGLE_SIZE_MD, fill === true && 'min-w-0 flex-1', fill === 'phone' && 'max-sm:min-w-0 max-sm:flex-1', fill === 'stack' && 'max-sm:min-w-0 max-sm:rounded-xl max-sm:px-1 max-sm:py-1.5', active ? TOGGLE_ON : TOGGLE_OFF)}
+            className={cn(TOGGLE_ITEM, option.wideOnly && 'max-sm:hidden', small ? TOGGLE_SIZE_SM : TOGGLE_SIZE_MD, fill === true && 'min-w-0 flex-1', fill === 'phone' && 'max-sm:min-w-0 max-sm:flex-1', fill === 'stack' && 'max-sm:min-w-0 max-sm:rounded-xl max-sm:px-1 max-sm:py-1.5', active ? TOGGLE_ON : TOGGLE_OFF)}
           >
             {active && <TogglePill id={`${groupId}-pill`} />}
             <span className={cn('relative z-10 flex min-w-0 items-center gap-2', fill === 'stack' && 'max-sm:flex-col max-sm:gap-0.5 max-sm:t-meta')}>

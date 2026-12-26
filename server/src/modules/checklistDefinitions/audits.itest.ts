@@ -170,6 +170,16 @@ describe("audits", () => {
         expect(second).toMatchObject({ isDone: true, booleanAnswer: null, waiveReason: "Store closed early today" })
     })
 
+    it("takes No on an audit without a reason, and still asks for one on a checklist", async () => {
+        const items = [{ label: "Glass clean?", itemType: "YES_NO", noActions: ["ASK_REASON"] }]
+        const sayNo = async (definitionId: string) => {
+            const [item] = await itemsOf((await runOf(definitionId)).id)
+            return (await call("worker", "patch", `/checklist-instance-items/${item!.id}`).send({ isDone: true, booleanAnswer: "NO" })).status
+        }
+        expect(await sayNo(await create({ scoringMode: "POINTS", items }))).toBe(200)
+        expect(await sayNo(await create({ items }))).toBe(400)
+    })
+
     it("still sends a checklist for approval", async () => {
         const runId = await fill(await create(), ["YES", "YES", "NO"])
         const [run] = await db.select().from(checklistInstances).where(eq(checklistInstances.id, runId))

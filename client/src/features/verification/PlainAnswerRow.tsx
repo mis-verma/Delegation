@@ -1,10 +1,12 @@
-import { memo } from 'react';
+import { memo, useContext } from 'react';
 import { Check, ChevronDown, Flag } from 'lucide-react';
 import { ChecklistItemIconTile } from '../checklist/instance/ChecklistItemIconTile';
 import { ITEM_TYPE_ICON } from '../checklist/instance/checklistItemIcon';
 import { useAuth } from '../../context/AuthContext';
 import { photoTimeText } from '../checklist/instance/answerTimes';
 import { formatTimeOnly } from '../checklist/checklistDisplay';
+import { AuditRunContext } from '../checklist/instance/itemNumber';
+import { lostMarks } from '../checklist/pointsScore';
 import { ItemMark } from '../checklist/instance/ItemMark';
 import { shortAnswer } from './shortAnswer';
 import type { ChecklistInstanceItem } from '../../api/checklistInstances';
@@ -20,6 +22,7 @@ interface PlainAnswerRowProps {
 /** A question in one line: a good answer, or one already marked right. Opening it brings up the full question, to change it or send it back. */
 export const PlainAnswerRow = memo(function PlainAnswerRow({ item, number, looksRight, onOpen }: PlainAnswerRowProps) {
   const { user } = useAuth();
+  const audit = useContext(AuditRunContext);
   const photoTime = user?.role === 'ADMIN' || user?.role === 'PC' ? photoTimeText(item) : null;
   return (
     <button
@@ -28,7 +31,7 @@ export const PlainAnswerRow = memo(function PlainAnswerRow({ item, number, looks
       onClick={() => onOpen(item.id)}
       className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-border/60 bg-surface px-3 py-2 text-left outline-none transition-colors duration-150 ease-out hover:bg-surface-hover/60 focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:gap-3 sm:px-4 [-webkit-tap-highlight-color:transparent]"
     >
-      <ChecklistItemIconTile icon={ITEM_TYPE_ICON[item.itemType]} done={item.isDone || item.isNotApplicable} number={number} />
+      <ChecklistItemIconTile icon={ITEM_TYPE_ICON[item.itemType]} done={item.isDone || item.isNotApplicable} number={number} cut={audit && lostMarks(item)} />
       <span className="min-w-0 flex-1 t-card text-text">
         {item.label}
         {item.isCritical && <Flag size={12} className="ml-1.5 inline align-baseline text-text-muted" aria-label="Critical question" />}

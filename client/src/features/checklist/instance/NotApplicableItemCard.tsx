@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useContext } from 'react';
 import { Ban, RotateCcw } from 'lucide-react';
 import { useSetChecklistInstanceItemDoneMutation } from '../hook';
 import { Button } from '../../../components';
@@ -6,6 +6,7 @@ import { Badge } from '../../../components/ui/badge';
 import { formatDateTime } from '../checklistDisplay';
 import { useCanReopen } from './useCanReopen';
 import { ItemCardShell } from './ItemCardShell';
+import { ItemNumberContext } from './itemNumber';
 import { ChecklistItemIconTile } from './ChecklistItemIconTile';
 import type { ChecklistInstanceItem } from '../../../api/checklistInstances';
 
@@ -18,6 +19,7 @@ interface NotApplicableItemCardProps {
 export const NotApplicableItemCard = memo(function NotApplicableItemCard({ item, instanceId, canEdit }: NotApplicableItemCardProps) {
   const mutation = useSetChecklistInstanceItemDoneMutation(instanceId);
   const canReopen = useCanReopen();
+  const number = useContext(ItemNumberContext);
   // Whoever fills the run may take back their own "not applicable"; other done steps need an admin to reopen.
   const canUndo = canEdit && (!item.isDone || canReopen || item.isNotApplicable);
   const reason = item.remarks?.trim();
@@ -25,7 +27,7 @@ export const NotApplicableItemCard = memo(function NotApplicableItemCard({ item,
   return (
     <ItemCardShell isLocked={false} dashed>
       <div className="flex items-start gap-3">
-        <ChecklistItemIconTile icon={Ban} done={false} />
+        <ChecklistItemIconTile icon={Ban} done={number !== undefined} number={number} />
         <div className="flex-1 min-w-0 flex flex-col gap-2">
           <div className="flex flex-col gap-1">
             <p className="text-sm font-display font-medium leading-snug text-text-secondary">{item.label}</p>

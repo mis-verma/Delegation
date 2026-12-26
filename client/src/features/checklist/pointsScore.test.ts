@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { floorPoints, isPointsScored, itemPoints, marksText, pctOf, scoresOf, sectionPoints, sectionStarting, totalPoints, type PointScorable } from './pointsScore';
+import { floorPoints, isPointsScored, itemPoints, markStateOf, marksText, pctOf, scoresOf, sectionPoints, sectionStarting, totalPoints, type PointScorable } from './pointsScore';
 
 const rating = (over: Partial<PointScorable> = {}): PointScorable => ({
   itemType: 'RATING',
@@ -22,6 +22,20 @@ const rating = (over: Partial<PointScorable> = {}): PointScorable => ({
 
 const yesNo = (booleanAnswer: 'YES' | 'NO' | null, over: Partial<PointScorable> = {}): PointScorable =>
   rating({ itemType: 'YES_NO', ratingScale: null, numericValue: null, isDone: booleanAnswer !== null, booleanAnswer, acceptableAnswers: ['YES'], ...over });
+
+describe('markStateOf', () => {
+  it('splits questions into full marks, marks cut and still open', () => {
+    expect(markStateOf(yesNo('YES'))).toBe('full');
+    expect(markStateOf(yesNo('NO'))).toBe('cut');
+    expect(markStateOf(rating({ numericValue: 3 }))).toBe('cut');
+    expect(markStateOf(yesNo(null))).toBe('open');
+  });
+
+  it('leaves out a question that carries no marks', () => {
+    expect(markStateOf(rating({ itemType: 'TEXT_BOX' }))).toBeNull();
+    expect(markStateOf(yesNo('NO', { isNotApplicable: true }))).toBeNull();
+  });
+});
 
 describe('itemPoints', () => {
   it('scores a rating against its own scale', () => {
