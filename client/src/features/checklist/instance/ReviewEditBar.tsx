@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '../../../components';
 import { describeAnswer, useReviewEdits } from './reviewEdits';
 
-const DIVIDED = 'border-t border-border/60 pt-3';
+export const DIVIDED = 'border-t border-border/60 pt-3';
 
 interface ReviewEditBarProps {
   locked: boolean;

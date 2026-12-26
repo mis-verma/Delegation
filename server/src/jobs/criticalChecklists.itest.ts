@@ -265,3 +265,34 @@ describe("critical checklists of a sub-department: the head of the main departme
         expect((await criticalFor("goldHead")).some((r) => r.id === above.id)).toBe(false)
     })
 })
+
+describe("the checklist tabs", () => {
+    type Upcoming = { definitionId: string; opensOn: string; dueOn: string; assigneeIds: string[]; storeIds: string[] }
+    const upcoming = async (who: Who, scope: "mine" | "team", cadence: string) =>
+        (await as(who).get(`/checklist-instances/upcoming?scope=${scope}&cadence=${cadence}`)).body.data as Upcoming[]
+    const summaryOf = async (who: Who, cadence: string) =>
+        (await as(who).get(`/checklist-instances/summary?mine=1&cadence=${cadence}&from=${shift(today, -10)}&to=${shift(today, 31)}`)).body.data as { pending: number; due: number }
+
+    it("shows a yearly checklist that is not open yet to its people and to the heads who look after it", async () => {
+        const dueOn = shift(today, 90)
+        const run = await runDueOn(today, { recurrence: "YEARLY", startDate: dueOn, occurrenceDays: undefined, earlyDays: 5, isCritical: false })
+        expect(run).toBeUndefined()
+        const definitionId = definitionIds.at(-1)!
+        const row = { definitionId, dueOn, opensOn: shift(dueOn, -5), assigneeIds: [people.worker.id], storeIds: [storeId] }
+        expect(await upcoming("worker", "mine", "YEARLY")).toEqual([expect.objectContaining(row)])
+        for (const who of ["head", "admin", "pc"] as const) expect(await upcoming(who, "team", "YEARLY")).toContainEqual(expect.objectContaining(row))
+        for (const who of ["otherHead", "goldWorker"] as const) expect((await upcoming(who, "team", "YEARLY")).map((r) => r.definitionId)).not.toContain(definitionId)
+        expect((await upcoming("worker", "mine", "QUARTERLY")).map((r) => r.definitionId)).not.toContain(definitionId)
+        expect((await as("worker").get("/checklist-instances/upcoming?scope=mine&cadence=HOURLY")).status).toBe(400)
+    })
+
+    it("counts and lists a yearly run under Yearly from the day it opens", async () => {
+        const dueOn = shift(today, 3)
+        const definitionId = (await as("admin").post("/checklist-definitions").send(body(dueOn, { recurrence: "YEARLY", startDate: dueOn, occurrenceDays: undefined, earlyDays: 5 }))).body.data.id as string
+        definitionIds.push(definitionId)
+        await generateInstanceForDefinition((await loadDefinitionForGeneration(definitionId))!, new Date())
+        expect(await summaryOf("worker", "YEARLY")).toMatchObject({ pending: 1, due: 1 })
+        const listed = (await as("worker").get("/checklist-instances/mine?cadence=YEARLY&limit=50")).body.data as { definitionId: string }[]
+        expect(listed.map((r) => r.definitionId)).toEqual([definitionId])
+    })
+})

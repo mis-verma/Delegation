@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { ArrowDown, Camera, CheckCheck } from 'lucide-react';
+import { ArrowDown, Camera, CheckCheck, Undo2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, ChecklistProgressBar, PANEL_CLASS } from '../../../../components';
 import { AutoSubmitNote, ChecklistSubmitButton, ChecklistSubmitError } from '../ChecklistSubmitBar';
+import { useReviewEdits } from '../reviewEdits';
 import type { SubmitRun } from './useSubmitRun';
 import type { FillProgress, PhotosMissing } from './fillProgress';
 
@@ -16,7 +17,19 @@ interface FillBottomBarProps {
   late?: ReactNode;
   selfCompleteAll?: ReactNode;
   autoSubmitAt?: number | null;
+  /** Takes back the last answer from here, for a run whose header does not stay on screen. */
+  canUndo?: boolean;
 }
+
+const UndoLast = () => {
+  const { undoable, undo, saving } = useReviewEdits();
+  if (!undoable) return null;
+  return (
+    <Button variant="outline" size="md" className="size-11 shrink-0 px-0" onClick={undo} disabled={saving} aria-label={`Undo the change to ${undoable.label}`} title="Undo">
+      <Undo2 size={16} aria-hidden />
+    </Button>
+  );
+};
 
 export const PhotosMissingBadge = ({ missing, onGoTo, className }: { missing: PhotosMissing; onGoTo?: (id: string) => void; className?: string }) => {
   const { count, firstId } = missing;
@@ -70,7 +83,7 @@ export const FillProgressText = ({ progress, className }: { progress: FillProgre
   );
 };
 
-export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, onGoToPhoto, late, selfCompleteAll, autoSubmitAt = null }: FillBottomBarProps) => (
+export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, onGoToPhoto, late, selfCompleteAll, autoSubmitAt = null, canUndo = false }: FillBottomBarProps) => (
   <div
     className={cn(
       PANEL_CLASS,
@@ -86,10 +99,11 @@ export const FillBottomBar = ({ progress, canSubmit, resubmit, submit, onNext, o
     <div className="flex items-center gap-3">
       <FillProgressText progress={progress} className="flex-1" />
       {late}
+      {canUndo && <UndoLast />}
       {canSubmit ? (
         <ChecklistSubmitButton submit={submit} resubmit={resubmit} className="shrink-0" />
       ) : progress.left > 0 && onNext ? (
-        <Button variant="outline" size="md" className="h-11 shrink-0 font-display" onClick={onNext}>
+        <Button variant="primary" size="md" className="h-11 shrink-0 font-display" onClick={onNext}>
           Next
           <ArrowDown size={16} aria-hidden />
         </Button>

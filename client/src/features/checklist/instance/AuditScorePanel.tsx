@@ -65,7 +65,7 @@ const Figure = ({ tally, complete, strong = false }: { tally: PointsTally; compl
   </span>
 );
 
-/** Heads a section while an audit is filled: its name, how much is answered, and what it scored so far. */
+/** Heads a section while an audit is filled: its name, how much is answered and, from the first answer, what it scored. */
 export const AuditSectionHeading = ({ section }: { section: SectionTally }) => {
   const nameById = useNameById();
   return (
@@ -74,7 +74,7 @@ export const AuditSectionHeading = ({ section }: { section: SectionTally }) => {
         {[section.floor, section.section].filter(Boolean).join(' · ')}
         <span className="t-meta font-medium text-text-muted"> {sectionNote(section, nameById)}</span>
       </h2>
-      {section.scored > 0 && <Figure tally={section} complete={isAnswered(section)} />}
+      {section.answered > 0 && <Figure tally={section} complete={isAnswered(section)} />}
     </div>
   );
 };

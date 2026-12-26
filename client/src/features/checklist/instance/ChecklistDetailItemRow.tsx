@@ -119,7 +119,6 @@ export const DetailItemRow = memo(({
   const inlineRemark = (item.itemType === 'YES_NO' || item.itemType === 'PASS_FAIL') && !item.isNotApplicable;
   // An audit shows the mark itself, so it needs no remark and no line on what counts against compliance.
   const audit = useContext(AuditRunContext);
-  const remarkControl = audit ? null : <RemarkAddControl item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} />;
   const reason = audit ? null : complianceReason(item);
   const waived = waiveNotice(item);
   const flags = itemFlags(item);
@@ -131,7 +130,13 @@ export const DetailItemRow = memo(({
   const suggestedReasons = itemProblems(item);
   const showPickedPanel = selecting && picked && !!onNoteChange;
   const showWaive = canWaive && (!!item.waivedAt || (audit ? lostMarks(item) : countsAgainstCompliance(item)));
-  const showActionRow = selecting || canRaiseTicket || !!item.reviewTicketId || showWaive;
+  const otherActions = selecting || canRaiseTicket || !!item.reviewTicketId;
+  // On its own in an audit, Waive sits beside the answers instead of taking a row.
+  const waiveInline = audit && inlineRemark && showWaive && !otherActions;
+  const showActionRow = otherActions || (showWaive && !waiveInline);
+  const inlineControl = audit
+    ? waiveInline && <WaiveAction instanceId={instanceId} item={item} />
+    : <RemarkAddControl item={item} instanceId={instanceId} required={overdue} canEdit={canEdit} />;
   // While reviewing, the add-remark button joins the action row instead of taking a row of its own.
   const remarkInRow = showActionRow && !inlineRemark && !audit;
   return (
@@ -206,7 +211,7 @@ export const DetailItemRow = memo(({
           {item.isNotApplicable ? (
             <NotApplicableItemCard item={item} instanceId={instanceId} canEdit={canEdit} />
           ) : (
-            ITEM_CARD_RENDERERS[item.itemType](item, { instanceId, canWork: retaking ? false : canWork, isLocked, currentUserId, remarkControl: inlineRemark ? remarkControl : null })
+            ITEM_CARD_RENDERERS[item.itemType](item, { instanceId, canWork: retaking ? false : canWork, isLocked, currentUserId, remarkControl: inlineRemark ? inlineControl : null })
           )}
           {retaking && <RetakePhotoPanel item={item} instanceId={instanceId} />}
           {selecting && !!item.definitionItemId && (
@@ -214,7 +219,7 @@ export const DetailItemRow = memo(({
               <PreviousAnswerPanel instanceId={instanceId} itemId={item.id} />
             </div>
           )}
-          <div className="border-t border-border/50 px-3 py-1.5 sm:px-4 sm:py-2 empty:hidden">
+          <div className={cn('px-3 sm:px-4 empty:hidden', audit ? 'pb-3' : 'border-t border-border/50 py-1.5 sm:py-2')}>
             <ItemRemarksField item={item} instanceId={instanceId} required={overdue && !audit} canEdit={canEdit} addInline={audit || inlineRemark || remarkInRow} />
           </div>
           {showActionRow && (

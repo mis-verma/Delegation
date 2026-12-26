@@ -14,7 +14,7 @@ describe('cadenceOf', () => {
     expect(cadenceOf('TWICE_WEEKLY')).toBe('WEEKLY');
     expect(cadenceOf('TWICE_MONTHLY')).toBe('MONTHLY');
     expect(cadenceOf('QUARTERLY')).toBe('QUARTERLY');
-    expect(cadenceOf('YEARLY')).toBe('OTHER');
+    expect(cadenceOf('YEARLY')).toBe('YEARLY');
     expect(cadenceOf('ONE_TIME')).toBe('OTHER');
   });
 });

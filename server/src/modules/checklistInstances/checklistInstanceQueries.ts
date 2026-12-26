@@ -108,6 +108,7 @@ const windowOf = (filter: InstanceListFilter) => {
     return { fromDay, toDay, windowed: { ...filter, from: fromDay, to: toDay } as InstanceListFilter }
 }
 
+/** Under a cadence tab a run counts as soon as it is open, so the figures match the list, which shows it days before it is due. */
 export const runFlagsInWindow = async (filter: InstanceListFilter, now: Date = new Date()) => {
     const { fromDay, toDay, windowed } = windowOf(filter)
     const built = instanceConditions(windowed)
@@ -118,7 +119,7 @@ export const runFlagsInWindow = async (filter: InstanceListFilter, now: Date = n
         .where(built)
         .groupBy(...runGroupBy)
     const assigneesByRun = await loadExtraDayAssignees(runRows, offDayRules)
-    const flagCtx = { offDayRules, assigneesByRun, offsetMs: env.CHECKLIST_TIMEZONE_OFFSET_MINUTES * 60_000, now: now.getTime() }
+    const flagCtx = { offDayRules, assigneesByRun, offsetMs: env.CHECKLIST_TIMEZONE_OFFSET_MINUTES * 60_000, now: now.getTime(), fromOpening: !!filter.cadence }
     return { built, fromDay, toDay, runRows, flags: runRows.map((r) => runFlagsOf(r, flagCtx)) }
 }
 

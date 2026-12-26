@@ -171,7 +171,7 @@ export const EvidenceThumb = memo(function EvidenceThumb({ image, fallbackAlt = 
           {image.captureMethod === 'LIVE' ? 'Live' : 'Gallery'}
         </span>
         {(image.reusedFromEarlier || image.takenBeforeRun) ? (
-          <span className="pointer-events-none absolute -top-1 -right-1 px-1.5 rounded-full bg-danger t-meta font-display font-semibold text-white" title={image.reusedFromEarlier ? 'This photo looks the same as one uploaded earlier for another question' : 'This photo was taken before this checklist opened'}>
+          <span className={`pointer-events-none absolute ${showDelete ? 'top-5 -left-1' : '-top-1 -right-1'} px-1.5 rounded-full bg-danger t-meta font-display font-semibold text-white`} title={image.reusedFromEarlier ? 'This photo looks the same as one uploaded earlier for another question' : 'This photo was taken before this checklist opened'}>
             {image.reusedFromEarlier ? 'Reused' : 'Old'}
           </span>
         ) : earlier && !showDelete && (

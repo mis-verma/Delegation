@@ -46,9 +46,14 @@ export const formatDateTime = (iso: string) => {
 
 export const formatTimeOnly = (iso: string) => formatClock12(new Date(iso));
 
-/** The shortest readable due time for a phone row: "6:30 PM" when it falls today, else "14 Dec". */
-export const formatShortDue = (ms: number, now: number): string =>
-  new Date(ms).toDateString() === new Date(now).toDateString() ? formatClock12(new Date(ms)) : formatDayMonth(new Date(ms));
+/** The shortest readable due time for a phone row: "6:30 PM" when it falls today, else "14 Dec". Midnight closes the day before it. */
+export const formatShortDue = (ms: number, now: number): string => {
+  const due = new Date(ms);
+  const wholeDay = due.getHours() === 0 && due.getMinutes() === 0;
+  const lastDay = wholeDay ? new Date(ms - 1) : due;
+  if (lastDay.toDateString() !== new Date(now).toDateString()) return formatDayMonth(lastDay);
+  return wholeDay ? 'today' : formatClock12(due);
+};
 
 /** The calendar date in the viewer's own time zone. */
 export const formatDateLocal = (iso: string) => formatDayMonthYear(new Date(iso));

@@ -5,6 +5,7 @@ import { dayRange, deleteRun, deleteTestRuns, peopleForCleanup, previewTestRuns,
 import { approvalBoard, approvalResponses } from "./checklistApprovalBoard.js"
 import { myRingingAlarms, snoozeAlarm } from "./checklistAlarm.js"
 import { dueDatesQuerySchema, myDueDates } from "./checklistDueDates.js"
+import { upcomingChecklists, upcomingQuerySchema } from "./checklistUpcoming.js"
 import { asyncHandler } from "../../utils/asyncHandler.js"
 import { resolveChecklistReportScope } from "./checklistReportScope.js"
 import { checklistReportService } from "./checklistReport.service.js"
@@ -277,6 +278,9 @@ export const checklistInstanceController = {
     myDueDates: asyncHandler(async (req: Request, res: Response) => {
         const { from, to } = dueDatesQuerySchema.parse(req.query)
         res.json({ success: true, data: await myDueDates(req.user!.sub, from, to) })
+    }),
+    upcoming: asyncHandler(async (req: Request, res: Response) => {
+        res.json({ success: true, data: await upcomingChecklists(req.user!, upcomingQuerySchema.parse(req.query)) })
     }),
     snoozeAlarm: asyncHandler(async (req: Request, res: Response) => {
         const { choice } = snoozeAlarmSchema.parse(req.body)

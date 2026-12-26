@@ -1012,6 +1012,18 @@ export const useMyChecklistDueDatesQuery = (from: string, to: string) => {
   });
 };
 
+/** Weekly and longer checklists that are not open yet, soonest first. */
+export const useUpcomingChecklistsQuery = (scope: 'mine' | 'team', cadence: ChecklistCadence) => {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ['checklist-instances', 'upcoming', scope, cadence] as const,
+    queryFn: () => checklistInstanceApi.upcoming(scope, cadence),
+    enabled: !!token,
+    retry: handleQueryRetry,
+    staleTime: 5 * 60_000,
+  });
+};
+
 /** Critical checklists a head's department still has to hand in. Asked only for heads. */
 export const useHeadCriticalRunsQuery = (enabled = true) => {
   const { token } = useAuth();

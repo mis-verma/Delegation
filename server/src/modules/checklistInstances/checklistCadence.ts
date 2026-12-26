@@ -1,7 +1,7 @@
 import type { ChecklistRecurrence } from "../../db/schema/checklistDefinition.js"
 
 /** The cadence tabs on the checklist lists. Twice-weekly runs sit under Weekly and twice-monthly under Monthly. */
-export const CHECKLIST_CADENCES = ["DAILY", "WEEKLY", "MONTHLY", "QUARTERLY"] as const
+export const CHECKLIST_CADENCES = ["DAILY", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] as const
 export type ChecklistCadence = (typeof CHECKLIST_CADENCES)[number]
 
 export const CADENCE_RECURRENCES: Readonly<Record<ChecklistCadence, readonly ChecklistRecurrence[]>> = {
@@ -9,6 +9,7 @@ export const CADENCE_RECURRENCES: Readonly<Record<ChecklistCadence, readonly Che
     WEEKLY: ["WEEKLY", "TWICE_WEEKLY"],
     MONTHLY: ["MONTHLY", "TWICE_MONTHLY"],
     QUARTERLY: ["QUARTERLY"],
+    YEARLY: ["YEARLY"],
 }
 
 export const parseCadence = (value: unknown): ChecklistCadence | undefined =>
