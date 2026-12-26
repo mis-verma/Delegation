@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Check, ChevronDown, Flag } from 'lucide-react';
 import { ChecklistItemIconTile } from '../checklist/instance/ChecklistItemIconTile';
 import { ITEM_TYPE_ICON } from '../checklist/instance/checklistItemIcon';
+import { ItemMark } from '../checklist/instance/ItemMark';
 import { shortAnswer } from './shortAnswer';
 import type { ChecklistInstanceItem } from '../../api/checklistInstances';
 
@@ -31,6 +32,7 @@ export const PlainAnswerRow = memo(function PlainAnswerRow({ item, number, looks
         {looksRight && <Check size={16} aria-hidden className="shrink-0" />}
         {looksRight ? 'Looks right' : shortAnswer(item)}
       </span>
+      <ItemMark item={item} />
       <ChevronDown size={16} aria-hidden className="shrink-0 text-text-light" />
     </button>
   );

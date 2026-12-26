@@ -19,6 +19,7 @@ import { canCompleteAllRun, canSelfCompleteAllRun, canWaiveRun } from './canWaiv
 import { answerRightsOf } from './answerRights';
 import { AuditScorePanel } from './AuditScorePanel';
 import { isPointsScored } from '../pointsScore';
+import { AuditRunContext } from './itemNumber';
 import { ReviewEditsProvider } from './ReviewEditsProvider';
 import { PhotoRemovalProvider, isSubmittedStatus } from './PhotoRemovalContext';
 import { ReviewEditBar } from './ReviewEditBar';
@@ -191,6 +192,7 @@ export const ChecklistInstanceDetail = () => {
 
   const { done, total, progress, isComplete, overdue, chipStatus, compliance, verification, doneLate } = getInstanceView(instance, now);
   const labels = instance as typeof instance & RunLabels;
+  const isAudit = isPointsScored(instance);
   const isMine = !!user && instance.assigneeIds.includes(user.id);
   const inLateWindow = isInstanceInLateWindow(instance, isComplete, now);
   const isAdmin = user?.role === 'ADMIN';
@@ -393,7 +395,7 @@ export const ChecklistInstanceDetail = () => {
               Submitted{isAdminOrPC ? ` ${formatDateTime(instance.submittedAt)}` : ''}{instance.submittedByName ? ` by ${instance.submittedByName}` : ''}
             </span>
           )}
-          {isAdmin && (
+          {isAdmin && !isAudit && (
             <div className="max-sm:hidden">
               <ChecklistScoreBreakdown definitionId={instance.definitionId} title={displayTitle(instance.title)} />
             </div>
@@ -410,11 +412,9 @@ export const ChecklistInstanceDetail = () => {
           )}
         </div>
 
-        <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={compliance} className={cn(showAside && 'lg:hidden')} />
+        <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={isAudit ? null : compliance} className={cn(showAside && 'lg:hidden')} />
 
-        {isPointsScored(instance) && (
-          <AuditScorePanel items={instance.items} className="border-t border-border/60 pt-3" />
-        )}
+        {isAudit && <AuditScorePanel items={instance.items} complete={isComplete} />}
 
         {fillerCanChange && <ReviewEditBar locked={false} filling />}
 
@@ -515,6 +515,7 @@ export const ChecklistInstanceDetail = () => {
           )}
 
           <CorrectionRoundContext.Provider value={sentBackAtOf(instance)}>
+          <AuditRunContext.Provider value={isAudit}>
             <div className={cn('flex flex-col gap-3', !showAside && shownItems.length > 1 && 'xl:grid xl:grid-cols-2 xl:items-start')}>
               {show === 'left' && shownItems.length === 0 && (
                 <div className={cn(PANEL_CLASS, 'flex items-center gap-3 p-4')}>
@@ -537,6 +538,7 @@ export const ChecklistInstanceDetail = () => {
                 </SmoothItem>
               ))}
             </div>
+          </AuditRunContext.Provider>
           </CorrectionRoundContext.Provider>
 
           {show === 'one' && instance.items.length > 1 && (
@@ -592,7 +594,7 @@ export const ChecklistInstanceDetail = () => {
             progress={fillProgress}
             completion={progress}
             isComplete={isComplete}
-            compliance={compliance}
+            compliance={isAudit ? null : compliance}
             late={lateChip}
             canSubmit={canSubmit}
             resubmit={resubmit}

@@ -212,7 +212,7 @@ const QUESTION_MODELS: Record<ChecklistItemType, QuestionTypeModel> = {
     },
     problem: (d, ctx) => {
       if (splitByVisible(d.auditUserIds, ctx.storePersonIds).shown.length > 0) return null;
-      return d.auditUserIds.length > 0 ? 'Pick at least one person from the selected stores to audit.' : 'Pick at least one person to audit.';
+      return d.auditUserIds.length > 0 ? 'Pick at least one person from the selected stores to check.' : 'Pick at least one person to check.';
     },
     payload: (d, ctx) => ({
       auditUserIds: splitByVisible(d.auditUserIds, ctx.storePersonIds).shown,

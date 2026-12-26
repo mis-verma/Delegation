@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { floorPoints, isPointsScored, itemPoints, pctOf, sectionPoints, totalPoints, type PointScorable } from './pointsScore';
+import { floorPoints, isPointsScored, itemPoints, marksText, pctOf, scoresOf, sectionPoints, totalPoints, type PointScorable } from './pointsScore';
 
 const rating = (over: Partial<PointScorable> = {}): PointScorable => ({
   itemType: 'RATING',
@@ -10,8 +10,18 @@ const rating = (over: Partial<PointScorable> = {}): PointScorable => ({
   floor: null,
   section: null,
   sectionOwnerId: null,
+  sendBackCount: 0,
+  reviewTicketId: null,
+  booleanAnswer: null,
+  textValue: null,
+  acceptableAnswers: null,
+  acceptableMin: null,
+  acceptableMax: null,
   ...over,
 });
+
+const yesNo = (booleanAnswer: 'YES' | 'NO' | null, over: Partial<PointScorable> = {}): PointScorable =>
+  rating({ itemType: 'YES_NO', ratingScale: null, numericValue: null, isDone: booleanAnswer !== null, booleanAnswer, acceptableAnswers: ['YES'], ...over });
 
 describe('itemPoints', () => {
   it('scores a rating against its own scale', () => {
@@ -28,6 +38,33 @@ describe('itemPoints', () => {
     expect(itemPoints(rating({ isNotApplicable: true }))).toBeNull();
     expect(itemPoints(rating({ waivedAt: '2026-11-24T00:00:00.000Z' }))).toBeNull();
     expect(itemPoints(rating({ ratingScale: null }))).toBeNull();
+  });
+
+  it('gives Yes the mark and No nothing', () => {
+    expect(itemPoints(yesNo('YES'))).toEqual({ earned: 1, max: 1, pct: 100 });
+    expect(itemPoints(yesNo('NO'))).toEqual({ earned: 0, max: 1, pct: 0 });
+    expect(itemPoints(yesNo(null))).toEqual({ earned: 0, max: 1, pct: 0 });
+    expect(itemPoints(yesNo('NO', { acceptableAnswers: ['NO'] }))?.earned).toBe(1);
+  });
+
+  it('marks the final answer, even after it was sent back', () => {
+    expect(itemPoints(yesNo('YES', { sendBackCount: 2 }))?.earned).toBe(1);
+  });
+
+  it('gives a choice or number one mark only when it has a good answer', () => {
+    const choice = { itemType: 'DROPDOWN' as const, textValue: 'Clean' };
+    expect(itemPoints(yesNo('YES', { ...choice, acceptableAnswers: ['Clean'] }))?.earned).toBe(1);
+    expect(itemPoints(yesNo('YES', { ...choice, acceptableAnswers: null }))).toBeNull();
+    const reading = { itemType: 'NUMBER_ENTRY' as const, numericValue: 9 };
+    expect(itemPoints(rating({ ...reading, acceptableMax: 8 }))).toEqual({ earned: 0, max: 1, pct: 0 });
+    expect(itemPoints(rating(reading))).toBeNull();
+  });
+
+  it('gives a team check the part of its mark the people earned', () => {
+    const person = (checked: boolean) => ({ isDone: true, isNotApplicable: false, accessories: [{ name: 'ID card', checked }] });
+    const team = itemPoints(rating({ itemType: 'AUDIT', submissions: [person(true), person(true), person(false)] }))!;
+    expect(team.max).toBe(1);
+    expect(marksText(team.earned)).toBe('0.7');
   });
 
   it('holds a stored value inside its own scale', () => {
@@ -94,5 +131,21 @@ describe('isPointsScored', () => {
     expect(isPointsScored({ scoringMode: 'POINTS' })).toBe(true);
     expect(isPointsScored({ scoringMode: 'RULE' })).toBe(false);
     expect(isPointsScored({})).toBe(false);
+  });
+});
+
+describe('scoresOf', () => {
+  const answers = [...Array<PointScorable>(12).fill(yesNo('YES')), ...Array<PointScorable>(5).fill(yesNo('NO', { isCritical: true }))];
+
+  it('turns the marks of an audit into its compliance', () => {
+    expect(scoresOf({ scoringMode: 'POINTS', items: answers })).toMatchObject({ compliance: 70.6, scored: 17, good: 12, criticalFailed: 5, completion: 100 });
+  });
+
+  it('waits for the last answer before it gives an audit a percentage', () => {
+    expect(scoresOf({ scoringMode: 'POINTS', items: [...answers, yesNo(null)] }).compliance).toBeNull();
+  });
+
+  it('scores a checklist as before, with critical questions counting twice', () => {
+    expect(scoresOf({ scoringMode: 'RULE', items: answers }).compliance).toBe(55);
   });
 });

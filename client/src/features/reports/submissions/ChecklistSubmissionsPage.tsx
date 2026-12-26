@@ -23,7 +23,7 @@ const PAGE_SIZE = 50;
 const EXPORT_HEADER = [
   'Submission ID', 'Checklist', 'Frequency', 'Submitted for', 'Store', 'Submitted by', 'Started', 'Completed', 'Status',
   'Compliance %', 'Compliant', 'Scored', 'Not compliant', 'N/A', 'Questions', 'Answered',
-  'Audit score %', 'Audit points', 'Audit points possible', 'Reviewer', 'Reviewed at',
+  'Audit score %', 'Audit marks', 'Audit marks possible', 'Reviewer', 'Reviewed at',
 ];
 
 const exportRow = (r: ChecklistSubmissionRow): CellValue[] => [

@@ -16,7 +16,7 @@ import { groupBy } from "../../utils/groupBy.js"
 import { mapLimit } from "../../utils/mapLimit.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import type { CreateChecklistDefinitionInput, UpdateChecklistDefinitionInput, SetChecklistDefinitionActiveInput, ApplyExhibitionRosterInput, StartNextExhibitionInput, ShareSettingsInput, SharedSetting } from "./checklistDefinition.validation.js"
-import { accessoryPointsFor, criticalAccessoriesFor } from "./checklistDefinition.validation.js"
+import { accessoryPointsFor, criticalAccessoriesFor, goodAnswersFor } from "./checklistDefinition.validation.js"
 import { clearSummariesForDefinition, dropUntouchedCurrentRunsFor, generateInstanceForDefinition, loadDefinitionForGeneration, syncLiveInstances, type LiveRunsSummary } from "../../jobs/checklistInstanceGenerator.job.js"
 import { env } from "../../config/env.js"
 import { definitionDayWindow, runHeadWindowFor, staysOpenFor, isBeforeToday, sameLocalDate, windowTimesFor } from "./lateWindow.js"
@@ -94,7 +94,7 @@ export const checklistDefinitionService = {
             })
             .from(checklistDefinitionItems)
             .innerJoin(checklistDefinitions, eq(checklistDefinitions.id, checklistDefinitionItems.definitionId))
-            .where(and(isNull(checklistDefinitions.deletedAt), eq(checklistDefinitions.isActive, true)))
+            .where(and(isNull(checklistDefinitions.deletedAt), eq(checklistDefinitions.isActive, true), eq(checklistDefinitions.scoringMode, "RULE")))
             .orderBy(asc(checklistDefinitions.name), asc(checklistDefinitionItems.order))
 
         const byDefinition = new Map<string, { id: string; name: string; recurrence: string; scorable: number; unscored: number; labels: string[] }>()
@@ -171,6 +171,7 @@ export const checklistDefinitionService = {
         const hasActivePeople = (await countActiveUsers(input.assigneeIds)) > 0
 
         const definitionId = createId()
+        const isAudit = input.scoringMode === "POINTS"
 
         await db.transaction(async (tx) => {
             await tx.insert(checklistDefinitions).values({
@@ -244,7 +245,7 @@ export const checklistDefinitionService = {
                     signatureLabels: item.signatureLabels ?? null,
                     qrExpectedValue: item.qrExpectedValue ?? null,
                     cashExpectedAmount: item.cashExpectedAmount ?? null,
-                    acceptableAnswers: item.acceptableAnswers?.length ? item.acceptableAnswers : null,
+                    acceptableAnswers: goodAnswersFor(item, isAudit),
                     acceptableMin: item.acceptableMin ?? null,
                     acceptableMax: item.acceptableMax ?? null,
                     yesActions: item.yesActions ?? null,
@@ -275,7 +276,7 @@ export const checklistDefinitionService = {
     },
 
     async update(id: string, input: UpdateChecklistDefinitionInput, actorId: string) {
-        const [current] = await db.select({ version: checklistDefinitions.version, recurrence: checklistDefinitions.recurrence, startDate: checklistDefinitions.startDate }).from(checklistDefinitions).where(and(eq(checklistDefinitions.id, id), NOT_DELETED)).limit(1)
+        const [current] = await db.select({ version: checklistDefinitions.version, recurrence: checklistDefinitions.recurrence, startDate: checklistDefinitions.startDate, scoringMode: checklistDefinitions.scoringMode }).from(checklistDefinitions).where(and(eq(checklistDefinitions.id, id), NOT_DELETED)).limit(1)
         if (!current) throw AppError.notFound("Checklist not found")
         if (current.version !== input.version) {
             throw AppError.conflict("Someone else saved this checklist while you were editing. Reload it to see their changes, then apply yours again.")
@@ -293,6 +294,7 @@ export const checklistDefinitionService = {
             }
         }
 
+        const isAudit = (input.scoringMode ?? current.scoringMode) === "POINTS"
         let isActiveAfter = false
         let pausedForNoPeople = false
         let wentLive = false
@@ -404,7 +406,7 @@ export const checklistDefinitionService = {
                     signatureLabels: item.signatureLabels ?? null,
                     qrExpectedValue: item.qrExpectedValue ?? null,
                     cashExpectedAmount: item.cashExpectedAmount ?? null,
-                    acceptableAnswers: item.acceptableAnswers?.length ? item.acceptableAnswers : null,
+                    acceptableAnswers: goodAnswersFor(item, isAudit),
                     acceptableMin: item.acceptableMin ?? null,
                     acceptableMax: item.acceptableMax ?? null,
                     yesActions: item.yesActions ?? null,
@@ -598,6 +600,13 @@ export const checklistDefinitionService = {
             try {
                 await db.transaction(async (tx) => {
                     await tx.update(checklistDefinitions).set({ ...patch, version: sql`${checklistDefinitions.version} + 1`, updatedAt: now }).where(eq(checklistDefinitions.id, target.id))
+                    if (patch.scoringMode === "POINTS") {
+                        await tx.update(checklistDefinitionItems).set({ acceptableAnswers: ["YES"], updatedAt: now }).where(and(
+                            eq(checklistDefinitionItems.definitionId, target.id),
+                            inArray(checklistDefinitionItems.itemType, ["YES_NO", "PASS_FAIL"]),
+                            sql`COALESCE(JSON_LENGTH(${checklistDefinitionItems.acceptableAnswers}), 0) = 0`,
+                        ))
+                    }
                     if (!reviewerIds) return
                     await tx.delete(checklistDefinitionReviewers).where(eq(checklistDefinitionReviewers.definitionId, target.id))
                     if (reviewerIds.length) await tx.insert(checklistDefinitionReviewers).values(reviewerIds.map((userId) => ({ definitionId: target.id, userId })))

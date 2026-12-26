@@ -21,7 +21,7 @@ export const checklistCreateImportPublishSchema = z.object({
             message: "A multiple choice or dropdown question needs at least two options",
             path: ["options"],
         }).refine((item) => item.answer !== "AUDIT" || !!item.audit?.auditUserIds?.length, {
-            message: "Pick at least one person to audit",
+            message: "Pick at least one person to check",
             path: ["audit"],
         })).min(1, "Needs at least one question").max(200, "A checklist can have at most 200 items"),
         opensTime: timeOfDay.optional(),
@@ -31,6 +31,7 @@ export const checklistCreateImportPublishSchema = z.object({
         earlyDays: z.number().int().min(0).max(MAX_EARLY_LATE_DAYS).optional(),
         lateDays: z.number().int().min(0).max(MAX_EARLY_LATE_DAYS).optional(),
         staysOpen: z.boolean().optional(),
+        isAudit: z.boolean().optional(),
     })).min(1, "Nothing to create").max(100, "At most 100 checklists in one batch"),
     startDate: z.string().optional(),
     opensTime: timeOfDay.optional(),

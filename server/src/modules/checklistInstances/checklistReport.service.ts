@@ -99,7 +99,7 @@ const filterConditions = (
     activeStoresOnly: boolean,
     assigneeId?: string,
 ): SQL[] => {
-    const conditions: SQL[] = [sql`ci.periodStart >= ${window.fromDate}`, sql`ci.periodStart < ${window.toExclusive}`, notIdleHolidayRunSql("ci")]
+    const conditions: SQL[] = [sql`ci.periodStart >= ${window.fromDate}`, sql`ci.periodStart < ${window.toExclusive}`, sql`ci.scoringMode = 'RULE'`, notIdleHolidayRunSql("ci")]
     if (!includeDeleted) conditions.push(sql`d.deletedAt IS NULL`)
     if (activeStoresOnly) conditions.push(sql`st.isActive = 1`)
     if (scope.storeId) conditions.push(sql`ci.storeId = ${scope.storeId}`)

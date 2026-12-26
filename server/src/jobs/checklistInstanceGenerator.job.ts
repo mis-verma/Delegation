@@ -1001,6 +1001,7 @@ const mergeIntoStartedRun = async (tx: Tx, run: RunRow, working: GenerationDefin
     await tx.update(checklistInstances).set({
         title: working.name,
         recurrence: working.recurrence,
+        scoringMode: working.scoringMode,
         ...timeWindowFor(working, period),
         updatedAt: now,
     }).where(eq(checklistInstances.id, run.id))
@@ -1272,6 +1273,7 @@ export const syncLiveInstances = async (definition: GenerationDefinition, now: D
                 await tx.update(checklistInstances).set({
                     title: scoped.name,
                     recurrence: scoped.recurrence,
+                    scoringMode: scoped.scoringMode,
                     periodStart: target.periodStart,
                     periodEnd: target.periodEnd,
                     ...timeWindowFor(scoped, target),

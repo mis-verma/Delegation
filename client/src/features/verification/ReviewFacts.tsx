@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Collapse } from '../../components';
 import { complianceToneClass } from '../checklist/checklistDisplay';
+import { marksText, totalPoints } from '../checklist/pointsScore';
 import { ComplianceMeter } from './ComplianceMeter';
 import { PersonContext } from './PersonContext';
 import type { ChecklistInstanceItem } from '../../api/checklistInstances';
@@ -34,15 +35,18 @@ interface ReviewFactsProps {
   id: string;
   risk: ChecklistRisk;
   items: ChecklistInstanceItem[];
+  /** An audit shows the marks it scored before the percentage. */
+  audit: boolean;
   onUnanswered?: () => void;
   onWrong?: () => void;
   onNoPhoto?: () => void;
 }
 
 /** The run in three numbers. The answer breakdown and the person's last 30 days load only when opened. */
-export const ReviewFacts = ({ id, risk, items, onUnanswered, onWrong, onNoPhoto }: ReviewFactsProps) => {
+export const ReviewFacts = ({ id, risk, items, audit, onUnanswered, onWrong, onNoPhoto }: ReviewFactsProps) => {
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
+  const marks = useMemo(() => (audit ? totalPoints(items) : null), [audit, items]);
   const { completion, compliance, photosNeeded, photosHave, photosTaken } = risk;
   const toggle = () => { setOpened(true); setOpen((v) => !v); };
   return (
@@ -51,7 +55,8 @@ export const ReviewFacts = ({ id, risk, items, onUnanswered, onWrong, onNoPhoto 
     <section aria-label="Run summary" className="rounded-xl border border-border/60">
       <div className="flex items-stretch divide-x divide-border/50">
         <Fact label="Filled" value={`${Math.round(completion)}%`} tone={completion < 100 ? 'text-danger' : 'text-text'} onClick={onUnanswered} />
-        <Fact label="Right" value={compliance === null ? '–' : `${Math.round(compliance)}%`} tone={compliance === null ? 'text-text-muted' : complianceToneClass(compliance)} onClick={onWrong} />
+        {marks && marks.max > 0 && <Fact label="Score" value={`${marksText(marks.earned)}/${marksText(marks.max)}`} tone="text-text" onClick={onWrong} />}
+        <Fact label={audit ? 'Compliance' : 'Right'} value={compliance === null ? '–' : `${audit ? compliance : Math.round(compliance)}%`} tone={compliance === null ? 'text-text-muted' : complianceToneClass(compliance)} onClick={onWrong} />
         <Fact label="Photos" value={photosNeeded > 0 ? `${photosHave}/${photosNeeded}` : photosTaken > 0 ? `${photosTaken}` : '–'} tone={photosNeeded > photosHave ? 'text-danger' : photosNeeded + photosTaken === 0 ? 'text-text-muted' : 'text-text'} onClick={onNoPhoto} />
         <button
           type="button"

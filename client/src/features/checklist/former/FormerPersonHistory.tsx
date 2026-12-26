@@ -52,8 +52,8 @@ const Audits = ({ personId }: { personId: string }) => {
   const [page, setPage] = useState(1);
   const { data, isPending, isError, refetch } = useAuditHistoryQuery({ personId }, { page, limit: 12 });
   if (isPending) return <Loading />;
-  if (isError) return <InlineError message="We couldn't load their audits. Check your connection and try again." onRetry={() => refetch()} />;
-  if (!data.data.length) return <EmptyState icon={ScanSearch} title="No audits" description="Nobody has audited this person." />;
+  if (isError) return <InlineError message="We couldn't load their team checks. Check your connection and try again." onRetry={() => refetch()} />;
+  if (!data.data.length) return <EmptyState icon={ScanSearch} title="No team checks" description="Nobody has checked this person." />;
   return (
     <>
       <LoadIn className={cn(COMPACT_GRID, 'items-start')}>
@@ -70,7 +70,7 @@ export const FormerPersonHistory = ({ person, onBack }: { person: FormerPersonRo
   const role = person.role as Role;
   const tabs: SlidingTabOption<HistoryTab>[] = [
     { value: 'runs', label: 'Checklists', icon: ClipboardList, badge: person.runsAssigned },
-    { value: 'audits', label: 'Audits on them', shortLabel: 'Audits', icon: ScanSearch, badge: person.auditsOnThem },
+    { value: 'audits', label: 'Team checks on them', shortLabel: 'Team checks', icon: ScanSearch, badge: person.auditsOnThem },
   ];
   return (
     <div className="view-enter flex min-w-0 flex-col gap-3">

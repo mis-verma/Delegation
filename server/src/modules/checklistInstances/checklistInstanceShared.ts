@@ -326,6 +326,9 @@ export const parentNotDeletedExpr = sql`(${checklistInstances.deletedAt} IS NULL
     WHERE d.id = ${checklistInstances.definitionId} AND d.deletedAt IS NOT NULL
 ))`
 
+/** An audit has its own score (its marks), so it stays out of every checklist completion and compliance figure. */
+export const notAuditExpr = eq(checklistInstances.scoringMode, "RULE")
+
 export const localNowExpr = localNowSql
 
 export const deadlineExpr = runDeadlineSql

@@ -11,7 +11,7 @@ import { DressTypeFormDialog } from './DressTypeFormDialog';
 import { useDeleteDressTypeMutation, useDressTypesQuery, useUpdateDressTypeMutation } from './hook';
 
 type SortKey = 'name' | 'people' | 'audits';
-const SORT_LABEL: Record<SortKey, string> = { name: 'Name A-Z', people: 'People, most first', audits: 'Audit questions, most first' };
+const SORT_LABEL: Record<SortKey, string> = { name: 'Name A-Z', people: 'People, most first', audits: 'Team checks, most first' };
 const SORT_ICON: Record<SortKey, LucideIcon> = { name: ArrowDownAZ, people: Users, audits: ClipboardCheck };
 const SORTERS: Record<SortKey, ((a: DressType, b: DressType) => number) | null> = {
   name: null,
@@ -42,7 +42,7 @@ export const DressTypesPage = () => {
     if (type.isActive) {
       const ok = await confirm({
         title: `Turn off ${type.name}?`,
-        description: 'It stops showing in the pickers. People who have it and its lists on audit questions stay as they are.',
+        description: 'It stops showing in the pickers. People who have it and its lists on team checks stay as they are.',
         confirmLabel: 'Turn off',
         variant: 'danger',
       });
@@ -71,8 +71,8 @@ export const DressTypesPage = () => {
     const ok = await confirm({
       title: `Delete ${type.name}?`,
       description: questions > 0
-        ? `${type.name} is on ${questions} audit ${questions === 1 ? 'question' : 'questions'}. Their list for it is lost. This cannot be undone.`
-        : 'Nobody has this type and no audit question uses it. This cannot be undone.',
+        ? `${type.name} is on ${questions} team ${questions === 1 ? 'check' : 'checks'}. Their list for it is lost. This cannot be undone.`
+        : 'Nobody has this type and no team check uses it. This cannot be undone.',
       confirmLabel: 'Delete',
       variant: 'danger',
     });
@@ -90,7 +90,7 @@ export const DressTypesPage = () => {
       <EmptyState
         icon={Shirt}
         title="No dress types yet"
-        description="Add a type like Saree or Coat and pant, then give it a list of items on an audit question."
+        description="Add a type like Saree or Coat and pant, then give it a list of items on a team check."
         action={{ label: 'New type', icon: Plus, onClick: () => setEditing('new') }}
       />
     );

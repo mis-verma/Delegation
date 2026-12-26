@@ -11,7 +11,8 @@ import { answerRightsOf } from '../checklist/instance/answerRights';
 import { ReviewEditsProvider } from '../checklist/instance/ReviewEditsProvider';
 import { ReviewEditBar } from '../checklist/instance/ReviewEditBar';
 import { ReviewActions } from '../checklist/instance/ReviewActions';
-import { AuditScorePanel } from '../checklist/instance/AuditScorePanel';
+import { AuditSections } from '../checklist/instance/AuditScorePanel';
+import { AuditRunContext } from '../checklist/instance/itemNumber';
 import { isPointsScored } from '../checklist/pointsScore';
 import { approveLabelFor } from '../checklist/approvalStage';
 import { CorrectionDialog } from './CorrectionDialog';
@@ -68,6 +69,7 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
   const canSetAnswers = !readOnly && rights.liveWhileReviewing && instance.verificationStatus === 'PENDING_APPROVAL';
   const canWaive = canWaiveRun(user, instance);
   const canRaiseTicket = !readOnly && !instance.assigneeIds.includes(user?.id ?? '');
+  const isAudit = isPointsScored(instance);
   const { items } = instance;
   const correctionById = useMemo(() => new Map<string, CorrectionItem>(runCorrectionItems(items).map((c) => [c.id, c])), [items]);
   const { ordered, toCheck } = useMemo(() => reviewQuestions(items), [items]);
@@ -147,6 +149,7 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
           id={`review-summary-${instance.id}`}
           risk={risk}
           items={items}
+          audit={isAudit}
           onUnanswered={jumpTo(firstUnanswered)}
           onWrong={jumpTo(firstWrong)}
           onNoPhoto={jumpTo(firstNoPhoto)}
@@ -154,7 +157,7 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
 
         {readOnly && <VerificationNoteBanner note={instance.verificationNote} approved={instance.verificationStatus === 'APPROVED'} />}
 
-        {isPointsScored(instance) && <AuditScorePanel items={items} />}
+        {isAudit && <AuditSections items={items} />}
 
         {(risk.sentBackTimes > 0 || risk.ticketsRaised > 0) && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -176,11 +179,13 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
           <ReviewEditBar locked={false} filling className="rounded-xl border border-border/60 bg-surface-hover/30 px-3 py-2" />
         )}
 
+        <AuditRunContext.Provider value={isAudit}>
         <ol className="flex flex-col gap-2" aria-label="Questions">
           {(settled ? ordered : ordered.slice(0, FIRST_QUESTIONS)).map((item, index) => (
             <li key={item.id}>{renderQuestion(item, index + 1)}</li>
           ))}
         </ol>
+        </AuditRunContext.Provider>
       </div>
       </ReviewEditsProvider>
     </PhotoReviewContext.Provider>
@@ -219,7 +224,7 @@ const ReviewPaneFooter = memo(function ReviewPaneFooter({ row, draft, onApprove,
   const { items } = row.instance;
   const { pickedIds, pickedSet, looksRightSet } = draft;
   const corrections = useMemo(() => runCorrectionItems(items), [items]);
-  const scores = useMemo(() => projectReviewScores(items, pickedSet), [items, pickedSet]);
+  const scores = useMemo(() => projectReviewScores(row.instance, pickedSet), [row.instance, pickedSet]);
   const toCheck = useMemo(() => reviewQuestions(items).toCheck, [items]);
   const checked = toCheck.reduce((n, i) => n + (pickedSet.has(i.id) || looksRightSet.has(i.id) ? 1 : 0), 0);
   const approveLabel = approveLabelFor(user?.role, row.instance);

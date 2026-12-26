@@ -27,7 +27,7 @@ export const ANSWER_TYPES: readonly AnswerTypeEntry[] = [
   { value: 'SIGNATURE', sheetText: 'Signature', short: 'Sign', hint: 'Signature on screen' },
   { value: 'MULTIPLE_CHOICE', sheetText: 'Multiple choice', short: 'Choice', hint: 'Pick one, needs Options' },
   { value: 'DROPDOWN', sheetText: 'Dropdown', short: 'Dropdown', hint: 'Pick from a list, needs Options' },
-  { value: 'AUDIT', sheetText: 'Audit', short: 'Audit', hint: 'Check people one by one, needs Options' },
+  { value: 'AUDIT', sheetText: 'Team check', short: 'Team check', hint: 'Check people one by one, needs Options' },
 ];
 
 export const DEFAULT_ANSWER_TYPE = ANSWER_TYPES[0]!;
@@ -51,10 +51,11 @@ const LONGER_DAYS = defaultDayWindow('MONTHLY');
 export const TEMPLATE_COLUMNS: readonly SheetColumn[] = [
   { name: 'Checklist Name', required: true, help: 'Same name = one checklist. Empty = the name above' },
   { name: 'Type', required: true, help: 'Daily, Weekly, Monthly, Quarterly, Yearly, One time. First row is enough' },
+  { name: 'Kind', required: false, help: 'Checklist or Audit. In an audit Yes earns 1 mark and No earns 0. Empty = Checklist' },
   { name: 'Question', required: true, help: 'One question per row' },
-  { name: 'Answer', required: false, help: 'Question type, see below. Empty = Y/N + proof' },
-  { name: 'Options', required: false, help: 'Choice and Dropdown: Clean | Dirty. Audit: what to tick, * = critical, e.g. ID card | Name badge*' },
-  { name: 'Audit people', required: false, help: 'Audit only. Who is checked: emails or names, split with |' },
+  { name: 'Answer', required: false, help: 'Question type, see below. Empty = Y/N + proof. Audit = Yes/No with a mark' },
+  { name: 'Options', required: false, help: 'Choice and Dropdown: Clean | Dirty. Team check: what to tick, * = critical, e.g. ID card | Name badge*' },
+  { name: 'Audit people', required: false, help: 'Team check only. Who is checked: emails or names, split with |' },
   { name: 'Person', required: true, help: 'Email or full name' },
   { name: 'Store', required: true, help: 'Store name' },
   { name: 'Time Slot', required: false, help: 'Daily and one time, e.g. 9:30 AM - 11:30 PM' },

@@ -23,7 +23,7 @@ export const AuditFields = ({ id, setup, onChange, storeIds = [], validPersonIds
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <span className="t-label">Who gets audited</span>
+        <span className="t-label">Who gets checked</span>
         {hidden.length > 0 && (
           <HiddenPeopleNotice
             message={`${peopleCount(hidden.length)} ${hidden.length === 1 ? 'is' : 'are'} not in the selected stores.`}
@@ -31,13 +31,13 @@ export const AuditFields = ({ id, setup, onChange, storeIds = [], validPersonIds
           />
         )}
         <PeoplePicker
-          title="Who gets audited"
+          title="Who gets checked"
           storeIds={storeIds}
           departments={departments}
           selected={shown}
           onChange={(ids) => onChange({ auditUserIds: [...hidden, ...ids] })}
         />
-        <SelectedPeopleChips ids={shown} label="People to audit" onRemove={(personId) => onChange({ auditUserIds: setup.auditUserIds.filter((x) => x !== personId) })} />
+        <SelectedPeopleChips ids={shown} label="People to check" onRemove={(personId) => onChange({ auditUserIds: setup.auditUserIds.filter((x) => x !== personId) })} />
       </div>
       <AuditUniformLists setup={setup} onChange={onChange} personIds={shown} />
       <SettingSwitch

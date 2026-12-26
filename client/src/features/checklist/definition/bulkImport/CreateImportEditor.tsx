@@ -27,6 +27,8 @@ import type { ReviewActions } from './reviewActions';
 type Named = { id: string; name: string };
 
 const RECURRENCE_OPTIONS = SUPPORTED_RECURRENCES.map((r) => ({ value: r, label: RECURRENCE_LABEL[r] }));
+type Kind = 'CHECKLIST' | 'AUDIT';
+const KIND_OPTIONS: { value: Kind; label: string }[] = [{ value: 'CHECKLIST', label: 'Checklist' }, { value: 'AUDIT', label: 'Audit' }];
 const UNPICKED_RECURRENCE = { value: '' as const, label: 'Pick one' };
 
 export const ISSUES_ID = 'import-issues';
@@ -118,7 +120,7 @@ const Schedule = ({ group, update }: { group: EditableGroup; update: (patch: Par
   );
 };
 
-/** An audit's setup, closed to one line so a long sheet stays short. Opens by itself while something is missing. */
+/** A team check's setup, closed to one line so a long sheet stays short. Opens by itself while something is missing. */
 const AuditPanel = ({ item, groupKey, storeIds, actions }: { item: EditableItem; groupKey: string; storeIds: string[]; actions: ReviewActions }) => {
   const { audit } = item;
   const { storePersonIds } = useStorePeople(storeIds);
@@ -135,7 +137,7 @@ const AuditPanel = ({ item, groupKey, storeIds, actions }: { item: EditableItem;
         aria-controls={bodyId}
         className="flex min-h-9 cursor-pointer items-center gap-1.5 self-start rounded-lg text-left max-sm:ml-10 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
       >
-        {peopleCount(audit.auditUserIds.length)} audited, {plural(count, 'item')} to tick
+        {peopleCount(audit.auditUserIds.length)} to check, {plural(count, 'item')} to tick
         {elsewhere > 0 && <span className="text-warning">· {elsewhere} not in these stores</span>}
         <ChevronDown className={cn('size-4 shrink-0 transition-transform duration-150', open && 'rotate-180')} aria-hidden />
       </button>
@@ -242,14 +244,22 @@ export const CreateImportEditor = ({ group, stores, actions }: CreateImportEdito
     <fieldset disabled={group.excluded} aria-label={group.name || 'Untitled checklist'} className={cn('flex min-w-0 flex-col gap-4 transition-opacity duration-150', group.excluded && 'opacity-50')}>
       <Issues group={group} actions={actions} />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
-        <Field label="Checklist name">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_9rem]">
+        <Field label="Checklist name" className="max-sm:col-span-2">
           <input
             value={group.name}
             onChange={(e) => update({ name: e.target.value })}
             aria-label="Checklist name"
             aria-invalid={!group.name.trim() || undefined}
             className="field-box min-w-0"
+          />
+        </Field>
+        <Field label="Kind">
+          <SelectDropdown<Kind>
+            value={group.isAudit ? 'AUDIT' : 'CHECKLIST'}
+            onChange={(kind) => update({ isAudit: kind === 'AUDIT' })}
+            aria-label="Checklist or audit"
+            options={KIND_OPTIONS}
           />
         </Field>
         <Field label="How often">

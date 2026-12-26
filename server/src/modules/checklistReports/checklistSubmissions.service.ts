@@ -7,7 +7,7 @@ import {
 } from "../../db/schema/index.js"
 import { instanceConditions } from "../checklistInstances/checklistInstanceShared.js"
 import { round1 } from "../scores/scoreFormulas.js"
-import { goodExpr, scoredExpr, weightedGoodExpr, weightedScoredExpr } from "./checklistReport.service.js"
+import { goodExpr, marksEarnedExpr, marksMaxExpr, scoredExpr, weightedGoodExpr, weightedScoredExpr } from "./checklistReport.service.js"
 import type { ChecklistSubmissionsQuery, SubmissionPersonRole, SubmissionStatus } from "./checklistReport.validation.js"
 import { mergeChecklistPeople, type ChecklistPerson, type ChecklistPersonRow } from "./checklistPeople.js"
 
@@ -37,7 +37,7 @@ export type ChecklistSubmissionRow = {
     compliant: number
     nonCompliant: number
     compliancePct: number | null
-    /** POINTS for an audit, whose score is its rating points out of the most on offer. */
+    /** POINTS for an audit, whose score is its marks out of the most on offer. */
     scoringMode: string
     pointsEarned: number
     pointsMax: number
@@ -80,14 +80,6 @@ const personCondition = (userId: string | undefined, role: SubmissionPersonRole 
     if (role === "reviews") return reviews
     return sql`(${fills} OR ${reviews})`
 }
-
-/**
- * Rating points, as the run's own Audit score counts them (pointsScore.ts): a rating is worth its scale,
- * an open one scores nothing, and N/A or waived ones are left out of both sides.
- */
-const POINTS_ITEM = sql`(${item.itemType} = 'RATING' AND ${item.ratingScale} > 0 AND ${item.isNotApplicable} = 0 AND ${item.waivedAt} IS NULL)`
-const pointsMaxExpr = sql<number>`COALESCE(SUM(CASE WHEN ${POINTS_ITEM} THEN ${item.ratingScale} ELSE 0 END), 0)`
-const pointsEarnedExpr = sql<number>`COALESCE(SUM(CASE WHEN ${POINTS_ITEM} AND ${item.isDone} = 1 THEN LEAST(GREATEST(COALESCE(${item.numericValue}, 0), 0), ${item.ratingScale}) ELSE 0 END), 0)`
 
 const iso = (v: unknown): string | null => (v instanceof Date ? v.toISOString() : v ? new Date(String(v)).toISOString() : null)
 const num = (v: unknown) => Number(v ?? 0)
@@ -206,8 +198,8 @@ export const checklistSubmissionsService = {
                 weightedScored: weightedScoredExpr,
                 weightedGood: weightedGoodExpr,
                 scoringMode: ci.scoringMode,
-                pointsEarned: pointsEarnedExpr,
-                pointsMax: pointsMaxExpr,
+                pointsEarned: marksEarnedExpr,
+                pointsMax: marksMaxExpr,
             })
             .from(ci)
             .innerJoin(stores, eq(stores.id, ci.storeId))

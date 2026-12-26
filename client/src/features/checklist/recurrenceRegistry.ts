@@ -42,6 +42,9 @@ export const canStayOpen = (recurrence: ChecklistRecurrence): boolean => !!RECUR
 export const staysOpenFor = (recurrence: ChecklistRecurrence, staysOpen: boolean | null | undefined): boolean =>
   !!staysOpen && canStayOpen(recurrence);
 
+/** A monthly audit has no fixed date, so it starts out open until done. A weekly one keeps its day. */
+export const auditStaysOpen = (recurrence: ChecklistRecurrence | ''): boolean => recurrence === 'MONTHLY';
+
 export type DayWindow = { earlyDays: number; lateDays: number };
 
 export const defaultDayWindow = (recurrence: ChecklistRecurrence): DayWindow =>
