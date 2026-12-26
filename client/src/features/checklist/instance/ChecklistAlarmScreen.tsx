@@ -8,6 +8,7 @@ import { useCloseOnBack } from '../../../lib/useCloseOnBack';
 import { useSnoozeAlarmMutation } from '../hook';
 import type { AlarmSnoozeChoice, ChecklistAlarm } from '../../../api/checklistInstances';
 import { answerAlarms, useAlarmMuted } from './useAlarmTone';
+import { useFrontLayer } from './useFrontLayer';
 import { alarmAsk, alarmStatus } from './alarmStatus';
 
 const SNOOZE_SHORT: Record<AlarmSnoozeChoice, string> = {
@@ -39,6 +40,7 @@ export const ChecklistAlarmScreen = ({ alarms, now }: ChecklistAlarmScreenProps)
 
   const notNow = () => answerAlarms(alarms.map((a) => a.instanceId));
   useCloseOnBack(open, notNow);
+  const layer = useFrontLayer(open, '[data-alarm-screen]');
   if (!open) return null;
 
   const index = Math.max(0, alarms.findIndex((a) => a.instanceId === pageId));
@@ -55,9 +57,10 @@ export const ChecklistAlarmScreen = ({ alarms, now }: ChecklistAlarmScreenProps)
     snooze.mutate({ id: alarm.instanceId, choice }, { onSuccess: () => answerAlarms([alarm.instanceId]) });
 
   return (
-    <DialogPrimitive.Root open onOpenChange={(next) => !next && notNow()}>
+    <DialogPrimitive.Root key={layer} open onOpenChange={(next) => !next && notNow()}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
+          data-alarm-screen
           role="alertdialog"
           aria-modal="true"
           onOpenAutoFocus={(e) => {
