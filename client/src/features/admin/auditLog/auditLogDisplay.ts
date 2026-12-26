@@ -42,7 +42,7 @@ export const ACTION_CONFIG: Record<KnownAuditAction, { label: string; icon: Luci
   APPROVE: { label: 'Approved', icon: ShieldCheck, tone: 'bg-success' },
   REJECT: { label: 'Rejected', icon: ShieldX, tone: 'bg-danger' },
   ACTIVATE: { label: 'Activated', icon: Power, tone: 'bg-success' },
-  DEACTIVATE: { label: 'Deactivated', icon: PowerOff, tone: 'bg-text-muted' },
+  DEACTIVATE: { label: 'Deactivated', icon: PowerOff, tone: 'bg-solid-muted' },
   PASSWORD_RESET: { label: 'Password reset', icon: KeyRound, tone: 'bg-warning' },
   SUBMIT: { label: 'Submitted', icon: Send, tone: 'bg-primary-600' },
   SEND_BACK: { label: 'Sent back', icon: Undo2, tone: 'bg-warning' },
@@ -63,7 +63,7 @@ export const ACTION_CONFIG: Record<KnownAuditAction, { label: string; icon: Luci
   RESTORE: { label: 'Restored', icon: ArchiveRestore, tone: 'bg-success' },
   REVOKE: { label: 'Taken back', icon: Undo2, tone: 'bg-warning' },
   RESET: { label: 'Answers reset', icon: RotateCcw, tone: 'bg-danger' },
-  CLEAN_LONG_RUNS: { label: 'Cleaned old runs', icon: Eraser, tone: 'bg-text-muted' },
+  CLEAN_LONG_RUNS: { label: 'Cleaned old runs', icon: Eraser, tone: 'bg-solid-muted' },
 };
 
 export const ACTION_KEYS = Object.keys(ACTION_CONFIG) as KnownAuditAction[];
@@ -106,7 +106,7 @@ export const actionVerb = (action: string) =>
 export const SOURCE_CONFIG: Record<string, { label: string; icon: LucideIcon; tone: string }> = {
   WHATSAPP: { label: 'WhatsApp', icon: MessageCircle, tone: 'bg-success' },
   MCP: { label: 'Claude (MCP)', icon: Bot, tone: 'bg-primary-600' },
-  SYSTEM: { label: 'Automatic', icon: Bot, tone: 'bg-text-muted' },
+  SYSTEM: { label: 'Automatic', icon: Bot, tone: 'bg-solid-muted' },
   APP: { label: 'App', icon: UserRound, tone: 'bg-primary-600' },
 };
 
@@ -114,7 +114,7 @@ export const entityTypeConfig = (entityType: string) =>
   ENTITY_TYPE_CONFIG[entityType as AuditEntityType] ?? { label: entityType, icon: ClipboardList };
 
 export const actionConfig = (action: string) =>
-  ACTION_CONFIG[action as KnownAuditAction] ?? { label: action, icon: Pencil, tone: 'bg-text-muted' };
+  ACTION_CONFIG[action as KnownAuditAction] ?? { label: action, icon: Pencil, tone: 'bg-solid-muted' };
 
 const KEY_LABEL_OVERRIDES: Record<string, string> = {
   tagIds: 'Labels',

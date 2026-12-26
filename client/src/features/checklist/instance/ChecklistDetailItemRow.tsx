@@ -150,14 +150,14 @@ export const DetailItemRow = memo(({
               Needs {item.requiredImageCount} {item.requiresLivePhoto ? 'live ' : ''}{item.requiredImageCount === 1 ? 'photo' : 'photos'}.
               {' '}Has {photos.live} live{photos.gallery > 0 ? `, ${photos.gallery} from gallery` : ''}.
             </span>
-            {flags.notLive && <IconChip icon={Camera} tone="bg-warning" label="Not live" title="This question needs live camera photos, but some were picked from the gallery" />}
+            {flags.notLive && <IconChip icon={Camera} tone="bg-gold-deep" label="Not live" title="This question needs live camera photos, but some were picked from the gallery" />}
           </p>
         )}
         {(flags.reusedPhoto || flags.oldPhoto) && !item.isNotApplicable && !canEdit && (
           <p className="flex flex-wrap items-center gap-2 t-meta font-display font-medium text-danger">
             <IconChip
               icon={flags.reusedPhoto ? Copy : History}
-              tone={flags.reusedPhoto ? 'bg-danger' : 'bg-warning'}
+              tone={flags.reusedPhoto ? 'bg-alert' : 'bg-gold-deep'}
               label={flags.reusedPhoto ? 'Photo reused' : 'Old photo'}
               title={flags.reusedPhoto ? 'This photo looks the same as one uploaded earlier for another question' : 'This photo was taken before this checklist opened'}
             />
@@ -166,7 +166,7 @@ export const DetailItemRow = memo(({
         )}
         {flags.weakPhoto && !canEdit && (
           <p className="flex flex-wrap items-center gap-2 t-meta font-display font-medium">
-            <IconChip icon={ImageOff} tone="bg-warning" label="Weak photo" title="A photo looks blurry, too dark or too bright" />
+            <IconChip icon={ImageOff} tone="bg-gold-deep" label="Weak photo" title="A photo looks blurry, too dark or too bright" />
             <span className="text-text-secondary">A photo may be hard to read. Open it and check, or send this question back for a clearer one.</span>
           </p>
         )}

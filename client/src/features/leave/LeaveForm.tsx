@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react';
 import { CalendarOff, ClipboardList, Info } from 'lucide-react';
-import { Button, DateRangePicker, Modal, Skeleton, Textarea, type DateRangeValue } from '../../components';
+import { Button, DateRangePicker, Modal, Skeleton, Textarea, ToggleChip, type DateRangeValue } from '../../components';
 import { useAssignableUsersQuery } from '../tickets/hook';
 import { AssigneeField } from '../assignees/AssigneeField';
 import type { AssignableUser } from '../../api/users';
 import { useAuth } from '../../context/AuthContext';
 import { LEAVE_RECORDER_ROLES } from '../../api/auth';
 import { useCreateLeaveMutation, useLeavePreviewQuery, useLeaveRulesQuery } from './hook';
-import { cn } from '@/lib/utils';
 
 const REASONS = ['Sick', 'Personal', 'Family', 'Travel'] as const;
 // Everyone can go back 7 days; the server's /leave/rules is the source of truth.
@@ -26,9 +25,6 @@ const DAY_MS = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-const PILL = 'h-11 pointer-fine:h-9 px-3 rounded-lg border text-sm font-medium touch-manipulation transition-[border-color,background-color,color,transform] duration-150 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.97]';
-const PILL_ON = 'border-primary-500/50 bg-primary-500/10 text-primary-700 dark:text-primary-300';
-const PILL_OFF = 'border-border/60 bg-surface text-text-secondary hover:border-border-hover';
 
 const label = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -142,7 +138,7 @@ export const LeaveForm = ({ onClose, defaultUserId }: LeaveFormProps) => {
           <span className="t-label">Days off</span>
           <div role="group" aria-label="Quick choices" className="flex flex-wrap gap-1.5">
             {QUICK_RANGES.map((q) => (
-              <button key={q.label} type="button" onClick={() => pickQuick(q)} className={cn(PILL, PILL_OFF)}>{q.label}</button>
+              <ToggleChip key={q.label} on={false} onClick={() => pickQuick(q)}>{q.label}</ToggleChip>
             ))}
           </div>
           <DateRangePicker value={range} onChange={setRange} hidePresets minDate={minDate} placeholder="Pick the first and last day" className="w-full" triggerClassName="w-full" />
@@ -152,12 +148,7 @@ export const LeaveForm = ({ onClose, defaultUserId }: LeaveFormProps) => {
         <div className="flex flex-col gap-2">
           <span className="t-label">Reason <span className="font-medium text-text-light">(optional)</span></span>
           <div role="group" aria-label="Reason" className="flex flex-wrap gap-1.5">
-            {REASONS.map((r) => {
-              const on = kind === r;
-              return (
-                <button key={r} type="button" aria-pressed={on} onClick={() => setKind(on ? '' : r)} className={cn(PILL, on ? PILL_ON : PILL_OFF)}>{r}</button>
-              );
-            })}
+            {REASONS.map((r) => <ToggleChip key={r} on={kind === r} onClick={() => setKind(kind === r ? '' : r)}>{r}</ToggleChip>)}
           </div>
         </div>
 

@@ -1,16 +1,17 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { ArrowUpRight, CalendarOff, ChevronRight, ClipboardCheck, ClipboardList, TicketCheck, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CalendarOff, ChevronRight, ClipboardCheck, ClipboardList, Layers, TicketCheck, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Avatar } from '../../components/avatar';
 import { Button } from '../../components/button';
 import { EmptyState } from '../../components/emptyState';
+import { IconChip } from '../../components/iconChip';
 import { InlineError } from '../../components/inlineError';
 import { Modal } from '../../components/modal';
 import { Skeleton } from '../../components/skeleton';
 import { StatusBadge, type StatusVariant } from '../../components/statusBadge';
 import { StoreChip } from '../../components/storeChip';
-import { ToggleChip } from '../../components/toggleChip';
+import { FilterPills, type FilterPill } from '../../components/filterPills';
 import { WaitChip } from '../../components/dueChip';
 import { useNow } from '../../lib/useNow';
 
@@ -33,14 +34,17 @@ export interface PcListItem {
 export interface PcFilter {
   key: string;
   label: string;
+  short?: string;
+  icon: LucideIcon;
+  tone: string;
   test: (item: PcListItem) => boolean;
 }
 
-const KIND_LOOK: Record<PcItemKind, { label: string; icon: LucideIcon; tile: string }> = {
-  ticket: { label: 'Ticket', icon: TicketCheck, tile: 'bg-coral-500/10 text-coral-600 dark:text-coral-300' },
-  delegation: { label: 'Delegation', icon: ClipboardList, tile: 'bg-vivid-sky/10 text-vivid-sky-text' },
-  checklist: { label: 'Checklist', icon: ClipboardCheck, tile: 'bg-primary-500/10 text-primary-600 dark:text-primary-300' },
-  leave: { label: 'Leave', icon: CalendarOff, tile: 'bg-vivid-green/10 text-vivid-green-text' },
+const KIND_LOOK: Record<PcItemKind, { label: string; icon: LucideIcon; tile: string; tone: string }> = {
+  ticket: { label: 'Ticket', icon: TicketCheck, tile: 'bg-coral-500/10 text-coral-600 dark:text-coral-300', tone: 'bg-solid-ticket' },
+  delegation: { label: 'Delegation', icon: ClipboardList, tile: 'bg-vivid-sky/10 text-vivid-sky-text', tone: 'bg-solid-delegation' },
+  checklist: { label: 'Checklist', icon: ClipboardCheck, tile: 'bg-primary-500/10 text-primary-600 dark:text-primary-300', tone: 'bg-solid-checklist' },
+  leave: { label: 'Leave', icon: CalendarOff, tile: 'bg-vivid-green/10 text-vivid-green-text', tone: 'bg-coral-500' },
 };
 
 const ROW_CLASS = 'flex items-stretch gap-1 rounded-lg border bg-surface transition-colors duration-150 ease-out hover:border-border-hover';
@@ -68,7 +72,7 @@ const PcRow = ({ item, now, onOpen, onOpenPerson }: PcRowProps) => {
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="t-card font-display font-semibold leading-snug text-text line-clamp-2">{item.title}</span>
           <span className="flex flex-wrap items-center gap-1.5">
-            <StatusBadge variant="neutral" icon={false} label={look.label} />
+            <IconChip icon={Icon} tone={look.tone} label={look.label} />
             {item.since && <WaitChip since={item.since} now={now} />}
             {item.tags?.map((tag) => <StatusBadge key={tag.label} variant={tag.variant} icon={false} label={tag.label} />)}
             {item.store && <StoreChip name={item.store} />}
@@ -141,6 +145,10 @@ export const PcListModal = ({ open, onClose, title, description, icon: Icon, ite
     onOpenPerson(userId);
   };
   const visibleFilters = filters.filter((f) => (counts.get(f.key) ?? 0) > 0);
+  const pills: FilterPill<string>[] = [
+    { key: 'all', label: 'All', icon: Layers, tone: 'bg-primary-700 dark:bg-primary-600', count: items.length },
+    ...visibleFilters.map(({ key, label, short, icon, tone }) => ({ key, label, short, icon, tone, count: counts.get(key) ?? 0 })),
+  ];
 
   return (
     <Modal
@@ -170,12 +178,7 @@ export const PcListModal = ({ open, onClose, title, description, icon: Icon, ite
         <div className="flex flex-col gap-2">
           {summary && <div className="flex flex-wrap items-center gap-1.5">{summary}</div>}
           {(visibleFilters.length > 1 || filterKey !== 'all') && (
-            <div role="group" aria-label="Filter the list" className="flex flex-wrap gap-1.5">
-              <ToggleChip on={filterKey === 'all'} onClick={() => setActiveKey('all')}>All {items.length}</ToggleChip>
-              {visibleFilters.map((f) => (
-                <ToggleChip key={f.key} on={filterKey === f.key} onClick={() => setActiveKey(f.key)}>{f.label} {counts.get(f.key)}</ToggleChip>
-              ))}
-            </div>
+            <FilterPills label="Filter the list" pills={pills} active={filterKey} onPick={setActiveKey} />
           )}
         </div>
       )}

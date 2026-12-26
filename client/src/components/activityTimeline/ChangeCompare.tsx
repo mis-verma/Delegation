@@ -16,11 +16,11 @@ export const ChangeCompare = ({ from, to, icon, tone = 'primary', note }: Change
   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
     {from != null && (
       <>
-        <IconChip disc icon={icon} tone={TONE.muted} label={from} className="text-text-muted" />
+        <IconChip icon={icon} tone={TONE.muted} label={from} className="text-text-muted" />
         <ArrowRight className="size-4 shrink-0 text-text-light" aria-label="changed to" />
       </>
     )}
-    <IconChip disc icon={icon} tone={TONE[tone]} label={to} />
+    <IconChip icon={icon} tone={TONE[tone]} label={to} />
     {note && <span className="t-meta font-display font-semibold text-text-muted">{note}</span>}
   </div>
 );

@@ -13,7 +13,8 @@ import { scoresHref } from '../directory/orgScoreData';
 import { ROLE_META, isDepartmentHead } from '../roleBadge';
 import { UserActionsMenu, type UserActionHandlers } from './UserActionsMenu';
 import { useOccupationNames } from '../department/useOccupationNames';
-import { DepartmentHeadChip, OccupationTag, RolePill } from './UserBits';
+import { RoleChip } from '../../../components/roleChip';
+import { DepartmentHeadChip, OccupationTag } from './UserBits';
 import { deactivatedLabel, fullName, whatsAppAppLink } from './userDisplay';
 
 interface UserCardProps extends UserActionHandlers {
@@ -60,7 +61,7 @@ const UserCardComponent = ({
       }
       tags={
         <>
-          <RolePill role={user.role} label={roleLabel} />
+          <RoleChip role={user.role} label={roleLabel} />
           {isDepartmentHead(user.role) && <DepartmentHeadChip compact />}
           <OccupationTag id={user.occupationId} />
         </>

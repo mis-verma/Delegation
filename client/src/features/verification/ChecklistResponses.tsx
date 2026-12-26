@@ -16,7 +16,7 @@ import { ApprovalListSkeleton } from './ApprovalList';
 import { CARD_GRID, SECTION_BOX } from './cardGrid';
 import { dayHeading } from './checklistSections';
 import { approveRun, rejectRun, sendBackRun, type ItemRemark } from './decisionRequests';
-import { FilterPills } from './FilterPills';
+import { FilterPills } from '../../components/filterPills';
 import { RangeFooter } from './RangeFooter';
 import { ResponseCard } from './ResponseCard';
 import { ResponseSheet } from './ResponseSheet';

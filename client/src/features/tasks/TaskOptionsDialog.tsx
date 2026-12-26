@@ -174,7 +174,7 @@ export const TaskOptionsDialog = ({
                 key={key}
                 active={fieldVisibility[key]}
                 onClick={() => onToggleField(key)}
-                lead={<ChoiceIcon icon={icon} tone={fieldVisibility[key] ? 'bg-primary-600' : 'bg-text-light'} />}
+                lead={<ChoiceIcon icon={icon} tone={fieldVisibility[key] ? 'bg-primary-600' : 'bg-solid-muted'} />}
               >
                 {label}
               </ChoiceChip>
@@ -203,7 +203,7 @@ export const TaskOptionsDialog = ({
           <ChoiceWrap>
             {STATUS_ORDER.map((s) => {
               const key = STATUS_CHIP_KEY[s];
-              const meta = key ? getStatusChipMeta(key) : { icon: FileEdit, tone: 'bg-text-light' };
+              const meta = key ? getStatusChipMeta(key) : { icon: FileEdit, tone: 'bg-solid-muted' };
               return (
                 <ChoiceChip
                   key={s}

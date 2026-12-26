@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { Clock, Flag } from 'lucide-react';
-import { FilterPills, type FilterPill } from './FilterPills';
+import { FilterPills, type FilterPill } from '../../components/filterPills';
 import { ALL_LOOK } from './statusPills';
 import type { ApprovalCounts } from './useChecklistQueue';
 

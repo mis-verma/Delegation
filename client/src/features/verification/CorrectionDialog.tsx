@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { Camera, Check, CornerUpLeft, PencilLine } from 'lucide-react';
+import { Camera, Check, CornerUpLeft, PencilLine, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button, Modal, Textarea, ToggleChip } from '../../components';
+import { IconChip, Button, Modal, Textarea, ToggleChip } from '../../components';
 import { EvidenceThumb } from '../checklist/instance/EvidenceThumb';
 import { QUICK_REASONS, SEND_BACK_NOTE_MAX, composeSendBackNote, hasItemReason, hasReason, orderedItemReasons, toggleItemReason, toggleReason } from '../checklist/instance/sendBackNote';
 import type { ReviewDraft } from './useReviewDraft';
@@ -112,7 +112,7 @@ export const CorrectionDialog = ({ items, assigneeNames, draft, onSend, busy = f
                       {item.problems.length > 0 && (
                         <span className="flex flex-wrap gap-1.5">
                           {item.problems.map((p) => (
-                            <span key={p} className="rounded-full bg-alert px-2 py-0.5 t-meta font-display font-semibold text-white">{p}</span>
+                            <IconChip key={p} icon={TriangleAlert} tone="bg-alert" label={p} />
                           ))}
                         </span>
                       )}

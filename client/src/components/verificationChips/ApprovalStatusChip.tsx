@@ -20,7 +20,7 @@ export interface ApprovalStatusChipProps {
 export const ApprovalStatusChip = memo(function ApprovalStatusChip({ status = 'PENDING', label, className, title, compactOnMobile = false }: ApprovalStatusChipProps) {
   const config = APPROVAL_STATUS_CONFIG[(status ?? 'PENDING').toUpperCase()] ?? FALLBACK_APPROVAL_CONFIG;
   return (
-    <IconChip disc icon={config.icon} tone={config.disc} label={label ?? config.label} title={title} className={cn('shrink-0', className)} iconOnlyOnMobile={compactOnMobile} />
+    <IconChip icon={config.icon} tone={config.disc} label={label ?? config.label} title={title} className={cn('shrink-0', className)} iconOnlyOnMobile={compactOnMobile} />
   );
 });
 

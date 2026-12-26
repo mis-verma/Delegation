@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { ToggleChip } from '../toggleChip';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { Modal } from '../modal';
 import { Button } from '../button';
@@ -103,22 +104,7 @@ export const StatusRemarkDialog = ({
 
           {suggestions && suggestions.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {suggestions.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => applySuggestion(s)}
-                  aria-pressed={picked === s}
-                  className={`inline-flex items-center gap-1.5 h-8 pointer-coarse:h-11 px-3 rounded-full border t-meta transition-colors duration-150 ease-out cursor-pointer [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 ${
-                    picked === s
-                      ? 'border-primary-500/40 bg-primary-500/10 text-primary-700 dark:text-primary-300 font-semibold'
-                      : 'border-border/60 bg-surface text-text-secondary font-medium hover:border-border-hover active:bg-surface-hover'
-                  }`}
-                >
-                  {picked === s && <Check size={14} strokeWidth={2.75} aria-hidden="true" />}
-                  {s}
-                </button>
-              ))}
+              {suggestions.map((s) => <ToggleChip key={s} on={picked === s} onClick={() => applySuggestion(s)}>{s}</ToggleChip>)}
             </div>
           )}
 

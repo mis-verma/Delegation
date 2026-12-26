@@ -66,14 +66,13 @@ export const AuditRowCard = memo(({ row }: { row: AuditHistoryRow }) => {
           </p>
         </div>
         {row.isNotApplicable ? (
-          <IconChip disc icon={Ban} tone="bg-text-muted" label="Not applicable" className="shrink-0" />
+          <IconChip icon={Ban} tone="bg-solid-muted" label="Not applicable" className="shrink-0" />
         ) : row.accessories.length > 0 && (
           <IconChip
-            disc
             icon={missing === 0 ? Check : TriangleAlert}
             tone={missing === 0 ? 'bg-success-strong' : 'bg-alert'}
             label={missing === 0 ? 'All in order' : `${missing} missing`}
-            labelClassName="tabular-nums"
+           
             className="shrink-0"
           />
         )}

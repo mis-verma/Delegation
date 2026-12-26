@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { AlarmClock, Camera, Check, ChevronRight, CornerUpLeft, Lock, PencilLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ChecklistProgressBar } from '../../../components';
+import { IconChip, ChecklistProgressBar } from '../../../components';
 import { formatDateTime } from '../checklistDisplay';
 import { isInCorrectionRound, sentBackAtOf } from './correctionRound';
 import { isSendBackLocking } from './sendBackLock';
@@ -15,10 +15,7 @@ interface SendBackSummaryProps {
 }
 
 const KindTag = ({ photoOnly }: { photoOnly: boolean }) => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 t-meta font-display font-semibold text-text-secondary ring-1 ring-inset ring-border/60">
-    {photoOnly ? <Camera size={12} aria-hidden /> : <PencilLine size={12} aria-hidden />}
-    {photoOnly ? 'New photo only' : 'Fix the answer'}
-  </span>
+  <IconChip icon={photoOnly ? Camera : PencilLine} tone="bg-alert" label={photoOnly ? 'New photo only' : 'Fix the answer'} />
 );
 
 export const SendBackSummary = ({ instance, now, showLockNote, onGoTo }: SendBackSummaryProps) => {

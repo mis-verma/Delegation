@@ -94,6 +94,7 @@ export type { StatusVariant } from './statusBadge';
 export { SavedViewsMenu, useSavedViews, type SavedView } from './savedViews';
 export { PeriodStepper } from './periodStepper';
 export { ToggleChip, AddChip } from './toggleChip';
+export { FilterPills, type FilterPill } from './filterPills';
 export { Segmented } from './segmented';
 export { RadioCards, type RadioCardOption } from './radioCards';
 export { BadgeIconTile, badgeTone, MUTED_TONE, type BadgeTone } from './idBadge';
@@ -103,8 +104,6 @@ export type { ExportFormat, ExportMenuProps, ExportSource, ExportTable } from '.
 export { AttachmentGrid } from './attachmentGrid';
 export type { AttachmentGridItem } from './attachmentGrid';
 export type { LightboxItem } from './imageLightbox';
-export { Pill } from './pill';
-export type { PillTone } from './pill';
 export { SlidingTabs } from './slidingTabs';
 export { Collapse } from './collapse';
 export type { SlidingTabOption } from './slidingTabs';

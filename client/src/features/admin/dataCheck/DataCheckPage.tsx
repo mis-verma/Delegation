@@ -14,9 +14,9 @@ const NUMBER = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 const signed = (n: number) => (n > 0 ? `+${NUMBER.format(n)}` : NUMBER.format(n));
 
 const STATUS: Record<ConsistencyStatus, { icon: LucideIcon; tone: string; bg: string; label: string }> = {
-  pass: { icon: Check, tone: 'text-success', bg: 'bg-success', label: 'passed' },
-  fail: { icon: AlertCircle, tone: 'text-danger', bg: 'bg-danger', label: 'failed' },
-  flag: { icon: Flag, tone: 'text-warning', bg: 'bg-warning', label: 'explained' },
+  pass: { icon: Check, tone: 'text-success', bg: 'bg-success-strong', label: 'passed' },
+  fail: { icon: AlertCircle, tone: 'text-danger', bg: 'bg-alert', label: 'failed' },
+  flag: { icon: Flag, tone: 'text-warning', bg: 'bg-gold-deep', label: 'explained' },
 };
 
 const FLAG_NOTE = 'A flag is not an error: a checklist run shared by several people or departments is counted in each of them, so the cuts can add up to more than the total.';
@@ -25,7 +25,7 @@ const GRID = 'md:grid md:grid-cols-[minmax(0,1.3fr)_6rem_6rem_6rem_minmax(0,2fr)
 
 const StatusChip = ({ status, count }: { status: ConsistencyStatus; count: number }) => {
   const { icon, bg, label } = STATUS[status];
-  return <IconChip icon={icon} tone={count > 0 ? bg : 'bg-text-muted'} label={`${count} ${label}`} labelClassName="tabular-nums" />;
+  return <IconChip icon={icon} tone={count > 0 ? bg : 'bg-solid-muted'} label={`${count} ${label}`} />;
 };
 
 const Figure = ({ caption, value, tone }: { caption: string; value: string; tone?: string }) => (

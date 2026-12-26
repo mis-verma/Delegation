@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { TagChips } from '../../components';
+import { Sparkles } from 'lucide-react';
+import { IconChip, TagChips } from '../../components';
 import {
   TatText, WORK_CARD_CLASS, WORK_CARD_TITLE_CLASS, WORK_CODE_CLASS, WORK_GRID_CLASS, WORK_META_CLASS, WORK_NUMBER_CLASS, workNumber,
 } from '../../components/workCard';
@@ -60,7 +61,7 @@ const TaskListViewComponent = ({
               <span className={WORK_NUMBER_CLASS}>{workNumber(index)}</span>
               <span className={WORK_CODE_CLASS}>{taskCode(task.id)}</span>
               {newlyAssignedTaskIds?.has(task.id) && (
-                <span className="inline-flex h-5 shrink-0 items-center rounded-md bg-success px-1.5 t-meta font-display font-bold uppercase leading-none tracking-wide text-white">New</span>
+                <IconChip icon={Sparkles} tone="bg-success-strong" label="New" className="shrink-0" />
               )}
               {fields.status && <TaskStatusChip status={task.status} declined={!!task.declinedAt} className="ml-auto" />}
             </div>

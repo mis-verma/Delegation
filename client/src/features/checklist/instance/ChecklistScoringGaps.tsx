@@ -53,7 +53,7 @@ export const ChecklistScoringGaps = () => {
                 </span>
                 <span className="flex items-center gap-2 shrink-0">
                   <span className="t-meta font-display text-text-muted">{RECURRENCE_LABEL[g.recurrence]}</span>
-                  <IconChip icon={CircleHelp} tone="bg-warning" label={`${g.unscored} of ${g.scorable} unset`} />
+                  <IconChip icon={CircleHelp} tone="bg-gold-deep" label={`${g.unscored} of ${g.scorable} unset`} />
                 </span>
               </Link>
             </li>

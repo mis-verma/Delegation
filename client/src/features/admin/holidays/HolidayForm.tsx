@@ -11,7 +11,7 @@ import { asUtc, datesBetween, fromDateKey, FULL_DAY, holidayClearsText, toDateKe
 type Who = 'nobody' | 'some';
 
 const WHO: readonly RadioCardOption<Who>[] = [
-  { value: 'nobody', label: 'Everyone off', icon: CalendarOff, tone: 'bg-text-muted' },
+  { value: 'nobody', label: 'Everyone off', icon: CalendarOff, tone: 'bg-solid-muted' },
   { value: 'some', label: 'Some work', icon: Store, tone: 'bg-success-strong' },
 ];
 

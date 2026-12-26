@@ -44,15 +44,14 @@ const TypeTile = ({ event, faded, compact }: { event: Event; faded?: boolean; co
   );
 };
 
-const TypeChip = ({ type }: { type: Event['type'] }) => <IconChip disc icon={EVENT_TYPE_ICONS[type]} tone={EVENT_TYPE_SOLID[type]} label={EVENT_TYPE_LABELS[type]} />;
+const TypeChip = ({ type }: { type: Event['type'] }) => <IconChip icon={EVENT_TYPE_ICONS[type]} tone={EVENT_TYPE_SOLID[type]} label={EVENT_TYPE_LABELS[type]} />;
 
 const WhenChip = ({ iso, isPast }: { iso: string; isPast: boolean }) => (
   <IconChip
-    disc
     icon={isPast ? History : Clock3}
-    tone={isPast ? 'bg-text-light' : 'bg-primary-600'}
+    tone={isPast ? 'bg-solid-muted' : 'bg-primary-600'}
     label={whenLabel(iso)}
-    labelClassName="tabular-nums"
+   
   />
 );
 

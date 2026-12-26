@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from 'lucide-react';
 import { Skeleton } from '../../components/skeleton';
-import { Pill, type PillTone } from '../../components/pill';
+import { IconChip } from '../../components/iconChip';
 import { CountUp } from '../../components/countUp';
 import { STAT_BAR, STAT_FIGURE, STAT_LABEL, STAT_SOLID, STAT_SURFACE, STAT_SURFACE_ACTION, STAT_SURFACE_SELECTED } from '../../components/statSurface';
 import { cn } from '@/lib/utils';
@@ -40,7 +40,7 @@ const formatValue = (value: number | string) => {
 
 type TrendMood = 'good' | 'bad' | 'flat';
 
-const TREND_TONE: Record<TrendMood, PillTone> = { good: 'success', bad: 'danger', flat: 'neutral' };
+const TREND_TONE: Record<TrendMood, string> = { good: 'bg-success-strong', bad: 'bg-alert', flat: 'bg-solid-muted' };
 
 export const StatCard = ({
   label,
@@ -120,7 +120,7 @@ export const StatCard = ({
 
       {(hasTrend || caption) && (
         <div className="pointer-events-none relative z-10 flex flex-wrap items-center gap-x-2 gap-y-1">
-          {hasTrend && <Pill tone={TREND_TONE[trendMood]} icon={TrendIcon}>{trend.label}</Pill>}
+          {hasTrend && <IconChip icon={TrendIcon} tone={TREND_TONE[trendMood]} label={trend.label} className="shrink-0" />}
           {caption && <span className={cn('line-clamp-2 max-w-full t-meta font-medium leading-snug', highlight ? 'text-white/70' : 'text-text-muted')}>{caption}</span>}
         </div>
       )}

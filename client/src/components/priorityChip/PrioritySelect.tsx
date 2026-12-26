@@ -24,7 +24,7 @@ export function PrioritySelect<V extends string>({ value, onChange, options, dis
   // Three across in a narrow panel: smaller text first, then no icon, so "Medium" is never cut.
   const three = options.length === 3;
   const current = options.find((o) => o.value === value) ?? options[0];
-  if (disabled) return <IconChip disc icon={current.icon} tone={current.solid} label={current.label} />;
+  if (disabled) return <IconChip icon={current.icon} tone={current.solid} label={current.label} />;
   return (
     // The width query has to sit on a parent: an element can't measure itself.
     <div className="@container w-full">

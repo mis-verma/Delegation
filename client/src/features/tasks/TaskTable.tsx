@@ -155,7 +155,6 @@ const TaskTableComponent = ({
                     <td className={`${CELL_CLASS} whitespace-nowrap tabular-nums`}>
                       {task.dueDate ? (
                         <IconChip
-                          disc
                           icon={CalendarDays}
                           tone={overdue ? 'bg-alert' : 'bg-priority-medium'}
                           label={dueText(task.dueDate, overdue)}

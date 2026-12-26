@@ -17,5 +17,5 @@ export const TAT_LOOK: Readonly<Record<TatState, Look>> = {
   late: { icon: AlarmClockOff, label: 'Late', short: 'Late', hint: 'Open and past its deadline.', tone: 'bg-alert' },
   done_on_time: { icon: CircleCheckBig, label: 'Done on time', short: 'On time', hint: 'Finished within its deadline.', tone: 'bg-success-strong' },
   done_late: { icon: CalendarCheck, label: 'Done late', short: 'Done late', hint: 'Finished after its deadline.', tone: 'bg-status-progress' },
-  none: { icon: CircleSlash, label: 'No TAT', short: 'No TAT', hint: 'No deadline set, so it is not scored.', tone: 'bg-text-light' },
+  none: { icon: CircleSlash, label: 'No TAT', short: 'No TAT', hint: 'No deadline set, so it is not scored.', tone: 'bg-solid-muted' },
 };

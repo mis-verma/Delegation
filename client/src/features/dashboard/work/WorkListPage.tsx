@@ -2,10 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useGoBack } from '../../../lib/historyBack';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { AlarmClock, ArrowLeft, CalendarClock, ChevronRight, Clock3, Hourglass, Inbox } from 'lucide-react';
+import { AlarmClock, ArrowLeft, CalendarClock, ChevronRight, Clock3, Inbox, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { EmptyState, IconChip, InlineError, PANEL_CLASS, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
-import { ChoiceChip, ChoiceIcon } from '../../../components/optionsSheet';
+import { EmptyState, FilterPills, IconChip, InlineError, PANEL_CLASS, Skeleton, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
 import { OWN_SCOPE_ROLES } from '../../../api/auth';
 import { dashboardApi, type WorkGroup, type WorkKind, type WorkMetric, type WorkRow } from '../../../api/dashboard';
@@ -24,6 +23,8 @@ const KIND_LABEL: Record<WorkKind, string> = {
   checklist: 'Checklists, today',
   todo: 'To-do',
 };
+
+const KIND_SHORT: Partial<Record<WorkKind, string>> = { checklist: 'Checklists' };
 
 const KIND_ICON_KEY: Record<WorkKind, keyof typeof CATEGORY_ICON> = {
   delegation: 'delegation',
@@ -47,11 +48,11 @@ const dueOf = (row: WorkRow, now: Date): { text: string; tone: string; icon: typ
   if (row.dueAt) {
     const at = new Date(row.dueAt);
     return row.late
-      ? { text: `Late, was due ${whenText(at, now)}`, tone: 'bg-danger', icon: AlarmClock }
-      : { text: `Due ${whenText(at, now)}`, tone: 'bg-success', icon: CalendarClock };
+      ? { text: `Late, was due ${whenText(at, now)}`, tone: 'bg-alert', icon: AlarmClock }
+      : { text: `Due ${whenText(at, now)}`, tone: 'bg-coral-500', icon: CalendarClock };
   }
-  if (row.dueText) return { text: row.late ? `Late, ${row.dueText.toLowerCase()}` : row.dueText, tone: row.late ? 'bg-danger' : 'bg-success', icon: row.late ? AlarmClock : Clock3 };
-  return row.late ? { text: 'Late', tone: 'bg-danger', icon: AlarmClock } : null;
+  if (row.dueText) return { text: row.late ? `Late, ${row.dueText.toLowerCase()}` : row.dueText, tone: row.late ? 'bg-alert' : 'bg-coral-500', icon: row.late ? AlarmClock : Clock3 };
+  return row.late ? { text: 'Late', tone: 'bg-alert', icon: AlarmClock } : null;
 };
 
 type Urgency = 'late' | 'soon' | 'ontime' | 'none';
@@ -225,21 +226,22 @@ export const WorkListPage = () => {
       <SlidingTabs label="Which numbers" value={metric} options={metricOptions} onChange={pickMetric} fill="phone" size="sm" className="max-sm:w-full sm:self-start" />
 
       {groups && groups.length > 1 && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
-          <ChoiceChip active={kind === 'all'} onClick={() => setKind('all')} lead={<ChoiceIcon icon={Hourglass} tone="bg-text-muted" />}>
-            All <span className="tabular-nums">{pageTotal}</span>
-          </ChoiceChip>
-          {groups.map((g) => (
-            <ChoiceChip
-              key={g.kind}
-              active={kind === g.kind}
-              onClick={() => setKind(g.kind)}
-              lead={<ChoiceIcon icon={CATEGORY_ICON[KIND_ICON_KEY[g.kind]]} tone={CATEGORY_TILE[KIND_ICON_KEY[g.kind]]} />}
-            >
-              {KIND_LABEL[g.kind]} <span className="tabular-nums">{g.failed ? '-' : g.total}</span>
-            </ChoiceChip>
-          ))}
-        </div>
+        <FilterPills
+          label="Show"
+          active={kind}
+          onPick={setKind}
+          pills={[
+            { key: 'all', label: 'All', icon: Layers, tone: 'bg-primary-700 dark:bg-primary-600', count: pageTotal ?? null },
+            ...groups.map((g) => ({
+              key: g.kind,
+              label: KIND_LABEL[g.kind],
+              short: KIND_SHORT[g.kind],
+              icon: CATEGORY_ICON[KIND_ICON_KEY[g.kind]],
+              tone: CATEGORY_TILE[KIND_ICON_KEY[g.kind]],
+              count: g.failed ? null : g.total,
+            })),
+          ]}
+        />
       )}
 
       {query.isError && !groups ? (

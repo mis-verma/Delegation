@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Crown } from 'lucide-react';
+import { IconChip } from '../iconChip';
 import { avatarColorClass } from '../../lib/avatarColors';
 import { getInitials } from '../../lib/getInitials';
 import type { AssignableUser } from '../../api/users';
@@ -30,9 +31,7 @@ export const UserRow = memo(({ user, nameIsShared, checked, onToggle }: { user: 
         {nameIsShared && <span className="truncate t-meta text-text-muted">{user.email}</span>}
       </span>
       {(user.role === 'MANAGER' || user.role === 'SENIOR') && (
-        <span className="shrink-0 rounded-full bg-primary-500/10 px-1.5 py-0.5 font-display t-meta font-bold text-primary-700 dark:text-primary-400">
-          HOD
-        </span>
+        <IconChip icon={Crown} tone="bg-gold-deep" label="HOD" className="shrink-0" />
       )}
       <span
         className={cn(

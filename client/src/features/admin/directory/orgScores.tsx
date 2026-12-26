@@ -35,16 +35,16 @@ export const ScorePill = ({ kind, id, name }: { kind: ScoreKind; id: string; nam
 };
 
 const CHIP_TONE = {
-  neutral: { dot: 'bg-text-muted', text: undefined },
-  primary: { dot: 'bg-primary-600 dark:bg-primary-400', text: undefined },
-  coral: { dot: 'bg-coral-500', text: undefined },
-  success: { dot: 'bg-success', text: 'text-success' },
-  warning: { dot: 'bg-warning', text: 'text-warning' },
-  danger: { dot: 'bg-danger', text: 'text-danger' },
+  neutral: 'bg-solid-muted',
+  primary: 'bg-primary-600',
+  coral: 'bg-coral-500',
+  success: 'bg-success-strong',
+  warning: 'bg-gold-deep',
+  danger: 'bg-alert',
 } as const;
 
 export const CardChip = ({ icon, label, tone = 'neutral', title }: { icon?: LucideIcon | false; label: string; tone?: keyof typeof CHIP_TONE; title?: string }) => (
-  <IconChip icon={icon} label={label} tone={CHIP_TONE[tone].dot} labelClassName={CHIP_TONE[tone].text} title={title ?? label} soft={tone !== 'neutral'} />
+  <IconChip icon={icon} label={label} tone={CHIP_TONE[tone]} title={title ?? label} />
 );
 
 const TONE_TEXT = { success: 'text-success', warning: 'text-warning', danger: 'text-danger', neutral: 'text-text' } as const;

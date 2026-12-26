@@ -24,8 +24,8 @@ export const PhoneScopeSwitch = <T extends string>({ options, value, allValue, o
               aria-label={label}
               onClick={() => choose(v)}
               className={cn(
-                'flex h-11 min-w-0 items-center justify-center rounded-full border px-1.5 t-meta font-display font-bold transition-all duration-200 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.97] [-webkit-tap-highlight-color:transparent]',
-                on ? 'border-primary-500/60 bg-primary-500/10 text-primary-700 ring-1 ring-primary-500/30 dark:text-primary-300' : 'border-border/60 bg-surface text-text-secondary hover:border-border-hover',
+                'flex h-11 min-w-0 items-center justify-center rounded-lg border px-1.5 t-meta font-display font-semibold transition-[background-color,border-color,color,scale] duration-150 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.97] [-webkit-tap-highlight-color:transparent]',
+                on ? 'border-transparent bg-primary-700 text-white dark:bg-primary-600' : 'border-border/60 bg-surface text-text hover:border-border-hover',
               )}
             >
               <span className="line-clamp-2 text-center leading-tight">{shortLabel ?? label}</span>

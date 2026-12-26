@@ -37,10 +37,10 @@ export const itemRequirementBadges = (item: RequirementSource): ItemRequirementB
   if (item.requiredImageCount > 0) {
     badges.push({ icon: Camera, tone: 'bg-primary-600', label: 'Photo required', title: 'A photo is required to complete this question' });
   } else if ((item.maxImageCount ?? 0) > 0) {
-    badges.push({ icon: ImageUp, tone: 'bg-text-muted', label: 'Photo optional', title: 'A photo can be added, but is not required' });
+    badges.push({ icon: ImageUp, tone: 'bg-solid-muted', label: 'Photo optional', title: 'A photo can be added, but is not required' });
   }
   if (item.allowNotApplicable) {
-    badges.push({ icon: Ban, tone: 'bg-text-light', label: 'Can mark N/A', title: 'This question can be marked not applicable' });
+    badges.push({ icon: Ban, tone: 'bg-solid-muted', label: 'Can mark N/A', title: 'This question can be marked not applicable' });
   }
   return badges;
 };

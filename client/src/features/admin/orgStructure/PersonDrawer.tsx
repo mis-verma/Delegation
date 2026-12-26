@@ -132,7 +132,7 @@ export const PersonDrawer = ({ userId, tree, stores, departments, online, onClos
               </div>
             </header>
 
-            <Section icon={Network} title="Reporting line" aside={node && node.reports.length > 0 ? <IconChip icon={false} label={`${node.reports.length} direct`} labelClassName="tabular-nums" /> : undefined}>
+            <Section icon={Network} title="Reporting line" aside={node && node.reports.length > 0 ? <IconChip icon={false} label={`${node.reports.length} direct`} /> : undefined}>
               {chain.length === 0 && (!node || node.reports.length === 0) && <p className="t-meta font-display text-text-muted">Reports to nobody in this department and has no direct reports.</p>}
               {chain.length > 0 && (
                 <div className="flex flex-col gap-2">
@@ -169,7 +169,7 @@ export const PersonDrawer = ({ userId, tree, stores, departments, online, onClos
               <p className="t-meta font-display text-text-muted">Picking a department also moves them to that department&apos;s store.</p>
             </Section>
 
-            <Section icon={ClipboardList} title="Today's checklists" aside={d ? <IconChip icon={false} label={`${runsDone} done, ${runsOpen} open`} labelClassName="tabular-nums" /> : undefined}>
+            <Section icon={ClipboardList} title="Today's checklists" aside={d ? <IconChip icon={false} label={`${runsDone} done, ${runsOpen} open`} /> : undefined}>
               {detail.isPending ? <Skeleton className="h-16 rounded-xl" /> : detail.isError ? (
                 <InlineError message="Couldn't load their work." onRetry={() => { void detail.refetch(); }} />
               ) : d && d.runs.length > 0 ? (
@@ -182,7 +182,7 @@ export const PersonDrawer = ({ userId, tree, stores, departments, online, onClos
               ) : <p className="t-meta font-display text-text-muted">No checklists today.</p>}
             </Section>
 
-            <Section icon={Ticket} title="Open tickets" aside={d ? <IconChip icon={false} label={String(d.tickets.length)} labelClassName="tabular-nums" /> : undefined}>
+            <Section icon={Ticket} title="Open tickets" aside={d ? <IconChip icon={false} label={String(d.tickets.length)} /> : undefined}>
               {d && d.tickets.length > 0 ? (
                 <div className="flex flex-col gap-2">
                   {d.tickets.slice(0, MAX_ROWS).map((t) => <WorkRow key={t.id} to={`/tickets?open=${t.id}`} title={t.title} meta={t.isOverdue ? 'Overdue' : 'Open'} tone={t.isOverdue ? 'danger' : undefined} />)}
@@ -190,7 +190,7 @@ export const PersonDrawer = ({ userId, tree, stores, departments, online, onClos
               ) : <p className="t-meta font-display text-text-muted">{detail.isPending ? 'Loading' : 'No open tickets.'}</p>}
             </Section>
 
-            <Section icon={Repeat} title="Open delegations" aside={d ? <IconChip icon={false} label={String(d.delegations.length)} labelClassName="tabular-nums" /> : undefined}>
+            <Section icon={Repeat} title="Open delegations" aside={d ? <IconChip icon={false} label={String(d.delegations.length)} /> : undefined}>
               {d && d.delegations.length > 0 ? (
                 <div className="flex flex-col gap-2">
                   {d.delegations.slice(0, MAX_ROWS).map((t) => <WorkRow key={t.id} to={`/tasks?open=${t.id}`} title={t.title} meta={t.overdue ? 'Overdue' : 'Open'} tone={t.overdue ? 'danger' : undefined} />)}

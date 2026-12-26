@@ -84,7 +84,7 @@ export const ExtraWorkingDaysSection = ({ year, today, holidayNames }: { year: n
                   tone="success"
                   facts={[
                     { icon: BriefcaseBusiness, tone: 'bg-success', label: whoOf(d) },
-                    ...(holiday ? [{ icon: CalendarOff, tone: 'bg-text-muted', label: `On ${holiday}` }] : []),
+                    ...(holiday ? [{ icon: CalendarOff, tone: 'bg-solid-muted', label: `On ${holiday}` }] : []),
                   ]}
                   menu={(
                     <CardMenu

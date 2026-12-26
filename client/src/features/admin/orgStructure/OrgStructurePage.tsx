@@ -50,7 +50,7 @@ const OrgStructureSkeleton = () => (
 
 const BucketHeader = ({ title, hint, count, alert = false }: { title: string; hint: string; count: number; alert?: boolean }) => (
   <div className="flex items-start gap-3">
-    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl text-white', alert ? 'bg-alert' : 'bg-text-muted')}>
+    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl text-white', alert ? 'bg-alert' : 'bg-solid-muted')}>
       {alert ? <TriangleAlert className="size-4" aria-hidden /> : <Building2 className="size-4" aria-hidden />}
     </span>
     <div className="min-w-0 flex-1 flex flex-col gap-0.5">
@@ -366,7 +366,7 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
                 <ul className="flex flex-wrap items-center gap-2">
                   {attention.map((item) => (
                     <li key={item.key}>
-                      <IconChip icon={TriangleAlert} tone="bg-warning" label={`${item.label} ${item.count}`} labelClassName="tabular-nums" />
+                      <IconChip icon={TriangleAlert} tone="bg-gold-deep" label={`${item.label} ${item.count}`} />
                     </li>
                   ))}
                 </ul>

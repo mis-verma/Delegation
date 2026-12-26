@@ -347,7 +347,7 @@ export const TeamChecklists = () => {
                     <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <span className="line-clamp-2 leading-snug t-card font-display font-semibold text-text">{displayTitle(instance.title)}</span>
                       <span className="flex flex-wrap items-center gap-1.5">
-                        {!reviewed && view.done > 0 && <IconChip disc icon={Clock3} tone="bg-priority-medium" label={`In progress ${view.done}/${view.total}`} />}
+                        {!reviewed && view.done > 0 && <IconChip icon={Clock3} tone="bg-priority-medium" label={`In progress ${view.done}/${view.total}`} />}
                         <RunStatusChips instance={instance} now={now} />
                       </span>
                       <span className="line-clamp-1 t-meta font-medium text-text-muted">

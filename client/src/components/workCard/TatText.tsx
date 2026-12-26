@@ -9,7 +9,6 @@ export const TatText = ({ state, className }: { state: TatState; className?: str
   const { icon, label, short, tone, hint } = TAT_LOOK[state];
   return (
     <IconChip
-      disc
       icon={icon}
       tone={tone}
       label={<><span className="sm:hidden">{short}</span><span className="max-sm:hidden">{label}</span></>}

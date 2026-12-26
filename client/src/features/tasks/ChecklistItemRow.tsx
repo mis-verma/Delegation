@@ -97,7 +97,7 @@ export const ChecklistItemRow = ({
             {((item.isDone && item.completedAt) || item.dueAt) && (
               <IconChip
                 icon={item.isDone && item.completedAt ? CircleCheck : CalendarDays}
-                tone={item.isDone && item.completedAt ? 'bg-success' : 'bg-primary-700'}
+                tone={item.isDone && item.completedAt ? 'bg-success-strong' : 'bg-priority-medium'}
                 label={item.isDone && item.completedAt
                   ? `Done ${new Date(item.completedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
                   : `Due ${new Date(item.dueAt!).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`}
@@ -107,9 +107,8 @@ export const ChecklistItemRow = ({
             {item.requiredImageCount > 0 && (
               <IconChip
                 icon={Camera}
-                tone={photosSatisfied ? 'bg-success' : 'bg-warning'}
+                tone={photosSatisfied ? 'bg-success-strong' : 'bg-gold-deep'}
                 label={`${qualifying}/${item.requiredImageCount} ${item.requiresLivePhoto ? 'live' : 'photos'}`}
-                className={photosSatisfied ? 'border-success/30 text-success' : 'border-warning/40'}
               />
             )}
           </div>

@@ -7,7 +7,7 @@ import {
 import type { AttentionLevel, DayCell, DayState, PersonAttentionDetail, PersonStatus, RunState } from '../../api/exceptions';
 import { GOOD_FROM, FAIR_FROM } from '../../lib/scoreBands';
 
-export type AttentionChip = { key: string; icon: LucideIcon; label: string; tone: string; text?: string };
+export type AttentionChip = { key: string; icon: LucideIcon; label: string; tone: string };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -18,25 +18,25 @@ export const LEVEL_LOOK: Record<AttentionLevel, { ring: string; dot: string; tex
 
 export const attentionChips = (p: PersonStatus): AttentionChip[] => {
   const chips: AttentionChip[] = [];
-  if (p.missedRuns > 0) chips.push({ key: 'missed', icon: ClipboardX, label: `${plural(p.missedRuns, 'checklist')} not filled`, tone: 'bg-vivid-red', text: 'text-vivid-red-text' });
-  if (p.closingSoon > 0) chips.push({ key: 'soon', icon: Timer, label: p.closingSoon === 1 ? 'Closes within the hour' : `${p.closingSoon} close within the hour`, tone: 'bg-vivid-red', text: 'text-vivid-red-text' });
-  if (p.overdueTickets > 0) chips.push({ key: 'tickets', icon: TicketX, label: `${plural(p.overdueTickets, 'ticket')} overdue`, tone: 'bg-vivid-red', text: 'text-vivid-red-text' });
-  if (p.overdueDelegations > 0) chips.push({ key: 'delegations', icon: CalendarX2, label: `${plural(p.overdueDelegations, 'delegation')} overdue`, tone: 'bg-vivid-red', text: 'text-vivid-red-text' });
-  if (p.notStartedRuns > 0) chips.push({ key: 'notStarted', icon: CircleDashed, label: `${p.notStartedRuns} not started`, tone: 'bg-vivid-sky', text: 'text-vivid-sky-text' });
-  if (p.toSubmitRuns > 0) chips.push({ key: 'submit', icon: Send, label: `${p.toSubmitRuns} to submit`, tone: 'bg-vivid-sky', text: 'text-vivid-sky-text' });
-  if (p.sentBackRuns > 0) chips.push({ key: 'sentBack', icon: Undo2, label: `${p.sentBackRuns} sent back`, tone: 'bg-vivid-sky', text: 'text-vivid-sky-text' });
-  if (p.missedStreak >= 2) chips.push({ key: 'streak', icon: Repeat, label: `Missed ${p.missedStreak} days running`, tone: 'bg-vivid-blue', text: 'text-vivid-blue-text' });
+  if (p.missedRuns > 0) chips.push({ key: 'missed', icon: ClipboardX, label: `${plural(p.missedRuns, 'checklist')} not filled`, tone: 'bg-alert' });
+  if (p.closingSoon > 0) chips.push({ key: 'soon', icon: Timer, label: p.closingSoon === 1 ? 'Closes within the hour' : `${p.closingSoon} close within the hour`, tone: 'bg-alert' });
+  if (p.overdueTickets > 0) chips.push({ key: 'tickets', icon: TicketX, label: `${plural(p.overdueTickets, 'ticket')} overdue`, tone: 'bg-alert' });
+  if (p.overdueDelegations > 0) chips.push({ key: 'delegations', icon: CalendarX2, label: `${plural(p.overdueDelegations, 'delegation')} overdue`, tone: 'bg-alert' });
+  if (p.notStartedRuns > 0) chips.push({ key: 'notStarted', icon: CircleDashed, label: `${p.notStartedRuns} not started`, tone: 'bg-gold-deep' });
+  if (p.toSubmitRuns > 0) chips.push({ key: 'submit', icon: Send, label: `${p.toSubmitRuns} to submit`, tone: 'bg-priority-medium' });
+  if (p.sentBackRuns > 0) chips.push({ key: 'sentBack', icon: Undo2, label: `${p.sentBackRuns} sent back`, tone: 'bg-alert' });
+  if (p.missedStreak >= 2) chips.push({ key: 'streak', icon: Repeat, label: `Missed ${p.missedStreak} days running`, tone: 'bg-solid-checklist' });
   return chips;
 };
 
 export const RUN_LOOK: Record<RunState, { label: string; icon: LucideIcon; tone: string; text?: string }> = {
-  missed: { label: 'Not filled', icon: ClipboardX, tone: 'bg-vivid-red', text: 'text-vivid-red-text' },
-  sent_back: { label: 'Sent back', icon: Undo2, tone: 'bg-vivid-sky', text: 'text-vivid-sky-text' },
-  not_started: { label: 'Not started', icon: CircleDashed, tone: 'bg-vivid-sky', text: 'text-vivid-sky-text' },
+  missed: { label: 'Not filled', icon: ClipboardX, tone: 'bg-alert', text: 'text-vivid-red-text' },
+  sent_back: { label: 'Sent back', icon: Undo2, tone: 'bg-alert', text: 'text-vivid-sky-text' },
+  not_started: { label: 'Not started', icon: CircleDashed, tone: 'bg-gold-deep', text: 'text-vivid-sky-text' },
   in_progress: { label: 'In progress', icon: Hourglass, tone: 'bg-primary-600 dark:bg-primary-400' },
-  to_submit: { label: 'Not submitted', icon: Send, tone: 'bg-vivid-sky', text: 'text-vivid-sky-text' },
-  upcoming: { label: 'Opens later', icon: Clock3, tone: 'bg-text-muted' },
-  submitted: { label: 'Submitted', icon: CheckCircle2, tone: 'bg-vivid-green', text: 'text-vivid-green-text' },
+  to_submit: { label: 'Not submitted', icon: Send, tone: 'bg-priority-medium', text: 'text-vivid-sky-text' },
+  upcoming: { label: 'Opens later', icon: Clock3, tone: 'bg-solid-muted' },
+  submitted: { label: 'Submitted', icon: CheckCircle2, tone: 'bg-success-strong', text: 'text-vivid-green-text' },
 };
 
 export const DAY_LOOK: Record<DayState, { cell: string; label: string; glyph: LucideIcon | null }> = {

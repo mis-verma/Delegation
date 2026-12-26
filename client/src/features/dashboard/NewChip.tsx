@@ -13,7 +13,7 @@ import type { NewItem } from './newGiven';
 const SHOWN = 5;
 
 /**
- * The green NEW chip. Tap it to see what is new and jump straight to it. The list opens in the shared
+ * The New chip. Tap it to see what is new and jump straight to it. The list opens in the shared
  * Modal, a bottom sheet on phones and a centred dialog from 640px up, so it never covers the card it belongs to.
  * Each row is numbered, names the item (place on its own line), says what changed and when, and shows the
  * run's score on the right when it is a checklist.
@@ -33,9 +33,9 @@ export const NewChip = ({ items, label, moreHref }: { items: NewItem[]; label: s
         onClick={() => setOpen(true)}
         aria-label={`${items.length} new for you in ${label}. Show them`}
         aria-haspopup="dialog"
-        className="pointer-events-auto relative z-10 inline-flex h-5 shrink-0 animate-in cursor-pointer items-center gap-1 rounded-full bg-success px-1.5 t-meta font-display font-bold uppercase leading-none tracking-wide text-white outline-none transition-transform duration-150 ease-out fade-in zoom-in-95 hover:brightness-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-success/50 motion-reduce:animate-none pointer-coarse:h-7 pointer-coarse:px-2.5"
+        className="pointer-events-auto relative z-10 inline-flex h-6 shrink-0 animate-in cursor-pointer items-center gap-1.5 rounded-lg border border-border/60 bg-surface px-2 t-meta font-display font-semibold leading-none tabular-nums text-text outline-none transition-[border-color,scale] duration-150 ease-out fade-in zoom-in-95 hover:border-border-hover active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary-500/40 motion-reduce:animate-none pointer-coarse:h-7"
       >
-        <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+        <span className="size-2 rounded-full bg-success-strong" aria-hidden="true" />
         New {items.length}
       </button>
       <Modal

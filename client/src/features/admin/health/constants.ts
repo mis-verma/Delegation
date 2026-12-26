@@ -4,10 +4,10 @@ import type { HealthJob, HealthJobStatus, HealthLevel, SystemHealth } from '../.
 export type ChipLevel = HealthLevel | 'idle';
 
 export const LEVEL_CHIP: Record<ChipLevel, { tone: string; icon: LucideIcon; label: string }> = {
-  ok: { tone: 'bg-success', icon: CheckCircle2, label: 'Healthy' },
-  warn: { tone: 'bg-warning', icon: TriangleAlert, label: 'Needs a look' },
-  down: { tone: 'bg-danger', icon: XCircle, label: 'Down' },
-  idle: { tone: 'bg-text-muted', icon: CircleDashed, label: 'Waiting' },
+  ok: { tone: 'bg-success-strong', icon: CheckCircle2, label: 'Healthy' },
+  warn: { tone: 'bg-gold-deep', icon: TriangleAlert, label: 'Needs a look' },
+  down: { tone: 'bg-alert', icon: XCircle, label: 'Down' },
+  idle: { tone: 'bg-solid-muted', icon: CircleDashed, label: 'Waiting' },
 };
 
 export const LEVEL_TILE: Record<HealthLevel, string> = {

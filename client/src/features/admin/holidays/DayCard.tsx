@@ -43,7 +43,7 @@ export const DayCard = ({ date, today, title, tone, facts, onOpen, menu, busy }:
       phoneLine={[...line, facts[0]?.label]}
     >
       <div className="flex flex-wrap gap-1.5">
-        {facts.map(({ icon, tone: factTone, label }) => <IconChip key={label} disc icon={icon} tone={factTone} label={label} title={label} />)}
+        {facts.map(({ icon, tone: factTone, label }) => <IconChip key={label} icon={icon} tone={factTone} label={label} title={label} />)}
       </div>
     </CompactCard>
   );

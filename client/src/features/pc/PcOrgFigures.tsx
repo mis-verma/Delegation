@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { AlertTriangle, CalendarOff } from 'lucide-react';
+import { AlertTriangle, CalendarOff, ClipboardCheck, ClipboardList, Flag, TicketCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { FigureCard, type FigureTone } from '../dashboard/FigureCard';
@@ -20,10 +20,10 @@ import { PopupBoundary } from './PopupBoundary';
 type Popup = 'overdue' | 'people' | 'leave';
 
 const OVERDUE_FILTERS: PcFilter[] = [
-  { key: 'high', label: 'High priority', test: (i) => i.late },
-  { key: 'ticket', label: 'Tickets', test: (i) => i.kind === 'ticket' },
-  { key: 'delegation', label: 'Delegations', test: (i) => i.kind === 'delegation' },
-  { key: 'checklist', label: 'Missed runs', test: (i) => i.kind === 'checklist' },
+  { key: 'high', label: 'High priority', short: 'High', icon: Flag, tone: 'bg-alert', test: (i) => i.late },
+  { key: 'ticket', label: 'Tickets', icon: TicketCheck, tone: 'bg-solid-ticket', test: (i) => i.kind === 'ticket' },
+  { key: 'delegation', label: 'Delegations', short: 'Delegation', icon: ClipboardList, tone: 'bg-solid-delegation', test: (i) => i.kind === 'delegation' },
+  { key: 'checklist', label: 'Missed runs', short: 'Missed', icon: ClipboardCheck, tone: 'bg-solid-checklist', test: (i) => i.kind === 'checklist' },
 ];
 
 const EXCEPTION_KIND = {

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Ban, Check, MessageSquareText, Timer, TriangleAlert, X } from 'lucide-react';
-import { Avatar, Button, IconChip, ENTITY_CARD_CLASS, Input, Modal } from '../../components';
+import { Avatar, Button, IconChip, ENTITY_CARD_CLASS, Input, Modal, ToggleChip } from '../../components';
 import { cn } from '@/lib/utils';
 import type { LeaveEntry } from '../../api/leave';
 import { autoApproveText, isAwaitingDecision, leaveDays, leaveRange, stillOpenText, type LeaveActions } from './leaveDisplay';
 import { LeaveStatusChip } from './LeaveStatusChip';
 
-const FAINT = 'bg-surface-hover/80';
 const ACTION = 'h-11 flex-1 pointer-fine:h-9 sm:flex-none';
 const DECLINE_REASONS = ['Too many away that day', 'Busy period', 'Talk to me first'] as const;
 
@@ -46,7 +45,7 @@ export const RequestCard = ({ entry, today, busy, actions }: RequestCardProps) =
 
       <div className="flex flex-wrap items-center gap-1.5">
         <LeaveStatusChip entry={entry} today={today} />
-        {entry.reason && <IconChip icon={MessageSquareText} tone={FAINT} label={entry.reason} title={entry.reason} labelClassName="truncate" />}
+        {entry.reason && <IconChip icon={MessageSquareText} tone="bg-solid-muted" label={entry.reason} title={entry.reason} />}
       </div>
 
       {isAwaitingDecision(entry) && (
@@ -125,23 +124,7 @@ export const DeclineDialog = ({ entry, busy, onClose, onConfirm }: DeclineDialog
       <div className="flex flex-col gap-2">
         <span className="t-label">Note <span className="font-medium text-text-light">(optional)</span></span>
         <div role="group" aria-label="Quick notes" className="flex flex-wrap gap-1.5">
-          {DECLINE_REASONS.map((r) => {
-            const on = note === r;
-            return (
-              <button
-                key={r}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setNote(on ? '' : r)}
-                className={cn(
-                  'h-11 cursor-pointer touch-manipulation rounded-lg border px-3 t-meta font-display font-semibold outline-none transition-[border-color,background-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-fine:h-9',
-                  on ? 'border-primary-500/50 bg-primary-500/10 text-primary-700 dark:text-primary-300' : 'border-border/60 bg-surface text-text-secondary hover:border-border-hover',
-                )}
-              >
-                {r}
-              </button>
-            );
-          })}
+          {DECLINE_REASONS.map((r) => <ToggleChip key={r} on={note === r} onClick={() => setNote(note === r ? '' : r)}>{r}</ToggleChip>)}
         </div>
         <Input aria-label="Note in your own words" placeholder="Or write a short note" value={note} maxLength={191} onChange={(e) => setNote(e.target.value)} />
       </div>
