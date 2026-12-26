@@ -5,8 +5,10 @@ import { Button, EmptyState, PageHeader, SearchField } from '../../../components
 import { useAuth } from '../../../context/AuthContext';
 import { useUrlText } from '../../../lib/useUrlText';
 import { isHeadRole } from '../approvalStage';
+import { ApprovalBoard } from '../../verification/ApprovalBoard';
 import { ApprovalList } from '../../verification/ApprovalList';
 import { ApprovalPills, type ApprovalPill } from '../../verification/ApprovalPills';
+import { ChecklistGroupSwitch } from '../../verification/ChecklistGroupSwitch';
 import { ReviewSheet, type SendBackPayload } from '../../verification/ReviewPane';
 import { approveRun, rejectRun, sendBackRun, type ItemRemark } from '../../verification/decisionRequests';
 import {
@@ -18,7 +20,7 @@ import { useChecklistSections } from '../../verification/useChecklistSections';
 import { useDeferredDecisions } from '../../verification/useDeferredDecisions';
 import { useRefreshAfterDecision } from '../../verification/useRefreshAfterDecision';
 import { useReviewDraft } from '../../verification/useReviewDraft';
-import type { ChecklistRow } from '../../verification/verificationModel';
+import type { ChecklistRow, ChecklistView } from '../../verification/verificationModel';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
 
 const NO_INSTANCES: ChecklistInstance[] = [];
@@ -44,6 +46,7 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
   const search = params.get('q') ?? '';
   const show = params.get('show');
   const pill: ApprovalPill = isPill(show) ? show : 'waiting';
+  const byChecklist = pill === 'waiting' && params.get('by') !== 'date';
   const patch = useCallback((change: Record<string, string>) => setParams((prev) => {
     const next = new URLSearchParams(prev);
     for (const [key, value] of Object.entries(change)) if (value) next.set(key, value); else next.delete(key);
@@ -51,6 +54,7 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
   }, { replace: true }), [setParams]);
   const [text, setText] = useUrlText(search, useCallback((q: string) => patch({ q }), [patch]));
   const pickPill = useCallback((next: ApprovalPill) => patch({ show: next === 'waiting' ? '' : next }), [patch]);
+  const changeView = useCallback((view: ChecklistView) => patch({ by: view === 'checklist' ? '' : view, show: '' }), [patch]);
   const clearFilters = useCallback(() => patch({ q: '', show: '' }), [patch]);
 
   const filters = useMemo<ChecklistFilters>(
@@ -107,7 +111,7 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
         <PageHeader icon={ShieldCheck} title="Checklist approvals" subtitle={waiting > 0 ? `${waiting} waiting for you` : 'Checklists sent in for your approval'} />
       )}
 
-      {(query.isPending || allRows.length > 0) && (
+      {(byChecklist || query.isPending || allRows.length > 0) && (
         <div className="sticky top-0 z-20 -my-2 flex flex-col gap-2 bg-background py-2 lg:flex-row-reverse lg:items-center lg:gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 lg:justify-end">
             <SearchField value={text} onChange={setText} label="Search checklists" placeholder="Search" />
@@ -122,11 +126,18 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
               </Button>
             )}
           </div>
-          <div className="flex min-w-0"><ApprovalPills counts={query.isPending ? null : counts} active={pill} onPick={pickPill} /></div>
+          <div className="flex min-w-0 items-center justify-between gap-2 lg:justify-start">
+            {byChecklist
+              ? <h2 className="t-section font-display font-bold text-text lg:sr-only">Checklists</h2>
+              : <ApprovalPills counts={query.isPending ? null : counts} active={pill} onPick={pickPill} />}
+            <ChecklistGroupSwitch value={byChecklist ? 'checklist' : 'date'} onChange={changeView} byDepartment={false} />
+          </div>
         </div>
       )}
 
-      {!query.isPending && !loadFailed && rows.length === 0 && (filtersActive ? (
+      {byChecklist && <ApprovalBoard search={search} />}
+
+      {!byChecklist && !query.isPending && !loadFailed && rows.length === 0 && (filtersActive ? (
         <EmptyState
           icon={SearchX}
           title="No checklists match"
@@ -137,27 +148,29 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
         <EmptyState icon={CheckCircle2} tone="success" title="All caught up" description="No checklists are waiting for your approval." />
       ))}
 
-      <ApprovalList
-        sections={sections}
-        leavingIds={leavingIds}
-        activeId={null}
-        groupedByDay
-        acrossDepartments={!isHeadRole(user?.role)}
-        busy={!!bulk}
-        isPending={query.isPending}
-        loadFailed={loadFailed}
-        onRetry={retry}
-        hasMore={!!query.hasNextPage}
-        remaining={Math.max(0, total - instances.length)}
-        isFetchingMore={query.isFetchingNextPage}
-        onLoadMore={loadMore}
-        onToggleSection={toggleSection}
-        onShowSection={showWholeSection}
-        onApproveClean={approveSectionClean}
-        onOpen={setOpenId}
-        onApprove={approve}
-        onSendBack={startSendBack}
-      />
+      {!byChecklist && (
+        <ApprovalList
+          sections={sections}
+          leavingIds={leavingIds}
+          activeId={null}
+          groupedByDay
+          acrossDepartments={!isHeadRole(user?.role)}
+          busy={!!bulk}
+          isPending={query.isPending}
+          loadFailed={loadFailed}
+          onRetry={retry}
+          hasMore={!!query.hasNextPage}
+          remaining={Math.max(0, total - instances.length)}
+          isFetchingMore={query.isFetchingNextPage}
+          onLoadMore={loadMore}
+          onToggleSection={toggleSection}
+          onShowSection={showWholeSection}
+          onApproveClean={approveSectionClean}
+          onOpen={setOpenId}
+          onApprove={approve}
+          onSendBack={startSendBack}
+        />
+      )}
 
       <ReviewSheet row={openRow} draft={draft} onApprove={approveFromSheet} onSendBack={sendBack} onClose={closeSheet} />
     </div>

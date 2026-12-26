@@ -9,6 +9,8 @@ export type QueueView = 'waiting' | 'decided';
 export type QueueTab = 'all' | 'checklists' | 'tickets' | 'delegations';
 export type SortKey = 'oldest' | 'overdue' | 'compliance' | 'newest';
 export type GroupBy = 'date' | 'department';
+/** One card per checklist, or every waiting run in sections. */
+export type ChecklistView = 'checklist' | GroupBy;
 export type AgeFilter = 'any' | '1' | '3' | '7';
 
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [

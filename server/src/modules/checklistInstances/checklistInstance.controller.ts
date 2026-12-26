@@ -1,7 +1,8 @@
 import type { Request, Response } from "express"
 import { checklistInstanceService, type InstanceRecurrence, type InstanceVerificationStatus } from "./checklistInstance.service.js"
-import { setChecklistInstanceItemDoneSchema, verifyChecklistInstanceSchema, sendBackChecklistInstanceSchema, revokeChecklistInstanceSchema, waiveChecklistItemSchema, completeAllChecklistSchema, snoozeAlarmSchema, raiseChecklistTicketSchema, checklistInstanceComplianceReportQuerySchema, checklistInstanceByStoreReportQuerySchema, checklistInstanceScoreRunsQuerySchema, listChecklistInstancesQuerySchema, listPendingVerificationQuerySchema, periodReportQuerySchema, decisionsQuerySchema, summaryQuerySchema, testRunPreviewSchema, testRunDeleteSchema, testRunPeopleSchema, deleteRunSchema, recycledRunsQuerySchema } from "./checklistInstance.validation.js"
+import { setChecklistInstanceItemDoneSchema, verifyChecklistInstanceSchema, sendBackChecklistInstanceSchema, revokeChecklistInstanceSchema, waiveChecklistItemSchema, completeAllChecklistSchema, snoozeAlarmSchema, raiseChecklistTicketSchema, checklistInstanceComplianceReportQuerySchema, checklistInstanceByStoreReportQuerySchema, checklistInstanceScoreRunsQuerySchema, listChecklistInstancesQuerySchema, listPendingVerificationQuerySchema, approvalBoardQuerySchema, approvalResponsesQuerySchema, periodReportQuerySchema, decisionsQuerySchema, summaryQuerySchema, testRunPreviewSchema, testRunDeleteSchema, testRunPeopleSchema, deleteRunSchema, recycledRunsQuerySchema } from "./checklistInstance.validation.js"
 import { dayRange, deleteRun, deleteTestRuns, peopleForCleanup, previewTestRuns, runChecklistsForCleanup, restoreRun, listRecycledRuns, purgeRun } from "./checklistRunDeletion.js"
+import { approvalBoard, approvalResponses } from "./checklistApprovalBoard.js"
 import { myRingingAlarms, snoozeAlarm } from "./checklistAlarm.js"
 import { dueDatesQuerySchema, myDueDates } from "./checklistDueDates.js"
 import { asyncHandler } from "../../utils/asyncHandler.js"
@@ -83,6 +84,16 @@ export const checklistInstanceController = {
         const { page, limit } = listPendingVerificationQuerySchema.parse(req.query)
         const result = await checklistInstanceService.listPendingVerification(req.user!, page, limit)
         res.json({ success: true, ...result })
+    }),
+
+    approvalBoard: asyncHandler(async (req: Request, res: Response) => {
+        const data = await approvalBoard(req.user!, approvalBoardQuerySchema.parse(req.query))
+        res.json({ success: true, data })
+    }),
+
+    approvalResponses: asyncHandler(async (req: Request, res: Response) => {
+        const query = approvalResponsesQuerySchema.parse(req.query)
+        res.json({ success: true, ...(await approvalResponses(req.user!, routeParam(req, "definitionId"), query)) })
     }),
 
     auditHistory: asyncHandler(async (req: Request, res: Response) => {

@@ -31,6 +31,8 @@ const Waited = ({ since }: { since: number }) => {
 
 interface ApprovalCardProps {
   row: ChecklistRow;
+  /** Shown in place of the checklist's name, where every card is the same checklist. */
+  heading?: string;
   active: boolean;
   /** Just decided: it folds away on a phone and fades on a wider screen before it is taken out of the list. */
   leaving: boolean;
@@ -44,15 +46,16 @@ interface ApprovalCardProps {
 }
 
 /** One run waiting for approval: its score, who sent it, what is wrong, and the two decisions. A row on phones, a card from md up. */
-export const ApprovalCard = memo(function ApprovalCard({ row, active, leaving, showDepartment, showStore, showPeriod, showStage, onOpen, onApprove, onSendBack }: ApprovalCardProps) {
+export const ApprovalCard = memo(function ApprovalCard({ row, heading, active, leaving, showDepartment, showStore, showPeriod, showStage, onOpen, onApprove, onSendBack }: ApprovalCardProps) {
   const { id, instance, risk } = row;
+  const title = heading ?? instance.title;
   const group = groupOf(row);
   const stage = showStage ? stageNote(instance) : null;
   const facts = [
     instance.submittedByName ?? row.assigneeNames[0] ?? 'Unassigned',
     showDepartment && row.deptName,
     showStore && row.storeName,
-    (showPeriod || row.multiDay) && row.periodText,
+    (showPeriod || (row.multiDay && !heading)) && row.periodText,
   ].filter(Boolean).join(' · ');
 
   return (
@@ -79,7 +82,7 @@ export const ApprovalCard = memo(function ApprovalCard({ row, active, leaving, s
           >
             <ScoreRing percent={Math.round(scoreOf(risk))} group={group} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5 md:gap-1">
-              <span className="line-clamp-2 t-card font-display font-semibold text-text">{instance.title}</span>
+              <span className="line-clamp-2 t-card font-display font-semibold text-text">{title}</span>
               <span className="truncate t-meta text-text-muted" title={facts}>{facts}</span>
               <span className="flex min-w-0 items-center gap-x-2 t-meta font-display">
                 <span className={cn('min-w-0 truncate font-semibold', ISSUE_TONE[group])}>{issueLabel(risk) ?? 'No issues'}</span>
@@ -92,7 +95,7 @@ export const ApprovalCard = memo(function ApprovalCard({ row, active, leaving, s
           <div className="flex shrink-0 items-center gap-2 md:px-3 md:pb-3">
             <button
               type="button"
-              aria-label={`Send back ${instance.title}`}
+              aria-label={`Send back ${title}`}
               onClick={() => onSendBack(id)}
               className={cn(ACTION, 'border-border bg-surface text-text-secondary hover:border-danger/40 hover:text-danger max-md:hidden')}
             >
@@ -101,7 +104,7 @@ export const ApprovalCard = memo(function ApprovalCard({ row, active, leaving, s
             </button>
             <button
               type="button"
-              aria-label={`Approve ${instance.title}`}
+              aria-label={`Approve ${title}`}
               onClick={() => { haptic('tap'); onApprove(id); }}
               className={cn(
                 ACTION,

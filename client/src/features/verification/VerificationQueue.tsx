@@ -16,12 +16,14 @@ import type { Task } from '../../api/task';
 import type { ChecklistInstance } from '../../api/checklistInstances';
 import { ChecklistGroupSwitch } from './ChecklistGroupSwitch';
 import type { ChecklistSection } from './checklistSections';
+import { ApprovalBoard } from './ApprovalBoard';
 import { ApprovalList } from './ApprovalList';
 import { ApprovalPills, type ApprovalPill } from './ApprovalPills';
 import { ApprovalHistory } from './ApprovalHistory';
 import { QueueToolbar } from './QueueToolbar';
 import { QueueTabBar } from './QueueTabBar';
 import { taskWaitingSince, ticketWaitingSince } from './sectionStats';
+import { BACK_BUTTON } from './rowParts';
 import { ReviewPane, ReviewSheet, type SendBackPayload } from './ReviewPane';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { ReviewRail } from './ReviewRail';
@@ -39,7 +41,7 @@ import { useQueueParams, type QueueParamsPatch } from './useQueueParams';
 import { useQueueShortcuts } from './useQueueShortcuts';
 import { useRefreshAfterDecision } from './useRefreshAfterDecision';
 import { useReviewDraft, type ReviewDraft } from './useReviewDraft';
-import { DAY_MS, UNASSIGNED, personKeyOf, type ChecklistRow, type QueueTab } from './verificationModel';
+import { DAY_MS, UNASSIGNED, personKeyOf, type ChecklistRow, type ChecklistView, type QueueTab } from './verificationModel';
 
 // The empty-state message follows the tile the user tapped.
 const CAUGHT_UP_COPY: Record<QueueTab, string> = {
@@ -52,7 +54,6 @@ const CAUGHT_UP_COPY: Record<QueueTab, string> = {
 const NO_TICKETS: Ticket[] = [];
 const NO_TASKS: Task[] = [];
 const OPEN_TAP_GUARD_MS = 450;
-const BACK_BUTTON = 'inline-flex h-11 items-center gap-1.5 rounded-full border border-border/60 bg-surface px-3.5 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 ease-out cursor-pointer hover:border-border-hover hover:text-text active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/40 sm:h-9';
 const NO_INSTANCES: ChecklistInstance[] = [];
 
 const focusRow = (id: string | null) => {
@@ -97,10 +98,16 @@ export const VerificationQueue = () => {
   const waitingChecklistIds = useMemo(() => new Set(instances.map((i) => i.id)), [instances]);
   const allRows = useChecklistRows(instances, lookups);
 
+  // The cards count whole checklists, so a filter on single runs falls back to the list of runs.
+  const narrowsRuns = !!(params.dept || params.person || params.age !== 'any' || params.attention);
+  const view: ChecklistView = params.group === 'checklist' && narrowsRuns ? 'date' : params.group;
+  const filters = useMemo(() => ({ ...params, group: view === 'checklist' ? 'date' as const : view }), [params, view]);
+  const changeView = useCallback((group: ChecklistView) => patch(group === 'checklist' ? { group, dept: null, person: null, age: 'any', attention: false } : { group }), [patch]);
+
   const refresh = useRefreshAfterDecision();
   const { heldIds, hiddenIds, leavingIds, schedule, hold, release } = useDeferredDecisions({ afterSaved: refresh });
-  const { rows: visibleRows, counts: pillCounts } = useVisibleChecklistRows(allRows, params, hiddenIds, now);
-  const { sections, openRows, toggleSection, showWholeSection } = useChecklistSections(visibleRows, params.group);
+  const { rows: visibleRows, counts: pillCounts } = useVisibleChecklistRows(allRows, filters, hiddenIds, now);
+  const { sections, openRows, toggleSection, showWholeSection } = useChecklistSections(visibleRows, filters.group);
 
   const canSeeDecided = viewer?.role !== 'APPROVAL_MANAGER';
   const decisionsQuery = useDecidedTodayQuery(canSeeDecided);
@@ -186,11 +193,6 @@ export const VerificationQueue = () => {
     const rows = shown.some((r) => r.id === id) ? shown : allVisible;
     const idx = rows.findIndex((r) => r.id === id);
     const next = idx < 0 ? null : (rows[idx + 1] ?? rows[idx - 1] ?? null);
-    // On a wide screen the side list stays in view, so the next run from the same person opens in place,
-    // including one its section still keeps behind "Show more".
-    const at = allVisible.findIndex((r) => r.id === id);
-    const isSamePerson = (r: ChecklistRow) => r.id !== id && personKeyOf(r) === personKeyOf(allVisible[at]);
-    const nextOfPerson = at < 0 ? null : (allVisible.slice(at + 1).find(isSamePerson) ?? allVisible.find(isSamePerson) ?? null);
     const rowEl = document.querySelector(`[data-queue-row="${CSS.escape(id)}"]`)?.closest('li');
     const hadFocus = !!rowEl && rowEl.contains(document.activeElement);
     if (openId !== id && (!wide || (current !== id && !hadFocus))) return;
@@ -198,7 +200,7 @@ export const VerificationQueue = () => {
     // Deciding a checklist from its full detail view goes back to the list rather than
     // straight into the next one's detail — jumping into the next run felt like it opened
     // mid-way through, with no chance to see it land in the list first.
-    if (openId === id) showRun(wide && nextOfPerson ? nextOfPerson.id : null);
+    if (openId === id) showRun(null);
     focusRow(next?.id ?? null);
   }, [showRun]);
 
@@ -265,7 +267,7 @@ export const VerificationQueue = () => {
   }, []);
 
   useQueueShortcuts({
-    enabled: params.view === 'waiting' && (params.tab === 'all' || params.tab === 'checklists'),
+    enabled: view !== 'checklist' && params.view === 'waiting' && (params.tab === 'all' || params.tab === 'checklists'),
     sheetOpen: !!openRow,
     onNext: () => move(1),
     onPrevious: () => move(-1),
@@ -313,6 +315,7 @@ export const VerificationQueue = () => {
   ) : null;
 
   const showChecklists = params.tab === 'all' || params.tab === 'checklists';
+  const showBoard = showChecklists && view === 'checklist';
   const showTicketTask = params.tab !== 'checklists';
   const approvesEverything = viewer?.role === 'ADMIN';
   const bulkCount = approvesEverything ? visibleRows.length : cleanRows.length;
@@ -364,22 +367,15 @@ export const VerificationQueue = () => {
   }, [detailOpen, closeRun, goBack]);
 
   if (openRow && detailOpen) {
-    const position = visibleRows.findIndex((r) => r.id === openRow.id) + 1;
+    const fromPerson = visibleRows.filter((r) => personKeyOf(r) === personKeyOf(openRow));
     return (
       <div className="view-enter flex flex-col gap-3 sm:gap-4 pt-2.5 w-full max-w-4xl lg:max-w-none mx-auto">
-        <div className="flex items-center justify-between gap-3 max-sm:hidden">
-          <button type="button" onClick={closeRun} className={cn(BACK_BUTTON, 'max-md:hidden')}>
-            <ArrowLeft size={16} aria-hidden />
-            Back to list
-          </button>
-          {visibleRows.length > 1 && position > 0 && (
-            <span className="inline-flex h-9 items-center rounded-full border border-border/60 bg-surface px-3 t-meta font-display font-semibold tabular-nums text-text-secondary" role="status">
-              {position} of {visibleRows.length} waiting
-            </span>
-          )}
-        </div>
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[19rem_minmax(0,1fr)]">
-          <ReviewRail rows={visibleRows} openRow={openRow} onOpen={openRun} />
+        <button type="button" onClick={closeRun} className={cn(BACK_BUTTON, 'w-fit max-md:hidden')}>
+          <ArrowLeft size={16} aria-hidden />
+          Back to list
+        </button>
+        <div className={cn('flex flex-col gap-4', fromPerson.length > 1 && 'lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[19rem_minmax(0,1fr)]')}>
+          {fromPerson.length > 1 && <ReviewRail rows={fromPerson} openRow={openRow} onOpen={openRun} />}
           <div key={openRow.id} className="view-enter min-w-0">
             <ReviewPane row={openRow} draft={draft} onApprove={approveFromPane} onSendBack={sendBack} />
           </div>
@@ -416,7 +412,7 @@ export const VerificationQueue = () => {
         </button>
       )}
 
-      {nothingHere && (filtersActive ? (
+      {nothingHere && !showBoard && (filtersActive ? (
         <EmptyState
           icon={SearchX}
           title="Nothing matches these filters"
@@ -437,21 +433,23 @@ export const VerificationQueue = () => {
         <Breadcrumbs items={[{ label: 'Verification', to: rootHref }, { label: departmentNameOf(params.dept) }]} />
       )}
 
-      {showChecklists && (pillCounts.waiting > 0 || checklistQuery.isPending) && (
+      {showChecklists && (showBoard || pillCounts.waiting > 0 || checklistQuery.isPending) && (
         <div className="flex items-center justify-between gap-2">
-          {params.tab === 'checklists'
+          {params.tab === 'checklists' && !showBoard
             ? <ApprovalPills counts={checklistQuery.isPending ? null : pillCounts} active={pill} onPick={pickPill} />
             : <h2 className="t-section font-display font-bold text-text">Checklists</h2>}
-          <ChecklistGroupSwitch value={params.group} onChange={(group) => patch({ group })} />
+          <ChecklistGroupSwitch value={view} onChange={changeView} />
         </div>
       )}
 
-      {showChecklists && (
+      {showBoard && <ApprovalBoard search={params.q} storeId={params.store} />}
+
+      {showChecklists && !showBoard && (
         <ApprovalList
           sections={sections}
           leavingIds={leavingIds}
           activeId={isDesktop ? activeId : null}
-          groupedByDay={params.group === 'date'}
+          groupedByDay={view === 'date'}
           acrossDepartments
           busy={!!bulk}
           isPending={checklistQuery.isPending}

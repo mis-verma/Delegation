@@ -323,6 +323,21 @@ export type ChecklistInstancePage = {
 
 type PageParams = { page?: number; limit?: number };
 
+export type ApprovalResponseStatus = 'pending' | 'approved' | 'sent_back';
+
+export type ApprovalCounts = { total: number; pending: number; approved: number; sentBack: number };
+
+/** One checklist at one store, with how many responses came in and how many still wait for the viewer. */
+export type ApprovalBoardEntry = ApprovalCounts & { definitionId: string; storeId: string; name: string; storeName: string };
+
+/** canDecide: it is this viewer's turn to approve it or send it back. */
+export type ApprovalResponse = ChecklistInstance & { canDecide: boolean };
+
+export type ApprovalResponsesPage = {
+  data: ApprovalResponse[];
+  meta: ChecklistInstancePage & { checklist: { name: string; storeName: string } | null; counts: ApprovalCounts };
+};
+
 export type ChecklistInstanceSummary = {
   total: number;
   completed: number;
@@ -611,6 +626,13 @@ export const checklistInstanceApi = {
     apiFetch<ApiResponse<ChecklistInstance[]> & { meta: ChecklistInstancePage }>(
       `/checklist-instances/pending-verification${buildQuery(paging)}`,
     ).then(r => ({ ...r, data: normalizeInstances(r.data) })),
+
+  getApprovalBoard: (days: number) =>
+    apiFetch<ApiResponse<ApprovalBoardEntry[]>>(`/checklist-instances/approvals/checklists${buildQuery({ days })}`).then((r) => r.data),
+
+  getApprovalResponses: (definitionId: string, query: PageParams & { storeId: string; days: number; status?: ApprovalResponseStatus }) =>
+    apiFetch<{ success: boolean } & ApprovalResponsesPage>(`/checklist-instances/approvals/checklists/${definitionId}${buildQuery(query)}`)
+      .then((r) => ({ ...r, data: r.data.map((run) => ({ ...normalizeInstance(run), canDecide: run.canDecide })) })),
 
   setItemDone: (itemId: string, isDone: boolean, values?: {
     numericValue?: number;

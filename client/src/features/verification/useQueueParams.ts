@@ -1,12 +1,12 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import type { AgeFilter, GroupBy, QueueTab, QueueView, SortKey } from './verificationModel';
+import type { AgeFilter, ChecklistView, QueueTab, QueueView, SortKey } from './verificationModel';
 
 export interface QueueParams {
   view: QueueView;
   tab: QueueTab;
   sort: SortKey;
-  group: GroupBy;
+  group: ChecklistView;
   q: string;
   store: string | null;
   dept: string | null;
@@ -20,11 +20,11 @@ export type QueueParamsPatch = Partial<QueueParams>;
 
 const TABS: readonly QueueTab[] = ['all', 'checklists', 'tickets', 'delegations'];
 const SORTS: readonly SortKey[] = ['oldest', 'overdue', 'compliance', 'newest'];
-const GROUPS: readonly GroupBy[] = ['date', 'department'];
+const GROUPS: readonly ChecklistView[] = ['checklist', 'date', 'department'];
 const AGES: readonly AgeFilter[] = ['any', '1', '3', '7'];
 
 const DEFAULTS: QueueParams = {
-  view: 'waiting', tab: 'all', sort: 'oldest', group: 'date', q: '', store: null, dept: null, person: null, age: 'any', attention: false, open: null,
+  view: 'waiting', tab: 'all', sort: 'oldest', group: 'checklist', q: '', store: null, dept: null, person: null, age: 'any', attention: false, open: null,
 };
 
 const pick = <T extends string>(value: string | null, allowed: readonly T[], fallback: T): T =>
@@ -41,7 +41,7 @@ export const useQueueParams = () => {
     view: searchParams.get('view') === 'decided' ? 'decided' : 'waiting',
     tab: pick(searchParams.get('tab'), TABS, 'all'),
     sort: pick(searchParams.get('sort'), SORTS, 'oldest'),
-    group: pick(searchParams.get('group'), GROUPS, 'date'),
+    group: pick(searchParams.get('group'), GROUPS, 'checklist'),
     q: searchParams.get('q') ?? '',
     store: searchParams.get('store'),
     dept: searchParams.get('dept'),

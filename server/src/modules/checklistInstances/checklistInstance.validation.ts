@@ -137,6 +137,18 @@ export const listPendingVerificationQuerySchema = z.object({
     limit: z.coerce.number().int().min(1).max(200).optional(),
 })
 
+const approvalDays = z.coerce.number().int().min(1).max(366).default(30)
+
+export const approvalBoardQuerySchema = z.object({ days: approvalDays })
+
+export const approvalResponsesQuerySchema = z.object({
+    storeId: z.string().min(1).max(191),
+    days: approvalDays,
+    status: z.enum(["pending", "approved", "sent_back"]).optional(),
+    page: z.coerce.number().int().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+})
+
 export const decisionsQuerySchema = z.object({
     from: reportBoundary.optional(),
     to: reportBoundary.optional(),
