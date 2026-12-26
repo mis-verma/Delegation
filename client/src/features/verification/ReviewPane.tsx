@@ -191,7 +191,7 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
 
         {plain.length > 0 && (
           <section aria-label="Good answers" className="flex flex-col gap-2">
-            <GroupTitle title="Good answers" count={plain.length} hint={canSetAnswers ? 'Tap one to change it or send it back' : 'Tap one to send it back'} />
+            <GroupTitle title="Good answers" count={plain.length} hint={canSetAnswers ? 'Tap to change or send back' : 'Tap to send back'} />
             <ul className="flex flex-col divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60">
               {plain.map((item) => (
                 <li key={item.id} className={cn(openPlain.has(item.id) && 'bg-surface-hover/40 p-2')}>
