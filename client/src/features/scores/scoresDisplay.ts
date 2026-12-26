@@ -56,7 +56,7 @@ export const viewsFor = (parentKind: TrailItem['kind'] | null, orgWide: boolean)
   if (parentKind === 'person') return ['checklist', 'module'];
   if (parentKind === 'department') return ['person', 'checklist', 'module'];
   if (parentKind === 'store') return ['department', 'person', 'checklist', 'module'];
-  return orgWide ? ['department', 'store', 'person', 'checklist', 'module'] : ['department', 'person', 'checklist', 'module'];
+  return orgWide ? ['department', 'store', 'person', 'checklist', 'module'] : ['person', 'checklist', 'module'];
 };
 
 export interface DrillTarget { view: ExplorerView; label: string }
@@ -67,14 +67,6 @@ export const drillTargets = (row: Pick<ExplorerRow, 'kind'>): DrillTarget[] => {
   if (row.kind === 'person') return [{ view: 'checklist', label: 'See checklists' }, { view: 'module', label: 'See by module' }];
   return [];
 };
-
-export type ScoreScope = { departmentLocked: boolean; departmentId?: string };
-
-export const isHomeDepartment = (row: ExplorerRow, scope: ScoreScope | undefined): boolean =>
-  !!scope?.departmentLocked && row.kind === 'department' && row.id === scope.departmentId;
-
-export const isForeignDepartment = (row: ExplorerRow, scope: ScoreScope | undefined): boolean =>
-  !!scope?.departmentLocked && row.kind === 'department' && row.id !== scope.departmentId;
 
 export const asTrailItem = (row: Pick<ExplorerRow, 'id' | 'name' | 'kind'>): TrailItem | null =>
   row.kind === 'department' || row.kind === 'store' || row.kind === 'person' ? { id: row.id, kind: row.kind, name: row.name } : null;

@@ -21,8 +21,6 @@ import { ScoreRowDialog } from './ScoreRowDialog';
 import { ScoresToolbar } from './ScoresToolbar';
 import { ScoresTable } from './ScoresTable';
 import { ScoresFillMatrix } from './ScoresFillMatrix';
-import { DepartmentStanding } from './DepartmentStanding';
-import { ScoresLeadersStrip } from './ScoresLeadersStrip';
 import { ScoresTotalCard, ScoresTotalSkeleton, type ScoresWho } from './ScoresTotalCard';
 import { ScoresTrendCard } from './ScoresTrendCard';
 import {
@@ -167,7 +165,7 @@ export const ScoresPage = () => {
   const storeName = storeOptions.find((o) => o.value === storeId)?.label;
   const departmentName = departmentOptions.find((o) => o.value === departmentId)?.label;
   const recurrenceLabel = RECURRENCE_OPTIONS.find((o) => o.value === recurrence)?.label;
-  const totalTitle = parent ? parentName : orgWide || data?.scope.allDepartments ? 'Whole organisation' : 'Your department';
+  const totalTitle = parent ? parentName : orgWide ? 'Whole organisation' : 'Your department';
   const homeDepartmentId = data?.scope.departmentLocked ? data.scope.departmentId : undefined;
   const sharing = data ? sharingLine(shownView, data.sharing) : null;
   const subjectParent = parent ? { kind: parent.kind, id: parent.id } : data?.scope.departmentLocked && data.scope.departmentId ? { kind: 'department' as const, id: data.scope.departmentId } : { kind: 'org' as const };
@@ -228,7 +226,7 @@ export const ScoresPage = () => {
         recurrence={recurrence}
         onChange={changeFilters}
         onClear={clearFilters}
-        note={data?.scope.departmentLocked ? (data.scope.allDepartments ? 'Every department is shown so you can compare. Your own opens up to its people.' : 'You see your own department: its work, and the people on its record.') : undefined}
+        note={data?.scope.departmentLocked ? 'You see your own department: its work, and the people on its record.' : undefined}
         updatedAt={updatedAt}
         isRefreshing={isRefreshing}
         onRefresh={() => void refresh()}
@@ -295,16 +293,6 @@ export const ScoresPage = () => {
               {canMatrix && <SlidingTabs label="Show as" value={matrix ? 'matrix' : 'list'} options={SHOW_AS} onChange={(v) => patch({ matrix: v === 'matrix' ? '1' : null })} size="sm" fill="phone" className="sm:w-fit" />}
             </div>
 
-            {data.scope.allDepartments && homeDepartmentId && shownView === 'department' && !matrix && (
-              <DepartmentStanding rows={data.rows} ranks={ranks} homeId={homeDepartmentId} total={data.total} modules={modulesForFilter(module)} />
-            )}
-
-            {/* Admin/Owner have no single "home" department to compare against, unlike a department head -
-                show the org-wide leader/laggard story instead of nothing. */}
-            {data.scope.allDepartments && !homeDepartmentId && shownView === 'department' && !matrix && (
-              <ScoresLeadersStrip rows={data.rows} onDrill={drill} />
-            )}
-
             {sharing && !matrix && (
               <div className="hidden items-start gap-1.5 sm:flex">
                 <p className="t-meta text-text-secondary">{sharing}</p>
@@ -347,7 +335,6 @@ export const ScoresPage = () => {
                 onSort={sortBy}
                 onOpen={(r) => setOpenKey(`${r.kind}:${r.id}`)}
                 onDrill={drill}
-                scope={data.scope}
                 caption={`Scores by ${VIEW_LABEL[shownView].toLowerCase()}, ${win.label}`}
               />
             )}
@@ -378,7 +365,6 @@ export const ScoresPage = () => {
         window={itemWindow}
         orgWide={orgWide}
         parentSubject={subjectParent}
-        scope={data?.scope}
         onClose={() => setOpenKey(null)}
         onDrill={drill}
       />

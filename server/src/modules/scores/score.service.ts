@@ -238,7 +238,7 @@ export const scoreService = {
         }
 
         if (scope === "department") {
-            if (!orgWide && !hod) throw AppError.forbidden()
+            if (!orgWide && !(hod && await answersFor(viewer.departmentId, id))) throw AppError.forbidden()
             const [dept] = await db.select({ name: departments.name }).from(departments).where(eq(departments.id, id)).limit(1)
             if (!dept) throw AppError.notFound("Department not found")
             return {

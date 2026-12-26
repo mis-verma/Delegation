@@ -1,9 +1,9 @@
 import { memo } from 'react';
-import { ArrowDown, ArrowUp, Building2, ChevronRight, UserMinus, Users, PowerOff } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, UserMinus, Users, PowerOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ExplorerRow, ExplorerView } from '../../api/scores';
 import { MODULE_LABEL, SCORE_LABEL, type ScoreModule } from '../../lib/scoreLabels';
-import { NAME_HEAD, drillTargets, isForeignDepartment, isHomeDepartment, measureOf, type Measure, type ScoreScope, type SortKey } from './scoresDisplay';
+import { NAME_HEAD, drillTargets, measureOf, type Measure, type SortKey } from './scoresDisplay';
 import { TABLE_FRAME_CLASS } from './controlStyles';
 import { ScorePct } from './ScorePct';
 import { ScoreChip } from './ScoreChip';
@@ -25,12 +25,11 @@ const SharedMarker = ({ row }: { row: ExplorerRow }) => {
   );
 };
 
-const NameBlock = ({ row, view, scope }: { row: ExplorerRow; view: ExplorerView; scope?: ScoreScope }) => (
+const NameBlock = ({ row, view }: { row: ExplorerRow; view: ExplorerView }) => (
   <span className="flex min-w-0 flex-col gap-0.5 text-left">
     <span className="flex flex-wrap items-center gap-1.5">
       <span className="t-card font-display font-semibold leading-snug text-text line-clamp-2">{row.name}</span>
       <StatusTag row={row} />
-      {isHomeDepartment(row, scope) && <ScoreChip label="Your department" icon={Building2} tone="success" />}
     </span>
     {row.kind === 'person' && <DepartmentLine name={row.departmentName} />}
     {(row.recurrence || row.shared.runsSharedWithOthers > 0 || row.totalDue === 0) && (
@@ -54,14 +53,13 @@ interface ScoresTableProps {
   onOpen: (row: ExplorerRow) => void;
   onDrill: (row: ExplorerRow, view: ExplorerView) => void;
   caption: string;
-  scope?: ScoreScope;
 }
 
 /** Phones: one ranked row per entry (rank, name, overall score, due count); a tap opens the full breakdown. */
-const PhoneList = ({ view, rows, ranks, onOpen, caption, scope }: Pick<ScoresTableProps, 'view' | 'rows' | 'ranks' | 'onOpen' | 'caption' | 'scope'>) => (
+const PhoneList = ({ view, rows, ranks, onOpen, caption }: Pick<ScoresTableProps, 'view' | 'rows' | 'ranks' | 'onOpen' | 'caption'>) => (
   <ol aria-label={caption} className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-surface sm:hidden">
     {rows.map((r) => (
-      <li key={`${r.kind}:${r.id}`} className={cn(isHomeDepartment(r, scope) && 'bg-primary-500/5')}>
+      <li key={`${r.kind}:${r.id}`}>
         <button
           type="button"
           onClick={() => onOpen(r)}
@@ -70,7 +68,7 @@ const PhoneList = ({ view, rows, ranks, onOpen, caption, scope }: Pick<ScoresTab
           <span className="w-6 shrink-0 text-center t-meta font-display font-bold tabular-nums text-text-muted">
             {ranks.get(r.id) ?? <span className="sr-only">Not ranked</span>}
           </span>
-          <span className="min-w-0 flex-1"><NameBlock row={r} view={view} scope={scope} /></span>
+          <span className="min-w-0 flex-1"><NameBlock row={r} view={view} /></span>
           <span className="flex shrink-0 flex-col items-end gap-0.5">
             {r.totalDue === 0 ? <span className="t-card text-text-light">-</span> : <ScorePct value={r.overall} strong />}
             <span className="t-meta text-text-muted tabular-nums">{r.totalDue.toLocaleString()} {SCORE_LABEL.due.toLowerCase()}</span>
@@ -90,7 +88,7 @@ export const ScoresTable = memo((props: ScoresTableProps) => (
 ));
 ScoresTable.displayName = 'ScoresTable';
 
-const FullTable = ({ view, rows, ranks, modules, sortKey, ascending, onSort, onOpen, onDrill, caption, scope }: ScoresTableProps) => (
+const FullTable = ({ view, rows, ranks, modules, sortKey, ascending, onSort, onOpen, onDrill, caption }: ScoresTableProps) => (
   <div
     role="region"
     aria-label={`${caption}, scrolls sideways`}
@@ -121,9 +119,9 @@ const FullTable = ({ view, rows, ranks, modules, sortKey, ascending, onSort, onO
       </thead>
       <tbody>
         {rows.map((r) => {
-          const target = isForeignDepartment(r, scope) ? undefined : drillTargets(r)[0];
+          const target = drillTargets(r)[0];
           return (
-            <tr key={`${r.kind}:${r.id}`} onClick={() => onOpen(r)} className={cn('group cursor-pointer border-t border-border/60', isHomeDepartment(r, scope) && 'bg-primary-500/5')}>
+            <tr key={`${r.kind}:${r.id}`} onClick={() => onOpen(r)} className="group cursor-pointer border-t border-border/60">
               <NumCell meta className="transition-colors group-hover:bg-surface-hover">
                 <span className="font-display font-bold tabular-nums text-text-muted">
                   {ranks.get(r.id) ?? <span className="sr-only">Not ranked</span>}
@@ -131,7 +129,7 @@ const FullTable = ({ view, rows, ranks, modules, sortKey, ascending, onSort, onO
               </NumCell>
               <th scope="row" className="sticky left-0 z-10 min-w-54 bg-surface bg-clip-padding px-3 py-2 font-normal transition-colors group-hover:bg-surface-hover">
                 <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r); }} className="flex min-h-9 pointer-coarse:min-h-11 items-center text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40">
-                  <NameBlock row={r} view={view} scope={scope} />
+                  <NameBlock row={r} view={view} />
                 </button>
               </th>
               <NumCell className="border-l border-border/60 font-display transition-colors group-hover:bg-surface-hover">{r.totalDue === 0 ? <span className="text-text-light">-</span> : <ScorePct value={r.overall} strong />}</NumCell>

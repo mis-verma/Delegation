@@ -25,7 +25,7 @@ export type MatrixResponse = {
     buckets: MatrixBucket[]
     view: ExplorerView
     parent: ExplorerParent | null
-    scope: { role: string; orgWide: boolean; departmentLocked: boolean; departmentId?: string; allDepartments: boolean }
+    scope: { role: string; orgWide: boolean; departmentLocked: boolean; departmentId?: string }
     total: MatrixTotal
     rows: MatrixRow[]
     truncated: boolean
