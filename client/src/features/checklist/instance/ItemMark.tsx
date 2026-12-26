@@ -4,20 +4,29 @@ import type { ChecklistInstanceItem } from '../../../api/checklistInstances';
 import { itemPoints, marksText } from '../pointsScore';
 import { AuditRunContext } from './itemNumber';
 
-/** What a question scored in an audit, "1/1". Nothing outside an audit, or when the question carries no mark. */
-export const ItemMark = ({ item, className }: { item: ChecklistInstanceItem; className?: string }) => {
+interface ItemMarkProps {
+  item: ChecklistInstanceItem;
+  /** Adds the marks under the percentage, "1/1". */
+  detailed?: boolean;
+  className?: string;
+}
+
+/** What a question scored in an audit, "100%". Nothing outside an audit, or when the question carries no mark. */
+export const ItemMark = ({ item, detailed = false, className }: ItemMarkProps) => {
   const audit = useContext(AuditRunContext);
   const points = audit ? itemPoints(item) : null;
   if (!points) return null;
-  const tone = !item.isDone ? 'text-text-muted' : points.earned === points.max ? 'text-success' : points.earned > 0 ? 'text-warning' : 'text-danger';
   const max = marksText(points.max);
+  const worth = `${max} ${points.max === 1 ? 'mark' : 'marks'}`;
+  if (!item.isDone) {
+    return <span className={cn('shrink-0 t-meta font-display font-semibold tabular-nums text-text-muted', className)}>{worth}</span>;
+  }
   const earned = marksText(points.earned);
+  const tone = points.earned === points.max ? 'text-success' : points.earned > 0 ? 'text-warning' : 'text-danger';
   return (
-    <span
-      className={cn('shrink-0 t-meta font-display font-bold tabular-nums', tone, className)}
-      aria-label={item.isDone ? `Scored ${earned} of ${max}` : `Worth ${max}`}
-    >
-      {item.isDone ? earned : '–'}/{max}
+    <span role="img" aria-label={`${points.pct}%, scored ${earned} of ${worth}`} className={cn('flex shrink-0 flex-col items-end font-display leading-tight tabular-nums', className)}>
+      <span className={cn('t-card font-bold', tone)}>{points.pct}%</span>
+      {detailed && <span className="t-meta font-medium text-text-muted">{earned}/{max}</span>}
     </span>
   );
 };

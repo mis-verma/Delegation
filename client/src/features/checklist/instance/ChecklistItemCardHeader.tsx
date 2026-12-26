@@ -48,7 +48,7 @@ export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPen
           <p className="hidden t-meta text-text-muted font-display sm:block">Completed {formatDateTime(item.completedAt)}{by}</p>
         )}
       </div>
-      <ItemMark item={item} className="pt-0.5" />
+      <ItemMark item={item} detailed />
       {interactive && item.isDone && onReopen && canReopen && (
         <button
           type="button"

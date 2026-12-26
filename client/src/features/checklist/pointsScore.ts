@@ -98,6 +98,15 @@ export const sectionPoints = (items: readonly PointScorable[]): SectionTally[] =
   return [...byKey.values()];
 };
 
+/** The section a question opens, or null when it carries on the one before it, or has no section. */
+export const sectionStarting = (item: PointScorable, previous: PointScorable | undefined, sections: readonly SectionTally[]): SectionTally | null => {
+  if (!item.floor && !item.section) return null;
+  const key = groupKey(item.floor, item.section);
+  if (previous && groupKey(previous.floor, previous.section) === key) return null;
+  return sections.find((section) => section.key === key)
+    ?? { key, floor: item.floor ?? null, section: item.section ?? null, sectionOwnerId: item.sectionOwnerId ?? null, earned: 0, max: 0, pct: null, scored: 0, answered: 0 };
+};
+
 export const floorPoints = (items: readonly PointScorable[]): FloorTally[] => {
   const byFloor = new Map<string, FloorTally>();
   for (const section of sectionPoints(items)) {

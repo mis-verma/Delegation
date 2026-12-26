@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { haptic } from '../../../lib/haptics';
 import { useRefreshOnNewDay } from '../useRefreshOnNewDay';
 import { useParams, useNavigate, useSearchParams } from 'react-router';
 import { useGoBack } from '../../../lib/historyBack';
-import { ArrowDown, ArrowLeft, CheckCheck, ShieldQuestion, CornerUpLeft, Pencil, Clock, ClipboardX, ListTodo, RotateCcw, History } from 'lucide-react';
+import { ArrowDown, ArrowLeft, CheckCheck, ClipboardCheck, ShieldQuestion, CornerUpLeft, Pencil, Clock, ClipboardX, ListTodo, RotateCcw, History } from 'lucide-react';
 import { RunActivityDialog } from './RunActivityDialog';
 import { useMyExtraWorkingDaysQuery } from '../../admin/holidays/hook';
 import { cn } from '@/lib/utils';
@@ -17,9 +17,10 @@ import { runHasResponses, useResetRun } from './useResetRun';
 import { useReviewDraft } from '../../verification/useReviewDraft';
 import { canCompleteAllRun, canSelfCompleteAllRun, canWaiveRun } from './canWaive';
 import { answerRightsOf } from './answerRights';
-import { AuditScorePanel } from './AuditScorePanel';
-import { isPointsScored } from '../pointsScore';
+import { AuditScorePanel, AuditSectionHeading } from './AuditScorePanel';
+import { isPointsScored, sectionPoints, sectionStarting } from '../pointsScore';
 import { AuditRunContext } from './itemNumber';
+import { STICKY_HEAD, focusRow, rowDomId } from './focusRow';
 import { ReviewEditsProvider } from './ReviewEditsProvider';
 import { PhotoRemovalProvider, isSubmittedStatus } from './PhotoRemovalContext';
 import { ReviewEditBar } from './ReviewEditBar';
@@ -50,7 +51,7 @@ import { FillBottomBar } from './fill/FillBottomBar';
 import { ChecklistHeadline } from './ChecklistHeadline';
 import { ChecklistScoreBreakdown } from './ChecklistScoreBreakdown';
 import { FillAside } from './fill/FillAside';
-import { auditPeopleProgress, photosMissingOf, type FillProgress } from './fill/fillProgress';
+import { auditPeopleProgress, photosMissingOf, photosOwed, type FillProgress } from './fill/fillProgress';
 
 const NO_ITEMS: ChecklistInstanceItem[] = [];
 
@@ -58,15 +59,7 @@ type ShowMode = 'all' | 'left' | 'one';
 type RunLabels = { storeName?: string | null; assigneeNames?: string[] };
 
 const isAnswered = (i: ChecklistInstanceItem) => i.isDone || i.isNotApplicable;
-const rowDomId = (id: string) => `item-${id}`;
 const SETTLE_AND_MOVE_MS = 900;
-const focusRow = (id: string) => {
-  const row = document.getElementById(rowDomId(id));
-  if (!row) return;
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  row.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  row.focus({ preventScroll: true });
-};
 
 const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
@@ -193,6 +186,7 @@ export const ChecklistInstanceDetail = () => {
   const { done, total, progress, isComplete, overdue, chipStatus, compliance, verification, doneLate } = getInstanceView(instance, now);
   const labels = instance as typeof instance & RunLabels;
   const isAudit = isPointsScored(instance);
+  const sections = isAudit ? sectionPoints(instance.items) : [];
   const isMine = !!user && instance.assigneeIds.includes(user.id);
   const inLateWindow = isInstanceInLateWindow(instance, isComplete, now);
   const isAdmin = user?.role === 'ADMIN';
@@ -355,7 +349,7 @@ export const ChecklistInstanceDetail = () => {
 
       <div className={cn('flex flex-col', showAside && 'lg:grid lg:grid-cols-12 lg:items-start lg:gap-6')}>
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
-      <div className={cn(PANEL_CLASS, 'sticky top-0 z-20 flex flex-col gap-3 p-3.5 sm:p-4')}>
+      <div {...(!isAudit && STICKY_HEAD)} className={cn(PANEL_CLASS, 'flex flex-col gap-3 p-3.5 sm:p-4', !isAudit && 'sticky top-0 z-20')}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="t-title font-display font-bold leading-snug text-text break-words">
@@ -371,9 +365,10 @@ export const ChecklistInstanceDetail = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 empty:hidden">
+          {isAudit && <IconChip icon={ClipboardCheck} tone="bg-primary-600" label={runCadenceLabel(instance)} />}
           {doneLate && <IconChip icon={Clock} tone="bg-status-progress" label="Done late" iconOnlyOnMobile />}
           {overtime && <IconChip icon={Clock} tone="bg-status-progress" label={`Overtime: ${overtime.reason}`} iconOnlyOnMobile />}
-          {(isComplete || instance.verificationStatus !== 'NOT_SUBMITTED') && (
+          {!(isComplete && photosOwed(instance) > 0) && (isComplete || instance.verificationStatus !== 'NOT_SUBMITTED') && (
             <ApprovalStatusChip
               status={
                 isComplete && (instance.verificationStatus === 'NOT_SUBMITTED' || instance.verificationStatus === 'REJECTED')
@@ -412,9 +407,9 @@ export const ChecklistInstanceDetail = () => {
           )}
         </div>
 
-        <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={isAudit ? null : compliance} className={cn(showAside && 'lg:hidden')} />
-
-        {isAudit && <AuditScorePanel items={instance.items} complete={isComplete} />}
+        {!isAudit && (
+          <ChecklistHeadline done={done} total={total} progress={progress} overdue={overdue} isComplete={isComplete} compliance={compliance} className={cn(showAside && 'lg:hidden')} />
+        )}
 
         {fillerCanChange && <ReviewEditBar locked={false} filling />}
 
@@ -427,6 +422,8 @@ export const ChecklistInstanceDetail = () => {
           </div>
         )}
       </div>
+
+      {isAudit && <AuditScorePanel items={instance.items} done={done} total={total} />}
 
       {showBanners && (
         <div className="flex flex-col gap-3">
@@ -523,20 +520,26 @@ export const ChecklistInstanceDetail = () => {
                   <p className="t-card font-display font-semibold text-text">Every question is answered.{canSubmit ? ' Submit it below.' : ''}</p>
                 </div>
               )}
-              {shownItems.map((item) => (
-                <SmoothItem key={item.id} active={show === 'left'}>
-                  <DetailItemRow
-                    item={item}
-                    number={instance.items.indexOf(item) + 1}
-                    instanceId={instanceId}
-                    canWork={canWork}
-                    isLocked={answersLocked}
-                    currentUserId={user?.id}
-                    overdue={overdue}
-                    canWaive={canWaive}
-                  />
-                </SmoothItem>
-              ))}
+              {shownItems.map((item, index) => {
+                const heading = isAudit ? sectionStarting(item, shownItems[index - 1], sections) : null;
+                return (
+                  <Fragment key={item.id}>
+                    {heading && <AuditSectionHeading section={heading} />}
+                    <SmoothItem active={show === 'left'}>
+                      <DetailItemRow
+                        item={item}
+                        number={instance.items.indexOf(item) + 1}
+                        instanceId={instanceId}
+                        canWork={canWork}
+                        isLocked={answersLocked}
+                        currentUserId={user?.id}
+                        overdue={overdue}
+                        canWaive={canWaive}
+                      />
+                    </SmoothItem>
+                  </Fragment>
+                );
+              })}
             </div>
           </AuditRunContext.Provider>
           </CorrectionRoundContext.Provider>
