@@ -1,10 +1,9 @@
-import { memo, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CornerUpLeft, MessageSquarePlus, Ticket } from 'lucide-react';
-import { Button, IconChip, Modal, PANEL_CLASS } from '../../components';
+import { Button, IconChip, Modal, PANEL_CLASS, VerificationNoteBanner } from '../../components';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../../context/AuthContext';
 import { itemFlags } from '../checklist/instance/reviewFlags';
-import { formatDateLocal, formatPeriodSpan, formatTimeOnly } from '../checklist/checklistDisplay';
 import { DetailItemRow } from '../checklist/instance/ChecklistDetailItemRow';
 import { PhotoReviewContext } from '../checklist/instance/photoReviewContext';
 import { canWaiveRun } from '../checklist/instance/canWaive';
@@ -12,6 +11,8 @@ import { answerRightsOf } from '../checklist/instance/answerRights';
 import { ReviewEditsProvider } from '../checklist/instance/ReviewEditsProvider';
 import { ReviewEditBar } from '../checklist/instance/ReviewEditBar';
 import { ReviewActions } from '../checklist/instance/ReviewActions';
+import { AuditScorePanel } from '../checklist/instance/AuditScorePanel';
+import { isPointsScored } from '../checklist/pointsScore';
 import { approveLabelFor } from '../checklist/approvalStage';
 import { CorrectionDialog } from './CorrectionDialog';
 import { ApprovalRemarksDialog } from './ApprovalRemarksDialog';
@@ -21,6 +22,7 @@ import { ReviewProgress } from './ReviewProgress';
 import type { ItemRemark } from './decisionRequests';
 import { projectReviewScores } from './reviewScore';
 import { isPlainAnswer, reviewQuestions } from './reviewQuestions';
+import { sentLine } from './sentLine';
 import { pickDefaults, runCorrectionItems, type CorrectionItem, type PickDefaults, type SendBackPayload } from './correctionItems';
 import type { ReviewDraft } from './useReviewDraft';
 import type { ChecklistRow } from './verificationModel';
@@ -32,6 +34,8 @@ export type { SendBackPayload } from './correctionItems';
 const FIRST_QUESTIONS = 4;
 
 const NONE: ReadonlySet<string> = new Set();
+const NO_PICKS: Readonly<Record<string, string>> = {};
+const ignore = () => {};
 
 /** Runs after the question is drawn again as a line or a card, so the keyboard stays where the reviewer is. */
 const focusQuestion = (id: string, scroll = false) => requestAnimationFrame(() => {
@@ -39,18 +43,6 @@ const focusQuestion = (id: string, scroll = false) => requestAnimationFrame(() =
   if (scroll) el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   el?.focus({ preventScroll: true });
 });
-
-/** Who sent the run and when, on one line. */
-const sentLine = ({ instance, storeName }: ChecklistRow): string => {
-  const period = formatPeriodSpan(instance);
-  const day = instance.submittedAt ? formatDateLocal(instance.submittedAt) : null;
-  return [
-    instance.submittedByName,
-    storeName,
-    instance.submittedAt && `${day}, ${formatTimeOnly(instance.submittedAt)}`,
-    period !== day && `for ${period}`,
-  ].filter(Boolean).join(' · ');
-};
 
 interface BodyProps {
   row: ChecklistRow;
@@ -63,17 +55,19 @@ interface BodyProps {
   onToggleLooksRight: (itemId: string) => void;
   onTogglePhotoOnly: (itemId: string) => void;
   onItemNote: (itemId: string, note: string) => void;
+  /** Nothing left to decide: the answers show as they are, without the review buttons. */
+  readOnly?: boolean;
 }
 
-const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, photoOnlySet, looksRightSet, onTogglePicked, onPickWith, onToggleLooksRight, onTogglePhotoOnly, onItemNote }: BodyProps) {
+const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, photoOnlySet, looksRightSet, onTogglePicked, onPickWith, onToggleLooksRight, onTogglePhotoOnly, onItemNote, readOnly = false }: BodyProps) {
   const { instance, risk } = row;
   const { user } = useAuth();
   const rights = answerRightsOf(user?.role);
   // An admin or PC reviewing someone else's run answers it here, the same as on the run's own
   // page. Everyone else reviews read-only and sends questions back instead.
-  const canSetAnswers = rights.liveWhileReviewing && instance.verificationStatus === 'PENDING_APPROVAL';
+  const canSetAnswers = !readOnly && rights.liveWhileReviewing && instance.verificationStatus === 'PENDING_APPROVAL';
   const canWaive = canWaiveRun(user, instance);
-  const canRaiseTicket = !instance.assigneeIds.includes(user?.id ?? '');
+  const canRaiseTicket = !readOnly && !instance.assigneeIds.includes(user?.id ?? '');
   const { items } = instance;
   const correctionById = useMemo(() => new Map<string, CorrectionItem>(runCorrectionItems(items).map((c) => [c.id, c])), [items]);
   const { ordered, toCheck } = useMemo(() => reviewQuestions(items), [items]);
@@ -125,12 +119,13 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
       key={item.id}
       item={item}
       number={number}
+      fadeLocked={false}
       instanceId={instance.id}
       canWork={canSetAnswers}
       isLocked={!canSetAnswers}
       currentUserId={user?.id}
       overdue={false}
-      selecting
+      selecting={!readOnly}
       picked={pickedSet.has(item.id)}
       onTogglePicked={togglePicked}
       looksRight={looksRightSet.has(item.id)}
@@ -145,7 +140,7 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
   ) : <PlainAnswerRow item={item} number={number} looksRight={looksRightSet.has(item.id)} onOpen={openQuestion} />);
 
   return (
-    <PhotoReviewContext.Provider value={instance.verificationStatus === 'PENDING_APPROVAL' ? { kind: 'run', ownerId: instance.id } : null}>
+    <PhotoReviewContext.Provider value={!readOnly && instance.verificationStatus === 'PENDING_APPROVAL' ? { kind: 'run', ownerId: instance.id } : null}>
       <ReviewEditsProvider instanceId={instance.id} items={items} enabled={canSetAnswers} canUnanswer={rights.unanswer}>
       <div className="flex flex-col gap-4">
         <ReviewFacts
@@ -156,6 +151,10 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
           onWrong={jumpTo(firstWrong)}
           onNoPhoto={jumpTo(firstNoPhoto)}
         />
+
+        {readOnly && <VerificationNoteBanner note={instance.verificationNote} approved={instance.verificationStatus === 'APPROVED'} />}
+
+        {isPointsScored(instance) && <AuditScorePanel items={items} />}
 
         {(risk.sentBackTimes > 0 || risk.ticketsRaised > 0) && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -188,14 +187,33 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
   );
 });
 
+/** The same layout for a run that is already decided, or that waits for someone else. */
+export const ReadOnlyReview = ({ row }: { row: ChecklistRow }) => (
+  <ReviewPaneBody
+    readOnly
+    row={row}
+    picked={NO_PICKS}
+    pickedSet={NONE}
+    photoOnlySet={NONE}
+    looksRightSet={NONE}
+    onTogglePicked={ignore}
+    onPickWith={ignore}
+    onToggleLooksRight={ignore}
+    onTogglePhotoOnly={ignore}
+    onItemNote={ignore}
+  />
+);
+
 interface FooterProps {
   row: ChecklistRow;
+  /** On where the A and S keys decide. */
+  showKeys?: boolean;
   draft: ReviewDraft;
   onApprove: (row: ChecklistRow, itemRemarks?: ItemRemark[]) => void;
   onSendBack: (row: ChecklistRow, payload: SendBackPayload) => void;
 }
 
-const ReviewPaneFooter = memo(function ReviewPaneFooter({ row, draft, onApprove, onSendBack }: FooterProps) {
+const ReviewPaneFooter = memo(function ReviewPaneFooter({ row, draft, onApprove, onSendBack, showKeys = false }: FooterProps) {
   const { user } = useAuth();
   const [remarking, setRemarking] = useState(false);
   const { items } = row.instance;
@@ -226,7 +244,7 @@ const ReviewPaneFooter = memo(function ReviewPaneFooter({ row, draft, onApprove,
       </div>
         <ReviewActions
           stretch
-          showKeys
+          showKeys={showKeys}
           busy={false}
           approving={false}
           pickedCount={pickedIds.length}
@@ -260,18 +278,30 @@ const bodyProps = (row: ChecklistRow, draft: ReviewDraft) => ({
   onItemNote: draft.setItemNote,
 });
 
-/** The review beside the queue on wide screens. The page scrolls and the decision stays in reach at the bottom. */
-export const ReviewPane = ({ row, draft, onApprove, onSendBack }: FooterProps) => (
+interface PaneProps extends FooterProps {
+  readOnly?: boolean;
+  heading?: 'h1' | 'h2';
+  /** Sits beside the title. */
+  menu?: ReactNode;
+  /** Takes the place of the decision buttons. */
+  footer?: ReactNode;
+}
+
+/** The review as part of a page: beside the queue on wide screens, or on the run's own page. The decision stays in reach at the bottom. */
+export const ReviewPane = ({ row, draft, onApprove, onSendBack, showKeys, readOnly = false, heading: Heading = 'h2', menu, footer }: PaneProps) => (
   <section aria-label={`Review ${row.instance.title}`} className={cn(PANEL_CLASS, 'flex min-h-0 flex-col')}>
-    <header className="flex flex-col gap-0.5 border-b border-border/60 px-5 py-4">
-      <h2 className="line-clamp-2 t-section font-display font-bold text-text">{row.instance.title}</h2>
-      <p className="t-meta text-text-muted">{sentLine(row)}</p>
+    <header className="flex items-start justify-between gap-3 border-b border-border/60 px-4 py-3 sm:px-5 sm:py-4">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <Heading className="line-clamp-2 t-section font-display font-bold text-text">{row.instance.title}</Heading>
+        <p className="t-meta text-text-muted">{sentLine(row)}</p>
+      </div>
+      {menu && <div className="-mr-2 -mt-1 shrink-0">{menu}</div>}
     </header>
-    <div className="px-5 pb-5">
-      <ReviewPaneBody key={row.id} {...bodyProps(row, draft)} />
+    <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+      {readOnly ? <ReadOnlyReview key={row.id} row={row} /> : <ReviewPaneBody key={row.id} {...bodyProps(row, draft)} />}
     </div>
-    <div className="sticky bottom-0 z-10 flex rounded-b-2xl border-t border-border/60 bg-surface p-4">
-      <ReviewPaneFooter row={row} draft={draft} onApprove={onApprove} onSendBack={onSendBack} />
+    <div className="app-bottom-chrome sticky bottom-0 z-10 flex rounded-b-2xl border-t border-border/60 bg-surface p-3 max-lg:pb-[max(0.75rem,var(--safe-bottom))] sm:p-4">
+      {footer ?? <ReviewPaneFooter row={row} draft={draft} showKeys={showKeys} onApprove={onApprove} onSendBack={onSendBack} />}
     </div>
   </section>
 );
@@ -282,7 +312,7 @@ interface SheetProps extends Omit<FooterProps, 'row'> {
 }
 
 /** The review over the queue. It keeps the last run on screen while it slides away. */
-export const ReviewSheet = memo(function ReviewSheet({ row, draft, onApprove, onSendBack, onClose }: SheetProps) {
+export const ReviewSheet = memo(function ReviewSheet({ row, draft, onApprove, onSendBack, showKeys, onClose }: SheetProps) {
   const [shown, setShown] = useState(row);
   if (row && row !== shown) setShown(row);
   const run = row ?? shown;
@@ -295,7 +325,7 @@ export const ReviewSheet = memo(function ReviewSheet({ row, draft, onApprove, on
       size="2xl"
       bodyClassName="pt-0"
       contentClassName="max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none"
-      footer={run ? <ReviewPaneFooter row={run} draft={draft} onApprove={onApprove} onSendBack={onSendBack} /> : undefined}
+      footer={run ? <ReviewPaneFooter row={run} draft={draft} showKeys={showKeys} onApprove={onApprove} onSendBack={onSendBack} /> : undefined}
     >
       {run && <ReviewPaneBody key={run.id} {...bodyProps(run, draft)} />}
     </Modal>

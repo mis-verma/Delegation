@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { CheckCircle2, SearchX, ShieldCheck } from 'lucide-react';
-import { Button, EmptyState, PageHeader, SearchField } from '../../../components';
+import { Button, EmptyState, PageHeader, SearchField, ViewToggle } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
 import { useUrlText } from '../../../lib/useUrlText';
 import { isHeadRole } from '../approvalStage';
 import { ApprovalBoard } from '../../verification/ApprovalBoard';
 import { ApprovalList } from '../../verification/ApprovalList';
 import { ApprovalPills, type ApprovalPill } from '../../verification/ApprovalPills';
+import { BOARD_LAYOUTS, LAYOUT_KEY, useApprovalLayout } from '../../verification/approvalLayout';
 import { ChecklistGroupSwitch } from '../../verification/ChecklistGroupSwitch';
 import { ReviewSheet, type SendBackPayload } from '../../verification/ReviewPane';
 import { approveRun, rejectRun, sendBackRun, type ItemRemark } from '../../verification/decisionRequests';
@@ -46,6 +47,7 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
   const search = params.get('q') ?? '';
   const show = params.get('show');
   const pill: ApprovalPill = isPill(show) ? show : 'waiting';
+  const [layout, setLayout] = useApprovalLayout('board');
   const byChecklist = pill === 'waiting' && params.get('by') !== 'date';
   const patch = useCallback((change: Record<string, string>) => setParams((prev) => {
     const next = new URLSearchParams(prev);
@@ -130,12 +132,15 @@ export const ChecklistApprovals = ({ embedded = false }: { embedded?: boolean })
             {byChecklist
               ? <h2 className="t-section font-display font-bold text-text lg:sr-only">Checklists</h2>
               : <ApprovalPills counts={query.isPending ? null : counts} active={pill} onPick={pickPill} />}
-            <ChecklistGroupSwitch value={byChecklist ? 'checklist' : 'date'} onChange={changeView} byDepartment={false} />
+            <div className="flex shrink-0 items-center gap-2">
+              {byChecklist && <ViewToggle iconOnly shortcuts={false} tabs={BOARD_LAYOUTS} value={layout} onChange={setLayout} storageKey={LAYOUT_KEY.board} />}
+              <ChecklistGroupSwitch value={byChecklist ? 'checklist' : 'date'} onChange={changeView} byDepartment={false} />
+            </div>
           </div>
         </div>
       )}
 
-      {byChecklist && <ApprovalBoard search={search} />}
+      {byChecklist && <ApprovalBoard search={search} layout={layout} />}
 
       {!byChecklist && !query.isPending && !loadFailed && rows.length === 0 && (filtersActive ? (
         <EmptyState

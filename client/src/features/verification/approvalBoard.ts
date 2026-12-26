@@ -1,4 +1,5 @@
 import type { ApprovalBoardEntry, ApprovalCounts } from '../../api/checklistInstances';
+import type { ResponseState } from './responseState';
 
 /** How far back the cards and their responses count. Each step is one tap of "Show older". */
 export const RANGE_STEPS = [30, 90, 365] as const;
@@ -18,9 +19,6 @@ export const boardCards = (entries: readonly ApprovalBoardEntry[], search: strin
     .filter((entry) => (!storeId || entry.storeId === storeId) && (!needle || `${entry.name} ${entry.storeName}`.toLowerCase().includes(needle)))
     .sort((a, b) => b.pending - a.pending || a.name.localeCompare(b.name) || a.storeName.localeCompare(b.storeName));
 };
-
-/** What became of a response this viewer has nothing left to decide on. */
-export type ResponseState = 'approved' | 'sent_back' | 'with_head' | 'with_pc';
 
 /** The counts after decisions made on this page that are still being saved. */
 export const countsAfter = (counts: ApprovalCounts, decided: readonly ResponseState[]): ApprovalCounts => {

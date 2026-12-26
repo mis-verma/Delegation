@@ -95,9 +95,9 @@ export interface DetailItemRowProps {
   isLocked: boolean;
   currentUserId: string | undefined;
   overdue: boolean;
-  selecting: boolean;
-  picked: boolean;
-  onTogglePicked: (itemId: string) => void;
+  selecting?: boolean;
+  picked?: boolean;
+  onTogglePicked?: (itemId: string) => void;
   canWaive: boolean;
   canRaiseTicket?: boolean;
   note?: string;
@@ -107,10 +107,12 @@ export interface DetailItemRowProps {
   looksRight?: boolean;
   onToggleLooksRight?: (itemId: string) => void;
   number?: number;
+  /** Locked answers fade while a run is being filled. A review keeps them fully readable. */
+  fadeLocked?: boolean;
 }
 
 export const DetailItemRow = memo(({
-  item, instanceId, canWork, isLocked, currentUserId, overdue, selecting, picked, onTogglePicked, canWaive, canRaiseTicket = false, note = '', onNoteChange, photoOnly = false, onTogglePhotoOnly, looksRight = false, onToggleLooksRight, number,
+  item, instanceId, canWork, isLocked, currentUserId, overdue, selecting = false, picked = false, onTogglePicked, canWaive, canRaiseTicket = false, note = '', onNoteChange, photoOnly = false, onTogglePhotoOnly, looksRight = false, onToggleLooksRight, number, fadeLocked = true,
 }: DetailItemRowProps) => {
   const canEdit = canWork && !isLocked;
   const inlineRemark = (item.itemType === 'YES_NO' || item.itemType === 'PASS_FAIL') && !item.isNotApplicable;
@@ -197,7 +199,7 @@ export const DetailItemRow = memo(({
             </div>
           </div>
         )}
-        <div className={cn('overflow-hidden rounded-2xl border bg-surface [&>*:first-child]:rounded-none [&>*:first-child]:border-0 max-sm:[&>*:first-child]:gap-2.5 max-sm:[&>*:first-child]:p-3', selecting && '[&>*:first-child]:opacity-100', sentBack ? 'border-danger/30' : 'border-border/60')}>
+        <div className={cn('overflow-hidden rounded-2xl border bg-surface [&>*:first-child]:rounded-none [&>*:first-child]:border-0 max-sm:[&>*:first-child]:gap-2.5 max-sm:[&>*:first-child]:p-3', !fadeLocked && '[&>*:first-child]:opacity-100', sentBack ? 'border-danger/30' : 'border-border/60')}>
           {item.isNotApplicable ? (
             <NotApplicableItemCard item={item} instanceId={instanceId} canEdit={canEdit} />
           ) : (
@@ -230,7 +232,7 @@ export const DetailItemRow = memo(({
                   <button
                     type="button"
                     aria-pressed={picked}
-                    onClick={() => onTogglePicked(item.id)}
+                    onClick={() => onTogglePicked?.(item.id)}
                     aria-label={picked ? `Sending back: ${item.label}` : `Send back: ${item.label}`}
                     title={picked ? 'Sending back' : 'Send back'}
                     className={cn(ROW_PILL, picked ? 'border-danger/40 bg-danger/10 text-danger' : ROW_PILL_NEUTRAL)}
@@ -243,7 +245,7 @@ export const DetailItemRow = memo(({
                 <button
                   type="button"
                   aria-pressed={picked}
-                  onClick={() => onTogglePicked(item.id)}
+                  onClick={() => onTogglePicked?.(item.id)}
                   aria-label={picked ? `Sending back: ${item.label}` : `Send back: ${item.label}`}
                   title={picked ? 'Sending back' : 'Send back'}
                   className={cn(ROW_PILL, picked ? 'border-danger/40 bg-danger/10 text-danger' : ROW_PILL_NEUTRAL)}

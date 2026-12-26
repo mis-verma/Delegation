@@ -328,7 +328,7 @@ export type ApprovalResponseStatus = 'pending' | 'approved' | 'sent_back';
 export type ApprovalCounts = { total: number; pending: number; approved: number; sentBack: number };
 
 /** One checklist at one store, with how many responses came in and how many still wait for the viewer. */
-export type ApprovalBoardEntry = ApprovalCounts & { definitionId: string; storeId: string; name: string; storeName: string };
+export type ApprovalBoardEntry = ApprovalCounts & { definitionId: string; storeId: string; name: string; storeName: string; latestDay: string };
 
 /** canDecide: it is this viewer's turn to approve it or send it back. */
 export type ApprovalResponse = ChecklistInstance & { canDecide: boolean };

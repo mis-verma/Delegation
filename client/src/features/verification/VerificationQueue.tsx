@@ -4,7 +4,7 @@ import { useGoBack } from '../../lib/historyBack';
 import { setHeaderBack } from '../../components/layout/headerBack';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { Button, EmptyState } from '../../components';
+import { Button, EmptyState, ViewToggle } from '../../components';
 import { Breadcrumbs } from '../../components/breadcrumbs';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useTicketsByStatusQuery } from '../tickets/hook';
@@ -17,6 +17,7 @@ import type { ChecklistInstance } from '../../api/checklistInstances';
 import { ChecklistGroupSwitch } from './ChecklistGroupSwitch';
 import type { ChecklistSection } from './checklistSections';
 import { ApprovalBoard } from './ApprovalBoard';
+import { BOARD_LAYOUTS, LAYOUT_KEY, useApprovalLayout } from './approvalLayout';
 import { ApprovalList } from './ApprovalList';
 import { ApprovalPills, type ApprovalPill } from './ApprovalPills';
 import { ApprovalHistory } from './ApprovalHistory';
@@ -315,6 +316,7 @@ export const VerificationQueue = () => {
   ) : null;
 
   const showChecklists = params.tab === 'all' || params.tab === 'checklists';
+  const [layout, setLayout] = useApprovalLayout('board');
   const showBoard = showChecklists && view === 'checklist';
   const showTicketTask = params.tab !== 'checklists';
   const approvesEverything = viewer?.role === 'ADMIN';
@@ -377,7 +379,7 @@ export const VerificationQueue = () => {
         <div className={cn('flex flex-col gap-4', fromPerson.length > 1 && 'lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[19rem_minmax(0,1fr)]')}>
           {fromPerson.length > 1 && <ReviewRail rows={fromPerson} openRow={openRow} onOpen={openRun} />}
           <div key={openRow.id} className="view-enter min-w-0">
-            <ReviewPane row={openRow} draft={draft} onApprove={approveFromPane} onSendBack={sendBack} />
+            <ReviewPane showKeys row={openRow} draft={draft} onApprove={approveFromPane} onSendBack={sendBack} />
           </div>
         </div>
       </div>
@@ -438,11 +440,14 @@ export const VerificationQueue = () => {
           {params.tab === 'checklists' && !showBoard
             ? <ApprovalPills counts={checklistQuery.isPending ? null : pillCounts} active={pill} onPick={pickPill} />
             : <h2 className="t-section font-display font-bold text-text">Checklists</h2>}
-          <ChecklistGroupSwitch value={view} onChange={changeView} />
+          <div className="flex shrink-0 items-center gap-2">
+            {showBoard && <ViewToggle iconOnly shortcuts={false} tabs={BOARD_LAYOUTS} value={layout} onChange={setLayout} storageKey={LAYOUT_KEY.board} />}
+            <ChecklistGroupSwitch value={view} onChange={changeView} />
+          </div>
         </div>
       )}
 
-      {showBoard && <ApprovalBoard search={params.q} storeId={params.store} />}
+      {showBoard && <ApprovalBoard search={params.q} storeId={params.store} layout={layout} />}
 
       {showChecklists && !showBoard && (
         <ApprovalList
@@ -496,7 +501,7 @@ export const VerificationQueue = () => {
         <ApprovalHistory waitingIds={waitingChecklistIds} />
       )}
 
-      <ReviewSheet row={reviewing} draft={draft} onApprove={approveFromPane} onSendBack={sendBack} onClose={closeRun} />
+      <ReviewSheet showKeys row={reviewing} draft={draft} onApprove={approveFromPane} onSendBack={sendBack} onClose={closeRun} />
       <ShortcutsHelp open={helpOpen} onClose={closeHelp} />
     </div>
   );

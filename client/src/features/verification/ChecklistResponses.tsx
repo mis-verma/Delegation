@@ -1,14 +1,16 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, Inbox } from 'lucide-react';
-import { Button, EmptyState, InlineError, Skeleton } from '../../components';
+import { Button, EmptyState, InlineError, Skeleton, ViewToggle } from '../../components';
+import { TableSkeleton } from '../../components/dataTable';
 import type { ApprovalResponse, ApprovalResponseStatus } from '../../api/checklistInstances';
 import { useAuth } from '../../context/AuthContext';
 import { useGoBack } from '../../lib/historyBack';
 import { cn } from '@/lib/utils';
 import { isHeadRole } from '../checklist/approvalStage';
 import { useOrgToday } from '../checklist/useOrgToday';
-import { countsAfter, type ResponseState } from './approvalBoard';
+import { countsAfter } from './approvalBoard';
+import { LAYOUT_KEY, RESPONSE_LAYOUTS, useApprovalLayout } from './approvalLayout';
 import { ApprovalCard } from './ApprovalCard';
 import { ApprovalListSkeleton } from './ApprovalList';
 import { CARD_GRID, SECTION_BOX } from './cardGrid';
@@ -17,6 +19,9 @@ import { approveRun, rejectRun, sendBackRun, type ItemRemark } from './decisionR
 import { FilterPills } from './FilterPills';
 import { RangeFooter } from './RangeFooter';
 import { ResponseCard } from './ResponseCard';
+import { ResponseSheet } from './ResponseSheet';
+import { ResponsesTable } from './ResponsesTable';
+import { responseStateOf, type ResponseState } from './responseState';
 import { ReviewSheet, type SendBackPayload } from './ReviewPane';
 import { BACK_BUTTON } from './rowParts';
 import { useApprovalRange, useApprovalResponsesQuery, useKnownBoardEntry } from './useApprovalBoard';
@@ -40,12 +45,6 @@ const NOTHING: Record<StatusPill, string> = {
 
 const isStatus = (value: string | null): value is ApprovalResponseStatus => value === 'pending' || value === 'approved' || value === 'sent_back';
 
-const stateOf = ({ verificationStatus, approvalStage }: ApprovalResponse): ResponseState => {
-  if (verificationStatus === 'APPROVED') return 'approved';
-  if (verificationStatus === 'REJECTED') return 'sent_back';
-  return approvalStage === 'HOD' ? 'with_head' : 'with_pc';
-};
-
 /** Every response one checklist got, latest date first. The ones still waiting are decided right here. */
 export const ChecklistResponses = () => {
   const { definitionId = '' } = useParams();
@@ -54,6 +53,7 @@ export const ChecklistResponses = () => {
   const wanted = params.get('status');
   const pill: StatusPill = isStatus(wanted) ? wanted : 'all';
   const [days, setDays] = useApprovalRange();
+  const [layout, setLayout] = useApprovalLayout('responses');
   const today = useOrgToday();
   const { user } = useAuth();
   const isHead = isHeadRole(user?.role);
@@ -78,7 +78,7 @@ export const ChecklistResponses = () => {
   const stateNow = useCallback((id: string): ResponseState => {
     const response = responseById.get(id);
     if (!response) return 'approved';
-    if (!heldIds.has(id) || !response.canDecide) return stateOf(response);
+    if (!heldIds.has(id) || !response.canDecide) return responseStateOf(response);
     if (sentBackIds.has(id)) return 'sent_back';
     return isHead && response.approvalStage === 'HOD' ? 'with_pc' : 'approved';
   }, [responseById, heldIds, sentBackIds, isHead]);
@@ -98,7 +98,9 @@ export const ChecklistResponses = () => {
   }, [meta, known, responses, heldIds, stateNow]);
 
   const [openId, setOpenId] = useState<string | null>(null);
-  const openRow = useMemo(() => rows.find((row) => row.id === openId && !heldIds.has(row.id)) ?? null, [rows, openId, heldIds]);
+  const opened = useMemo(() => rows.find((row) => row.id === openId) ?? null, [rows, openId]);
+  const openRow = opened && waitsForMe(opened.id) && !heldIds.has(opened.id) ? opened : null;
+  const decidedRow = opened && !waitsForMe(opened.id) ? opened : null;
   const draft = useReviewDraft(openRow?.id ?? null);
   const { startSendBackFor } = draft;
   const closeSheet = useCallback(() => setOpenId(null), []);
@@ -157,9 +159,12 @@ export const ChecklistResponses = () => {
         Back
       </button>
       {checklist ? (
-        <header className="flex min-w-0 flex-col">
-          <h1 className="t-title font-display font-bold tracking-tight text-text">{checklist.name}</h1>
-          <p className="t-meta font-display text-text-muted">{checklist.storeName}</p>
+        <header className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col">
+            <h1 className="t-title font-display font-bold tracking-tight text-text">{checklist.name}</h1>
+            <p className="t-meta font-display text-text-muted">{checklist.storeName}</p>
+          </div>
+          <div className="shrink-0"><ViewToggle iconOnly shortcuts={false} tabs={RESPONSE_LAYOUTS} value={layout} onChange={setLayout} storageKey={LAYOUT_KEY.responses} /></div>
         </header>
       ) : isPending ? (
         <div className="flex flex-col gap-2" aria-hidden><Skeleton className="h-7 w-56" /><Skeleton className="h-4 w-24" /></div>
@@ -179,8 +184,17 @@ export const ChecklistResponses = () => {
         )}
       </div>
 
-      {isPending && storeId ? <ApprovalListSkeleton /> : query.isError && !data ? (
+      {isPending && storeId ? (layout === 'table' ? <TableSkeleton label="Loading responses" /> : <ApprovalListSkeleton />) : query.isError && !data ? (
         <InlineError message="We couldn't load the responses. Check your connection and try again." onRetry={() => void refetch()} />
+      ) : shown.length > 0 && layout === 'table' ? (
+        <ResponsesTable
+          name={name}
+          storeName={checklist?.storeName ?? ''}
+          lines={shown.map((row) => ({ row, heading: headingOf(row), state: waitsForMe(row.id) && !heldIds.has(row.id) ? 'pending' : stateNow(row.id) }))}
+          onOpen={setOpenId}
+          onApprove={approve}
+          onSendBack={startSendBack}
+        />
       ) : shown.length > 0 ? (
         <div className={SECTION_BOX} aria-busy={isPlaceholderData}>
           <ul className={CARD_GRID}>
@@ -199,7 +213,7 @@ export const ChecklistResponses = () => {
                 onApprove={approve}
                 onSendBack={startSendBack}
               />
-            ) : <ResponseCard key={row.id} row={row} heading={headingOf(row)} state={stateNow(row.id)} />))}
+            ) : <ResponseCard key={row.id} row={row} heading={headingOf(row)} state={stateNow(row.id)} onOpen={setOpenId} />))}
           </ul>
         </div>
       ) : !isPlaceholderData && <EmptyState icon={Inbox} title="Nothing here" description={NOTHING[pill]} />}
@@ -212,6 +226,7 @@ export const ChecklistResponses = () => {
       {!isPending && <RangeFooter days={days} loading={isPlaceholderData} onChange={setDays} />}
 
       <ReviewSheet row={openRow} draft={draft} onApprove={approveFromSheet} onSendBack={sendBack} onClose={closeSheet} />
+      <ResponseSheet row={decidedRow} onClose={closeSheet} />
     </div>
   );
 };
