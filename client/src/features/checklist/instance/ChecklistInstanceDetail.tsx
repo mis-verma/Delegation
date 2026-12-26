@@ -12,13 +12,13 @@ import {
   Button, CardMenu, EmptyState, IconChip, InlineError, NoticeBanner, PANEL_CLASS, Skeleton, SlidingTabs, StatusChip, VerificationNoteBanner, ApprovalStatusChip, VerifiedByChip, VerifiedAtChip, type DropdownAction, type SlidingTabOption } from '../../../components';
 import { useChecklistInstanceQuery, useRevokeChecklistSubmissionMutation } from '../hook';
 import { FillerCanChangeContext } from './useCanReopen';
-import { revokeMsLeft } from './revokeWindow';
+import { takeBackMsLeft } from './revokeWindow';
 import { runHasResponses, useResetRun } from './useResetRun';
 import { useReviewDraft } from '../../verification/useReviewDraft';
 import { canCompleteAllRun, canSelfCompleteAllRun, canWaiveRun } from './canWaive';
 import { answerRightsOf } from './answerRights';
 import { AuditScorePanel, AuditSectionHeading } from './AuditScorePanel';
-import { isPointsScored, sectionPoints, sectionStarting } from '../pointsScore';
+import { isFinishedOnMarks, isPointsScored, sectionPoints, sectionStarting } from '../pointsScore';
 import { AuditRunContext } from './itemNumber';
 import { STICKY_HEAD, focusRow, rowDomId } from './focusRow';
 import { ReviewEditsProvider } from './ReviewEditsProvider';
@@ -45,7 +45,7 @@ import { filledAsHead, isDepartmentHead } from './headCompletion';
 import { LateCountdownChip, LateWindowBanner } from './LateWindowBanner';
 import { KeyDates } from './KeyDates';
 import { useAuth } from '../../../context/AuthContext';
-import { useSubmitRun } from './fill/useSubmitRun';
+import { submitSummaryOf, useSubmitRun } from './fill/useSubmitRun';
 import { autoSubmitAtOf } from './autoSubmit';
 import { FillBottomBar } from './fill/FillBottomBar';
 import { ChecklistHeadline } from './ChecklistHeadline';
@@ -105,17 +105,9 @@ export const ChecklistInstanceDetail = () => {
   const now = useNow();
   const { data: instance, isPending, isError, error, refetch } = useChecklistInstanceQuery(instanceId);
   const draft = useReviewDraft(instanceId || null);
-  const submitSummary = useCallback(() => {
-    const items = instance?.items ?? [];
-    const na = items.filter((i) => i.isNotApplicable).length;
-    const answered = items.length - na;
-    return {
-      title: `Submit "${instance?.title ?? 'this checklist'}"?`,
-      description: `${answered} ${answered === 1 ? 'question' : 'questions'} answered${na ? `, ${na} not applicable` : ''}. It goes to its reviewers for approval. You have 30 minutes to take it back yourself if you spot a mistake.`,
-    };
-  }, [instance]);
+  const submitSummary = useCallback(() => submitSummaryOf(instance ?? { title: 'this checklist', items: NO_ITEMS }), [instance]);
   const backToTeam = useCallback(() => navigate('/checklists/team', { viewTransition: true }), [navigate]);
-  const submit = useSubmitRun(instanceId, submitSummary, instance?.canCompleteAsHead ? backToTeam : undefined);
+  const submit = useSubmitRun(instanceId, submitSummary, instance?.canCompleteAsHead ? backToTeam : undefined, !!instance && isPointsScored(instance));
   const sentBackId = instance?.verificationStatus === 'REJECTED' && user?.role !== 'ADMIN' && user?.role !== 'PC' ? instance.id : null;
   useEffect(() => { if (sentBackId) haptic('warning'); }, [sentBackId]);
   const status = instance?.verificationStatus;
@@ -225,8 +217,8 @@ export const ChecklistInstanceDetail = () => {
   const overtime = (myExtraDays ?? []).find((d) => d.date === instance.periodStart.slice(0, 10));
   const answered = (i: (typeof instance.items)[number]) => i.isDone || i.isNotApplicable;
   const left = Math.max(0, total - done);
-  const showCompleteAll = left > 0 && !notYetOpen && canCompleteAllRun(user, instance, myProfile?.canCompleteAll === true);
-  const showSelfCompleteAll = left > 0 && !notYetOpen && canWork && canSelfCompleteAllRun(user, instance);
+  const showCompleteAll = left > 0 && photosMissing.count === 0 && !notYetOpen && canCompleteAllRun(user, instance, myProfile?.canCompleteAll === true);
+  const showSelfCompleteAll = left > 0 && photosMissing.count === 0 && !notYetOpen && canWork && canSelfCompleteAllRun(user, instance);
   const fillProgress: FillProgress = { done, total, left, overdue, people: auditPeopleProgress(instance.items), photosMissing };
   // A run whose every question is not applicable still has to be handed in, so it counts as fillable too.
   const filling = canWork && !answersLocked && instance.items.length > 0;
@@ -262,12 +254,14 @@ export const ChecklistInstanceDetail = () => {
     if (target) goToItem(target);
   };
   const verificationNote = instance.verificationNote;
+  const finishedOnMarks = isFinishedOnMarks(instance);
   const showBanners =
     completesAsHead ||
     inLateWindow ||
     isMissed ||
     notYetOpen ||
     instance.verificationStatus === 'PENDING_APPROVAL' ||
+    finishedOnMarks ||
     (instance.verificationStatus === 'APPROVED' && !!verificationNote) ||
     (instance.verificationStatus === 'NOT_SUBMITTED' && !!verificationNote) ||
     instance.verificationStatus === 'REJECTED';
@@ -290,8 +284,29 @@ export const ChecklistInstanceDetail = () => {
   const lateChip = inLateWindow ? <LateCountdownChip instance={instance} now={now} /> : null;
   // The person filling it may change any answer until they submit; after that, for 30 minutes, they take it back first.
   const fillerCanChange = (isMine || completesAsHead) && instance.verificationStatus === 'NOT_SUBMITTED' && canWork && !answersLocked;
-  const changeMsLeft = instance.verificationStatus === 'PENDING_APPROVAL' && instance.submittedBy === user?.id ? revokeMsLeft(instance.submittedAt, now) : 0;
+  const changeMsLeft = takeBackMsLeft(instance, user?.id, now);
   const changeMinutesLeft = Math.max(1, Math.ceil(changeMsLeft / 60_000));
+  const changeAnswers = changeMsLeft > 0 && (
+    <span className="flex flex-wrap items-center justify-between gap-2 pt-2">
+      <span className="t-meta text-text-secondary">
+        Spotted a mistake? You can change answers for {changeMinutesLeft} more {changeMinutesLeft === 1 ? 'minute' : 'minutes'}. Every answer is kept; submit again when done.
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-11 shrink-0 sm:h-9"
+        disabled={takeBack.isPending}
+        isLoading={takeBack.isPending}
+        onClick={() => takeBack.mutate(
+          { id: instance.id, keepAnswers: true },
+          { onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't take it back. Try again.") },
+        )}
+      >
+        {!takeBack.isPending && <Pencil size={14} aria-hidden />}
+        Change answers
+      </Button>
+    </span>
+  );
   const hasResponses = runHasResponses(instance);
   const canReset = isAdminOrPC && hasResponses;
   const canStartOver = !isAdminOrPC && isMine && fillerCanChange && hasResponses;
@@ -321,7 +336,7 @@ export const ChecklistInstanceDetail = () => {
           onEditAnswers={mayEdit ? () => setEditAnswers(true) : undefined}
           menu={isAdminOrPC ? (
             <div className="flex items-center gap-1">
-              {isAdmin && <div className="max-sm:hidden"><ChecklistScoreBreakdown definitionId={instance.definitionId} title={displayTitle(instance.title)} /></div>}
+              {isAdmin && !isAudit && <div className="max-sm:hidden"><ChecklistScoreBreakdown definitionId={instance.definitionId} title={displayTitle(instance.title)} /></div>}
               <CardMenu name={displayTitle(instance.title)} items={manageActions} busy={resetRun.isPending} />
             </div>
           ) : undefined}
@@ -371,7 +386,7 @@ export const ChecklistInstanceDetail = () => {
           {!(isComplete && photosOwed(instance) > 0) && (isComplete || instance.verificationStatus !== 'NOT_SUBMITTED') && (
             <ApprovalStatusChip
               status={
-                isComplete && (instance.verificationStatus === 'NOT_SUBMITTED' || instance.verificationStatus === 'REJECTED')
+                finishedOnMarks ? 'SUBMITTED' : isComplete && (instance.verificationStatus === 'NOT_SUBMITTED' || instance.verificationStatus === 'REJECTED')
                   ? 'READY_TO_SUBMIT'
                   : instance.verificationStatus
               }
@@ -461,27 +476,14 @@ export const ChecklistInstanceDetail = () => {
               Submitted{instance.submittedByName ? ` by ${instance.submittedByName}` : ''}{isAdminOrPC && instance.submittedAt ? ` on ${formatDateTime(instance.submittedAt)}` : ''}. {instance.approvalStage === 'HOD' ? 'With the department head now. After they approve, PC gives the final OK.' : instance.hodApprovedAt ? 'The department head approved it. Waiting for the final OK from PC.' : 'Waiting for approval from PC.'}
               {filledItAsHead && !isMine && ' You completed it for your team, so someone else approves it.'}
               {isHeadViewer && !reviewsThis && !isMine && !filledItAsHead && ' You can see it because it is your team\'s checklist. Only the reviewer picked on it can approve it.'}
-              {changeMsLeft > 0 && (
-                <span className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                  <span className="t-meta text-text-secondary">
-                    Spotted a mistake? You can change answers for {changeMinutesLeft} more {changeMinutesLeft === 1 ? 'minute' : 'minutes'}. Every answer is kept; submit again when done.
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-11 shrink-0 sm:h-9"
-                    disabled={takeBack.isPending}
-                    isLoading={takeBack.isPending}
-                    onClick={() => takeBack.mutate(
-                      { id: instance.id, keepAnswers: true },
-                      { onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't take it back. Try again.") },
-                    )}
-                  >
-                    {!takeBack.isPending && <Pencil size={14} aria-hidden />}
-                    Change answers
-                  </Button>
-                </span>
-              )}
+              {changeAnswers}
+            </NoticeBanner>
+          )}
+
+          {finishedOnMarks && (
+            <NoticeBanner tone="success" icon={ClipboardCheck}>
+              Submitted{instance.submittedByName ? ` by ${instance.submittedByName}` : ''}{isAdminOrPC && instance.submittedAt ? ` on ${formatDateTime(instance.submittedAt)}` : ''}. The marks are final, no approval needed.
+              {changeAnswers}
             </NoticeBanner>
           )}
 

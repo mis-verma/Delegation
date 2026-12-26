@@ -11,6 +11,7 @@ import { complianceToneClass } from '../../checklist/checklistDisplay';
 import { answerVerdict } from '../../checklist/checklistCompliance';
 import { isPointsScored, marksText, scoresOf } from '../../checklist/pointsScore';
 import { AuditRunContext } from '../../checklist/instance/itemNumber';
+import { photoTimeText } from '../../checklist/instance/answerTimes';
 import { ItemMark } from '../../checklist/instance/ItemMark';
 import type { ChecklistInstance, ChecklistInstanceItem } from '../../../api/checklistInstances';
 import { SubmissionStatusTag } from './SubmissionsTable';
@@ -229,7 +230,7 @@ const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: nu
         {(item.completedByName || item.completedAt) && (
           <p className="flex items-start gap-1.5 t-meta text-text-muted">
             <span className="flex h-lh shrink-0 items-center"><UserRound className="size-3.5" aria-hidden="true" /></span>
-            {[item.completedByName, item.completedAt && formatDateTime(item.completedAt)].filter(Boolean).join(' · ')}
+            {[item.completedByName, item.completedAt && formatDateTime(item.completedAt), photoTimeText(item)].filter(Boolean).join(' · ')}
           </p>
         )}
       </div>
@@ -280,7 +281,7 @@ const Report = ({ run }: { run: ChecklistInstance & RunLabels }) => {
           <div className="flex min-w-0 flex-1 basis-72 flex-col gap-2">
             <h1 className="t-title font-display font-bold tracking-tight text-text">{run.title}</h1>
             <div className="flex flex-wrap items-center gap-1.5">
-              <SubmissionStatusTag row={{ verificationStatus: run.verificationStatus, sentBackAt: run.sentBackAt ?? null, submittedAt: run.submittedAt, answered }} />
+              <SubmissionStatusTag row={{ verificationStatus: run.verificationStatus, sentBackAt: run.sentBackAt ?? null, submittedAt: run.submittedAt, answered, scoringMode: run.scoringMode, verifiedAt: run.verifiedAt }} />
               <ReportBadge tone="plain" icon={Hash} label={shortSubmissionId(run.id)} className="font-mono" />
               {run.storeName && <ReportBadge tone="plain" icon={StoreIcon} label={run.storeName} />}
               <ReportBadge tone="plain" icon={CalendarDays} label={formatRunPeriod(run.periodStart, run.periodEnd)} />

@@ -159,7 +159,7 @@ export const BuilderReviewStep = ({
               { label: storeIds.length === 1 ? 'Store' : 'Stores', value: storeIds.length },
               { label: named.length === 1 ? 'Question' : 'Questions', value: named.length },
               { label: keptAssignees.length === 1 ? 'Person' : 'People', value: keptAssignees.length },
-              { label: activeReviewers.length === 1 ? 'Approver' : 'Approvers', value: activeReviewers.length },
+              ...(audit ? [] : [{ label: activeReviewers.length === 1 ? 'Approver' : 'Approvers', value: activeReviewers.length }]),
             ]}
           />
           {isActive !== undefined && (
@@ -206,10 +206,14 @@ export const BuilderReviewStep = ({
         {named.length === 0 ? <p className="text-sm text-text-muted">No questions yet.</p> : <QuestionList items={named} />}
       </ReviewCard>
 
-      <ReviewCard step={3} valid={sectionValidity[3]} onEdit={onEditSection} hint={activeReviewers.length > 0 ? plural(activeReviewers.length, 'approver') : undefined}>
-        {everyone.isError && <InlineError message="We couldn’t load the people." onRetry={() => everyone.refetch()} />}
-        {activeReviewers.length > 0 ? <SelectedPeopleChips ids={activeReviewers} label="People who can approve" /> : <p className="text-sm text-text-muted">No one extra. Any PC or Admin can approve it.</p>}
-        {droppedReviewers > 0 && <ScheduleNote tone="danger">{peopleCount(droppedReviewers)} no longer active will be left out.</ScheduleNote>}
+      <ReviewCard step={3} valid={sectionValidity[3]} onEdit={onEditSection} hint={!audit && activeReviewers.length > 0 ? plural(activeReviewers.length, 'approver') : undefined}>
+        {audit ? <p className="text-sm text-text-muted">Not needed. The marks are final once it is sent in.</p> : (
+          <>
+            {everyone.isError && <InlineError message="We couldn’t load the people." onRetry={() => everyone.refetch()} />}
+            {activeReviewers.length > 0 ? <SelectedPeopleChips ids={activeReviewers} label="People who can approve" /> : <p className="text-sm text-text-muted">No one extra. Any PC or Admin can approve it.</p>}
+            {droppedReviewers > 0 && <ScheduleNote tone="danger">{peopleCount(droppedReviewers)} no longer active will be left out.</ScheduleNote>}
+          </>
+        )}
       </ReviewCard>
 
       <ReviewCard

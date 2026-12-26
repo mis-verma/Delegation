@@ -1,4 +1,5 @@
 import { CircleDashed, CircleOff, CornerUpLeft, Eye, Layers, Send, ShieldCheck, XCircle, type LucideIcon } from 'lucide-react';
+import { isFinishedOnMarks } from '../../checklist/pointsScore';
 import type { FilterPill } from '../../../components/filterPills';
 import type { ChecklistSubmissionRow, SubmissionStatusFilter } from '../../../api/checklistReports';
 
@@ -8,7 +9,10 @@ export const shortSubmissionId = (id: string) => id.slice(-8).toUpperCase();
 export type SubmissionTone = 'good' | 'info' | 'warn' | 'bad' | 'muted';
 export type SubmissionStatus = { label: string; tone: SubmissionTone; icon: LucideIcon };
 
-export const submissionStatusOf = (row: Pick<ChecklistSubmissionRow, 'verificationStatus' | 'sentBackAt' | 'submittedAt' | 'answered'>): SubmissionStatus => {
+export type SubmissionStatusFields = Pick<ChecklistSubmissionRow, 'verificationStatus' | 'sentBackAt' | 'submittedAt' | 'answered' | 'scoringMode' | 'verifiedAt'>;
+
+export const submissionStatusOf = (row: SubmissionStatusFields): SubmissionStatus => {
+  if (isFinishedOnMarks(row)) return { label: 'Submitted', tone: 'good', icon: Send };
   switch (row.verificationStatus) {
     case 'APPROVED':
       return { label: 'Approved', tone: 'good', icon: ShieldCheck };

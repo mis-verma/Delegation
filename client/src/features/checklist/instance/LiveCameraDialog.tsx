@@ -90,7 +90,6 @@ export const LiveCameraDialog = ({ open, onClose, onCapture, multi = false, limi
           video.srcObject = stream;
           void video.play().catch(() => undefined);
         }
-        setState('ready');
       })
       .catch((err: unknown) => {
         if (!cancelled) setState(errorState(err));
@@ -188,7 +187,7 @@ export const LiveCameraDialog = ({ open, onClose, onCapture, multi = false, limi
           <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
 
           <div className="relative flex-1 min-h-0">
-            <video ref={videoRef} playsInline muted className={cn('absolute inset-0 size-full object-cover', front && '-scale-x-100')} />
+            <video ref={videoRef} playsInline muted onLoadedData={() => setState('ready')} className={cn('absolute inset-0 size-full object-cover', front && '-scale-x-100')} />
 
             {state === 'starting' && !failed && (
               <p className="absolute inset-0 flex items-center justify-center t-card font-display font-semibold text-white/80">Starting the camera...</p>

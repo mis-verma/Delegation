@@ -88,14 +88,14 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const labels = LABELS_BY_ITEM_TYPE[item.itemType] ?? LABELS_BY_ITEM_TYPE.YES_NO!;
   const interactive = canWork && !isLocked;
   const audit = useContext(AuditRunContext);
-  // An audit scores on the tap. Its photo is added on the card at any time before submitting, so it never holds up the answer.
-  const photoLater = audit && !edits.reviewing;
+  // Yes and No save on the tap. The photo is added on the card at any time before submitting, so it never holds up the answer.
+  // A reviewer correcting an answer isn't at the store, so they get no camera here.
+  const photoLater = !edits.reviewing;
 
   const yesActions = actionsForAnswer(item, 'YES');
   const noActions = actionsForAnswer(item, 'NO');
   const actionsFor = (value: Answer) => (value === 'YES' ? yesActions : noActions);
-  // A reviewer correcting an answer isn't at the store, so only the reason holds them up.
-  const opensSheet = (value: Answer) => actionsFor(value).includes('ASK_REASON') || (!photoLater && !edits.reviewing && actionsFor(value).includes('REQUIRE_PHOTO'));
+  const opensSheet = (value: Answer) => actionsFor(value).includes('ASK_REASON');
 
   const [pendingAnswer, setPendingAnswer] = useState<Answer | null>(null);
   const [justPicked, setJustPicked] = useState<Answer | null>(null);
@@ -130,7 +130,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
   const canAddHere = interactive && !photoLater && pendingAnswer === null && photoRoom > 0;
   const capturesHere = interactive && (photoLater ? pendingAnswer === null : pendingAnswer !== null);
   const showPhotos = needsPhoto && !(photoLater && pendingAnswer !== null);
-  const readyToSave = pendingAnswer !== null && reasonReady && (photoLater || photoReady || editingSaved || edits.reviewing);
+  const readyToSave = pendingAnswer !== null && reasonReady;
 
   const discardSession = () => {
     for (const img of sessionPhotos) if (!isFailedPhoto(img)) deleteImage.mutate(img.id);
@@ -190,8 +190,7 @@ export const ChecklistInstanceItemBooleanCard = memo(function ChecklistInstanceI
       setReasonDraft(item.conditionalReasonValue ?? '');
       return;
     }
-    const owesPhoto = actionsFor(value).includes('REQUIRE_PHOTO') && !photoReady && opensSheet(value);
-    if (!pendingAnswer && item.isDone && item.booleanAnswer === value && !owesPhoto) return;
+    if (!pendingAnswer && item.isDone && item.booleanAnswer === value) return;
     if (value === 'NO' && noActions.length === 0 && !edits.reviewing && !audit) {
       if (pendingAnswer !== null) {
         discardSession();

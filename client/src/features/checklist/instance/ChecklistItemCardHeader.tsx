@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import { useContext } from 'react';
 import { AlertTriangle, CornerUpLeft, Flag, RotateCcw } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { IconChip } from '../../../components';
 import { ChecklistItemIconTile } from './ChecklistItemIconTile';
 import { ICON_WINDOW_CLASS } from './iconWindow';
 import { ITEM_TYPE_ICON, itemRequirementBadges } from './checklistItemIcon';
 import { formatDateTime, isFlaggedAnswer } from '../checklistDisplay';
 import { useCanReopen } from './useCanReopen';
+import { photoTimeText } from './answerTimes';
 import { AuditRunContext, ItemNumberContext } from './itemNumber';
 import { ItemMark } from './ItemMark';
 import { useAuth } from '../../../context/AuthContext';
@@ -27,6 +29,9 @@ export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPen
   const audit = useContext(AuditRunContext);
   const { user } = useAuth();
   const by = item.completedByName ? ` by ${item.completedBy === user?.id ? 'you' : item.completedByName}` : '';
+  // PC and Admin see both times on every screen: a photo can come well after the answer.
+  const isVerifier = user?.role === 'ADMIN' || user?.role === 'PC';
+  const photoTime = isVerifier && item.isDone ? photoTimeText(item) : null;
   const requirementBadges = itemRequirementBadges(item).filter((badge) => !hidePhotoBadge || badge.label === 'Can mark N/A');
   return (
     <div className="flex items-start gap-3">
@@ -45,7 +50,9 @@ export const ChecklistItemCardHeader = ({ item, interactive, onReopen, reopenPen
         </div>
         {subtitle}
         {item.isDone && item.completedAt && (
-          <p className="hidden t-meta text-text-muted font-display sm:block">Completed {formatDateTime(item.completedAt)}{by}</p>
+          <p className={cn('t-meta text-text-muted font-display', !isVerifier && 'hidden sm:block')}>
+            {item.booleanAnswer ? 'Answered' : 'Completed'} {formatDateTime(item.completedAt)}{by}{photoTime && <> · <span className="text-text-secondary">{photoTime}</span></>}
+          </p>
         )}
       </div>
       <ItemMark item={item} detailed />

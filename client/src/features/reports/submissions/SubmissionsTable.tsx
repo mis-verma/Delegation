@@ -8,7 +8,7 @@ import type { ChecklistSubmissionRow } from '../../../api/checklistReports';
 import type { ChecklistRecurrence } from '../../../api/checklistDefinitions';
 import { RECURRENCE_LABEL } from '../../checklist/recurrenceRegistry';
 import { ComplianceBar, ReportBadge } from './ReportBadge';
-import { formatDay, formatRunPeriod, formatTime, shortSubmissionId, submissionResult, submissionStatusOf } from './submissionFormat';
+import { formatDay, formatRunPeriod, formatTime, shortSubmissionId, submissionResult, submissionStatusOf, type SubmissionStatusFields } from './submissionFormat';
 
 interface SubmissionsTableProps {
   rows: ChecklistSubmissionRow[];
@@ -33,7 +33,7 @@ const HEADERS: { label: string; num?: boolean }[] = [
 
 const CELL = cn(TD_CLASS, 'py-2 pointer-coarse:py-2.5');
 
-export const SubmissionStatusTag = ({ row }: { row: Pick<ChecklistSubmissionRow, 'verificationStatus' | 'sentBackAt' | 'submittedAt' | 'answered'> }) => {
+export const SubmissionStatusTag = ({ row }: { row: SubmissionStatusFields }) => {
   const status = submissionStatusOf(row);
   return <ReportBadge tone={status.tone} icon={status.icon} label={status.label} />;
 };

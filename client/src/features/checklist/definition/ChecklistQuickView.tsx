@@ -3,6 +3,7 @@ import { Modal, SlidingTabs, type SlidingTabOption } from '../../../components';
 import { cn } from '@/lib/utils';
 import { ChecklistBuilder } from './builder/ChecklistBuilder';
 import { ChecklistScoreBreakdown } from '../instance/ChecklistScoreBreakdown';
+import { isPointsScored } from '../pointsScore';
 import { smallInverseRateToneClass, smallRateToneClass, plural } from '../checklistDisplay';
 import { longScheduleLabel } from './scheduleLabel';
 import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
@@ -41,7 +42,7 @@ const ScoresPanel = ({ definition }: { definition: ChecklistDefinition }) => (
       <p className="min-w-0 text-sm text-text-secondary">
         {longScheduleLabel(definition)} · {plural(definition.storeIds.length, 'store')} · {plural(definition.items.length, 'question')}
       </p>
-      <ChecklistScoreBreakdown definitionId={definition.id} title={definition.name} />
+      {!isPointsScored(definition) && <ChecklistScoreBreakdown definitionId={definition.id} title={definition.name} />}
     </div>
   </div>
 );

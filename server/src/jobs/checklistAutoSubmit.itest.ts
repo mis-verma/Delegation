@@ -7,7 +7,7 @@ import { db } from "../config/db.js"
 import { env } from "../config/env.js"
 import { auditLogs, departments, notifications, refreshTokens, stores, users } from "../db/schema/core.js"
 import { checklistDefinitions } from "../db/schema/checklistDefinition.js"
-import { checklistInstanceItems, checklistInstances } from "../db/schema/checklistInstance.js"
+import { checklistInstanceImages, checklistInstanceItems, checklistInstances } from "../db/schema/checklistInstance.js"
 import { hashPassword } from "../utils/password.js"
 import { orgLocalDate } from "../modules/checklistInstances/checklistReportRange.js"
 import { bootApp, PASSWORD } from "../test/integrationHarness.js"
@@ -104,6 +104,20 @@ describe("checklist auto-submit", () => {
         await answer(run.id, 1, 1)
         await autoSubmitForgottenRuns()
         expect((await statusOf(run.id)).verificationStatus).toBe("NOT_SUBMITTED")
+    })
+
+    it("waits two hours after the last photo too", async () => {
+        const run = await runWith(1)
+        await answer(run.id, 1, 3)
+        const [item] = await db.select().from(checklistInstanceItems).where(eq(checklistInstanceItems.instanceId, run.id))
+        const photoId = createId()
+        await db.insert(checklistInstanceImages).values({ id: photoId, url: "/uploads/none.jpg", sizeBytes: 1, mimeType: "image/jpeg", captureMethod: "LIVE", checklistInstanceItemId: item!.id, uploadedBy: workerId, createdAt: new Date(Date.now() - HOUR_MS) })
+        await autoSubmitForgottenRuns()
+        expect((await statusOf(run.id)).verificationStatus).toBe("NOT_SUBMITTED")
+
+        await db.update(checklistInstanceImages).set({ createdAt: new Date(Date.now() - 2.5 * HOUR_MS) }).where(eq(checklistInstanceImages.id, photoId))
+        await autoSubmitForgottenRuns()
+        expect((await statusOf(run.id)).verificationStatus).toBe("PENDING_APPROVAL")
     })
 
     it("never submits a run with questions still open", async () => {

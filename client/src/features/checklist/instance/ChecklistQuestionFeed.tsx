@@ -20,7 +20,7 @@ import { PhotosMissingBadge } from './fill/FillBottomBar';
 import { AuditRunContext } from './itemNumber';
 import { focusRow } from './focusRow';
 import { isPointsScored } from '../pointsScore';
-import { useSubmitRun } from './fill/useSubmitRun';
+import { submitSummaryOf, useSubmitRun } from './fill/useSubmitRun';
 import { AutoSubmitNote } from './ChecklistSubmitBar';
 import { autoSubmitAtOf } from './autoSubmit';
 import type { ChecklistInstance, ChecklistVerificationStatus } from '../../../api/checklistInstances';
@@ -85,19 +85,13 @@ const RunHeader = ({ run, view, now, title, canStartOver, ownRun }: RunHeaderPro
 
 const SubmitRunBar = ({ run }: { run: ChecklistInstance }) => {
   const resubmit = run.verificationStatus === 'REJECTED';
-  const summary = useCallback(() => {
-    const na = run.items.filter((i) => i.isNotApplicable).length;
-    const answered = run.items.length - na;
-    return {
-      title: `Submit "${displayTitle(run.title)}"?`,
-      description: `${answered} ${answered === 1 ? 'question' : 'questions'} answered${na ? `, ${na} not applicable` : ''}. It goes to its reviewers for approval. You have 30 minutes to take it back yourself if you spot a mistake.`,
-    };
-  }, [run]);
+  const isAudit = isPointsScored(run);
+  const summary = useCallback(() => submitSummaryOf(run), [run]);
   const onSubmitted = useCallback(() => {
     haptic('success');
-    toast.success('Sent for approval. Open the checklist within 30 minutes to change an answer.');
-  }, []);
-  const submit = useSubmitRun(run.id, summary, onSubmitted);
+    toast.success(`${isAudit ? 'Audit submitted' : 'Sent for approval'}. Open it within 30 minutes to change an answer.`);
+  }, [isAudit]);
+  const submit = useSubmitRun(run.id, summary, onSubmitted, isAudit);
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-success/40 bg-success/[0.06] p-3">
       <div className="flex items-center gap-3">

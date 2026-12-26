@@ -1,11 +1,11 @@
 import { and, eq, gte, inArray, isNull, or, sql } from "drizzle-orm"
 import { scheduleJob } from "../utils/jobTracker.js"
 import { db } from "../config/db.js"
-import { checklistInstances, checklistInstanceItems } from "../db/schema/index.js"
+import { checklistInstances, checklistInstanceImages, checklistInstanceItems } from "../db/schema/index.js"
 import { parentNotDeletedExpr } from "../modules/checklistInstances/checklistInstance.service.js"
 import { autoSubmit } from "../modules/checklistInstances/checklistInstanceActions.js"
 
-/** Hours after a run's last answer before it is handed in for whoever forgot. The submit reminder goes at one hour. */
+/** Hours after a run's last answer or photo before it is handed in for whoever forgot. The submit reminder goes at one hour. */
 export const AUTO_SUBMIT_HOURS = 2
 const BATCH_SIZE = 200
 const HOUR_MS = 3_600_000
@@ -23,6 +23,13 @@ export const autoSubmitForgottenRuns = async (now: Date = new Date()) => {
             inArray(checklistInstances.verificationStatus, ["NOT_SUBMITTED", "REJECTED"]),
             or(gte(checklistInstances.periodEnd, recentFrom), eq(checklistInstances.staysOpen, true)),
             parentNotDeletedExpr,
+            // Photos can come after the answers: someone still adding them gets the same hours.
+            sql`NOT EXISTS (
+                SELECT 1 FROM ${checklistInstanceImages} img
+                JOIN ${checklistInstanceItems} photoItem ON photoItem.id = img.checklistInstanceItemId
+                WHERE photoItem.instanceId = ${checklistInstances.id}
+                  AND img.createdAt > ${sql.param(answeredBefore, checklistInstanceImages.createdAt)}
+            )`,
         ))
         .groupBy(checklistInstances.id)
         .having(sql`SUM(CASE WHEN ${checklistInstanceItems.isDone} THEN 1 ELSE 0 END) = COUNT(*)

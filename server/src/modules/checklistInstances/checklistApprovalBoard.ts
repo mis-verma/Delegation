@@ -5,7 +5,7 @@ import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { isAdminOrPc } from "../../utils/roles.js"
 import { approvalCoverService } from "../approvalCover/approvalCover.service.js"
 import { headLooksAfterRunSql } from "./checklistHeadDepartments.js"
-import { buildMeta, countInstances, dayStartUtc, hydrateInstances, isHod, paginate, parentNotDeletedExpr, pendingApprovalScope } from "./checklistInstanceShared.js"
+import { buildMeta, countInstances, dayStartUtc, hydrateInstances, isHod, notAuditExpr, paginate, parentNotDeletedExpr, pendingApprovalScope } from "./checklistInstanceShared.js"
 import { addDays, orgLocalDate } from "./checklistReportRange.js"
 
 export type ApprovalResponseStatus = "pending" | "approved" | "sent_back"
@@ -41,6 +41,8 @@ const scopeOf = async (user: AccessTokenPayload, days: number) => {
     const from = dayStartUtc(addDays(orgLocalDate(Date.now()), 1 - days))
     const waiting = and(eq(checklistInstances.verificationStatus, "PENDING_APPROVAL"), mine)!
     const responded = and(
+        // An audit finishes on its marks, so only one sent in for approval before that belongs here.
+        or(notAuditExpr, waiting),
         inArray(checklistInstances.verificationStatus, [...RESPONDED]),
         parentNotDeletedExpr,
         or(gte(checklistInstances.periodStart, from), gte(checklistInstances.submittedAt, from), waiting),

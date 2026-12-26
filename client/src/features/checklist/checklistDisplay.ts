@@ -2,7 +2,7 @@ import { CircleDashed, Eye, Send, ShieldCheck, ShieldX, type LucideIcon } from '
 import type { ChecklistRecurrence } from '../../api/checklistDefinitions';
 import type { ChecklistVerificationStatus, ChecklistInstanceItem } from '../../api/checklistInstances';
 import type { StatusChipStatus } from '../../components/statusChip';
-import { isPointsScored, scoresOf } from './pointsScore';
+import { isFinishedOnMarks, isPointsScored, scoresOf } from './pointsScore';
 import { GOOD_FROM, FAIR_FROM } from '../../lib/scoreBands';
 import { ORG_TZ_OFFSET_MS, orgDayKey, startOfOrgDay } from './orgTime';
 import { formatClock12, formatDayMonth, formatDayMonthUtc, formatDayMonthYear, formatDayMonthYearUtc, formatDayTimeUtc, formatDayYearTime } from '../../lib/dateFormat';
@@ -81,7 +81,9 @@ export const VERIFICATION_CHIP: Record<ChecklistVerificationStatus, { icon: Luci
   REJECTED: { icon: ShieldX, tone: 'bg-alert' },
 };
 
-const verificationChipFor = (status: ChecklistVerificationStatus, isComplete: boolean): { icon: LucideIcon; tone: string; label: string } => {
+const verificationChipFor = (run: Pick<ViewableInstance, 'verificationStatus' | 'scoringMode' | 'verifiedAt'>, isComplete: boolean): { icon: LucideIcon; tone: string; label: string } => {
+  const status = run.verificationStatus;
+  if (isFinishedOnMarks(run)) return { icon: Send, tone: VERIFICATION_CHIP.APPROVED.tone, label: 'Submitted' };
   if (isComplete && status === 'NOT_SUBMITTED') return { icon: Send, tone: 'bg-warning', label: 'Ready to submit' };
   if (isComplete && status === 'REJECTED') return { icon: Send, tone: 'bg-warning', label: 'Fixed, submit again' };
   return { ...VERIFICATION_CHIP[status], label: VERIFICATION_STATUS_LABEL[status] };
@@ -347,7 +349,7 @@ export type InstanceView = {
   dueInDays: number | null;
 };
 
-type ViewableInstance = InstanceWindow & { items: ChecklistInstanceItem[]; verificationStatus: ChecklistVerificationStatus; completedFirstAt?: string | null; scoringMode?: string | null };
+type ViewableInstance = InstanceWindow & { items: ChecklistInstanceItem[]; verificationStatus: ChecklistVerificationStatus; completedFirstAt?: string | null; scoringMode?: string | null; verifiedAt?: string | null };
 
 export const getInstanceView = (instance: ViewableInstance, now: number = Date.now()): InstanceView => {
   const scores = scoresOf(instance);
@@ -368,7 +370,7 @@ export const getInstanceView = (instance: ViewableInstance, now: number = Date.n
     compliance: scores.compliance,
     scored: scores.scored,
     good: scores.good,
-    verification: verificationChipFor(instance.verificationStatus, isComplete),
+    verification: verificationChipFor(instance, isComplete),
     deadlineTime: formatDeadlineTime(instance),
     doneLate: isComplete && !!instance.completedFirstAt && new Date(instance.completedFirstAt).getTime() > instanceDeadline(instance),
     inLateWindow: isInstanceInLateWindow(instance, isComplete, now),

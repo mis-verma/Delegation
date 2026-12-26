@@ -19,7 +19,7 @@ import { LateWindowOverlay } from './LateWindowOverlay';
 import { SubmissionPreviewDialog } from './SubmissionPreviewDialog';
 import { AdminRunActionsDialog } from './AdminRunActionsDialog';
 import { RunStatusChips } from './RunStatusChips';
-import { revokeMsLeft } from './revokeWindow';
+import { takeBackMsLeft } from './revokeWindow';
 import { isPointsScored } from '../pointsScore';
 import { isDatedRecurrence } from '../recurrenceRegistry';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
@@ -72,7 +72,7 @@ export const ChecklistInstanceCard = memo(({ instance, assignees, storeName }: C
   const isSubmitter = !!user && instance.submittedBy === user.id;
   const submittedRun = !!instance.submittedAt && (instance.verificationStatus === 'PENDING_APPROVAL' || instance.verificationStatus === 'APPROVED');
   const canPreview = !!user && submittedRun && (isAdmin || isSubmitter || instance.assigneeIds.includes(user.id));
-  const submitterCanChange = isSubmitter && instance.verificationStatus === 'PENDING_APPROVAL' && revokeMsLeft(instance.submittedAt, now) > 0;
+  const submitterCanChange = takeBackMsLeft(instance, user?.id, now) > 0;
   const showAdminDialog = isAdmin && !isSubmitter;
   const canChange = showAdminDialog || submitterCanChange;
   const doneByOthers = (() => {

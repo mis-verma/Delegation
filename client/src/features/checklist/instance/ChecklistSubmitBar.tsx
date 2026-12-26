@@ -38,7 +38,7 @@ export const ChecklistSubmitButton = memo(function ChecklistSubmitButton({ submi
       onClick={submit.send}
     >
       <Send size={16} aria-hidden />
-      {resubmit ? 'Submit again' : 'Submit for approval'}
+      {resubmit ? 'Submit again' : submit.label}
     </Button>
   );
 });
