@@ -8,6 +8,7 @@ import { db } from "../config/db.js"
 import { users } from "../db/schema/core.js"
 import { tokenPredatesPasswordChange, type AccessTokenPayload } from "../middleware/auth/auth.js"
 import { createRedisPubSubClients } from "../config/redis.js"
+import { reportingDepartmentIdsOf } from "../modules/departments/departmentTeams.js"
 import { presenceService, HEARTBEAT_MS } from "../modules/presence/presence.service.js"
 
 let io: SocketIOServer | undefined;
@@ -77,6 +78,7 @@ export const initSocket =async (httpServer: HttpServer, useRedisAdapter: boolean
                 role: current.role,
                 departmentId: current.departmentId ?? undefined,
                 storeId: current.storeId ?? undefined,
+                reportingDepartmentIds: await reportingDepartmentIdsOf(current),
             } satisfies AccessTokenPayload;
             next();
         } catch (err) {
@@ -90,7 +92,7 @@ export const initSocket =async (httpServer: HttpServer, useRedisAdapter: boolean
         socket.join(userRoom(user.sub));
         void trimOldestSockets(user.sub);
         socket.join(`role:${user.role}`);
-        if (user.departmentId) socket.join(`department:${user.departmentId}`);
+        if (user.departmentId) socket.join([user.departmentId, ...(user.reportingDepartmentIds ?? [])].map((id) => `department:${id}`));
         if (user.storeId) socket.join(`store:${user.storeId}`)
 
         presenceService.markConnected(user.sub, socket.id);

@@ -15,13 +15,13 @@ import { resolveDepartmentIdsForStore } from "../../utils/reportScope.js"
 import { ticketNeedsHeadApproval, type ApprovalStage } from "../tickets/ticketApproval.js"
 import {
     additionalAssigneeIdsByTask, additionalAssigneeIdsOf, applyApprovalPlan, approvalBlockers, approvalRowsOf, approvalsByTask, approvalsOf, approveCompletion, canApproveNow, canDecideOnAssignment,
-    clearCompletion, completionPendingDepartments, countCompletionPending, countPending, departmentsNeedingApproval, departmentsNeedingCompletion, headDepartmentOf,
+    clearCompletion, completionPendingDepartments, countCompletionPending, countPending, departmentsNeedingApproval, departmentsNeedingCompletion,
     involvedDepartmentIds, markApproved, pendingDepartmentsFor, planApprovalRows, startCompletion, type ApprovalPlan,
 } from "./taskDepartmentApprovals.js"
 import { notificationService, notifySafely } from "../notifications/notification.service.js"
 import { auditService } from "../audit/audit.service.js"
 import { emitTaskEvent } from "../../sockets/taskEvent.js"
-import { isAdminOrPc, isDepartmentHeadRole, isOwnScopeRole } from "../../utils/roles.js"
+import { isAdminOrPc, isOwnScopeRole, leadsDepartment, ledDepartmentIds } from "../../utils/roles.js"
 import { NOT_DELETED, additionalAssigneeTaskIds, buildVisibilityCondition, assertCanVerify, buildMutationCondition, assertCanSetReviewers, assertFrontLineCanEdit } from "./taskAccess.js"
 import { peopleByIds, approverNames, tagsByTask, syncTaskTags, taskTagIds, syncTaskReviewers, reviewersByTask, replaceAdditionalAssignees, loadStatusUpdates } from "./taskRelations.js"
 import { dropTaskSummaries, complianceReport, ownerStats, summary, pendingApproval } from "./taskReports.js"
@@ -381,9 +381,10 @@ export const taskService = {
         const where = mutationCondition ? and(eq(tasks.id, id), mutationCondition, NOT_DELETED) : and(eq(tasks.id, id), NOT_DELETED);
 
         let [existing] = await db.select().from(tasks).where(where).limit(1);
-        if (!existing && (isDepartmentHeadRole(user.role)) && user.departmentId && isAssignmentOnly(input)) {
+        const led = ledDepartmentIds(user);
+        if (!existing && led.length && isAssignmentOnly(input)) {
             const [inDepartment] = await db.select().from(tasks)
-                .where(and(eq(tasks.id, id), eq(tasks.departmentId, user.departmentId), ne(tasks.status, "draft"), NOT_DELETED)).limit(1);
+                .where(and(eq(tasks.id, id), inArray(tasks.departmentId, led), ne(tasks.status, "draft"), NOT_DELETED)).limit(1);
             if (inDepartment) {
                 existing = inDepartment;
                 mutationCondition = undefined;
@@ -727,12 +728,12 @@ export const taskService = {
         const fromStatus = task.status;
         const stage: ApprovalStage = task.approvalStage ?? "PC";
         const completionPending = completionPendingDepartments(await approvalRowsOf(id));
-        const myDepartment = headDepartmentOf(user);
+        const led = ledDepartmentIds(user);
         const headStep = input.action === "APPROVE" && stage === "HOD" && user.role !== "ADMIN";
-        const perDepartment = headStep && completionPending.length > 0 && !!myDepartment;
+        const perDepartment = headStep && completionPending.length > 0 && led.length > 0;
         const outcome = { stageHandOff: false, stillWaiting: 0 };
         await db.transaction(async (tx) => {
-            if (perDepartment && await approveCompletion(tx, id, myDepartment!, user.sub) === 0) {
+            if (perDepartment && await approveCompletion(tx, id, led, user.sub) === 0) {
                 throw AppError.conflict("Someone approved this a moment ago. Open it again.")
             }
             outcome.stillWaiting = perDepartment ? await countCompletionPending(tx, id) : 0;
@@ -839,8 +840,8 @@ export const taskService = {
         }
         const rows = await approvalRowsOf(id);
         if (!canApproveNow(task, rows, user)) throw AppError.forbidden("Only the head of a department that still has to approve, the PC or an admin can send this on.");
-        const ownDepartment = isAdminOrPc(user.role) ? task.departmentId : headDepartmentOf(user);
-        if (!ownDepartment || task.departmentId !== ownDepartment) {
+        const ownDepartment = task.departmentId;
+        if (!ownDepartment || !(isAdminOrPc(user.role) || leadsDepartment(user, ownDepartment))) {
             throw AppError.badRequest("Only the head of the main department can send this to another team. Decline it instead, or ask the person who sent it.");
         }
         if (newDepartmentId === ownDepartment) throw AppError.badRequest("Pick a different team.");
@@ -870,7 +871,7 @@ export const taskService = {
         if (!task.awaitingHeadApproval) throw AppError.conflict("This delegation has already been approved.");
 
         const now = new Date();
-        const mine = isAdminOrPc(user.role) ? null : headDepartmentOf(user);
+        const mine = isAdminOrPc(user.role) ? null : ledDepartmentIds(user);
         const legacy = rows.length === 0;
         const { remaining } = await db.transaction(async (tx) => {
             if (!legacy && await markApproved(tx, id, user, mine) === 0) throw AppError.conflict("Someone approved this delegation a moment ago.");
@@ -911,7 +912,7 @@ export const taskService = {
         const [task] = await db.select().from(tasks).where(and(eq(tasks.id, id), NOT_DELETED)).limit(1);
         if (!task) throw AppError.notFound("Delegation not found");
         const isAdmin = user.role === "ADMIN";
-        if (!isAdmin && headDepartmentOf(user) !== departmentId) {
+        if (!isAdmin && !leadsDepartment(user, departmentId)) {
             throw AppError.forbidden("Only the head of that team or an admin can take the team off this delegation.");
         }
         if (task.category !== "delegation") throw AppError.badRequest("Only a delegation can have a team taken off.");
@@ -1003,8 +1004,8 @@ export const taskService = {
         if (!canDecideOnAssignment(task, rows, user)) throw AppError.forbidden("Only a department head involved in this delegation, the PC or an admin can reopen a declined delegation.");
 
         const now = new Date();
-        const mine = isAdminOrPc(user.role) ? null : headDepartmentOf(user);
-        const stillWaiting = pendingDepartmentsFor(rows).filter((d) => mine !== null && d !== mine).length;
+        const mine = isAdminOrPc(user.role) ? null : ledDepartmentIds(user);
+        const stillWaiting = pendingDepartmentsFor(rows).filter((d) => mine !== null && !mine.includes(d)).length;
         await db.transaction(async (tx) => {
             if (rows.length) await markApproved(tx, id, user, mine);
             const [result] = await tx.update(tasks).set({

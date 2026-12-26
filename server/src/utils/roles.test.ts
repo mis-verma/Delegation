@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import type { NextFunction, Request, Response } from "express"
-import { followsReviewedRuns, isAdminOrPc, isDepartmentHeadRole, isOwnScopeRole } from "./roles.js"
+import { followsReviewedRuns, isAdminOrPc, isDepartmentHeadRole, isOwnScopeRole, leadsDepartment, ledDepartmentIds } from "./roles.js"
 import { requireRole } from "../middleware/auth/auth.js"
 import { AppError } from "./AppError.js"
 
@@ -19,6 +19,17 @@ describe("role helpers", () => {
         for (const role of ["ADMIN", "PC", "OWNER", "AGENT", "USER", undefined]) {
             expect(isDepartmentHeadRole(role)).toBe(false)
         }
+    })
+
+    it("lets a head lead their own department and those that report to it, and nobody else any", () => {
+        const head = { role: "SENIOR", departmentId: "solan", reportingDepartmentIds: ["rohru"] }
+        expect(ledDepartmentIds(head)).toEqual(["solan", "rohru"])
+        expect(leadsDepartment(head, "rohru")).toBe(true)
+        expect(leadsDepartment(head, "audit")).toBe(false)
+        expect(leadsDepartment(head, null)).toBe(false)
+        expect(ledDepartmentIds({ role: "MANAGER", departmentId: "solan" })).toEqual(["solan"])
+        expect(ledDepartmentIds({ role: "MANAGER", departmentId: null, reportingDepartmentIds: ["rohru"] })).toEqual([])
+        for (const role of ["ADMIN", "PC", "AGENT", "USER"]) expect(ledDepartmentIds({ ...head, role })).toEqual([])
     })
 
     it("follows reviewed runs for heads and approval managers", () => {

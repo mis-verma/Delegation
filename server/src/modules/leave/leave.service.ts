@@ -6,6 +6,7 @@ import { departments, personLeaves, users } from "../../db/schema/core.js"
 import { tasks } from "../../db/schema/task.js"
 import { tickets } from "../../db/schema/ticket.js"
 import { AppError } from "../../utils/AppError.js"
+import { ledDepartmentIds } from "../../utils/roles.js"
 import { auditService } from "../audit/audit.service.js"
 import { notifySafely } from "../notifications/notificationCore.js"
 import { orgLocalDate } from "../checklistInstances/checklistReportRange.js"
@@ -23,7 +24,7 @@ const DAY_MS = 86_400_000
 
 const nameOf = (u: { firstName: string; lastName: string | null }) => `${u.firstName}${u.lastName ? ` ${u.lastName}` : ""}`
 
-const actorOf = (actor: AccessTokenPayload): LeaveActor => ({ sub: actor.sub, role: actor.role, departmentId: actor.departmentId ?? null })
+const actorOf = (actor: AccessTokenPayload): LeaveActor => ({ sub: actor.sub, role: actor.role, departmentId: actor.departmentId ?? null, reportingDepartmentIds: actor.reportingDepartmentIds })
 
 type Target = LeaveTarget & { firstName: string; lastName: string | null }
 
@@ -75,7 +76,7 @@ const openItemCounts = async (userIds: string[]) => {
 const scopeWhere = (actor: AccessTokenPayload) => {
     const scope = leaveScopeFor(actor.role)
     if (scope === "all") return undefined
-    if (scope === "department") return actor.departmentId ? eq(users.departmentId, actor.departmentId) : eq(users.id, actor.sub)
+    if (scope === "department") return actor.departmentId ? inArray(users.departmentId, ledDepartmentIds(actor)) : eq(users.id, actor.sub)
     const own = eq(personLeaves.userId, actor.sub)
     return actor.departmentId ? or(own, and(eq(users.departmentId, actor.departmentId), eq(personLeaves.status, "APPROVED"))) : own
 }

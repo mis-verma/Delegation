@@ -11,6 +11,7 @@ import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { resolveReportRange, bucketSql, utcSql, type ReportGroupBy } from "../checklistInstances/checklistReportRange.js"
 import { isAdminOrPc } from "../../utils/roles.js"
 import { dropScoreCache } from "../scores/scoreCache.js"
+import { inTeamOf } from "../departments/departmentTeams.js"
 import { NOT_DELETED, NOT_GATED, round1 } from "./ticketShared.js"
 import { visibilityFilter } from "./ticketAccess.js"
 import { ticketBucketCondition } from "./ticketListQuery.js"
@@ -121,7 +122,7 @@ export const tatReport = async (groupBy: ReportGroupBy, from?: string, to?: stri
   const range = resolveReportRange(groupBy, from, to)
 
   const scope: SQL[] = [sql`tickets.deletedAt IS NULL`, sql`tickets.declinedAt IS NULL`]
-  if (departmentId) scope.push(sql`tickets.departmentId = ${departmentId}`)
+  if (departmentId) scope.push(inTeamOf(sql`tickets.departmentId`, departmentId))
   if (storeId) scope.push(sql`tickets.storeId = ${storeId}`)
 
   const closedWhere = sql`WHERE ${sql.join([
@@ -223,7 +224,7 @@ export const tatReport = async (groupBy: ReportGroupBy, from?: string, to?: stri
 
 export const ownerStats = async (scope: "department" | "store" | "user" | "org", from?: string, to?: string, departmentId?: string, storeId?: string): Promise<OwnerStatsRow[]> => {
   const scopeConditions: SQL[] = []
-  if (departmentId) scopeConditions.push(sql`tickets.departmentId = ${departmentId}`)
+  if (departmentId) scopeConditions.push(inTeamOf(sql`tickets.departmentId`, departmentId))
   if (storeId) scopeConditions.push(sql`tickets.storeId = ${storeId}`)
   const window = { from: from ? new Date(from) : undefined, to: to ? new Date(to) : undefined }
 

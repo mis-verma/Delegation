@@ -1,9 +1,8 @@
 import type { ChecklistInstance } from '../../api/checklistInstances';
 import type { Role } from '../../api/auth';
+import { isHeadRole } from '../../lib/departmentHead';
 
 type StageFields = Pick<ChecklistInstance, 'verificationStatus' | 'approvalStage' | 'hodApprovedAt'>;
-
-export const isHeadRole = (role: Role | undefined) => role === 'MANAGER' || role === 'SENIOR';
 
 /** Where a waiting run stands with the department head. Nothing to say when it only ever needed the PC. */
 export const stageNote = (run: StageFields): string | null => {

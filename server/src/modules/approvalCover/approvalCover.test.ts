@@ -64,12 +64,13 @@ describe("coverCanVerify", () => {
 
 describe("borrowAuthority", () => {
     it("keeps the real person but borrows role and department, and never lends Admin", () => {
-        const me = { sub: "delegate-1", role: "SENIOR" as const, departmentId: "dept-a", storeId: "store-a" }
-        const head = borrowAuthority(me, { id: "h1", role: "MANAGER", departmentId: "dept-b", storeId: null })
-        expect(head).toMatchObject({ sub: "delegate-1", role: "MANAGER", departmentId: "dept-b" })
+        const me = { sub: "delegate-1", role: "SENIOR" as const, departmentId: "dept-a", storeId: "store-a", reportingDepartmentIds: ["dept-mine"] }
+        const head = borrowAuthority(me, { id: "h1", role: "MANAGER", departmentId: "dept-b", storeId: null, reportingDepartmentIds: ["dept-c"] })
+        expect(head).toMatchObject({ sub: "delegate-1", role: "MANAGER", departmentId: "dept-b", reportingDepartmentIds: ["dept-c"] })
         expect(head.storeId).toBeUndefined()
         const admin = borrowAuthority(me, { id: "a1", role: "ADMIN", departmentId: null, storeId: null })
         expect(admin.role).toBe("PC")
+        expect(admin.reportingDepartmentIds).toBeUndefined()
         expect(admin.sub).toBe("delegate-1")
     })
 })

@@ -6,6 +6,7 @@ import { users, departments, stores, categories, categorySubcategories } from ".
 import { and, gte, lte, eq, ne, or, inArray, isNull, isNotNull, desc, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 import type { CsvColumn } from "../../utils/csv.js";
+import { inTeamOf } from "../departments/departmentTeams.js";
 import { formatClock } from "../checklistDefinitions/lateWindow.js";
 
 export type ReportModule = "tickets" | "tasks" | "checklists";
@@ -126,7 +127,7 @@ export const ticketWhere = (from?: string, to?: string, extra?: TaskExportFilter
         isNull(tickets.deletedAt),
         from ? gte(tickets.createdAt, new Date(from)) : undefined,
         to ? lte(tickets.createdAt, new Date(to)) : undefined,
-        extra?.departmentId ? eq(tickets.departmentId, extra.departmentId) : undefined,
+        extra?.departmentId ? inTeamOf(tickets.departmentId, extra.departmentId) : undefined,
         extra?.storeId ? eq(tickets.storeId, extra.storeId) : undefined,
         extra?.status ? eq(tickets.status, extra.status.toUpperCase() as (typeof tickets.status.enumValues)[number]) : undefined,
         extra?.priority?.length ? inArray(tickets.priority, extra.priority.map((p) => p.toUpperCase()) as (typeof tickets.priority.enumValues)[number][]) : undefined,
@@ -150,7 +151,7 @@ export const taskWhere = (from?: string, to?: string, extra?: TaskExportFilters)
     }
     if (extra?.status) conditions.push(eq(tasks.status, extra.status as (typeof tasks.status.enumValues)[number]));
     if (extra?.priority?.length) conditions.push(inArray(tasks.priority, extra.priority as (typeof tasks.priority.enumValues)[number][]));
-    if (extra?.departmentId) conditions.push(eq(tasks.departmentId, extra.departmentId));
+    if (extra?.departmentId) conditions.push(inTeamOf(tasks.departmentId, extra.departmentId));
 
     if (extra?.assigneeIds?.length) {
         conditions.push(or(

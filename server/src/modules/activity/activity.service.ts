@@ -5,7 +5,7 @@ import { taskAdditionalAssignees, taskStatusUpdates, tasks } from "../../db/sche
 import { ticketStatusUpdates, tickets } from "../../db/schema/ticket.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { AppError } from "../../utils/AppError.js"
-import { isAdminOrPc } from "../../utils/roles.js"
+import { isAdminOrPc, leadsDepartment } from "../../utils/roles.js"
 import { isInvolvedHead } from "../tasks/taskDepartmentApprovals.js"
 
 export type ActivityEntity = "Task" | "Ticket"
@@ -118,7 +118,7 @@ export const activityService = {
 
         const orgWide = isAdminOrPc(viewer.role)
         let allowed = orgWide || entity.userId === viewer.sub || entity.assigneeId === viewer.sub
-            || (isHod(viewer.role) && !!viewer.departmentId && viewer.departmentId === entity.departmentId)
+            || leadsDepartment(viewer, entity.departmentId)
 
         if (!allowed && entityType === "Task") {
             const [extra] = await db.select({ id: taskAdditionalAssignees.id })

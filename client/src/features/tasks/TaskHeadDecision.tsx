@@ -8,6 +8,7 @@ import { HeadApprovedBanner } from '../tickets/detail/HeadApprovedBanner';
 import { HeadDecisionPanel } from '../tickets/detail/HeadDecisionPanel';
 import { useApproveTaskAssignmentMutation, useDeclineTaskMutation, useRemoveTaskTeamMutation, useReopenDeclinedTaskMutation } from './hook';
 import { canApproveTaskNow, canDecideOnTask, taskFlowState } from './taskFlow';
+import { leadsDepartment } from '../../lib/departmentHead';
 import type { Task } from '../../api/task';
 import type { Department } from '../../api/departments';
 
@@ -36,16 +37,15 @@ export const TaskHeadDecision = ({ task, departmentName, departments, nameOf }: 
     name: departments?.find((d) => d.id === a.departmentId)?.name ?? 'Department',
     approved: a.status === 'approved',
     approverName: a.approver ? a.approver.firstName : undefined,
-    mine: !!user?.departmentId && a.departmentId === user.departmentId,
+    mine: leadsDepartment(user, a.departmentId),
   }));
   const isLeadership = user?.role === 'ADMIN' || user?.role === 'PC';
   const canDeclineLive = canDecide && headApproved && LIVE_STATUSES.includes(task.status) && (isLeadership || task.userId !== user?.id);
 
-  const isHead = user?.role === 'MANAGER' || user?.role === 'SENIOR';
   const removableTeams = !declined && LIVE_STATUSES.includes(task.status)
     ? (task.departmentApprovals ?? [])
       .filter((a) => a.departmentId !== task.departmentId)
-      .filter((a) => user?.role === 'ADMIN' || (isHead && a.departmentId === user?.departmentId))
+      .filter((a) => user?.role === 'ADMIN' || leadsDepartment(user, a.departmentId))
       .map((a) => ({ id: a.departmentId, name: departments?.find((d) => d.id === a.departmentId)?.name ?? 'that team' }))
     : [];
   const removeTeam = async (team: { id: string; name: string }) => {

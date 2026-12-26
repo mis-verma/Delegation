@@ -83,8 +83,8 @@ export const approvalTatService = {
         const offsetMs = env.CHECKLIST_TIMEZONE_OFFSET_MINUTES * 60_000
         const from = new Date(Date.parse(`${fromDay}T00:00:00.000Z`) - offsetMs)
         const to = new Date(Date.parse(`${toDay}T00:00:00.000Z`) + DAY_MS - offsetMs)
-        const taskDept: SQL | undefined = departmentId ? eq(tasks.departmentId, departmentId) : undefined
-        const ticketDept: SQL | undefined = departmentId ? eq(tickets.departmentId, departmentId) : undefined
+        const taskDept: SQL | undefined = departmentId ? inTeamOf(tasks.departmentId, departmentId) : undefined
+        const ticketDept: SQL | undefined = departmentId ? inTeamOf(tickets.departmentId, departmentId) : undefined
         const runDept: SQL | undefined = departmentId
             ? sql`EXISTS (SELECT 1 FROM ${checklistInstanceAssignees} a JOIN ${users} u ON u.id = a.userId WHERE a.instanceId = ${checklistInstances.id} AND ${inTeamOf(sql`u.departmentId`, departmentId)})`
             : undefined
@@ -143,11 +143,11 @@ export const approvalTatService = {
         const notMyTicket: SQL | undefined = viewerPcId ? or(isNull(tickets.assigneeId), ne(tickets.assigneeId, viewerPcId)) : undefined
         const notCoordinatorRun: SQL | undefined = viewerPcId ? sql`NOT ${coordinatorRunSql}` : undefined
         const taskDept: SQL | undefined = and(
-            departmentId ? eq(tasks.departmentId, departmentId) : undefined,
+            departmentId ? inTeamOf(tasks.departmentId, departmentId) : undefined,
             storeId ? sql`EXISTS (SELECT 1 FROM ${users} u WHERE u.id = ${tasks.assigneeId} AND u.storeId = ${storeId})` : undefined,
         )
         const ticketDept: SQL | undefined = and(
-            departmentId ? eq(tickets.departmentId, departmentId) : undefined,
+            departmentId ? inTeamOf(tickets.departmentId, departmentId) : undefined,
             storeId ? eq(tickets.storeId, storeId) : undefined,
         )
         const runDept: SQL | undefined = and(

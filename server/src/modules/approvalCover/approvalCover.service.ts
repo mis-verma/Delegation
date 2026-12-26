@@ -6,13 +6,14 @@ import { auditLogs, departments, personLeaves, users, type Role } from "../../db
 import { approvalCovers } from "../../db/schema/approvalCover.js"
 import { AppError } from "../../utils/AppError.js"
 import { auditService } from "../audit/audit.service.js"
+import { reportingDepartmentIdsOf } from "../departments/departmentTeams.js"
 import { notifySafely } from "../notifications/notificationCore.js"
 import { orgLocalDate } from "../checklistInstances/checklistReportRange.js"
 import { notifyCoverRestored, notifyCoverStarted, notifyCoverStopped } from "./approvalCoverNotifications.js"
 import { COVER_ELIGIBLE_ROLES, MAX_ACTIVE_COVERS_GIVEN, RESTORE_WINDOW_MS, isCoverEligibleRole, validateCoverWindow } from "./approvalCoverRules.js"
 import type { CreateApprovalCoverInput } from "./approvalCover.validation.js"
 
-export type CoverApprover = { id: string; role: Role; departmentId: string | null; storeId: string | null }
+export type CoverApprover = { id: string; role: Role; departmentId: string | null; storeId: string | null; reportingDepartmentIds: string[] }
 
 type Actor = { sub: string; role: Role }
 
@@ -52,7 +53,7 @@ const awayFor = async (userIds: string[], now: Date): Promise<Map<string, CoverA
 
 export const approvalCoverService = {
     async activeCoversFor(toUserId: string, now: Date = new Date()): Promise<CoverApprover[]> {
-        return db
+        const rows = await db
             .select({ id: users.id, role: users.role, departmentId: users.departmentId, storeId: users.storeId })
             .from(approvalCovers)
             .innerJoin(users, eq(users.id, approvalCovers.fromUserId))
@@ -63,6 +64,7 @@ export const approvalCoverService = {
                 gte(approvalCovers.endsAt, now),
                 eq(users.isActive, true),
             ))
+        return Promise.all(rows.map(async (row) => ({ ...row, reportingDepartmentIds: await reportingDepartmentIdsOf(row) })))
     },
 
     async expandWithDelegates(userIds: string[], now: Date = new Date()): Promise<string[]> {

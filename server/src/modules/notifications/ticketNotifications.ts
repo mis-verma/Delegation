@@ -2,6 +2,7 @@ import { db } from '../../config/db.js';
 import { departments, notifications, users } from '../../db/schema/core.js';
 import { tickets } from '../../db/schema/index.js';
 import { eq, and, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
+import { departmentHeadIds } from '../departments/departmentTeams.js';
 import { nextStepLine, unclaimedHeadNotice } from './claimMessages.js';
 import { notifyMany, formatWaiting, activeVerifierIds, activeEscalationIds, type VerifiableEntity } from './notificationCore.js';
 
@@ -19,11 +20,8 @@ export const notifyTicketAssigned = async (ticket: { _id: string; title: string;
   });
 
   if (!ticket.departmentId) return sent;
-  const heads = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), eq(users.departmentId, ticket.departmentId.toString()), eq(users.isActive, true)));
-  const headIds = heads.map((h) => h.id).filter((id) => id !== assigneeId);
+  const heads = await departmentHeadIds([ticket.departmentId]);
+  const headIds = heads.filter((id) => id !== assigneeId);
   const toHeads = await notifyMany(headIds, {
     type: 'TICKET_TO_DEPARTMENT',
     title: 'Ticket sent to your department',
@@ -73,11 +71,11 @@ export const notifyAssigneeMovedTeam = async (personId: string, oldDepartmentId:
   const [person, newTeam, heads] = await Promise.all([
     db.select({ firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.id, personId)).limit(1),
     newDepartmentId ? db.select({ name: departments.name }).from(departments).where(eq(departments.id, newDepartmentId)).limit(1) : Promise.resolve([]),
-    db.select({ id: users.id }).from(users).where(and(inArray(users.role, ['MANAGER', 'SENIOR']), eq(users.departmentId, oldDepartmentId), eq(users.isActive, true), ne(users.id, personId))),
+    departmentHeadIds([oldDepartmentId], [personId]),
   ]);
   const name = person[0] ? `${person[0].firstName}${person[0].lastName ? ` ${person[0].lastName}` : ''}` : 'Someone';
   const where = newTeam[0]?.name ? `moved to ${newTeam[0].name}` : 'left your team';
-  return notifyMany(heads.map((h) => h.id), {
+  return notifyMany(heads, {
     type: 'TICKET_ASSIGNEE_MOVED',
     title: 'A teammate changed teams',
     message: `${name} ${where}. ${count} open ${count === 1 ? 'ticket is' : 'tickets are'} still assigned to them. Open ${count === 1 ? 'it' : 'them'} and pick someone new.`,
@@ -102,11 +100,8 @@ export const notifyTicketAwaitingHead = async (ticket: { _id: string; title: str
   if (!ticket.departmentId) return [];
   const raiserId = ticket.userId ? ticket.userId.toString() : null;
   const raiserLine = await personLine(raiserId);
-  const heads = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), eq(users.departmentId, ticket.departmentId.toString()), eq(users.isActive, true)));
-  return notifyMany(heads.map((h) => h.id).filter((id) => id !== raiserId), {
+  const heads = await departmentHeadIds([ticket.departmentId]);
+  return notifyMany(heads.filter((id) => id !== raiserId), {
     type: 'TICKET_AWAITING_HEAD',
     title: 'New ticket needs your approval',
     message: `${raiserLine ?? 'Someone'} sent you "${ticket.title}". Approve it and pick who does it, send it to the right team, or decline it.`,
@@ -118,12 +113,9 @@ export const notifyHeadDecisionReminder = async (ticket: { _id: string; title: s
   if (!ticket.departmentId) return [];
   const raiserId = ticket.userId ? ticket.userId.toString() : null;
   const heads = ticket.headClaimedBy
-    ? [{ id: ticket.headClaimedBy }]
-    : await db
-      .select({ id: users.id })
-      .from(users)
-      .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), eq(users.departmentId, ticket.departmentId.toString()), eq(users.isActive, true)));
-  return notifyMany(heads.map((h) => h.id).filter((id) => id !== raiserId), {
+    ? [ticket.headClaimedBy]
+    : await departmentHeadIds([ticket.departmentId]);
+  return notifyMany(heads.filter((id) => id !== raiserId), {
     type: 'TICKET_AWAITING_HEAD_REMINDER',
     title: ticket.headClaimedBy ? 'You claimed a ticket, assign it' : 'A ticket is waiting for your decision',
     message: ticket.headClaimedBy
@@ -217,11 +209,7 @@ export const notifyTicketDeclined = async (ticket: { _id: string; title: string;
 export const notifyTicketUnassigned = async (ticket: { _id: string; title: string; departmentId?: string | null }, actorId: string) => {
   let recipientIds: string[] = [];
   if (ticket.departmentId) {
-    const heads = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), eq(users.departmentId, ticket.departmentId.toString()), eq(users.isActive, true)));
-    recipientIds = heads.map((h) => h.id);
+    recipientIds = await departmentHeadIds([ticket.departmentId]);
   }
   if (!recipientIds.length) recipientIds = await activeVerifierIds();
   recipientIds = recipientIds.filter((id) => id !== actorId);
@@ -288,10 +276,8 @@ export const notifyTicketClaimed = async (ticket: { _id: string; title: string; 
     ne(notifications.recipientId, claimerId),
     eq(notifications.isRead, false),
   ));
-  const heads = ticket.departmentId
-    ? await db.select({ id: users.id }).from(users).where(and(inArray(users.role, ['MANAGER', 'SENIOR']), eq(users.departmentId, ticket.departmentId), eq(users.isActive, true)))
-    : [];
-  const recipientIds = [...new Set([ticket.userId, ...heads.map((h) => h.id)])].filter((id) => id !== claimerId);
+  const heads = ticket.departmentId ? await departmentHeadIds([ticket.departmentId]) : [];
+  const recipientIds = [...new Set([ticket.userId, ...heads])].filter((id) => id !== claimerId);
   const claimer = await personLine(claimerId);
   return notifyMany(recipientIds, {
     type: 'TICKET_CLAIMED',
@@ -301,13 +287,6 @@ export const notifyTicketClaimed = async (ticket: { _id: string; title: string; 
   });
 }
 
-const departmentHeadIds = async (departmentId: string | null | undefined) => {
-  if (!departmentId) return [];
-  const heads = await db.select({ id: users.id }).from(users)
-    .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), eq(users.departmentId, departmentId), eq(users.isActive, true)));
-  return heads.map((h) => h.id);
-};
-
 /**
  * A ticket was approved but nobody has claimed it yet. Given to a person: remind them, and tell the heads who
  * is holding it up. Open to the team: tell the heads, so they can give it to someone.
@@ -316,7 +295,7 @@ export const notifyTicketClaimReminder = async (ticket: { _id: string; title: st
   const ticketId = ticket._id.toString();
   const waited = formatWaiting(hoursWaiting);
   const assigneeId = ticket.assigneeId?.toString() ?? null;
-  let heads = await departmentHeadIds(ticket.departmentId);
+  let heads = ticket.departmentId ? await departmentHeadIds([ticket.departmentId]) : [];
   if (!heads.length) heads = await activeVerifierIds();
   heads = heads.filter((id) => id !== assigneeId);
   const sent = [];
@@ -356,11 +335,7 @@ export const notifyTicketOnHold = async (entity: VerifiableEntity, remark: strin
 export const notifyTicketDueSoon = async (ticket: { _id: string; title: string; assigneeId?: string | null; departmentId?: string | null; minutesLeft: number; dueAt: string }) => {
   let recipientIds: string[] = ticket.assigneeId ? [ticket.assigneeId] : [];
   if (!recipientIds.length && ticket.departmentId) {
-    const heads = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), eq(users.departmentId, ticket.departmentId), eq(users.isActive, true)));
-    recipientIds = heads.map((h) => h.id);
+    recipientIds = await departmentHeadIds([ticket.departmentId]);
   }
   return notifyMany(recipientIds, {
     type: 'TICKET_DUE_SOON',
@@ -373,11 +348,7 @@ export const notifyTicketDueSoon = async (ticket: { _id: string; title: string; 
 export const notifyTicketOverdue = async (ticket: { _id: string; title: string; assigneeId?: string | null; departmentId?: string | null }) => {
   const recipientIds: string[] = ticket.assigneeId ? [ticket.assigneeId] : [];
   if (!ticket.assigneeId && ticket.departmentId) {
-    const heads = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(and(inArray(users.role, ['MANAGER', 'SENIOR']), eq(users.departmentId, ticket.departmentId), eq(users.isActive, true)));
-    recipientIds.push(...heads.map((h) => h.id));
+    recipientIds.push(...await departmentHeadIds([ticket.departmentId]));
   }
   return notifyMany(recipientIds, {
     type: 'TICKET_OVERDUE',

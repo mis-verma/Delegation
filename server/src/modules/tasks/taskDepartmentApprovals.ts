@@ -2,12 +2,13 @@ import { db } from "../../config/db.js"
 import { taskDepartmentApprovals, taskAdditionalAssignees } from "../../db/schema/index.js"
 import { users } from "../../db/schema/core.js"
 import { and, eq, inArray, ne } from "drizzle-orm"
-import { activeDepartmentHeadIds, ticketNeedsHeadApproval } from "../tickets/ticketApproval.js"
-import { isAdminOrPc, isDepartmentHeadRole } from "../../utils/roles.js"
+import { departmentHeadIds } from "../departments/departmentTeams.js"
+import { ticketNeedsHeadApproval } from "../tickets/ticketApproval.js"
+import { isAdminOrPc, leadsDepartment, ledDepartmentIds, type DepartmentLead } from "../../utils/roles.js"
 import { peopleByIds } from "./taskRelations.js"
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
-type Actor = { sub: string; role: string; departmentId?: string | null }
+type Actor = DepartmentLead & { sub: string }
 
 export type ApprovalRow = typeof taskDepartmentApprovals.$inferSelect
 
@@ -80,9 +81,6 @@ export const applyApprovalPlan = async (tx: Tx, taskId: string, plan: ApprovalPl
     }
 }
 
-export const headDepartmentOf = (user: Actor): string | null =>
-    isDepartmentHeadRole(user.role) && user.departmentId ? user.departmentId : null
-
 export const pendingDepartmentsFor = (rows: ApprovalRow[]): string[] =>
     rows.filter((r) => r.status === "pending").map((r) => r.departmentId)
 
@@ -92,10 +90,9 @@ export const approvalBlockers = (
     user: Actor,
 ): string[] => {
     if (user.role === "ADMIN" || isAdminOrPc(user.role)) return []
-    const mine = headDepartmentOf(user)
     const pending = pendingDepartmentsFor(rows)
-    if (!pending.length) return !mine || mine !== task.departmentId ? ["*"] : []
-    return pending.filter((d) => d !== mine)
+    if (!pending.length) return leadsDepartment(user, task.departmentId) ? [] : ["*"]
+    return pending.filter((d) => !leadsDepartment(user, d))
 }
 
 export const canDecideOnAssignment = (
@@ -104,10 +101,7 @@ export const canDecideOnAssignment = (
     user: Actor,
 ): boolean => {
     if (isAdminOrPc(user.role)) return true
-    const mine = headDepartmentOf(user)
-    if (!mine) return false
-    if (rows.length === 0) return mine === task.departmentId
-    return rows.some((r) => r.departmentId === mine) || mine === task.departmentId
+    return leadsDepartment(user, task.departmentId) || rows.some((r) => leadsDepartment(user, r.departmentId))
 }
 
 export const canApproveNow = (
@@ -116,15 +110,13 @@ export const canApproveNow = (
     user: Actor,
 ): boolean => {
     if (isAdminOrPc(user.role)) return true
-    const mine = headDepartmentOf(user)
-    if (!mine) return false
-    if (rows.length === 0) return mine === task.departmentId
-    return rows.some((r) => r.status === "pending" && r.departmentId === mine)
+    if (rows.length === 0) return leadsDepartment(user, task.departmentId)
+    return rows.some((r) => r.status === "pending" && leadsDepartment(user, r.departmentId))
 }
 
-export const markApproved = async (tx: Tx, taskId: string, user: Actor, onlyDepartmentId: string | null): Promise<number> => {
+export const markApproved = async (tx: Tx, taskId: string, user: Actor, onlyDepartmentIds: string[] | null): Promise<number> => {
     const conditions = [eq(taskDepartmentApprovals.taskId, taskId), eq(taskDepartmentApprovals.status, "pending")]
-    if (onlyDepartmentId) conditions.push(eq(taskDepartmentApprovals.departmentId, onlyDepartmentId))
+    if (onlyDepartmentIds) conditions.push(inArray(taskDepartmentApprovals.departmentId, onlyDepartmentIds))
     const [result] = await tx.update(taskDepartmentApprovals)
         .set({ status: "approved", decidedBy: user.sub, decidedAt: new Date() })
         .where(and(...conditions))
@@ -144,7 +136,7 @@ export const departmentsNeedingCompletion = async (
 ): Promise<string[]> => {
     const checks = await Promise.all(involvedDepartmentIds.map(async (departmentId) => ({
         departmentId,
-        heads: (await activeDepartmentHeadIds(departmentId, excludedPeopleIds)).length,
+        heads: (await departmentHeadIds([departmentId], excludedPeopleIds)).length,
     })))
     return checks.filter((c) => c.heads > 0).map((c) => c.departmentId)
 }
@@ -177,12 +169,12 @@ export const clearCompletion = async (tx: Tx, taskId: string) => {
         .where(and(eq(taskDepartmentApprovals.taskId, taskId), ne(taskDepartmentApprovals.completionStatus, "none")))
 }
 
-export const approveCompletion = async (tx: Tx, taskId: string, departmentId: string, userId: string): Promise<number> => {
+export const approveCompletion = async (tx: Tx, taskId: string, departmentIds: string[], userId: string): Promise<number> => {
     const [result] = await tx.update(taskDepartmentApprovals)
         .set({ completionStatus: "approved", completionBy: userId, completionAt: new Date() })
         .where(and(
             eq(taskDepartmentApprovals.taskId, taskId),
-            eq(taskDepartmentApprovals.departmentId, departmentId),
+            inArray(taskDepartmentApprovals.departmentId, departmentIds),
             eq(taskDepartmentApprovals.completionStatus, "pending"),
         ))
     return result.affectedRows
@@ -193,10 +185,10 @@ export const countCompletionPending = async (tx: Tx, taskId: string): Promise<nu
         .where(and(eq(taskDepartmentApprovals.taskId, taskId), eq(taskDepartmentApprovals.completionStatus, "pending")))).length
 
 export const isInvolvedHead = async (taskId: string, user: Actor): Promise<boolean> => {
-    const mine = headDepartmentOf(user)
-    if (!mine) return false
+    const led = ledDepartmentIds(user)
+    if (!led.length) return false
     const [row] = await db.select({ id: taskDepartmentApprovals.id }).from(taskDepartmentApprovals)
-        .where(and(eq(taskDepartmentApprovals.taskId, taskId), eq(taskDepartmentApprovals.departmentId, mine)))
+        .where(and(eq(taskDepartmentApprovals.taskId, taskId), inArray(taskDepartmentApprovals.departmentId, led)))
         .limit(1)
     return !!row
 }
@@ -205,10 +197,7 @@ export const canApproveCompletion = (
     task: { userId: string },
     rows: ApprovalRow[],
     user: Actor,
-): boolean => {
-    const mine = headDepartmentOf(user)
-    return !!mine && task.userId !== user.sub && completionPendingDepartments(rows).includes(mine)
-}
+): boolean => task.userId !== user.sub && completionPendingDepartments(rows).some((d) => leadsDepartment(user, d))
 
 export const approvalsByTask = async (taskIds: string[]) => {
     const byTask = new Map<string, {

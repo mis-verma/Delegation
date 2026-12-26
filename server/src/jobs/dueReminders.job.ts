@@ -13,7 +13,7 @@ import { sendPendingNotices } from '../modules/checklistInstances/pendingNotice.
 import { formatClock } from '../modules/checklistDefinitions/lateWindow.js';
 import { utcSql } from '../modules/checklistInstances/checklistReportRange.js';
 import { clockParts } from "../utils/clock.js"
-import { activeDepartmentHeadIds } from '../modules/tickets/ticketApproval.js';
+import { departmentHeadIds } from '../modules/departments/departmentTeams.js';
 import { AWAITING_CLAIM } from '../modules/tickets/ticketShared.js';
 import { leaveUserIdsOn } from '../modules/leave/leaveLookup.js';
 import { orgLocalDate } from '../modules/checklistInstances/checklistReportRange.js';
@@ -303,7 +303,7 @@ const headsAllOnLeaveCheck = (now: Date) => {
     if (!departmentId) return false;
     const cached = known.get(departmentId);
     if (cached !== undefined) return cached;
-    const heads = await activeDepartmentHeadIds(departmentId, []);
+    const heads = await departmentHeadIds([departmentId]);
     const away = heads.length ? await leaveUserIdsOn(orgLocalDate(now), heads) : new Set<string>();
     const result = heads.length > 0 && away.size >= heads.length;
     known.set(departmentId, result);

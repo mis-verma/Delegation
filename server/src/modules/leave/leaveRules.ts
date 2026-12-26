@@ -1,6 +1,6 @@
-import { isAdminOrPc } from "../../utils/roles.js"
+import { isAdminOrPc, isDepartmentHeadRole, leadsDepartment } from "../../utils/roles.js"
 
-export type LeaveActor = { sub: string; role: string; departmentId: string | null }
+export type LeaveActor = { sub: string; role: string; departmentId: string | null; reportingDepartmentIds?: string[] }
 export type LeaveTarget = { id: string; role: string; departmentId: string | null; isActive: boolean }
 
 // No practical limit on how long leave can be; a year only catches a mistyped year (2062 for 2026).
@@ -35,7 +35,7 @@ export type LeaveStatus = "PENDING" | "PENDING_FINAL" | "APPROVED" | "DECLINED"
 export type LeaveScope = "all" | "department" | "own"
 
 export const leaveScopeFor = (role: string): LeaveScope =>
-    role === "ADMIN" || role === "PC" || role === "OWNER" ? "all" : role === "MANAGER" || role === "SENIOR" ? "department" : "own"
+    role === "ADMIN" || role === "PC" || role === "OWNER" ? "all" : isDepartmentHeadRole(role) ? "department" : "own"
 
 export const canAskForOwnLeave = (actor: LeaveActor, target: LeaveTarget): boolean =>
     target.id === actor.sub && target.isActive && actor.role !== "OWNER"
@@ -56,10 +56,9 @@ export const canRemoveLeave = (actor: LeaveActor, target: LeaveTarget, leave: { 
 export const canManageLeave = (actor: LeaveActor, target: LeaveTarget): boolean => {
     if (!target.isActive || target.role === "OWNER") return false
     if (actor.role === "ADMIN" || actor.role === "PC") return true
-    if (actor.role !== "MANAGER" && actor.role !== "SENIOR") return false
     if (target.id === actor.sub) return false
     if (target.role === "ADMIN" || target.role === "PC") return false
-    return !!actor.departmentId && actor.departmentId === target.departmentId
+    return leadsDepartment(actor, target.departmentId)
 }
 
 const HOUR_MS = 3_600_000

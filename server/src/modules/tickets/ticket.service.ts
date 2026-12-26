@@ -22,7 +22,8 @@ import { resolveReportScope } from "../../utils/reportScope.js"
 import { notificationService, notifySafely } from "../notifications/notification.service.js"
 import { settingsService } from "../settings/settings.service.js"
 import { canApproveAssignment, isDepartmentHead, resolveGateDepartment, ticketNeedsHeadApproval } from "./ticketApproval.js"
-import { isAdminOrPc, isDepartmentHeadRole, isOwnScopeRole } from "../../utils/roles.js"
+import { isAdminOrPc, isOwnScopeRole } from "../../utils/roles.js"
+import { inTeamOf } from "../departments/departmentTeams.js"
 import { type TicketRow, NOT_DELETED, CLAIM_POOL, AWAITING_CLAIM, assertAssignableUser, awaitingAssigneeClaim, awaitingClaim, claimHandOff, deriveTatDueAt, headClaimBlock, inClaimPool, overdueAtHandOver } from "./ticketShared.js"
 import { visibilityFilter, assertCanVerify, assertCanMutate, isVerifierRole, assertCanSetReviewers } from "./ticketAccess.js"
 import { syncTicketTags, ticketTagIds, ticketReviewerIds, syncTicketReviewers, populateTickets, getPopulatedTicket, getTicketChecklistsWithItems } from "./ticketRelations.js"
@@ -87,7 +88,7 @@ export const ticketService = {
     if (sla) {
       conditions.push(eq(tickets.awaitingHeadApproval, false), isNull(tickets.declinedAt))
       const scope = resolveReportScope(user, {})
-      if (scope.departmentId) conditions.push(eq(tickets.departmentId, scope.departmentId))
+      if (scope.departmentId) conditions.push(inTeamOf(tickets.departmentId, scope.departmentId))
       if (scope.storeId) conditions.push(eq(tickets.storeId, scope.storeId))
     }
     if (sla === "overdue_open") conditions.push(eq(tickets.isOverdue, true), ne(tickets.status, "CLOSED"), ne(tickets.status, "PENDING_APPROVAL"))
@@ -776,8 +777,7 @@ export const ticketService = {
   async decline(id: string, reason: string, user: AccessTokenPayload) {
     const [ticket] = await db.select().from(tickets).where(and(eq(tickets.id, id), NOT_DELETED)).limit(1)
     if (!ticket) throw AppError.notFound("Ticket not found")
-    const isHead = (isDepartmentHeadRole(user.role)) && !!user.departmentId && ticket.departmentId === user.departmentId
-    if (!isVerifierRole(user) && !isHead) throw AppError.forbidden("Only the department head, PC or an admin can decline this ticket.")
+    if (!canApproveAssignment(ticket, user)) throw AppError.forbidden("Only the department head, PC or an admin can decline this ticket.")
     if (ticket.userId === user.sub && !isVerifierRole(user)) throw AppError.badRequest("You raised this ticket. Withdraw it instead of declining it.")
     if (!["OPEN", "IN_PROGRESS", "ON_HOLD"].includes(ticket.status)) {
       throw AppError.badRequest(ticket.status === "PENDING_APPROVAL" ? "This ticket is waiting for approval. Approve it or send it back instead." : "This ticket is already closed.")

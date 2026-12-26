@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, notInArray, or, sql, type SQL } from "drizzle-orm"
 import { db } from "../../config/db.js"
 import { tasks, taskAdditionalAssignees, TASK_PRIORITIES, TASK_STATUSES } from "../../db/schema/index.js"
+import { inTeamOf } from "../departments/departmentTeams.js"
 import type { TaskListBucket, TaskListCategory, TaskListSla, TaskListSort } from "./taskListParams.js"
 
 export type TaskListScope = {
@@ -97,7 +98,7 @@ export const optionConditions = (options: TaskListOptions): (SQL | undefined)[] 
     if (options.category === "task") conditions.push(eq(tasks.category, "delegation"), isNull(tasks.aiMeta))
     if (options.category === "work") conditions.push(eq(tasks.category, "delegation"))
     if (options.priority?.length) conditions.push(inArray(tasks.priority, options.priority))
-    if (options.departmentId) conditions.push(eq(tasks.departmentId, options.departmentId))
+    if (options.departmentId) conditions.push(inTeamOf(tasks.departmentId, options.departmentId))
     if (options.assigneeIds?.length) conditions.push(involvesPerson(options.assigneeIds))
     if (options.raisedByIds?.length) conditions.push(inArray(tasks.userId, options.raisedByIds))
     if (options.status) conditions.push(eq(tasks.status, options.status))

@@ -9,6 +9,7 @@ import { RequestCard } from '../tickets/approvals/RequestCard';
 import { formatShortDate } from './cardFields';
 import { PRIORITY_MAP, taskCode } from './taskDisplay';
 import { TaskDetail } from './TaskDetail';
+import { leadsDepartment } from '../../lib/departmentHead';
 import type { Task } from '../../api/task';
 
 interface HeadTaskRequestRowProps {
@@ -30,7 +31,7 @@ export const HeadTaskRequestRow = ({ task, index, now, raiserName, assigneeName,
   const redirectMut = useRedirectTaskMutation();
   const { user } = useAuth();
   const { data: departments } = useDepartmentsQuery();
-  const canRedirect = !!task.departmentId && (user?.role === 'ADMIN' || user?.role === 'PC' || user?.departmentId === task.departmentId);
+  const canRedirect = !!task.departmentId && (user?.role === 'ADMIN' || user?.role === 'PC' || leadsDepartment(user, task.departmentId));
   const busy = approveMut.isPending || declineMut.isPending || redirectMut.isPending;
   const meta = [
     `${raiserName ?? 'Someone'} → ${assigneeName ?? 'nobody yet'}`,

@@ -6,6 +6,7 @@ import { AssigneeField } from '../assignees/AssigneeField';
 import type { AssignableUser } from '../../api/users';
 import { useAuth } from '../../context/AuthContext';
 import { LEAVE_RECORDER_ROLES } from '../../api/auth';
+import { leadsDepartment } from '../../lib/departmentHead';
 import { useCreateLeaveMutation, useLeavePreviewQuery, useLeaveRulesQuery } from './hook';
 
 const REASONS = ['Sick', 'Personal', 'Family', 'Travel'] as const;
@@ -50,19 +51,18 @@ export const LeaveForm = ({ onClose, defaultUserId }: LeaveFormProps) => {
   const { data: people, isPending: peoplePending } = useAssignableUsersQuery(undefined, undefined, undefined, canRecordOthers);
   const isHead = user?.role === 'MANAGER' || user?.role === 'SENIOR';
   const isOrgWide = user?.role === 'ADMIN' || user?.role === 'PC';
-  const myDepartmentId = user?.departmentId ?? null;
   const forSelf = userId === myId;
   const isRequest = forSelf && !isOrgWide;
 
   const pickable = useMemo<AssignableUser[]>(() => {
     const others = (people ?? [])
-      .filter((p) => p.id !== myId && p.role !== 'OWNER' && (!isHead || (p.role !== 'ADMIN' && p.role !== 'PC' && !!myDepartmentId && p.departmentId === myDepartmentId)))
+      .filter((p) => p.id !== myId && p.role !== 'OWNER' && (!isHead || (p.role !== 'ADMIN' && p.role !== 'PC' && leadsDepartment(user, p.departmentId))))
       .sort((a, b) => `${a.firstName} ${a.lastName ?? ''}`.localeCompare(`${b.firstName} ${b.lastName ?? ''}`));
     if (!user) return others;
     const me = (people ?? []).find((p) => p.id === myId);
     const self: AssignableUser = { id: myId, firstName: `${me?.firstName ?? user.name ?? 'Me'} (me)`, lastName: me?.lastName ?? null, email: user.email, role: user.role, departmentId: user.departmentId };
     return [self, ...others];
-  }, [people, isHead, myId, myDepartmentId, user]);
+  }, [people, isHead, myId, user]);
 
   const startDate = range.from ? dayKey(range.from) : '';
   const endDate = range.to ? dayKey(range.to) : startDate;

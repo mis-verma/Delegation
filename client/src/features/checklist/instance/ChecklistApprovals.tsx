@@ -4,7 +4,7 @@ import { CheckCircle2, SearchX, ShieldCheck } from 'lucide-react';
 import { Button, EmptyState, PageHeader, SearchField, ViewToggle } from '../../../components';
 import { useAuth } from '../../../context/AuthContext';
 import { useUrlText } from '../../../lib/useUrlText';
-import { isHeadRole } from '../approvalStage';
+import { isHeadRole } from '../../../lib/departmentHead';
 import { ApprovalBoard } from '../../verification/ApprovalBoard';
 import { ApprovalList } from '../../verification/ApprovalList';
 import { ApprovalPills, type ApprovalPill } from '../../verification/ApprovalPills';

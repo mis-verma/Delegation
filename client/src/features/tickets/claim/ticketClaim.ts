@@ -1,8 +1,9 @@
 import type { Ticket } from '../../../api/ticket';
 import type { Role } from '../../../api/auth';
+import { leadsDepartment, type DepartmentLead } from '../../../lib/departmentHead';
 
 type ClaimFields = Pick<Ticket, 'claimOpenedAt' | 'assigneeId' | 'status' | 'awaitingHeadApproval' | 'declinedAt'> & Partial<Pick<Ticket, 'claimedAt'>>;
-type Claimer = { id?: string; role: Role; departmentId?: string | null } | null | undefined;
+type Claimer = (DepartmentLead & { id?: string }) | null | undefined;
 
 export const isClaimable = (ticket: ClaimFields): boolean =>
   !!ticket.claimOpenedAt && !ticket.assigneeId && ticket.status === 'OPEN' && !ticket.awaitingHeadApproval && !ticket.declinedAt;
@@ -20,14 +21,12 @@ export const canClaim = (user: Claimer, ticket: ClaimFields & Pick<Ticket, 'depa
 
 type HeadFields = Pick<Ticket, 'awaitingHeadApproval' | 'declinedAt' | 'departmentId' | 'headClaimedBy'>;
 
-const HEAD_ROLES: readonly Role[] = ['MANAGER', 'SENIOR'];
 const ORG_WIDE_ROLES: readonly Role[] = ['ADMIN', 'PC'];
 
 export const canHeadDecide = (user: Claimer, ticket: HeadFields): boolean => {
   if (!user || !ticket.awaitingHeadApproval || ticket.declinedAt) return false;
   if (ORG_WIDE_ROLES.includes(user.role)) return true;
-  if (!HEAD_ROLES.includes(user.role)) return false;
-  if (!user.departmentId || user.departmentId !== ticket.departmentId) return false;
+  if (!leadsDepartment(user, ticket.departmentId)) return false;
   return !ticket.headClaimedBy || ticket.headClaimedBy === user.id;
 };
 

@@ -52,6 +52,12 @@ describe("canManageLeave", () => {
         expect(canManageLeave({ sub: "p1", role: "MANAGER", departmentId: "d1" }, person)).toBe(false)
         expect(canManageLeave({ sub: "h", role: "MANAGER", departmentId: "d1" }, { ...person, role: "PC" })).toBe(false)
     })
+    it("lets a head manage the departments that report to theirs", () => {
+        const head = { sub: "h", role: "MANAGER", departmentId: "d2", reportingDepartmentIds: ["d1"] }
+        expect(canManageLeave(head, person)).toBe(true)
+        expect(canManageLeave({ ...head, role: "USER" }, person)).toBe(false)
+        expect(canManageLeave(head, { ...person, departmentId: "d3" })).toBe(false)
+    })
     it("keeps everyone else out", () => {
         expect(canManageLeave({ sub: "u", role: "USER", departmentId: "d1" }, person)).toBe(false)
         expect(canManageLeave({ sub: "a", role: "ADMIN", departmentId: null }, { ...person, role: "OWNER" })).toBe(false)

@@ -7,7 +7,7 @@ import type { ApprovalBoardEntry, ApprovalResponse, ApprovalResponseStatus } fro
 import { useAuth } from '../../context/AuthContext';
 import { useGoBack } from '../../lib/historyBack';
 import { cn } from '@/lib/utils';
-import { isHeadRole } from '../checklist/approvalStage';
+import { isHeadRole } from '../../lib/departmentHead';
 import { useOrgToday } from '../checklist/useOrgToday';
 import { countsAfter, entryKey, responsesPath } from './approvalBoard';
 import { LAYOUT_KEY, RESPONSE_LAYOUTS, useApprovalLayout } from './approvalLayout';

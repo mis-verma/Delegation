@@ -414,7 +414,7 @@ export const UserList = () => {
         <OffboardDialog
           user={offboarding}
           people={users}
-          departmentName={offboarding.departmentId ? departmentNames.get(offboarding.departmentId) : undefined}
+          department={offboarding.departmentId ? departmentsById.get(offboarding.departmentId) : undefined}
           onClose={() => setOffboarding(null)}
         />
       )}

@@ -20,6 +20,7 @@ import { userApi } from "../../api/users";
 import { departmentApi } from "../../api/departments";
 import { storeApi } from "../../api/stores";
 import { checklistTemplateApi } from "../../api/checklistTemplates";
+import { departmentsQueryOptions, ORG_STRUCTURE_STALE_TIME } from '../../lib/departmentsQuery';
 import { handleQueryRetry, useEntityMutation, patchEntityInCache, notifyError, invalidateScoreCaches } from '../../lib/queryHelpers';
 import { describeFields, fieldsBefore, findCachedEntity } from '../../lib/undoFields';
 import type { SummaryScope, UploadProgress } from '../../api/http';
@@ -403,8 +404,6 @@ export const useApplyChecklistTemplateMutation = (ticketId: string) =>
     errorFallback: "Couldn't apply the template. Try again.",
   });
 
-const ORG_STRUCTURE_STALE_TIME = 5 * 60_000;
-
 export const assignableUsersQueryOptions = (departmentId?: string, storeId?: string, storeIds?: string[]) => ({
   queryKey: ['assignable-users', departmentId ?? 'all', storeId ?? 'all', storeIds?.length ? [...storeIds].sort() : 'all'],
   queryFn: () => userApi.getAssignable(departmentId, storeId, storeIds).then(r => r.data),
@@ -419,16 +418,6 @@ export const useAssignableUsersQuery = (departmentId?: string, storeId?: string,
     retry: handleQueryRetry,
   });
 };
-
-const DEPARTMENT_KEY = {
-  all: ["departments"] as const,
-};
-
-export const departmentsQueryOptions = () => ({
-  queryKey: DEPARTMENT_KEY.all,
-  queryFn: () => departmentApi.getAll().then(r => r.data),
-  staleTime: ORG_STRUCTURE_STALE_TIME,
-});
 
 export const useDepartmentsQuery = (enabled: boolean = true) => {
   const { token } = useAuth();
