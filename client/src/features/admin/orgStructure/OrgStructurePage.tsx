@@ -17,7 +17,7 @@ import { StoreSection } from './StoreSection';
 import { DepartmentSection } from './DepartmentSection';
 import { UserRow } from './UserRow';
 import { OrgMoveContext, type MoveTarget, type OrgMoveApi } from './orgMoveContext';
-import { WHOLE_COMPANY, departmentPath, departmentsInOrder } from '../../departments/departmentOptions';
+import { WHOLE_COMPANY, departmentPath, departmentsInOrder, needsOwnHead } from '../../departments/departmentOptions';
 import { OrgScoresContext, useAllMonthScores } from '../directory/orgScoreData';
 import {
   buildOrgTree,
@@ -111,7 +111,7 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
     );
     return [
       { key: 'no-dept', label: 'People without a department', count: (users ?? []).filter(needsDepartment).length },
-      { key: 'no-head', label: 'Departments without a head', count: activeDepartments.filter((d) => !d.headOptional && !headedDepartmentIds.has(d.id)).length },
+      { key: 'no-head', label: 'Departments without a head', count: activeDepartments.filter((d) => needsOwnHead(d) && !headedDepartmentIds.has(d.id)).length },
     ].filter((item) => item.count > 0);
   }, [departments, users]);
 

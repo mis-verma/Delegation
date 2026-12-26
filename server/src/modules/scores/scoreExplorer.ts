@@ -160,7 +160,7 @@ export const completionOf = (b: { done: number; due: number }) => rawPct(b.done,
 export const explorerNotes = (opts: { view: ExplorerView; module?: ExplorerModule; recurrence?: string; storeId?: string; departmentLocked: boolean; allDepartments?: boolean; storesHidden: boolean; parentKind?: string | null }): string[] => {
     const notes = [...SCORE_REPORT_NOTES]
     if (opts.view === "person") notes.push("People: each row is that person's whole work, the same figures as their own score card. Work with nobody assigned is on the Unassigned row, kept apart from the people rows.")
-    if (opts.view === "department") notes.push("Departments: each row is the work filed under that department. A checklist run shared across departments is counted in each of them (see Runs shared), so departments can add up to more than the total.")
+    if (opts.view === "department") notes.push("Departments: each row is the work filed under that department and the departments that report to it. A checklist run shared across departments is counted in each of them (see Runs shared), so departments can add up to more than the total.")
     if (opts.view === "store") notes.push("Stores: each run, ticket and delegation sits on exactly one store row (or Other / no store), so the stores add up to the total.")
     if (opts.view === "checklist") notes.push("Checklists: one row per checklist, each of its runs counted once. Tickets and delegations are not part of this view.")
     if (opts.view === "module") notes.push("Modules: the whole scope cut by what kind of work it is. Each row carries only its own figures.")

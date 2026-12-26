@@ -5,6 +5,8 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { EntityIconTile, AvatarStack, StatePill } from '../../../components';
 import { CardChip, ScorePill } from '../directory/orgScores';
+import { needsOwnHead } from '../../departments/departmentOptions';
+import { ReportsTo } from '../../departments/ReportsTo';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import type { DepartmentNode, OrgMovePatch } from './orgStructureDisplay';
 import { fullName, isDepartmentHead, isLeavingDropTarget, readDraggedUser, sameDeptsOpen } from './orgStructureDisplay';
@@ -92,18 +94,19 @@ const DepartmentSectionComponent = ({ node, isOpen, forceOpen, isDeptOpen, onTog
                 <CardChip icon={Users} tone="primary" label={`${node.activeCount} ${node.activeCount === 1 ? 'member' : 'members'}`} />
                 {headLabel ? (
                   <CardChip icon={Crown} label={headLabel} title={`Head: ${headLabel}`} />
-                ) : department.headOptional ? null : (
+                ) : !needsOwnHead(department) ? null : (
                   <CardChip icon={TriangleAlert} tone="warning" label="No head" />
                 )}
                 {node.subs.length > 0 && <CardChip icon={Layers} label={`${node.subs.length} ${node.subs.length === 1 ? 'sub-department' : 'sub-departments'}`} />}
                 {!department.isActive && <StatePill tone="off" label="Inactive" />}
+                <ReportsTo id={department.reportsToId} className="t-meta font-display text-text-muted" />
               </div>
             )}
           </div>
           <AvatarStack people={people} max={3} size="sm" className="hidden @md:flex shrink-0 self-center" />
         </button>
         <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
-          <ScorePill kind="department" id={department.id} name={department.name} />
+          {!department.reportsToId && <ScorePill kind="department" id={department.id} name={department.name} />}
           <ChevronDown className={cn('pointer-events-none size-4 text-text-light shrink-0 transition-transform duration-300', open && 'rotate-180')} aria-hidden />
         </div>
       </div>

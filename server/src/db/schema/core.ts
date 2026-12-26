@@ -110,6 +110,8 @@ export const departments = mysqlTable(
     storeId: varchar('storeId', { length: 191 }).references(() => stores.id),
     /** The department this one sits inside, one level deep. A sub-department is always in its parent's store. */
     parentId: varchar('parentId', { length: 191 }).references((): AnyMySqlColumn => departments.id),
+    /** The department in any store this one reports to, one level deep. That head approves its checklists, and its score counts there. */
+    reportsToId: varchar('reportsToId', { length: 191 }).references((): AnyMySqlColumn => departments.id),
     headOptional: boolean('headOptional').notNull().default(false),
     alarmReminders: boolean('alarmReminders').notNull().default(false),
     /** Every question on this team's checklists may be marked not applicable. */

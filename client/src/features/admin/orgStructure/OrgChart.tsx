@@ -5,7 +5,8 @@ import { Avatar, ColorIconTile, RoleChip, StatePill } from '../../../components'
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import { OccupationTag } from '../users/UserBits';
 import { useCustomRoleNames } from '../customRoles/useCustomRoleNames';
-import { WHOLE_COMPANY } from '../../departments/departmentOptions';
+import { WHOLE_COMPANY, needsOwnHead } from '../../departments/departmentOptions';
+import { ReportsTo } from '../../departments/ReportsTo';
 import { fullName, isDepartmentHead } from './orgStructureDisplay';
 import type { DepartmentBranch, PersonNode, StoreBranch } from './peopleTree';
 import './orgChart.css';
@@ -110,7 +111,7 @@ const StoreCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'store' 
 const DeptCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'dept' }>; ctx: ChartContext }) => {
   const { department, subs, headcount } = entry.branch;
   const head = entry.head?.user;
-  const needsHead = !head && !department.headOptional;
+  const needsHead = !head && needsOwnHead(department);
   const body = (
     <>
       <span className="flex items-center gap-2">
@@ -128,6 +129,7 @@ const DeptCard = ({ entry, ctx }: { entry: Extract<ChartEntry, { kind: 'dept' }>
           No head yet
         </span>
       ) : null}
+      <ReportsTo id={department.reportsToId} className="t-meta font-display text-text-muted" />
       <Meta>
         <span>{subs.length > 0 && `${plural(subs.length, 'sub-department', 'sub-departments')} · `}{plural(headcount, 'person', 'people')}</span>
         <OnlineMeta count={ctx.onlineIn(entry)} />

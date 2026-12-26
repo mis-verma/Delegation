@@ -16,6 +16,8 @@ export type Department = {
   storeId: string | null;
   /** The department this one sits inside; none for a main department. */
   parentId?: string | null;
+  /** The department in any store it reports to: that head approves its checklists, and its score counts there. */
+  reportsToId?: string | null;
   headOptional?: boolean;
   alarmReminders?: boolean;
   checklistNaAllowed?: boolean;
@@ -40,6 +42,7 @@ export type CreateDepartmentPayload = {
   storeId?: string;
   /** Its store then comes from this department. */
   parentId?: string;
+  reportsToId?: string;
   headOptional?: boolean;
   alarmReminders?: boolean;
   checklistNaAllowed?: boolean;
@@ -49,10 +52,11 @@ export type CreateDepartmentPayload = {
   occupations?: OccupationDraft[];
 }
 
-export type UpdateDepartmentPayload = Partial<Omit<CreateDepartmentPayload, "storeId" | "parentId">> & {
+export type UpdateDepartmentPayload = Partial<Omit<CreateDepartmentPayload, "storeId" | "parentId" | "reportsToId">> & {
   isActive?: boolean;
   storeId?: string | null;
   parentId?: string | null;
+  reportsToId?: string | null;
   headOptional?: boolean;
 };
 

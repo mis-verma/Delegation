@@ -31,6 +31,7 @@ import { closedBeforeTodayExpr, missedInstanceIds, localNowSql, runDeadlineSql }
 import { headClosingMs, hasRunDeadlinePassed, isRunEnded, runClosingMs, runPhase } from "./checklistRunEnd.js"
 import { completedAsHeadSql, runFillerIds } from "./checklistHeadAccess.js"
 import { headDepartmentIdsOf, headLooksAfterRunSql } from "./checklistHeadDepartments.js"
+import { inTeamOf } from "../departments/departmentTeams.js"
 import { bumpVersions } from "../../config/queryCache.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { env } from "../../config/env.js"
@@ -575,10 +576,18 @@ export const instanceReviewedByCondition = (userId: string): SQL => sql`EXISTS (
     WHERE r.instanceId = ${checklistInstances.id} AND r.userId = ${userId}
 )`
 
+/** Runs filled in by someone placed right in this department. */
 export const instanceInDepartmentCondition = (departmentId: string): SQL => sql`EXISTS (
     SELECT 1 FROM ${checklistInstanceAssignees} a
     JOIN ${users} u ON u.id = a.userId
     WHERE a.instanceId = ${checklistInstances.id} AND u.departmentId = ${departmentId}
+)`
+
+/** The same for the department together with the ones that report to it. */
+export const instanceInWholeDepartmentCondition = (departmentId: string): SQL => sql`EXISTS (
+    SELECT 1 FROM ${checklistInstanceAssignees} a
+    JOIN ${users} u ON u.id = a.userId
+    WHERE a.instanceId = ${checklistInstances.id} AND ${inTeamOf(sql`u.departmentId`, departmentId)}
 )`
 
 export const instanceInTeamCondition = ({ departmentId, reviewerId }: TeamOf): SQL => {
@@ -636,7 +645,7 @@ export const instanceConditions = (filter: InstanceListFilter): SQL | undefined 
         )`)
     }
 
-    if (filter.departmentId) conditions.push(instanceInDepartmentCondition(filter.departmentId))
+    if (filter.departmentId) conditions.push(instanceInWholeDepartmentCondition(filter.departmentId))
     if (filter.reviewerId) conditions.push(instanceReviewedByCondition(filter.reviewerId))
     if (filter.teamOf) conditions.push(instanceInTeamCondition(filter.teamOf))
 

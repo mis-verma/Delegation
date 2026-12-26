@@ -7,6 +7,7 @@ import { userLabel } from '../../components/userMultiSelect/people';
 import { useAuth } from '../../context/AuthContext';
 import { FormField } from '../admin/users/FormField';
 import { useDepartmentsQuery, useStoresQuery } from '../tickets/hook';
+import { teamDepartmentIds } from '../departments/departmentOptions';
 import { MAX_EMAIL_PEOPLE, isPinnedToDepartment, suggestedRecipients, type EmailSubject } from './scoreEmail';
 import { useScoreEmailRecipients, useSendScoreEmail } from './useScoreEmail';
 
@@ -50,14 +51,16 @@ export const EmailReportDialog = ({ initial, from, to, periodLabel, module, recu
   const sendTo = useMemo(() => picked ?? suggestedRecipients(subject, people), [picked, subject, people]);
   const departmentName = useMemo(() => new Map(departments.map((d) => [d.id, d.name])), [departments]);
 
+  const ownTeam = useMemo(() => (pinned && user?.departmentId ? teamDepartmentIds(departments, user.departmentId) : null), [pinned, departments, user]);
+
   const options = useMemo<ComboboxOption[]>(() => {
     if (subject.kind === 'store') return stores.map((s) => ({ value: s.id, label: s.name }));
     if (subject.kind === 'department') return departments.filter((d) => !pinned || d.id === user?.departmentId).map((d) => ({ value: d.id, label: d.name }));
     if (subject.kind !== 'person') return [];
     return people
-      .filter((p) => p.role !== 'OWNER' && (!pinned || p.departmentId === user?.departmentId))
+      .filter((p) => p.role !== 'OWNER' && (!pinned || (!!p.departmentId && !!ownTeam?.has(p.departmentId))))
       .map((p) => ({ value: p.id, label: userLabel(p), hint: p.departmentId ? departmentName.get(p.departmentId) : undefined }));
-  }, [subject.kind, stores, departments, people, pinned, user?.departmentId, departmentName]);
+  }, [subject.kind, stores, departments, people, pinned, ownTeam, user?.departmentId, departmentName]);
 
   const changeSubject = (next: EmailSubject) => {
     setSubject(next);

@@ -25,7 +25,8 @@ import {
 import { userOffboardingService } from "./userOffboarding.service.js";
 import { notificationService, notifySafely } from "../notifications/notification.service.js";
 import { refreshLiveChecklistsForUsers } from "./userChecklistSync.js";
-import { isAdminOrPc, isOwnScopeRole } from "../../utils/roles.js"
+import { isAdminOrPc, isDepartmentHeadRole, isOwnScopeRole } from "../../utils/roles.js"
+import { inTeamOf } from "../departments/departmentTeams.js"
 import { assignEmployeeId } from "./employeeId.js";
 import { assertOccupation, carryOccupations } from "../departments/occupations.js";
 import { emitOrgChanged } from "../../sockets/socket.js";
@@ -605,7 +606,7 @@ export const userService = {
 
         if (isScoped && !effectiveDepartmentId && !effectiveStoreId && !effectiveStoreIds?.length) {
             const onConditions = [eq(users.id, user.sub)];
-            if (user.departmentId) onConditions.push(eq(users.departmentId, user.departmentId))
+            if (user.departmentId) onConditions.push(isDepartmentHeadRole(user.role) ? inTeamOf(users.departmentId, user.departmentId) : eq(users.departmentId, user.departmentId))
             if (user.storeId) onConditions.push(eq(users.storeId, user.storeId))
 
             conditions.push(or(...onConditions)!)

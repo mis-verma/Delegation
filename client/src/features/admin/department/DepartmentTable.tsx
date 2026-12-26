@@ -5,6 +5,7 @@ import type { Department } from '../../../api/departments';
 import type { PeopleCount } from '../orgCounts';
 import type { Face } from '../orgFaces';
 import { WHOLE_COMPANY, departmentPath } from '../../departments/departmentOptions';
+import { ReportsTo } from '../../departments/ReportsTo';
 import type { ExplorerRow } from '../../../api/scores';
 import { ScoreCell } from '../directory/orgScores';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS, activateOnKey } from '../../../components/dataTable';
@@ -79,6 +80,8 @@ const DepartmentTableComponent = ({
                     <Skeleton className="h-3 w-24" />
                   ) : head ? (
                     <span className="font-medium text-text">{head}</span>
+                  ) : d.reportsToId ? (
+                    <ReportsTo id={d.reportsToId} />
                   ) : (
                     <span className="text-text-light">{d.headOptional ? 'Not needed' : 'No head'}</span>
                   )}
@@ -95,15 +98,17 @@ const DepartmentTableComponent = ({
                 </td>
 
                 <td className={cn(TD_CLASS, 'whitespace-nowrap text-right')}>
-                  <ScoreCell
-                    kind="department"
-                    id={d.id}
-                    name={d.name}
-                    row={scoreById ? (scoreById.get(d.id) ?? null) : scoreWindow.failed ? null : undefined}
-                    from={scoreWindow.from}
-                    to={scoreWindow.to}
-                    failed={scoreWindow.failed}
-                  />
+                  {d.reportsToId ? <ReportsTo id={d.reportsToId} lead="Counts in" className="t-meta text-text-muted" /> : (
+                    <ScoreCell
+                      kind="department"
+                      id={d.id}
+                      name={d.name}
+                      row={scoreById ? (scoreById.get(d.id) ?? null) : scoreWindow.failed ? null : undefined}
+                      from={scoreWindow.from}
+                      to={scoreWindow.to}
+                      failed={scoreWindow.failed}
+                    />
+                  )}
                 </td>
 
                 <td className={TD_CLASS} onClick={(e) => e.stopPropagation()}>

@@ -231,11 +231,12 @@ export const UserForm = ({ onClose, user, onCreated, prefill }: UserFormProps) =
     [allUsers, user?.id, user?.reportsToId],
   );
 
-  /** The head of the department, or for a sub-department without one, the head of the department around it. */
+  /** The head of the department, or without one, the head of the department around it or the one it reports to. */
   const headOf = (id: string | undefined): AdminUser | null => {
     if (!id) return null;
     const head = allUsers?.find((u) => u.isActive && u.id !== user?.id && isDepartmentHead(u.role) && u.departmentId === id);
-    return head ?? headOf(departments?.find((d) => d.id === id)?.parentId ?? undefined);
+    const department = departments?.find((d) => d.id === id);
+    return head ?? headOf(department?.parentId ?? department?.reportsToId ?? undefined);
   };
   const departmentHead = headOf(departmentId);
   const headDepartmentName = departments?.find((d) => d.id === departmentHead?.departmentId)?.name;

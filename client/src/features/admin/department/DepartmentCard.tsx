@@ -9,6 +9,7 @@ import { avatarColorClass } from '../../../lib/avatarColors';
 import { ScoreDial } from '../directory/orgScores';
 import { peopleText, type PeopleCount } from '../orgCounts';
 import type { Face } from '../orgFaces';
+import { ReportsTo } from '../../departments/ReportsTo';
 
 interface DepartmentCardProps {
   department: Department;
@@ -29,10 +30,11 @@ interface DepartmentCardProps {
   onAddSub?: (department: Department) => void;
 }
 
-const HeadFact = ({ faces, optional, className }: { faces: Face[]; optional: boolean; className?: string }) => {
+const HeadFact = ({ faces, department, className }: { faces: Face[]; department: Department; className?: string }) => {
   const head = faces.find((f) => f.isHead);
   if (!head) {
-    return optional ? <span className={className}>No head needed</span> : (
+    if (department.reportsToId) return null;
+    return department.headOptional ? <span className={className}>No head needed</span> : (
       <span className={cn('inline-flex items-center gap-1 font-medium text-warning', className)}>
         <Crown className="size-3 shrink-0" aria-hidden="true" />
         No head yet
@@ -87,7 +89,8 @@ export const DepartmentCard = memo(({
             {people === undefined
               ? <Skeleton className="h-3 w-28" />
               : <span>{people ? peopleText(people) : 'Count not loaded'}</span>}
-            {faces && <HeadFact faces={faces} optional={!!department.headOptional} className="sm:hidden" />}
+            {faces && <HeadFact faces={faces} department={department} className="sm:hidden" />}
+            <ReportsTo id={department.reportsToId} />
             {!!department.weekOffDays?.length && (
               <span className="inline-flex items-center gap-1" title="Weekly day off for this department">
                 <CalendarOff className="size-3 shrink-0" aria-hidden="true" />
@@ -97,7 +100,7 @@ export const DepartmentCard = memo(({
           </div>
         </div>
         <div className="relative z-10 flex shrink-0 items-center gap-1">
-          <ScoreDial kind="department" id={department.id} name={department.name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />
+          {!department.reportsToId && <ScoreDial kind="department" id={department.id} name={department.name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />}
           <EntityCardActions
             onEdit={() => onEdit(department)}
             onDelete={onDelete ? () => onDelete(department) : undefined}
@@ -110,8 +113,8 @@ export const DepartmentCard = memo(({
       </div>
       {faces && (
         <div className="flex min-w-0 items-center justify-between gap-3 t-meta text-text-muted mt-auto min-h-9 border-t border-border/50 pt-2 max-sm:hidden">
-          <HeadFact faces={faces} optional={!!department.headOptional} />
-          <AvatarStack people={team} max={3} size="xs" className="shrink-0 -space-x-1" />
+          <HeadFact faces={faces} department={department} />
+          <AvatarStack people={team} max={3} size="xs" className="ml-auto shrink-0 -space-x-1" />
         </div>
       )}
     </div>

@@ -24,6 +24,7 @@ import {
 } from "./scoreBlocks.js"
 import { isAdminOrPc, isDepartmentHeadRole } from "../../utils/roles.js"
 import { withScoreSlot } from "./scoreSlots.js"
+import { answersFor, countsIn, inTeamOf } from "../departments/departmentTeams.js"
 
 export type { ChecklistScore, DelegationScore, ModuleBlocks, TicketScore }
 
@@ -216,7 +217,7 @@ export const scoreService = {
                 .where(eq(users.id, id))
                 .limit(1)
             if (!target) throw AppError.notFound("Person not found")
-            const allowed = viewer.sub === id || orgWide || (hod && !!viewer.departmentId && viewer.departmentId === target.departmentId)
+            const allowed = viewer.sub === id || orgWide || (hod && await answersFor(viewer.departmentId, target.departmentId))
             if (!allowed) throw AppError.forbidden()
             return {
                 name: `${target.firstName} ${target.lastName ?? ""}`.trim(),
@@ -242,8 +243,8 @@ export const scoreService = {
             if (!dept) throw AppError.notFound("Department not found")
             return {
                 name: dept.name,
-                taskWhere: eq(tasks.departmentId, id),
-                ticketWhere: eq(tickets.departmentId, id),
+                taskWhere: inTeamOf(tasks.departmentId, id),
+                ticketWhere: inTeamOf(tickets.departmentId, id),
                 checklistFor: (v, windows) => departmentMetrics(v, windows, id),
             }
         }
@@ -325,8 +326,8 @@ export const scoreService = {
         const ctx: FoldContext = { now, win }
         const storeTaskFilter = filter.storeId ? inArray(tasks.departmentId, db.select({ id: departments.id }).from(departments).where(eq(departments.storeId, filter.storeId))) : undefined
         const storeTicketFilter = filter.storeId ? eq(tickets.storeId, filter.storeId) : undefined
-        const taskWhere = and(DELEGATION_ONLY, gte(tasks.dueDate, win.start), lt(tasks.dueDate, win.end), onlyDepartment ? eq(tasks.departmentId, onlyDepartment) : undefined, storeTaskFilter)
-        const ticketWhere = and(isNull(tickets.deletedAt), isNull(tickets.declinedAt), eq(tickets.awaitingHeadApproval, false), gte(tickets.tatDueAt, win.start), lt(tickets.tatDueAt, win.end), onlyDepartment ? eq(tickets.departmentId, onlyDepartment) : undefined, storeTicketFilter)
+        const taskWhere = and(DELEGATION_ONLY, gte(tasks.dueDate, win.start), lt(tasks.dueDate, win.end), onlyDepartment ? inTeamOf(tasks.departmentId, onlyDepartment) : undefined, storeTaskFilter)
+        const ticketWhere = and(isNull(tickets.deletedAt), isNull(tickets.declinedAt), eq(tickets.awaitingHeadApproval, false), gte(tickets.tatDueAt, win.start), lt(tickets.tatDueAt, win.end), onlyDepartment ? inTeamOf(tickets.departmentId, onlyDepartment) : undefined, storeTicketFilter)
 
         const userCols = { id: users.id, firstName: users.firstName, lastName: users.lastName, role: users.role, departmentId: users.departmentId, isActive: users.isActive }
         const [checklist, userRows, deptRows, taskRows, extraAssigneeRows, ticketRows] = await Promise.all([
@@ -337,8 +338,8 @@ export const scoreService = {
             db
                 .select(userCols)
                 .from(users)
-                .where(and(ne(users.role, "OWNER"), onlyDepartment ? eq(users.departmentId, onlyDepartment) : eq(users.isActive, true))),
-            db.select({ id: departments.id, name: departments.name }).from(departments).where(onlyDepartment ? eq(departments.id, onlyDepartment) : undefined),
+                .where(and(ne(users.role, "OWNER"), onlyDepartment ? inTeamOf(users.departmentId, onlyDepartment) : eq(users.isActive, true))),
+            db.select({ id: departments.id, name: departments.name, reportsToId: departments.reportsToId }).from(departments).where(onlyDepartment ? inTeamOf(departments.id, onlyDepartment) : undefined),
             db
                 .select({ id: tasks.id, ...taskCols, assigneeId: tasks.assigneeId, departmentId: tasks.departmentId })
                 .from(tasks)
@@ -386,6 +387,8 @@ export const scoreService = {
         }
 
         const deptName = new Map(deptRows.map((d) => [d.id, d.name]))
+        const homeOf = new Map(deptRows.map((d) => [d.id, countsIn(d, { departmentId: onlyDepartment, storeId: filter.storeId })]))
+        const homeOfRow = (row: { departmentId: string | null }) => row.departmentId && (homeOf.get(row.departmentId) ?? row.departmentId)
         const nameOfDept = (id: string | null) => (id ? deptName.get(id) ?? "Unknown" : "No department")
         const checklistByPerson = new Map((checklist?.people ?? []).map((p) => [p.userId, p]))
         const checklistByDept = new Map((checklist?.departments ?? []).map((d) => [d.departmentId, d]))
@@ -402,8 +405,8 @@ export const scoreService = {
             else tasksByPerson.set(extra.userId, [task])
         }
         const ticketsByPerson = groupRows(personTicketRows, (t) => t.assigneeId)
-        const tasksByDept = groupRows(deptTasks, (t) => t.departmentId)
-        const ticketsByDept = groupRows(ticketRows, (t) => t.departmentId)
+        const tasksByDept = groupRows(deptTasks, homeOfRow)
+        const ticketsByDept = groupRows(ticketRows, homeOfRow)
 
         const workIds = new Set<string>()
         for (const p of checklist?.people ?? []) workIds.add(p.userId)
@@ -434,7 +437,7 @@ export const scoreService = {
             .filter(hasData)
             .sort((a, b) => (a.id === UNASSIGNED_ROW_ID ? 1 : 0) - (b.id === UNASSIGNED_ROW_ID ? 1 : 0) || a.department.localeCompare(b.department) || a.name.localeCompare(b.name))
 
-        const depts = deptRows.map((d) => {
+        const depts = deptRows.filter((d) => homeOf.get(d.id) === d.id).map((d) => {
             const c = checklistByDept.get(d.id)
             return rowFor(ctx, d.id, d.name, d.name, undefined, c, ticketsByDept.get(d.id) ?? [], tasksByDept.get(d.id) ?? [])
         })

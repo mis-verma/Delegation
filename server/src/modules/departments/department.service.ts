@@ -46,6 +46,25 @@ const parentOf = async (parentId: string | null | undefined) => {
     return parent;
 };
 
+/**
+ * The department this one reports to. One level only: a department others report to can't report to another, and a
+ * sub-department goes with the department around it.
+ */
+const reportsToOf = async (department: { id?: string; shortName: string; parentId: string | null }, wanted: string | null | undefined, before: string | null) => {
+    if (!wanted || department.parentId) return null;
+    if (wanted === department.id) throw AppError.badRequest("A department can't report to itself.");
+    const [[target], [reporter]] = await Promise.all([
+        db.select().from(departments).where(eq(departments.id, wanted)).limit(1),
+        department.id ? db.select({ name: departments.name }).from(departments).where(eq(departments.reportsToId, department.id)).limit(1) : Promise.resolve([]),
+    ]);
+    if (!target) throw AppError.badRequest("The department it reports to no longer exists. Pick another one.");
+    if (target.parentId) throw AppError.badRequest(`${target.name} is a sub-department. Pick a main department to report to.`);
+    if (target.reportsToId) throw AppError.badRequest(`${target.name} reports to another department itself. Pick that one instead.`);
+    if (!target.isActive && wanted !== before) throw AppError.badRequest(`${target.name} is inactive. Activate it first.`);
+    if (reporter) throw AppError.badRequest(`${reporter.name} reports to ${department.shortName}, so ${department.shortName} can't report to another department.`);
+    return wanted;
+};
+
 const nameWithin = (shortName: string, storeName: string | null, parentName?: string) => {
     if (!fitsInName(shortName, parentName)) throw AppError.badRequest(`${shortName} is too long together with ${parentName}. Use a shorter name.`);
     return fullDepartmentName(shortName, storeName, parentName);
@@ -58,9 +77,10 @@ const countOf = async (query: Promise<{ n: number }[]>) => Number((await query)[
 
 const departmentBlockers = async (department: { id: string; name: string }) => {
     const id = department.id;
-    const [people, subs, cats, openTickets, openTasks, templates] = await Promise.all([
+    const [people, subs, reporting, cats, openTickets, openTasks, templates] = await Promise.all([
         countOf(db.select({ n: sql<number>`count(*)` }).from(users).where(eq(users.departmentId, id))),
         countOf(db.select({ n: sql<number>`count(*)` }).from(departments).where(eq(departments.parentId, id))),
+        countOf(db.select({ n: sql<number>`count(*)` }).from(departments).where(eq(departments.reportsToId, id))),
         countOf(db.select({ n: sql<number>`count(*)` }).from(categories).where(eq(categories.departmentId, id))),
         countOf(db.select({ n: sql<number>`count(*)` }).from(tickets)
             .where(and(eq(tickets.departmentId, id), ne(tickets.status, "CLOSED"), isNull(tickets.deletedAt)))),
@@ -72,6 +92,7 @@ const departmentBlockers = async (department: { id: string; name: string }) => {
     return describeBlockers(department.name, [
         { count: people, one: "person", many: "people" },
         { count: subs, one: "sub-department", many: "sub-departments" },
+        { count: reporting, one: "department that reports to it", many: "departments that report to it" },
         { count: openTickets, one: "open ticket", many: "open tickets" },
         { count: openTasks, one: "open delegation", many: "open delegations" },
         { count: cats, one: "category", many: "categories" },
@@ -115,6 +136,7 @@ export const departmentService = {
         const storeName = await storeNameOf(storeId);
         const shortName = shortDepartmentName(input.name, storeName);
         const name = nameWithin(shortName, storeName, parent?.shortName);
+        const reportsToId = await reportsToOf({ shortName, parentId: parent?.id ?? null }, input.reportsToId, null);
         const id = createId();
         try {
             await db.transaction(async (tx) => {
@@ -125,6 +147,7 @@ export const departmentService = {
                     isActive: input.isActive,
                     storeId,
                     parentId: parent?.id ?? null,
+                    reportsToId,
                     headOptional: input.headOptional ?? false,
                     alarmReminders: input.alarmReminders ?? false,
                     checklistNaAllowed: input.checklistNaAllowed ?? false,
@@ -147,11 +170,17 @@ export const departmentService = {
 
     async update(id: string, { occupations: wantedOccupations, ...input }: UpdateDepartmentInput, actorId: string) {
         const before = await getByIdOrThrow(id);
-        const subs = await db.select({ id: departments.id, shortName: departments.shortName }).from(departments).where(eq(departments.parentId, id));
+        const [subs, [reporter]] = await Promise.all([
+            db.select({ id: departments.id, shortName: departments.shortName }).from(departments).where(eq(departments.parentId, id)),
+            db.select({ name: departments.name }).from(departments).where(eq(departments.reportsToId, id)).limit(1),
+        ]);
 
         const parentId = input.parentId === undefined ? before.parentId : input.parentId;
         if (parentId === id) throw AppError.badRequest("A department can't sit inside itself.");
         if (parentId && subs.length) throw AppError.badRequest(`${before.shortName} has sub-departments of its own, so it can't go inside another department.`);
+        if (reporter && (parentId || (before.isActive && input.isActive === false))) {
+            throw AppError.badRequest(`${reporter.name} reports to ${before.shortName}. Change that first, so its checklists still have someone to approve them.`);
+        }
         const parent = await parentOf(parentId);
         if (parent && !parent.isActive && (input.isActive || parentId !== before.parentId)) throw AppError.badRequest(`${parent.shortName} is inactive. Activate it first.`);
 
@@ -160,12 +189,13 @@ export const departmentService = {
         const typed = input.name === undefined ? before.shortName : shortDepartmentName(input.name, storeId === before.storeId ? null : await storeNameOf(before.storeId));
         const shortName = shortDepartmentName(typed, storeName);
         const name = nameWithin(shortName, storeName, parent?.shortName);
+        const reportsToId = await reportsToOf({ id, shortName, parentId }, input.reportsToId === undefined ? before.reportsToId : input.reportsToId, before.reportsToId);
         const subNames = subs.map((sub) => ({ id: sub.id, name: nameWithin(sub.shortName, storeName, shortName) }));
 
         try {
             await db.transaction(async (tx) => {
                 const updatedAt = new Date();
-                await tx.update(departments).set({ ...normalizeWeekOff(input), parentId, storeId, shortName, name, updatedAt }).where(eq(departments.id, id));
+                await tx.update(departments).set({ ...normalizeWeekOff(input), parentId, reportsToId, storeId, shortName, name, updatedAt }).where(eq(departments.id, id));
                 if (wantedOccupations) await saveOccupations(tx, id, wantedOccupations);
                 if (before.parentId && before.parentId !== parentId) await dropParentOccupations(tx, id, before.parentId);
                 // Sub-departments follow: same store, the new name around theirs, and hidden with it.

@@ -8,6 +8,7 @@ import { users } from "../../db/schema/core.js"
 import { env } from "../../config/env.js"
 import { and, eq, gte, isNotNull, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm"
 import { coordinatorRunSql } from "../checklistInstances/checklistCoordinatorRun.js"
+import { inTeamOf } from "../departments/departmentTeams.js"
 
 export const APPROVAL_TAT_HOURS = 24
 const WINDOW_MS = APPROVAL_TAT_HOURS * 60 * 60 * 1000
@@ -85,7 +86,7 @@ export const approvalTatService = {
         const taskDept: SQL | undefined = departmentId ? eq(tasks.departmentId, departmentId) : undefined
         const ticketDept: SQL | undefined = departmentId ? eq(tickets.departmentId, departmentId) : undefined
         const runDept: SQL | undefined = departmentId
-            ? sql`EXISTS (SELECT 1 FROM ${checklistInstanceAssignees} a JOIN ${users} u ON u.id = a.userId WHERE a.instanceId = ${checklistInstances.id} AND u.departmentId = ${departmentId})`
+            ? sql`EXISTS (SELECT 1 FROM ${checklistInstanceAssignees} a JOIN ${users} u ON u.id = a.userId WHERE a.instanceId = ${checklistInstances.id} AND ${inTeamOf(sql`u.departmentId`, departmentId)})`
             : undefined
         const [taskRows, ticketRows, checklistRows] = await Promise.all([
             db
@@ -151,7 +152,7 @@ export const approvalTatService = {
         )
         const runDept: SQL | undefined = and(
             departmentId
-                ? sql`EXISTS (SELECT 1 FROM ${checklistInstanceAssignees} a JOIN ${users} u ON u.id = a.userId WHERE a.instanceId = ${checklistInstances.id} AND u.departmentId = ${departmentId})`
+                ? sql`EXISTS (SELECT 1 FROM ${checklistInstanceAssignees} a JOIN ${users} u ON u.id = a.userId WHERE a.instanceId = ${checklistInstances.id} AND ${inTeamOf(sql`u.departmentId`, departmentId)})`
                 : undefined,
             storeId ? eq(checklistInstances.storeId, storeId) : undefined,
         )
