@@ -1,13 +1,15 @@
 import { memo, useMemo } from 'react';
-import { FilterPills } from './FilterPills';
+import { Clock, Flag } from 'lucide-react';
+import { FilterPills, type FilterPill } from './FilterPills';
+import { ALL_LOOK } from './statusPills';
 import type { ApprovalCounts } from './useChecklistQueue';
 
 export type ApprovalPill = keyof ApprovalCounts;
 
-const PILLS: readonly { key: ApprovalPill; label: string; short?: string; help: string }[] = [
-  { key: 'waiting', label: 'All', help: 'Every checklist waiting for you' },
-  { key: 'attention', label: 'Needs a look', short: 'Flagged', help: 'Failed checks, missing or weak photos' },
-  { key: 'old', label: 'Over a day', short: '1 day+', help: 'Waiting more than 24 hours' },
+const PILLS: readonly FilterPill<ApprovalPill>[] = [
+  { ...ALL_LOOK, key: 'waiting', label: 'All', help: 'Every checklist waiting for you' },
+  { icon: Flag, tone: 'bg-gold-deep', key: 'attention', label: 'Needs a look', short: 'Flagged', help: 'Failed checks, missing or weak photos' },
+  { icon: Clock, tone: 'bg-alert', key: 'old', label: 'Over a day', short: '1 day+', help: 'Waiting more than 24 hours' },
 ];
 
 interface ApprovalPillsProps {

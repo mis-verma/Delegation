@@ -10,11 +10,12 @@ import { HistoryMonth } from './HistoryMonth';
 import type { ChecklistDecision, ChecklistDecisionResult } from './useChecklistDecisions';
 
 type ResultPill = 'all' | ChecklistDecisionResult;
+import { ALL_LOOK, APPROVED_LOOK, SENT_BACK_LOOK } from './statusPills';
 
 const PILLS: readonly FilterPill<ResultPill>[] = [
-  { key: 'all', label: 'All' },
-  { key: 'approved', label: 'Approved' },
-  { key: 'sent_back', label: 'Sent back' },
+  { ...ALL_LOOK, key: 'all', label: 'All' },
+  { ...APPROVED_LOOK, key: 'approved', label: 'Approved' },
+  { ...SENT_BACK_LOOK, key: 'sent_back', label: 'Sent back' },
 ];
 
 const MONTHS_STEP = 3;

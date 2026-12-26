@@ -17,13 +17,15 @@ interface CompactCardProps {
   phoneAside?: ReactNode;
   menu?: ReactNode;
   footer?: ReactNode;
+  /** Rows of their own under the card's content, on every screen. */
+  nested?: ReactNode;
   busy?: boolean;
   selected?: boolean;
   children?: ReactNode;
 }
 
 /** A full card from sm up; on a phone, a single quiet row whose other actions live in its menu. */
-export const CompactCard = ({ lead, title, tags, phoneLine, phoneAside, menu, footer, busy = false, selected = false, children }: CompactCardProps) => (
+export const CompactCard = ({ lead, title, tags, phoneLine, phoneAside, menu, footer, nested, busy = false, selected = false, children }: CompactCardProps) => (
   <article
     className={cn(
       CARD,
@@ -45,6 +47,7 @@ export const CompactCard = ({ lead, title, tags, phoneLine, phoneAside, menu, fo
       </div>
       {children && <div className="flex flex-1 flex-col gap-3 max-sm:hidden">{children}</div>}
     </div>
+    {nested}
     {footer && <div className="border-t border-border max-sm:hidden">{footer}</div>}
   </article>
 );

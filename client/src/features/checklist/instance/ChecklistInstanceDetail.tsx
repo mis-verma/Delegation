@@ -4,7 +4,7 @@ import { haptic } from '../../../lib/haptics';
 import { useRefreshOnNewDay } from '../useRefreshOnNewDay';
 import { useParams, useNavigate, useSearchParams } from 'react-router';
 import { useGoBack } from '../../../lib/historyBack';
-import { ArrowDown, ArrowLeft, CheckCheck, ShieldQuestion, CornerUpLeft, Pencil, Clock, ClipboardX, ListTodo, Eye, RotateCcw, History } from 'lucide-react';
+import { ArrowDown, ArrowLeft, CheckCheck, ShieldQuestion, CornerUpLeft, Pencil, Clock, ClipboardX, ListTodo, RotateCcw, History } from 'lucide-react';
 import { RunActivityDialog } from './RunActivityDialog';
 import { useMyExtraWorkingDaysQuery } from '../../admin/holidays/hook';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,6 @@ import { FillerCanChangeContext } from './useCanReopen';
 import { revokeMsLeft } from './revokeWindow';
 import { runHasResponses, useResetRun } from './useResetRun';
 import { useReviewDraft } from '../../verification/useReviewDraft';
-import { pickDefaults, runCorrectionItems } from '../../verification/correctionItems';
 import { canCompleteAllRun, canSelfCompleteAllRun, canWaiveRun } from './canWaive';
 import { answerRightsOf } from './answerRights';
 import { AuditScorePanel } from './AuditScorePanel';
@@ -27,10 +26,9 @@ import { CompleteAllAction } from './CompleteAllAction';
 import { SelfCompleteAllAction } from './SelfCompleteAllAction';
 import { useMyProfileQuery } from '../../settings/hook';
 import { ApiError } from '../../../api/http';
-import { ChecklistReviewBar } from './ChecklistReviewBar';
+import { RunReview } from './RunReview';
 import { SendBackSummary } from './SendBackSummary';
 import { CorrectionRoundContext, sentBackAtOf } from './correctionRound';
-import { PhotoReviewContext } from './photoReviewContext';
 import { DetailItemRow } from './ChecklistDetailItemRow';
 import {
   describeInstanceEnd, dueTooltip, formatDateTime, getInstanceView, instanceClosing, isInstanceEnded, instanceOpensOnLaterDay, isInstanceInLateWindow, isInstanceNotYetOpen,
@@ -209,11 +207,6 @@ export const ChecklistInstanceDetail = () => {
   const photosRemovable = !isSubmittedStatus(instance.verificationStatus);
   const filledItAsHead = filledAsHead(user, instance);
   const canWaive = canWaiveRun(user, instance) && !filledItAsHead;
-  const correctionById = new Map(runCorrectionItems(instance.items).map((c) => [c.id, c]));
-  const togglePick = (id: string) => {
-    if (draft.pickedSet.has(id)) draft.togglePicked(id);
-    else draft.pickWith(id, pickDefaults(correctionById.get(id) ?? { problems: [], canPhotoOnly: false }));
-  };
   const isHeadViewer = isDepartmentHead(user);
   const reviewsThis = !!user && instance.reviewerIds.includes(user.id);
   const headDone = instance.approvalStage === 'PC' && isHeadViewer && !reviewsThis;
@@ -224,7 +217,7 @@ export const ChecklistInstanceDetail = () => {
     !(user?.role === 'PC' && instance.coordinatorRun) &&
     !!user && (user.role === 'ADMIN' || !instance.assigneeIds.includes(user.id)) && (isAdminOrPC || instance.reviewerIds.includes(user.id));
   const rights = answerRightsOf(user?.role);
-  const canWork = canWorkRaw && (rights.liveWhileReviewing || !canReview || editAnswers);
+  const canWork = canWorkRaw;
   const answersLocked = isLocked && !rights.whenApproved;
   const notYetOpen = isInstanceNotYetOpen(instance);
   const photosMissing = photosMissingOf(instance.items);
@@ -237,13 +230,13 @@ export const ChecklistInstanceDetail = () => {
   const answered = (i: (typeof instance.items)[number]) => i.isDone || i.isNotApplicable;
   const left = Math.max(0, total - done);
   const showCompleteAll = left > 0 && !notYetOpen && canCompleteAllRun(user, instance, myProfile?.canCompleteAll === true);
-  const showSelfCompleteAll = left > 0 && !notYetOpen && canWork && !canReview && canSelfCompleteAllRun(user, instance);
+  const showSelfCompleteAll = left > 0 && !notYetOpen && canWork && canSelfCompleteAllRun(user, instance);
   const fillProgress: FillProgress = { done, total, left, overdue, people: auditPeopleProgress(instance.items), photosMissing };
   // A run whose every question is not applicable still has to be handed in, so it counts as fillable too.
-  const filling = canWork && !answersLocked && instance.items.length > 0 && !canReview;
+  const filling = canWork && !answersLocked && instance.items.length > 0;
   // Once a run is handed in with nothing left to add, the side column has no job and the questions take its room.
-  const showAside = (filling || canReview) && (!isSubmittedStatus(instance.verificationStatus) || left > 0 || photosMissing.count > 0);
-  const show: ShowMode = canReview ? 'all' : pickedShow ?? 'all';
+  const showAside = filling && (!isSubmittedStatus(instance.verificationStatus) || left > 0 || photosMissing.count > 0);
+  const show: ShowMode = pickedShow ?? 'all';
   const lastIndex = Math.max(0, instance.items.length - 1);
   const currentIndex = Math.min(oneIndex, lastIndex);
   const shownItems = show === 'left'
@@ -278,7 +271,7 @@ export const ChecklistInstanceDetail = () => {
     inLateWindow ||
     isMissed ||
     notYetOpen ||
-    (instance.verificationStatus === 'PENDING_APPROVAL' && !canReview) ||
+    instance.verificationStatus === 'PENDING_APPROVAL' ||
     (instance.verificationStatus === 'APPROVED' && !!verificationNote) ||
     (instance.verificationStatus === 'NOT_SUBMITTED' && !!verificationNote) ||
     instance.verificationStatus === 'REJECTED';
@@ -300,7 +293,7 @@ export const ChecklistInstanceDetail = () => {
   };
   const lateChip = inLateWindow ? <LateCountdownChip instance={instance} now={now} /> : null;
   // The person filling it may change any answer until they submit; after that, for 30 minutes, they take it back first.
-  const fillerCanChange = (isMine || completesAsHead) && instance.verificationStatus === 'NOT_SUBMITTED' && canWork && !answersLocked && !canReview;
+  const fillerCanChange = (isMine || completesAsHead) && instance.verificationStatus === 'NOT_SUBMITTED' && canWork && !answersLocked;
   const changeMsLeft = instance.verificationStatus === 'PENDING_APPROVAL' && instance.submittedBy === user?.id ? revokeMsLeft(instance.submittedAt, now) : 0;
   const changeMinutesLeft = Math.max(1, Math.ceil(changeMsLeft / 60_000));
   const hasResponses = runHasResponses(instance);
@@ -313,18 +306,47 @@ export const ChecklistInstanceDetail = () => {
     ...(canReset ? [{ label: 'Reset answers', hint: 'Clears every answer, remark and photo', icon: RotateCcw, variant: 'destructive' as const, separatorBefore: true, onClick: () => void resetRun.run(instance) }] : []),
   ];
 
+  // A submitted run reads like the approval queue for everyone but the people who filled it.
+  const filledItSelf = isMine || instance.submittedBy === user?.id;
+  const showsReview = canReview || (!filledItSelf && !editAnswers && isSubmittedStatus(instance.verificationStatus));
+  if (showsReview) {
+    const mayEdit = isAdminOrPC && !answersLocked;
+    return (
+      <div className="flex w-full flex-col gap-3">
+        <Button variant="ghost" size="sm" className="self-start max-md:hidden" onClick={goBackToList} aria-label="Back">
+          <ArrowLeft size={16} aria-hidden />
+          Back
+        </Button>
+        <RunReview
+          instance={instance}
+          draft={draft}
+          canDecide={canReview}
+          onDecided={goBackAfterDecision}
+          onEditAnswers={mayEdit ? () => setEditAnswers(true) : undefined}
+          menu={isAdminOrPC ? (
+            <div className="flex items-center gap-1">
+              {isAdmin && <div className="max-sm:hidden"><ChecklistScoreBreakdown definitionId={instance.definitionId} title={displayTitle(instance.title)} /></div>}
+              <CardMenu name={displayTitle(instance.title)} items={manageActions} busy={resetRun.isPending} />
+            </div>
+          ) : undefined}
+        />
+        {isAdminOrPC && <RunActivityDialog open={activityOpen} onClose={() => setActivityOpen(false)} instanceId={instance.id} items={instance.items} />}
+      </div>
+    );
+  }
+
   return (
     <ReviewEditsProvider
       instanceId={instanceId}
       items={instance.items}
-      enabled={rights.liveWhileReviewing && canReview && canWorkRaw}
+      enabled={false}
       canUnanswer={rights.unanswer || fillerCanChange}
       filling={fillerCanChange}
     >
     <FillerCanChangeContext.Provider value={fillerCanChange}>
     <PhotoRemovalProvider value={photosRemovable}>
     <div className="flex flex-col gap-3 w-full">
-      <Button variant="ghost" size="sm" className="self-start max-md:hidden" onClick={goBackToList} aria-label="Back">
+      <Button variant="ghost" size="sm" className="self-start max-md:hidden" onClick={editAnswers ? () => setEditAnswers(false) : goBackToList} aria-label="Back">
         <ArrowLeft size={16} aria-hidden />
         Back
       </Button>
@@ -396,22 +418,6 @@ export const ChecklistInstanceDetail = () => {
 
         {fillerCanChange && <ReviewEditBar locked={false} filling />}
 
-        {canReview && canWorkRaw && (
-          rights.liveWhileReviewing ? (
-            <ReviewEditBar locked={answersLocked} />
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
-              <p className="t-meta font-display text-text-muted">
-                {editAnswers ? 'You are changing the answers. Changes save straight away.' : 'Answers are read-only while you review.'}
-              </p>
-              <Button variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => setEditAnswers((v) => !v)} aria-pressed={editAnswers}>
-                {editAnswers ? <Eye size={14} aria-hidden /> : <Pencil size={14} aria-hidden />}
-                {editAnswers ? 'Done editing' : 'Edit answers'}
-              </Button>
-            </div>
-          )
-        )}
-
         {showCompleteAll && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
             <p className="t-meta font-display text-text-muted">
@@ -453,7 +459,7 @@ export const ChecklistInstanceDetail = () => {
             </NoticeBanner>
           )}
 
-          {instance.verificationStatus === 'PENDING_APPROVAL' && !canReview && (
+          {instance.verificationStatus === 'PENDING_APPROVAL' && (
             <NoticeBanner tone="info" icon={ShieldQuestion}>
               Submitted{instance.submittedByName ? ` by ${instance.submittedByName}` : ''}{isAdminOrPC && instance.submittedAt ? ` on ${formatDateTime(instance.submittedAt)}` : ''}. {instance.approvalStage === 'HOD' ? 'With the department head now. After they approve, PC gives the final OK.' : instance.hodApprovedAt ? 'The department head approved it. Waiting for the final OK from PC.' : 'Waiting for approval from PC.'}
               {filledItAsHead && !isMine && ' You completed it for your team, so someone else approves it.'}
@@ -509,7 +515,6 @@ export const ChecklistInstanceDetail = () => {
           )}
 
           <CorrectionRoundContext.Provider value={sentBackAtOf(instance)}>
-          <PhotoReviewContext.Provider value={canReview && instance.verificationStatus === 'PENDING_APPROVAL' ? { kind: 'run', ownerId: instanceId } : null}>
             <div className={cn('flex flex-col gap-3', !showAside && shownItems.length > 1 && 'xl:grid xl:grid-cols-2 xl:items-start')}>
               {show === 'left' && shownItems.length === 0 && (
                 <div className={cn(PANEL_CLASS, 'flex items-center gap-3 p-4')}>
@@ -527,20 +532,11 @@ export const ChecklistInstanceDetail = () => {
                     isLocked={answersLocked}
                     currentUserId={user?.id}
                     overdue={overdue}
-                    selecting={canReview}
-                    picked={draft.pickedSet.has(item.id)}
-                    onTogglePicked={togglePick}
-                    note={draft.picked[item.id] ?? ''}
-                    onNoteChange={draft.setItemNote}
-                    photoOnly={draft.photoOnlySet.has(item.id)}
-                    onTogglePhotoOnly={draft.togglePhotoOnly}
                     canWaive={canWaive}
-                    canRaiseTicket={canReview}
                   />
                 </SmoothItem>
               ))}
             </div>
-          </PhotoReviewContext.Provider>
           </CorrectionRoundContext.Provider>
 
           {show === 'one' && instance.items.length > 1 && (
@@ -588,20 +584,17 @@ export const ChecklistInstanceDetail = () => {
             />
           )}
 
-          {canReview && (
-            <ChecklistReviewBar instance={instance} draft={draft} onDecided={goBackAfterDecision} />
-          )}
         </div>
 
         {showAside && (
           <FillAside
-            title={canReview ? 'Review summary' : 'Your progress'}
+            title="Your progress"
             progress={fillProgress}
             completion={progress}
             isComplete={isComplete}
             compliance={compliance}
             late={lateChip}
-            canSubmit={canSubmit && !canReview}
+            canSubmit={canSubmit}
             resubmit={resubmit}
             submit={submit}
             onNext={filling && left > 0 ? goToNext : undefined}
