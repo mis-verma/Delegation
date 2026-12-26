@@ -742,6 +742,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
         storeIds={storeIds}
         assigneeIds={assigneeIds}
         responseMode={responseMode}
+        isCritical={isCritical && !isTimedRecurrence(recurrence)}
         reviewerIds={reviewerIds}
         onReviewerIdsChange={setReviewerIds}
         people={people}

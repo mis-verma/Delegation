@@ -4,14 +4,15 @@ import { env } from "../../config/env.js"
 import { checklistInstanceAssignees, checklistInstanceItems, checklistInstances, stores, users } from "../../db/schema/index.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { groupValues } from "../../utils/groupBy.js"
-import { instanceInDepartmentCondition, isHod, localNowExpr, parentNotDeletedExpr } from "./checklistInstanceShared.js"
+import { headLooksAfterRunSql } from "./checklistHeadDepartments.js"
+import { isHod, localNowExpr, parentNotDeletedExpr } from "./checklistInstanceShared.js"
 import { headClosingSql } from "./checklistMissedRun.js"
 import { headClosingMs, isHeadWindowOpen } from "./checklistRunEnd.js"
 
 const HEAD_CRITICAL_LIMIT = 50
 
 /**
- * The critical runs of a head's department that aren't handed in yet, soonest due first: ones their people still have
+ * The critical runs of a head's department and its sub-departments that aren't handed in yet, soonest due first: ones their people still have
  * time for, and missed ones the head can complete now.
  */
 export const headCriticalRuns = async (user: AccessTokenPayload) => {
@@ -21,7 +22,7 @@ export const headCriticalRuns = async (user: AccessTokenPayload) => {
             eq(checklistInstances.isCritical, true),
             inArray(checklistInstances.verificationStatus, ["NOT_SUBMITTED", "REJECTED"]),
             parentNotDeletedExpr,
-            instanceInDepartmentCondition(user.departmentId),
+            headLooksAfterRunSql(user.departmentId),
             sql`DATE_SUB(DATE(${checklistInstances.periodStart}), INTERVAL ${checklistInstances.earlyDays} DAY) <= ${localNowExpr}`,
             or(eq(checklistInstances.verificationStatus, "REJECTED"), sql`${headClosingSql} > ${localNowExpr}`),
         ))

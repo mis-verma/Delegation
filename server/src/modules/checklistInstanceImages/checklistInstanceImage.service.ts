@@ -8,7 +8,7 @@ import { createId } from "@paralleldrive/cuid2";
 import { AppError } from "../../utils/AppError.js";
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js";
 import { assertInstanceEditable } from "../checklistInstances/checklistInstance.service.js";
-import { assertCanVerify, assertNotOwnRun, dropChecklistSummaries, getDepartmentIdsForUserIds } from "../checklistInstances/checklistInstanceShared.js";
+import { assertCanVerify, assertNotOwnRun, dropChecklistSummaries } from "../checklistInstances/checklistInstanceShared.js";
 import { assertCoordinatorRunReviewer } from "../checklistInstances/checklistCoordinatorRun.js";
 import { checklistInstanceReviewers } from "../../db/schema/index.js";
 import {
@@ -17,6 +17,7 @@ import {
 } from "./photoFailure.js";
 import { answerAsksPhoto } from "../checklistInstances/booleanAnswerRules.js";
 import { assertCanFill, runFillerIds } from "../checklistInstances/checklistHeadAccess.js";
+import { headDepartmentIdsOf } from "../checklistInstances/checklistHeadDepartments.js";
 import { assertRunOpenForUser } from "../checklistInstances/checklistMissedRun.js";
 import { auditService } from "../audit/audit.service.js";
 import { isAdminOrPc } from "../../utils/roles.js"
@@ -212,7 +213,7 @@ export const checklistInstanceImageService = {
 
         const assigneeLinks = await db.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, instance.id));
         const reviewerLinks = await db.select({ userId: checklistInstanceReviewers.userId }).from(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, instance.id));
-        await assertCanVerify(await getDepartmentIdsForUserIds(assigneeLinks.map((l) => l.userId)), reviewerLinks.map((l) => l.userId), user);
+        await assertCanVerify(await headDepartmentIdsOf(instance, assigneeLinks.map((l) => l.userId)), reviewerLinks.map((l) => l.userId), user);
         assertNotOwnRun(await runFillerIds(instance, assigneeLinks.map((l) => l.userId)), user);
         await assertCoordinatorRunReviewer(instance.id, user);
 

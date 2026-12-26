@@ -2,6 +2,7 @@ import { db } from '../../config/db.js';
 import { users } from '../../db/schema/core.js';
 import { eq, and, inArray } from 'drizzle-orm';
 import { coordinatorReviewerIds, isCoordinatorRun } from '../checklistInstances/checklistCoordinatorRun.js';
+import { headDepartmentIdsOf } from '../checklistInstances/checklistHeadDepartments.js';
 import { notifyMany, formatWaiting, type VerifiableChecklistInstance } from './notificationCore.js';
 import type { ChecklistExhibitionReset } from '../../db/schema/checklistDefinition.js';
 
@@ -37,7 +38,7 @@ export const notifyChecklistAwaitingHead = async (instance: VerifiableChecklistI
   });
 }
 
-export const notifyChecklistApprovalReminder = async (instance: VerifiableChecklistInstance & { reviewerIds?: string[]; hoursWaiting: number; stage?: 'HOD' | 'PC' | null }) => {
+export const notifyChecklistApprovalReminder = async (instance: VerifiableChecklistInstance & { reviewerIds?: string[]; hoursWaiting: number; isCritical: boolean; stage?: 'HOD' | 'PC' | null }) => {
   const coordinatorRun = await isCoordinatorRun(instance._id.toString());
   let recipientIds = (instance.reviewerIds ?? []).map((id) => id.toString());
   if (coordinatorRun) {
@@ -45,8 +46,7 @@ export const notifyChecklistApprovalReminder = async (instance: VerifiableCheckl
   } else if (!recipientIds.length) {
     const assigneeIds = (instance.assigneeIds ?? []).map((id) => id.toString());
     if (assigneeIds.length && instance.stage !== 'PC') {
-      const rows = await db.select({ departmentId: users.departmentId }).from(users).where(inArray(users.id, assigneeIds));
-      const departmentIds = [...new Set(rows.map((r) => r.departmentId).filter((d): d is string => !!d))];
+      const departmentIds = [...(await headDepartmentIdsOf(instance, assigneeIds))];
       if (departmentIds.length) {
         const heads = await db
           .select({ id: users.id })

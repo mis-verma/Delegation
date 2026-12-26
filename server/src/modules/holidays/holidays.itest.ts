@@ -7,7 +7,7 @@ import { db } from "../../config/db.js"
 import { env } from "../../config/env.js"
 import { auditLogs, departments, extraWorkingDays, holidays, notifications, refreshTokens, stores, users, type Role } from "../../db/schema/core.js"
 import { checklistDefinitions } from "../../db/schema/checklistDefinition.js"
-import { checklistInstanceAssignees, checklistInstances } from "../../db/schema/checklistInstance.js"
+import { checklistInstanceAssignees, checklistInstanceItems, checklistInstances } from "../../db/schema/checklistInstance.js"
 import { hashPassword } from "../../utils/password.js"
 import { orgLocalDate } from "../checklistInstances/checklistReportRange.js"
 import { isIdleHolidayRun, loadOffDayRules, notIdleHolidayRunSql } from "../scores/offDayRules.js"
@@ -66,6 +66,11 @@ const peopleOn = async (definitionId: string, day: string) => {
     const runs = await runsOn(definitionId, day)
     if (!runs.length) return []
     return (await db.select({ id: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees).where(inArray(checklistInstanceAssignees.instanceId, runs.map((r) => r.id)))).map((r) => r.id).sort()
+}
+const TWO_QUESTIONS = [{ label: "Counter clean?", itemType: "YES_NO" }, { label: "Lights off?", itemType: "YES_NO" }]
+const answerOneAs = async (userId: string, runId: string) => {
+    const [item] = await db.select({ id: checklistInstanceItems.id }).from(checklistInstanceItems).where(eq(checklistInstanceItems.instanceId, runId)).limit(1)
+    await db.update(checklistInstanceItems).set({ isDone: true, booleanAnswer: "YES", completedBy: userId, completedAt: new Date() }).where(eq(checklistInstanceItems.id, item!.id))
 }
 const addHoliday = async (date: string, openDepartmentIds?: string[]) => {
     const res = await as("admin").post("/holidays").send({ date, name: "Test holiday", openDepartmentIds })
@@ -154,6 +159,33 @@ describe("holidays where some departments still work", () => {
         const working = [people.seller.id, people.goldSeller.id].sort()
         expect(await peopleOn(each, day)).toEqual(working)
         expect(await peopleOn(shared, day)).toEqual(working)
+    })
+
+    it("never leaves a checklist a working colleague started as missed for the people who are off", async () => {
+        const day = freshDay(shift(today, -30), 1)
+        const shared = await checklist({ items: TWO_QUESTIONS })
+        await generate(shared, day)
+        const [run] = await runsOn(shared, day)
+        await answerOneAs(people.seller.id, run!.id)
+        const checklistDue = async (who: Who) => {
+            const res = await as(who).get(`/scores?scope=person&from=${day}&to=${day}`)
+            expect(res.status).toBe(200)
+            return res.body.data.checklist.due as number
+        }
+        await addHoliday(day, [sales])
+        expect(await peopleOn(shared, day)).toEqual([people.seller.id, people.goldSeller.id].sort())
+        expect(await checklistDue("accountant")).toBe(0)
+        expect(await checklistDue("seller")).toBe(1)
+    })
+
+    it("keeps someone who is off on a checklist they answered themselves", async () => {
+        const day = freshDay(shift(today, -30), 1)
+        const shared = await checklist({ items: TWO_QUESTIONS })
+        await generate(shared, day)
+        const [run] = await runsOn(shared, day)
+        await answerOneAs(people.accountant.id, run!.id)
+        await addHoliday(day, [sales])
+        expect(await peopleOn(shared, day)).toEqual([...workers].sort())
     })
 
     it("lets the choice be changed later, and scores follow it", async () => {

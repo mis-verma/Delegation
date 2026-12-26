@@ -581,7 +581,8 @@ const loadDayPlans = async (dateStr: string, calendar: WorkCalendar) => {
 /**
  * Lines a day's runs up with who works that day. A run nobody works on goes away unless someone started it. A daily
  * run whose people changed goes away too while the day can still be made again, so the generator remakes it for the
- * right people; on a past day only the people who were off come off it.
+ * right people; on a past day only the people who were off come off it. A run someone who works has started stays, but
+ * without the people who are off and answered nothing on it, so it never counts as missed for them.
  */
 export const dropRunsNoLongerWorkingOn = async (dateStr: string): Promise<number> => {
     const { runs, plans, scopeOf } = await loadDayPlans(dateStr, createWorkCalendar())
@@ -603,12 +604,17 @@ export const dropRunsNoLongerWorkingOn = async (dateStr: string): Promise<number
                 const off = links.filter((userId) => assigned.has(userId) && !working.has(userId))
                 const missing = missingIds(working, links)
                 if (scope && (row.deletedAt || (!off.length && !(canRemake && missing.length)))) return "kept"
-                if (await runHasProgress(tx, row)) return "kept"
-                for (const userId of links) affected.add(userId)
-                if (scope && !canRemake) {
-                    await tx.delete(checklistInstanceAssignees).where(and(eq(checklistInstanceAssignees.instanceId, id), inArray(checklistInstanceAssignees.userId, off)))
+                const started = await runHasProgress(tx, row)
+                if (started && (!scope || row.verificationStatus !== "NOT_SUBMITTED" || !links.some((userId) => working.has(userId)))) return "kept"
+                if (scope && (started || !canRemake)) {
+                    const answered = started ? await answeredOnRun(tx, id) : new Set<string>()
+                    const leaving = off.filter((userId) => !answered.has(userId))
+                    if (!leaving.length) return "kept"
+                    for (const userId of links) affected.add(userId)
+                    await tx.delete(checklistInstanceAssignees).where(and(eq(checklistInstanceAssignees.instanceId, id), inArray(checklistInstanceAssignees.userId, leaving)))
                     return "trimmed"
                 }
+                for (const userId of links) affected.add(userId)
                 await tx.delete(checklistInstances).where(eq(checklistInstances.id, id))
                 return scope ? "remade" : "removed"
             })
@@ -755,6 +761,18 @@ const runHasProgress = async (tx: Tx, run: RunRow): Promise<boolean> => {
     const [submissionImage] = await tx.select({ id: checklistInstanceItemSubmissionImages.id }).from(checklistInstanceItemSubmissionImages)
         .where(inArray(checklistInstanceItemSubmissionImages.submissionId, submissionIds)).limit(1)
     return !!submissionImage
+}
+
+/** Everyone who answered something on a run, on its questions or on their own copy of an audit question. */
+const answeredOnRun = async (tx: Tx, instanceId: string): Promise<Set<string>> => {
+    const [items, submissions] = await Promise.all([
+        tx.select({ completedBy: checklistInstanceItems.completedBy, sentBackFrom: checklistInstanceItems.sentBackFrom })
+            .from(checklistInstanceItems).where(eq(checklistInstanceItems.instanceId, instanceId)),
+        tx.select({ userId: checklistInstanceItemSubmissions.userId }).from(checklistInstanceItemSubmissions)
+            .innerJoin(checklistInstanceItems, eq(checklistInstanceItems.id, checklistInstanceItemSubmissions.itemId))
+            .where(and(eq(checklistInstanceItems.instanceId, instanceId), eq(checklistInstanceItemSubmissions.isDone, true))),
+    ])
+    return new Set([...items.flatMap((i) => [i.completedBy, i.sentBackFrom]), ...submissions.map((s) => s.userId)].filter((id): id is string => !!id))
 }
 
 const normalizeLabel = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase()

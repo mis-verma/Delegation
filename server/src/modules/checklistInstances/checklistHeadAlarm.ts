@@ -10,15 +10,11 @@ import { groupBy } from "../../utils/groupBy.js"
 import { latestAlarmSlot } from "./alarmSnooze.js"
 import { ALARM_BATCH_SIZE, ALARM_RUN_COLUMNS, alarmClock, dueDayText, notSnoozed, openItemsExpr, openQuestionsByRun, questionsOpen, ringIsDue } from "./checklistAlarmParts.js"
 import { parentNotDeletedExpr } from "./checklistInstanceShared.js"
+import { headLooksAfterRunSql } from "./checklistHeadDepartments.js"
 import { headClosingSql, localNowSql, runClosingSql, runDeadlineSql } from "./checklistMissedRun.js"
 import { describeRunEnd, headClosingMs } from "./checklistRunEnd.js"
 
 const RING = { rungAt: checklistInstanceHeadAlarms.rungAt, snoozedUntil: checklistInstanceHeadAlarms.snoozedUntil }
-
-const headsSomeoneOnIt = sql`EXISTS (
-    SELECT 1 FROM ${checklistInstanceAssignees} a JOIN ${users} member ON member.id = a.userId
-    WHERE a.instanceId = ${checklistInstances.id} AND member.departmentId = ${users.departmentId}
-)`
 
 /** A head who is on the run themselves already hears its own alarm until it closes for the people on it. */
 const ringsAsFiller = sql`(${runClosingSql} > ${localNowSql} AND EXISTS (
@@ -35,7 +31,7 @@ const headAlarmRows = (extra: ReturnType<typeof and>) =>
         snoozedUntil: RING.snoozedUntil,
     })
         .from(checklistInstances)
-        .innerJoin(users, and(inArray(users.role, DEPARTMENT_HEAD_ROLES), eq(users.isActive, true), headsSomeoneOnIt))
+        .innerJoin(users, and(inArray(users.role, DEPARTMENT_HEAD_ROLES), eq(users.isActive, true), headLooksAfterRunSql(users.departmentId)))
         .leftJoin(checklistInstanceHeadAlarms, and(eq(checklistInstanceHeadAlarms.instanceId, checklistInstances.id), eq(checklistInstanceHeadAlarms.userId, users.id)))
         .where(and(
             eq(checklistInstances.isCritical, true),

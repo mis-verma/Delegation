@@ -19,7 +19,7 @@ export const CriticalCard = ({ isCritical, onCriticalChange, headGraceDays, onHe
       <SettingSwitch
         id="schedule-critical"
         label="Critical checklist"
-        hint={isCritical ? 'The department head sees it, gets the alarm and can complete a missed one.' : 'Once it closes, nobody on the team can fill it in.'}
+        hint={isCritical ? 'The department head, and the head of the main department above it, get the alarm and can complete a missed one.' : 'Once it closes, nobody on the team can fill it in.'}
         checked={isCritical}
         onChange={onCriticalChange}
       />

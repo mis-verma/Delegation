@@ -30,6 +30,7 @@ import { ticketService } from "../tickets/ticket.service.js"
 import { closedBeforeTodayExpr, missedInstanceIds, localNowSql, runDeadlineSql } from "./checklistMissedRun.js"
 import { headClosingMs, hasRunDeadlinePassed, isRunEnded, runClosingMs, runPhase } from "./checklistRunEnd.js"
 import { completedAsHeadSql, runFillerIds } from "./checklistHeadAccess.js"
+import { headDepartmentIdsOf, headLooksAfterRunSql } from "./checklistHeadDepartments.js"
 import { bumpVersions } from "../../config/queryCache.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { env } from "../../config/env.js"
@@ -363,17 +364,11 @@ export const countInstances = async (where: SQL | undefined) => {
 
 export const isHod = (user: { role: string }) => isDepartmentHeadRole(user.role)
 
-export const getDepartmentIdsForUserIds = async (userIds: string[]): Promise<Set<string>> => {
-    if (!userIds.length) return new Set()
-    const rows = await db.select({ departmentId: users.departmentId }).from(users).where(inArray(users.id, userIds))
-    return new Set(rows.map((r) => r.departmentId).filter((d): d is string => !!d))
-}
-
-export const assertCanView = async (instance: { assigneeIds: string[]; reviewerIds: string[] }, user: AccessTokenPayload) => {
+export const assertCanView = async (instance: { isCritical: boolean; assigneeIds: string[]; reviewerIds: string[] }, user: AccessTokenPayload) => {
     const isAssignee = instance.assigneeIds.some((id) => id === user.sub)
     if (isAdminOrPc(user.role) || user.role === "APPROVAL_MANAGER" || isAssignee || instance.reviewerIds.includes(user.sub)) return
-    const departmentIds = await getDepartmentIdsForUserIds(instance.assigneeIds)
-    // A department head also sees, read-only, every run filled by someone in their department. Deciding stays with reviewers.
+    const departmentIds = await headDepartmentIdsOf(instance, instance.assigneeIds)
+    // A department head also sees, read-only, every run they look after (see headDepartmentIdsOf). Deciding stays with reviewers.
     if (isHod(user) && user.departmentId && departmentIds.has(user.departmentId)) return
     const covers = await approvalCoverService.activeCoversFor(user.sub)
     if (covers.some((cover) => coverCanVerify(cover, departmentIds, instance.reviewerIds))) return
@@ -517,7 +512,7 @@ export const loadWaivable = async (id: string, itemId: string, user: AccessToken
     const assigneeLinks = await db.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees).where(eq(checklistInstanceAssignees.instanceId, id))
     const assigneeIds = assigneeLinks.map((l) => l.userId)
     const reviewerLinks = await db.select({ userId: checklistInstanceReviewers.userId }).from(checklistInstanceReviewers).where(eq(checklistInstanceReviewers.instanceId, id))
-    await assertCanVerify(await getDepartmentIdsForUserIds(assigneeIds), reviewerLinks.map((l) => l.userId), user)
+    await assertCanVerify(await headDepartmentIdsOf(instance, assigneeIds), reviewerLinks.map((l) => l.userId), user)
     await assertCoordinatorRunReviewer(id, user)
     if (!["ADMIN", "PC", "MANAGER", "SENIOR"].includes(user.role)) throw AppError.forbidden("Only a department head, PC or Admin can waive a question.")
     if ((await runFillerIds(instance, assigneeIds)).includes(user.sub)) throw AppError.forbidden("You cannot waive a question on a checklist you fill in yourself.")
@@ -565,7 +560,7 @@ export type InstanceListFilter = {
     hideEnded?: boolean
     departmentId?: string
     reviewerId?: string
-    /** A department head's team: runs filled by someone in their department, plus runs they are picked on as a reviewer. */
+    /** A department head's team: runs filled by someone in their department, critical ones of its sub-departments, plus runs they are picked on as a reviewer. */
     teamOf?: TeamOf
     excludeUserId?: string
     from?: string
@@ -588,7 +583,7 @@ export const instanceInDepartmentCondition = (departmentId: string): SQL => sql`
 
 export const instanceInTeamCondition = ({ departmentId, reviewerId }: TeamOf): SQL => {
     const reviewed = instanceReviewedByCondition(reviewerId)
-    return (departmentId && or(instanceInDepartmentCondition(departmentId), reviewed)) || reviewed
+    return (departmentId && or(headLooksAfterRunSql(departmentId), reviewed)) || reviewed
 }
 
 /** The team scope for a department head, or none for anyone else. */
@@ -667,13 +662,13 @@ export const pendingApprovalScope = async (user: AccessTokenPayload): Promise<SQ
         SELECT 1 FROM ${checklistInstanceReviewers} r
         WHERE r.instanceId = ${checklistInstances.id} AND r.userId IN (${sql.join(reviewerIds.map((id) => sql`${id}`), sql`, `)})
     )`]
-    // A department head also sees every run still waiting on the HOD stage for anyone in their department,
+    // A department head also sees every run they look after that is still waiting on the HOD stage,
     // not only runs they were explicitly picked to review on.
     const headDepartmentIds = [...new Set([user, ...covers].filter(isHod).map((p) => p.departmentId).filter((id): id is string => !!id))]
     if (headDepartmentIds.length) {
         parts.push(and(
             eq(checklistInstances.approvalStage, "HOD"),
-            or(...headDepartmentIds.map((id) => instanceInDepartmentCondition(id)))!,
+            or(...headDepartmentIds.map((id) => headLooksAfterRunSql(id)))!,
         )!)
     }
     const notCompletedAsHead = isHod(user) ? sql`NOT ${completedAsHeadSql(user.sub)}` : undefined
