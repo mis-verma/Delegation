@@ -17,6 +17,8 @@ export const createDepartmentSchema = z.object({
     storeId: objectId.optional(),
     /** The department this one sits inside; its store then comes from there. */
     parentId: objectId.optional(),
+    /** The department in any store whose head approves its checklists and whose score it counts in. */
+    reportsToId: objectId.optional(),
     headOptional: z.boolean().optional(),
     alarmReminders: z.boolean().optional(),
     checklistNaAllowed: z.boolean().optional(),
@@ -27,9 +29,10 @@ export const createDepartmentSchema = z.object({
         .refine((list) => new Set(list.map((o) => o.name.toLowerCase())).size === list.length, "Two occupations have the same name").optional(),
 })
 
-export const updateDepartmentSchema = createDepartmentSchema.omit({ storeId: true, parentId: true }).partial().extend({
+export const updateDepartmentSchema = createDepartmentSchema.omit({ storeId: true, parentId: true, reportsToId: true }).partial().extend({
     storeId: objectId.nullable().optional(),
     parentId: objectId.nullable().optional(),
+    reportsToId: objectId.nullable().optional(),
 })
 
 export type CreateDepartmentInput = z.infer<typeof createDepartmentSchema>

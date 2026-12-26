@@ -9,6 +9,7 @@ import { foldChecklist, type ModuleBlocks } from "./scoreBlocks.js"
 import { capWindow, explorerNotes, shapeExplorer, type ExplorerModule, type ExplorerRow, type ExplorerShape, type ExplorerView, type ScoredRow } from "./scoreExplorer.js"
 import { scoreService, type ScoreCollection } from "./score.service.js"
 import { isAdminOrPc, isDepartmentHeadRole } from "../../utils/roles.js"
+import { answersFor } from "../departments/departmentTeams.js"
 
 export type ExplorerQuery = {
     from: string
@@ -44,7 +45,7 @@ const asWideViewer = (v: AccessTokenPayload): AccessTokenPayload => ({ ...v, rol
 const resolveParent = async (viewer: AccessTokenPayload, parentId: string): Promise<ExplorerParent> => {
     const [person] = await db.select({ firstName: users.firstName, lastName: users.lastName, departmentId: users.departmentId }).from(users).where(eq(users.id, parentId)).limit(1)
     if (person) {
-        if (!isOrgWide(viewer) && !(isHead(viewer) && !!viewer.departmentId && viewer.departmentId === person.departmentId)) throw AppError.forbidden()
+        if (!isOrgWide(viewer) && !(isHead(viewer) && await answersFor(viewer.departmentId, person.departmentId))) throw AppError.forbidden()
         return { id: parentId, kind: "person", name: `${person.firstName} ${person.lastName ?? ""}`.trim() }
     }
     const [dept] = await db.select({ name: departments.name }).from(departments).where(eq(departments.id, parentId)).limit(1)

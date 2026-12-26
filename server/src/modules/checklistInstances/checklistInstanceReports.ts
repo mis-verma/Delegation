@@ -18,7 +18,7 @@ import {
     checklistDefinitions,
 
 } from "../../db/schema/index.js"
-import { eq, and, inArray, desc, asc, sql, gt, gte, lte, lt, ne } from "drizzle-orm"
+import { eq, and, inArray, desc, asc, sql, gt, gte, isNull, lte, lt, ne } from "drizzle-orm"
 import { runDeadlineMs } from "./checklistRunEnd.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { env } from "../../config/env.js"
@@ -30,7 +30,7 @@ import { hasExtraDay, isIdleHolidayRun, loadOffDayRules, type RunAssignee } from
 import { isRankable, metDeadlinePct, onTimeOfFinishedPct, pooledCompliancePct, runCompletionPct, tallyRuns, type RunOutcome } from "../scores/scoreFormulas.js"
 import { isAdminOrPc } from "../../utils/roles.js"
 import { clockParts } from "../../utils/clock.js"
-import { parentNotDeletedExpr, paginate, buildMeta, isHod, instanceInDepartmentCondition, instanceInTeamCondition, headTeamOf, dayStartUtc } from "./checklistInstanceShared.js"
+import { parentNotDeletedExpr, paginate, buildMeta, isHod, instanceInWholeDepartmentCondition, instanceInTeamCondition, headTeamOf, dayStartUtc } from "./checklistInstanceShared.js"
 import { addRunQuestions, emptyQuestionTally, fillCountsOf, type FillCounts, type QuestionTally } from "./fillCounts.js"
 import { foldDayStates } from "./foldDayStates.js"
 import { exhibitionDayCover } from "./exhibitionRunPlan.js"
@@ -273,9 +273,9 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
     if (storeId) conditions.push(eq(checklistInstances.storeId, storeId))
     if (!isAdminOrPc(user.role)) {
         if (!isHod(user) || !user.departmentId) return empty
-        conditions.push(instanceInDepartmentCondition(user.departmentId))
+        conditions.push(instanceInWholeDepartmentCondition(user.departmentId))
     } else if (departmentId) {
-        conditions.push(instanceInDepartmentCondition(departmentId))
+        conditions.push(instanceInWholeDepartmentCondition(departmentId))
     }
 
     const headDepartmentId = (!isAdminOrPc(user.role) ? user.departmentId : departmentId) || undefined
@@ -481,7 +481,7 @@ export const periodReport = async (user: AccessTokenPayload, from: string, to: s
 export const periodDepartmentScores = async (user: AccessTokenPayload, from: string, to: string, storeId?: string) => {
     const isOrgWide = isAdminOrPc(user.role)
     const list = await db.select({ id: departments.id, name: departments.name }).from(departments)
-        .where(isOrgWide ? undefined : eq(departments.id, user.departmentId ?? ""))
+        .where(isOrgWide ? isNull(departments.reportsToId) : eq(departments.id, user.departmentId ?? ""))
         .orderBy(asc(departments.name))
     const reports = await Promise.all(list.map((dep) => periodReport(user, from, to, storeId, dep.id)))
     return list.map((dep, i) => ({ departmentId: dep.id, departmentName: dep.name, ...reports[i]?.summary }))

@@ -8,7 +8,7 @@ import type { ChecklistResponseMode } from '../../../../api/checklistDefinitions
 import { useAssignableUsersQuery, useDepartmentsQuery } from '../../hook';
 import { ChecklistReviewersField } from '../form/ChecklistReviewersField';
 import { SelectedPeopleChips } from '../form/SelectedPeopleChips';
-import { approvalPathOf, type ApprovalPath } from './approvalPath';
+import { approvalPathOf, headDepartmentsOf, type ApprovalPath } from './approvalPath';
 import { BuilderColumns, BuilderSection } from './BuilderSection';
 import { STEPS } from './builderModel';
 import { HiddenPeopleNotice } from './HiddenPeopleNotice';
@@ -77,13 +77,10 @@ export const BuilderReviewersPanel = ({ storeIds, assigneeIds, responseMode, isC
   const { shown: fillers } = splitByVisible(assigneeIds, people.storePersonIds);
   const hasPeople = fillers.length > 0;
 
-  const mainDepartmentOf = useMemo(
-    () => new Map(isCritical ? departments.flatMap((d) => (d.parentId ? [[d.id, d.parentId] as const] : [])) : []),
-    [departments, isCritical],
-  );
+  const headDepartments = useMemo(() => headDepartmentsOf(departments, !!isCritical), [departments, isCritical]);
   const path = useMemo(
-    () => approvalPathOf({ assigneeIds: fillers, reviewerIds, responseMode, storeCount: storeIds.length, mainDepartmentOf }, users),
-    [fillers, reviewerIds, responseMode, storeIds.length, mainDepartmentOf, users],
+    () => approvalPathOf({ assigneeIds: fillers, reviewerIds, responseMode, storeCount: storeIds.length, headDepartments }, users),
+    [fillers, reviewerIds, responseMode, storeIds.length, headDepartments, users],
   );
   const headless = departments.filter((d) => path.headlessDepartmentIds.includes(d.id)).map((d) => d.name);
   const ownNames = users.filter((u) => path.ownReviewerIds.includes(u.id)).map((u) => u.firstName);

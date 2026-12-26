@@ -19,6 +19,7 @@ import { isAdminOrPc, isDepartmentHeadRole } from "../../utils/roles.js"
 import { clockParts } from "../../utils/clock.js"
 import { auditFractionSql, auditPassSql } from "../checklistInstances/auditScore.js"
 import { personItemShare } from "./personItemShare.js"
+import { countsIn, inTeamOf } from "../departments/departmentTeams.js"
 
 export type ReportMetrics = {
     assigned: number
@@ -257,10 +258,11 @@ const weightedGoodBody = sql`(CASE
 export const weightedScoredExpr = sql<number>`SUM(${weightedScoredBody})`
 export const weightedGoodExpr = sql<number>`SUM(${weightedGoodBody})`
 
+/** Whether the credited person is in this department or one that reports to it. */
 const creditedToDepartment = (departmentId: string) => sql`EXISTS (
     SELECT 1 FROM ${users} cu
     WHERE cu.id = (CASE WHEN ${item.sendBackCount} > 0 AND ${item.sentBackFrom} IS NOT NULL THEN ${item.sentBackFrom} ELSE ${item.completedBy} END)
-      AND cu.departmentId = ${departmentId}
+      AND ${inTeamOf(sql`cu.departmentId`, departmentId)}
 )`
 export const weightedScoredForDepartment = (departmentId: string) => sql<number>`SUM(CASE WHEN ${creditedToDepartment(departmentId)} THEN ${weightedScoredBody} ELSE 0 END)`
 export const weightedGoodForDepartment = (departmentId: string) => sql<number>`SUM(CASE WHEN ${creditedToDepartment(departmentId)} THEN ${weightedGoodBody} ELSE 0 END)`
@@ -314,7 +316,7 @@ export const runSelect = {
     lastDoneAt: sql<Date | null>`MAX(${item.completedAt})`.mapWith(item.completedAt),
     completedFirstAt: checklistInstances.completedFirstAt,
     assigneeCount: sql<number>`(SELECT COUNT(*) FROM ${checklistInstanceAssignees} ac WHERE ac.instanceId = ${checklistInstances.id})`,
-    departmentSpan: sql<number>`(SELECT COUNT(DISTINCT COALESCE(du.departmentId, '__none__')) FROM ${checklistInstanceAssignees} da INNER JOIN ${users} du ON du.id = da.userId WHERE da.instanceId = ${checklistInstances.id})`,
+    departmentSpan: sql<number>`(SELECT COUNT(DISTINCT COALESCE(dd.reportsToId, du.departmentId, '__none__')) FROM ${checklistInstanceAssignees} da INNER JOIN ${users} du ON du.id = da.userId LEFT JOIN ${departments} dd ON dd.id = du.departmentId WHERE da.instanceId = ${checklistInstances.id})`,
     unansweredCount: unansweredCountExpr,
     unansweredWeight: unansweredWeightExpr,
 }
@@ -544,7 +546,7 @@ export const checklistReportService = {
             runConditions.push(sql`EXISTS (
                 SELECT 1 FROM ${checklistInstanceAssignees} a2
                 INNER JOIN ${users} u2 ON u2.id = a2.userId
-                WHERE a2.instanceId = ${checklistInstances.id} AND u2.departmentId = ${departmentId}
+                WHERE a2.instanceId = ${checklistInstances.id} AND ${inTeamOf(sql`u2.departmentId`, departmentId)}
             )`)
         }
         const runWhere = and(...runConditions)
@@ -569,16 +571,17 @@ export const checklistReportService = {
                 .from(checklistInstanceAssignees)
                 .innerJoin(checklistInstances, eq(checklistInstances.id, checklistInstanceAssignees.instanceId))
                 .innerJoin(users, eq(users.id, checklistInstanceAssignees.userId))
-                .where(and(runWhere, departmentId ? eq(users.departmentId, departmentId) : undefined, onlyUserId ? eq(users.id, onlyUserId) : undefined)),
-            db.select({ id: departments.id, name: departments.name }).from(departments),
+                .where(and(runWhere, departmentId ? inTeamOf(users.departmentId, departmentId) : undefined, onlyUserId ? eq(users.id, onlyUserId) : undefined)),
+            db.select({ id: departments.id, name: departments.name, reportsToId: departments.reportsToId }).from(departments),
             db.select({ id: stores.id, name: stores.name }).from(stores),
             loadOffDayRules(from, to),
         ])
 
         const departmentNames = new Map(departmentRows.map((d) => [d.id, d.name]))
         const storeNames = new Map(storeRows.map((s) => [s.id, s.name]))
+        const homeOf = new Map(departmentRows.map((d) => [d.id, countsIn(d, { departmentId, storeId })]))
+        const deptKeyOf = (id: string | null) => (id && homeOf.get(id)) ?? NO_DEPARTMENT_KEY
 
-    
         const assigneesByRun = await loadExtraDayAssignees(allRuns, offDayRules)
         const flagCtx: RunFlagContext = { offDayRules, assigneesByRun, offsetMs, now }
 
@@ -634,7 +637,7 @@ export const checklistReportService = {
                 person.runs.push(flags)
                 if (flags.assigneeCount > 1) person.shared.add(flags.id)
 
-                const key = a.departmentId ?? NO_DEPARTMENT_KEY
+                const key = deptKeyOf(a.departmentId)
                 let dept = deptByKey.get(key)
                 if (!dept) {
                     dept = { runs: [], items: emptyItemAcc(), people: new Set(), shared: new Set() }
@@ -694,7 +697,7 @@ export const checklistReportService = {
                     answeredByPerson.set(key, (answeredByPerson.get(key) ?? 0) + answered)
                     answeredByAssignees.set(r.instanceId, (answeredByAssignees.get(r.instanceId) ?? 0) + answered)
                 }
-                const inTotals = departmentId ? r.deptId === departmentId : onlyUserId ? r.userId === onlyUserId : true
+                const inTotals = departmentId ? deptKeyOf(r.deptId) === departmentId : onlyUserId ? r.userId === onlyUserId : true
                 if (inTotals) {
                     addItems(totalItems, acc)
                     if (wantDefinitions) addTo(definitionItems, flags.definitionId, acc)
@@ -708,7 +711,7 @@ export const checklistReportService = {
                 if (!r.userId) continue
                 const person = assignedHere ? peopleById.get(r.userId) : undefined
                 if (person) addItems(person.items, acc)
-                const dept = deptByKey.get(r.deptId ?? NO_DEPARTMENT_KEY)
+                const dept = deptByKey.get(deptKeyOf(r.deptId))
                 if (dept) addItems(dept.items, acc)
             }
 
@@ -738,7 +741,7 @@ export const checklistReportService = {
                         const entry = storePeople.get(`${flags.storeId}|${a.userId}`)
                         if (entry) addItems(entry.items, penalty)
                     }
-                    const key = a.departmentId ?? NO_DEPARTMENT_KEY
+                    const key = deptKeyOf(a.departmentId)
                     if (chargedDepartments.has(key)) continue
                     chargedDepartments.add(key)
                     const dept = deptByKey.get(key)

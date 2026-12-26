@@ -2,17 +2,19 @@ import { useMemo } from 'react';
 import { FormProvider, useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { BellRing, BriefcaseBusiness, Building2, CalendarOff, CircleSlash, Crown, Images, Network, ShieldCheck, SlidersHorizontal, Store as StoreIcon, UserX, Users, type LucideIcon } from 'lucide-react';
+import { BellRing, BriefcaseBusiness, Building2, CalendarOff, CircleSlash, CornerLeftUp, Crown, Images, Network, ShieldCheck, SlidersHorizontal, Store as StoreIcon, UserX, Users, type LucideIcon } from 'lucide-react';
 import { Input, Button, Modal, Combobox, InlineError, Skeleton, Avatar, BadgeIconTile, WeekdayPicker, badgeTone, formatWeekdays } from '../../../components';
 import { resolveAvatarUrl } from '../../../lib/uploadsBase';
 import { useCreateDepartmentMutation, useUpdateDepartmentMutation, useUsersQuery } from '../hook';
 import { useDepartmentsQuery, useStoresQuery } from '../../tickets/hook';
 import { isDuplicateName } from '../orgCounts';
-import { ROLE_LABEL } from '../roleBadge';
+import { ROLE_LABEL, isDepartmentHead } from '../roleBadge';
 import { useDiscardGuard } from '../useDiscardGuard';
 import { useFinePointer } from '../../../lib/useMediaQuery';
 import { FormField, FormPreview, FormSection, ToggleField, ToggleList } from '../users/FormField';
-import { WHOLE_COMPANY, byShortName } from '../../departments/departmentOptions';
+import { WHOLE_COMPANY, byShortName, departmentOptions } from '../../departments/departmentOptions';
+import { joinNames } from '../../checklist/definition/builder/rosterShare';
+import { fullName } from '../users/userDisplay';
 import { OccupationsField } from './OccupationsField';
 import type { Department } from '../../../api/departments';
 import type { Store } from '../../../api/stores';
@@ -24,6 +26,7 @@ const buildDepartmentSchema = (existing: Department[] | undefined, stores: Store
     name: z.string().trim().min(1, 'Department name is required').max(80, 'Keep the name under 80 characters'),
     storeId: z.string(),
     parentId: z.string(),
+    reportsToId: z.string(),
     headOptional: z.boolean(),
     alarmReminders: z.boolean(),
     checklistNaAllowed: z.boolean(),
@@ -72,10 +75,20 @@ interface DepartmentFormProps {
   nested?: boolean;
 }
 
-const DepartmentHeads = ({ heads, isPending, headOptional }: { heads: AdminUser[]; isPending: boolean; headOptional: boolean }) => (
+interface DepartmentHeadsProps {
+  heads: AdminUser[];
+  isPending: boolean;
+  headOptional: boolean;
+  /** The department it reports to, whose head stands in. */
+  ledFrom: string | undefined;
+}
+
+const DepartmentHeads = ({ heads, isPending, headOptional, ledFrom }: DepartmentHeadsProps) => (
   <FormField label="Department head">
     {isPending ? (
       <Skeleton className="h-12 w-full rounded-xl" />
+    ) : heads.length === 0 && ledFrom ? (
+      <span className="t-meta font-display text-text-muted">Led from {ledFrom}.</span>
     ) : heads.length === 0 && headOptional ? (
       <span className="t-meta font-display text-text-muted">No head, and that is fine for this department.</span>
     ) : heads.length === 0 ? (
@@ -120,13 +133,14 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
       name: department?.shortName || prefillName || '',
       storeId: (department ?? parent ?? { storeId: prefillStoreId }).storeId ?? '',
       parentId: (department ? department.parentId : parent?.id) ?? '',
+      reportsToId: department?.reportsToId ?? '',
       ...workingsOf(department ?? parent),
       occupations: (department?.occupations ?? []).map(({ id, name }) => ({ id, name })),
     },
   });
   const { register, handleSubmit, control, trigger, setValue, getValues, getFieldState, formState: { errors, isDirty, isSubmitted } } = form;
 
-  const [headOptional, nameValue, storeIdValue, parentIdValue, weekOffValue] = useWatch({ control, name: ['headOptional', 'name', 'storeId', 'parentId', 'weekOffDays'] });
+  const [headOptional, nameValue, storeIdValue, parentIdValue, reportsToValue, weekOffValue] = useWatch({ control, name: ['headOptional', 'name', 'storeId', 'parentId', 'reportsToId', 'weekOffDays'] });
   const hasSubs = isEditing && !!departments?.some((d) => d.parentId === department.id);
   const parentOptions = useMemo(
     () => (departments ?? [])
@@ -135,6 +149,15 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
       .map((d) => ({ value: d.id, label: d.shortName })),
     [departments, storeIdValue, department?.id, department?.parentId],
   );
+  const reportsHere = isEditing ? (departments ?? []).filter((d) => d.reportsToId === department.id) : [];
+  const reportsToOptions = useMemo(
+    () => departmentOptions(
+      (departments ?? []).filter((d) => !d.parentId && !d.reportsToId && d.id !== department?.id && (d.isActive || d.id === department?.reportsToId)),
+      stores ?? [],
+    ),
+    [departments, stores, department?.id, department?.reportsToId],
+  );
+  const reportsToName = parentIdValue ? undefined : reportsToOptions.find((o) => o.value === reportsToValue)?.pickedLabel;
   const parentName = parentOptions.find((o) => o.value === parentIdValue)?.label;
 
   const changeStore = (next: string, apply: (value: string) => void) => {
@@ -157,7 +180,8 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
   };
   const { data: users, isPending: isUsersLoading } = useUsersQuery();
   const members = useMemo(() => (department ? (users ?? []).filter((u) => u.isActive && u.departmentId === department.id) : []), [users, department]);
-  const heads = useMemo(() => members.filter((u) => u.role === 'MANAGER' || u.role === 'SENIOR'), [members]);
+  const heads = useMemo(() => members.filter((u) => isDepartmentHead(u.role)), [members]);
+  const leads = useMemo(() => (users ?? []).filter((u) => u.isActive && u.departmentId === reportsToValue && isDepartmentHead(u.role)).map(fullName), [users, reportsToValue]);
   const peopleWith = useMemo(() => {
     const counts = new Map<string, number>();
     for (const u of users ?? []) if (u.occupationId) counts.set(u.occupationId, (counts.get(u.occupationId) ?? 0) + 1);
@@ -171,16 +195,17 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
 
   const onSubmit = (data: DepartmentFields) => {
     const { storeId, parentId, occupations, weekOffDays, ...rest } = data;
+    const reportsToId = parentId ? '' : data.reportsToId;
     const named = occupations.filter((o) => o.name);
 
     if (isEditing && department) {
       updateMutation.mutate(
-        { id: department.id, payload: { ...rest, storeId: storeId || null, parentId: parentId || null, weekOffDays, occupations: named } },
+        { id: department.id, payload: { ...rest, storeId: storeId || null, parentId: parentId || null, reportsToId: reportsToId || null, weekOffDays, occupations: named } },
         { onSuccess: onClose }
       );
     } else {
       createMutation.mutate(
-        { ...rest, storeId: storeId || undefined, parentId: parentId || undefined, weekOffDays: weekOffDays.length > 0 ? weekOffDays : undefined, occupations: named.length > 0 ? named : undefined },
+        { ...rest, storeId: storeId || undefined, parentId: parentId || undefined, reportsToId: reportsToId || undefined, weekOffDays: weekOffDays.length > 0 ? weekOffDays : undefined, occupations: named.length > 0 ? named : undefined },
         { onSuccess: (created) => { onCreated?.(created); onClose(); } }
       );
     }
@@ -225,6 +250,7 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
             facts={[
               isEditing && { icon: Users, label: `${members.length} ${members.length === 1 ? 'person' : 'people'}` },
               weekOffValue.length > 0 && { icon: CalendarOff, label: `Off ${formatWeekdays(weekOffValue)}` },
+              !!reportsToName && { icon: CornerLeftUp, label: `Reports to ${reportsToName}` },
               headOptional && { icon: ShieldCheck, label: 'No head needed' },
             ]}
           />}
@@ -273,6 +299,37 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
               </FormField>
             )}
 
+            {reportsHere.length > 0 ? (
+              <p className="t-meta font-display text-text-muted">
+                {joinNames(reportsHere.map((d) => d.name))} {reportsHere.length === 1 ? 'reports' : 'report'} here: checklists come to this head, and scores count here.
+              </p>
+            ) : !parentIdValue && (reportsToOptions.length > 0 || !!reportsToValue) && (
+              <FormField
+                htmlFor="reportsToId"
+                label="Reports to (optional)"
+                hint={reportsToName
+                  ? `${leads.length > 0 ? `${joinNames(leads)} ${leads.length === 1 ? 'approves' : 'approve'}` : 'It has no head yet, so Admin or PC approve'} its checklists, and its score counts in ${reportsToName}. Tickets, delegations and leave stay here.`
+                  : 'Pick one when a head in another store leads this team.'}
+              >
+                <Controller
+                  control={control}
+                  name="reportsToId"
+                  render={({ field }) => (
+                    <Combobox
+                      label="Reports to"
+                      id="reportsToId"
+                      icon={CornerLeftUp}
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Search departments..."
+                      emptyOptionLabel="Nobody, it stands on its own"
+                      options={reportsToOptions}
+                    />
+                  )}
+                />
+              </FormField>
+            )}
+
             <FormField htmlFor="name" label={parentIdValue ? 'Sub-department name' : 'Department name'} hint={storeName && typedName && !errors.name ? `Reads as “${parentName ? `${parentName} › ` : ''}${typedName} · ${storeName}” wherever the store is not shown.` : undefined}>
               <Input id="name" icon={Building2} placeholder={parentIdValue ? 'e.g. Gold' : 'e.g. Sales'} autoFocus={finePointer} error={errors.name?.message} {...register('name')} />
             </FormField>
@@ -286,7 +343,7 @@ export const DepartmentForm = ({ onClose, department, onCreated, prefillName, pr
           </FormSection>
 
           <FormSection title="How it works" icon={SlidersHorizontal} tone="bg-status-approve" description="Who leads it and what its checklists allow.">
-            {isEditing && <DepartmentHeads heads={heads} isPending={isUsersLoading} headOptional={headOptional} />}
+            {isEditing && <DepartmentHeads heads={heads} isPending={isUsersLoading} headOptional={headOptional} ledFrom={reportsToName} />}
 
             <ToggleList>
               {SETTINGS.map(({ name, ...row }) => (

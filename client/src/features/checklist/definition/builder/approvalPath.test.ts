@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AssignableUser, Role } from '../../../../api/users';
-import { approvalPathOf } from './approvalPath';
+import { approvalPathOf, headDepartmentsOf } from './approvalPath';
 
 const person = (id: string, role: Role, departmentId: string | null, storeId = 's1'): AssignableUser => ({ id, firstName: id, lastName: null, email: '', role, departmentId, storeId });
 
@@ -45,9 +45,17 @@ describe('approvalPathOf', () => {
   });
 
   it('sends a critical checklist of a sub-department to the head of its main department too', () => {
-    const mainDepartmentOf = new Map([['clean', 'sales']]);
-    expect(pathOf(['clean1'], { mainDepartmentOf })).toMatchObject({ headIds: ['salesHead'], skipsHead: 'never', headlessDepartmentIds: [] });
-    expect(pathOf(['clean1'], { mainDepartmentOf: new Map([['clean', 'stores']]) })).toMatchObject({ skipsHead: 'always', headlessDepartmentIds: ['clean'] });
+    const clean = (parentId: string, isCritical = true) => headDepartmentsOf([{ id: 'clean', parentId }, { id: 'sales' }, { id: 'stores' }], isCritical);
+    expect(pathOf(['clean1'], { headDepartments: clean('sales') })).toMatchObject({ headIds: ['salesHead'], skipsHead: 'never', headlessDepartmentIds: [] });
+    for (const headDepartments of [clean('stores'), clean('sales', false)]) {
+      expect(pathOf(['clean1'], { headDepartments })).toMatchObject({ skipsHead: 'always', headlessDepartmentIds: ['clean'] });
+    }
+  });
+
+  it('sends the checklists of a department to the head it reports to', () => {
+    const headDepartments = headDepartmentsOf([{ id: 'clean', reportsToId: 'sales' }, { id: 'polish', parentId: 'clean' }, { id: 'sales' }], true);
+    expect(pathOf(['clean1'], { headDepartments })).toMatchObject({ headIds: ['salesHead'], skipsHead: 'never', headlessDepartmentIds: [] });
+    expect(headDepartments.get('polish')).toEqual(['polish', 'clean', 'sales']);
   });
 
   it('has nothing to skip before anyone is picked', () => {

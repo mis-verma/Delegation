@@ -8,6 +8,7 @@ import { AppError } from "../../../utils/AppError.js"
 import { mapLimit } from "../../../utils/mapLimit.js"
 import { isAdminOrPc, isDepartmentHeadRole } from "../../../utils/roles.js"
 import { auditService } from "../../audit/audit.service.js"
+import { inTeamOf } from "../../departments/departmentTeams.js"
 import { settingsService } from "../../settings/settings.service.js"
 import type { ExplorerModule } from "../scoreExplorer.js"
 import { scoreExplorerService } from "../scoreExplorer.service.js"
@@ -36,13 +37,13 @@ const assertMayEmail = (viewer: AccessTokenPayload) => {
     if (!isAdminOrPc(viewer.role) && !isDepartmentHeadRole(viewer.role)) throw AppError.forbidden()
 }
 
-/** Reports only go to people in the app: anyone for an admin, and the head's own department plus the admins for a head. */
+/** Reports only go to people in the app: anyone for an admin, and the head's own team plus the admins for a head. */
 const reachableBy = (viewer: AccessTokenPayload) => {
     if (isAdminOrPc(viewer.role)) return undefined
     return or(
         eq(users.id, viewer.sub),
         inArray(users.role, ["ADMIN", "PC", "OWNER"]),
-        ...(viewer.departmentId ? [eq(users.departmentId, viewer.departmentId)] : []),
+        ...(viewer.departmentId ? [inTeamOf(users.departmentId, viewer.departmentId)] : []),
     )
 }
 

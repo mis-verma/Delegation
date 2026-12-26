@@ -1,13 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const state = vi.hoisted(() => ({ departmentOf: {} as Record<string, string>, mainOf: {} as Record<string, string> }))
+const state = vi.hoisted(() => ({ departmentOf: {} as Record<string, string>, mainOf: {} as Record<string, string>, reportsTo: {} as Record<string, string> }))
 
 vi.mock("../../config/db.js", () => ({
     db: {
         select: () => ({
             from: () => ({
                 leftJoin: () => ({
-                    where: async () => Object.values(state.departmentOf).map((departmentId) => ({ departmentId, mainDepartmentId: state.mainOf[departmentId] ?? null })),
+                    leftJoin: () => ({
+                        where: async () => Object.values(state.departmentOf).map((departmentId) => {
+                            const main = state.mainOf[departmentId]
+                            return {
+                                departmentId, reportsToId: state.reportsTo[departmentId] ?? null,
+                                mainDepartmentId: main ?? null, mainReportsToId: (main && state.reportsTo[main]) ?? null,
+                            }
+                        }),
+                    }),
                 }),
             }),
         }),
@@ -24,6 +32,7 @@ describe("who can open a checklist run", () => {
     beforeEach(() => {
         state.departmentOf = { filler: "sales" }
         state.mainOf = { sales: "showroom" }
+        state.reportsTo = {}
     })
 
     it("lets a department head open a run filled by their team", async () => {
@@ -39,6 +48,14 @@ describe("who can open a checklist run", () => {
         await expect(assertCanView({ ...run, isCritical: true }, head("showroom"))).resolves.toBeUndefined()
         await expect(assertCanView(run, head("showroom"))).rejects.toThrow()
         await expect(assertCanView({ ...run, isCritical: true }, head("stores"))).rejects.toThrow()
+    })
+
+    it("opens the runs of a department that reports to theirs, and critical ones of its sub-departments", async () => {
+        state.reportsTo = { sales: "solan" }
+        await expect(assertCanView(run, head("solan"))).resolves.toBeUndefined()
+        state.reportsTo = { showroom: "solan" }
+        await expect(assertCanView(run, head("solan"))).rejects.toThrow()
+        await expect(assertCanView({ ...run, isCritical: true }, head("solan"))).resolves.toBeUndefined()
     })
 
     it("keeps a head without a department out", async () => {

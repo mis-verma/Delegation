@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { db } from "../../config/db.js"
-import { checklistInstanceAssignees, checklistInstances, users } from "../../db/schema/index.js"
+import { checklistInstanceAssignees, checklistInstances, departments, users } from "../../db/schema/index.js"
 import { AppError } from "../../utils/AppError.js"
 
 export const COORDINATOR_REVIEW_MESSAGE = "A Process Coordinator's checklist is approved by an Admin or their department head, not by another Process Coordinator."
@@ -35,9 +35,9 @@ export const assertCoordinatorRunReviewer = async (instanceId: string, user: { r
 export const coordinatorReviewerIds = async (assigneeIds: string[]): Promise<string[]> => {
     const admins = await db.select({ id: users.id }).from(users).where(and(eq(users.role, "ADMIN"), eq(users.isActive, true)))
     const departmentRows = assigneeIds.length
-        ? await db.select({ departmentId: users.departmentId }).from(users).where(inArray(users.id, assigneeIds))
+        ? await db.select({ departmentId: users.departmentId, reportsToId: departments.reportsToId }).from(users).leftJoin(departments, eq(departments.id, users.departmentId)).where(inArray(users.id, assigneeIds))
         : []
-    const departmentIds = [...new Set(departmentRows.map((r) => r.departmentId).filter((d): d is string => !!d))]
+    const departmentIds = [...new Set(departmentRows.flatMap((r) => [r.departmentId, r.reportsToId]).filter((d): d is string => !!d))]
     const heads = departmentIds.length
         ? await db.select({ id: users.id }).from(users).where(and(inArray(users.role, ["MANAGER", "SENIOR"]), inArray(users.departmentId, departmentIds), eq(users.isActive, true)))
         : []

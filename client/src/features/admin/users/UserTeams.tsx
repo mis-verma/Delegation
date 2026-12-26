@@ -5,6 +5,8 @@ import { Collapse, LoadIn } from '../../../components';
 import type { AdminUser } from '../../../api/admin';
 import type { Department } from '../../../api/departments';
 import { OrgGroup } from '../directory/OrgGroup';
+import { needsOwnHead } from '../../departments/departmentOptions';
+import { ReportsTo } from '../../departments/ReportsTo';
 import { buildTeams, type StoreTeams, type Team } from './teams';
 import { fullName, peopleCount } from './userDisplay';
 
@@ -102,7 +104,8 @@ const TeamSection = ({ team, place, startOpen, nested = false, ...renderers }: T
             <span className="break-words t-card font-display font-bold leading-snug text-text">{department.shortName}</span>
             <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 t-meta font-normal text-text-muted">
               <span className="tabular-nums">{peopleCount(headcount)}{subs.length > 0 && ` · ${subs.length} ${subs.length === 1 ? 'sub-department' : 'sub-departments'}`}</span>
-              <HeadNote heads={heads} optional={!!department.headOptional} />
+              <HeadNote heads={heads} optional={!needsOwnHead(department)} />
+              <ReportsTo id={department.reportsToId} />
             </span>
           </span>
           <ChevronDown className={cn('size-4 shrink-0 text-text-muted transition-transform duration-200 ease-out', open && 'rotate-180')} aria-hidden="true" />
