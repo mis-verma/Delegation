@@ -1,19 +1,11 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ChevronDown, Plus, ShieldAlert, X } from 'lucide-react';
-import { Dropdown } from '../dropdown';
-
-const POINT_CHOICES = [1, 2, 3, 4, 5, 10, 15, 20, 25, 50, 100];
+import { useState, type KeyboardEvent } from 'react';
+import { Plus, X } from 'lucide-react';
 
 interface AccessoriesListEditorProps {
   label?:       string;
   placeholder?: string;
   accessories:  string[];
   onChange:     (accessories: string[]) => void;
-  labelAction?: ReactNode;
-  critical?:    readonly string[];
-  onToggleCritical?: (name: string) => void;
-  points?:      Readonly<Record<string, number>>;
-  onPointsChange?: (name: string, points: number) => void;
 }
 
 export const AccessoriesListEditor = ({
@@ -21,11 +13,6 @@ export const AccessoriesListEditor = ({
   placeholder = 'Type and press Enter',
   accessories,
   onChange,
-  labelAction,
-  critical,
-  onToggleCritical,
-  points,
-  onPointsChange,
 }: AccessoriesListEditorProps) => {
   const [draft, setDraft] = useState('');
   const trimmed = draft.trim();
@@ -49,55 +36,11 @@ export const AccessoriesListEditor = ({
 
   return (
     <div className="flex flex-col gap-1.5 w-full">
-      {labelAction ? (
-        <div className="flex items-center justify-between gap-2">
-          <span className="t-label">{label}</span>
-          {labelAction}
-        </div>
-      ) : (
-        <span className="t-label">{label}</span>
-      )}
+      <span className="t-label">{label}</span>
       <div className="flex flex-wrap items-center gap-1.5 pointer-coarse:gap-2 min-h-10 p-1.5 rounded-xl border border-border bg-surface transition-colors duration-150 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20">
-        {accessories.map((name) => {
-          const isCritical = !!critical?.includes(name);
-          return (
-          <span
-            key={name}
-            className={`inline-flex items-center gap-1 h-7 pointer-coarse:h-11 pl-2.5 pr-1 rounded-lg t-meta font-semibold transition-colors duration-150 ${isCritical ? 'border border-danger/40 bg-surface text-danger' : 'border border-border/60 bg-surface text-text'}`}
-          >
+        {accessories.map((name) => (
+          <span key={name} className="inline-flex items-center gap-1 h-7 pointer-coarse:h-11 pl-2.5 pr-1 rounded-lg border border-border/60 bg-surface t-meta font-semibold text-text">
             {name}
-            {onPointsChange && (
-              <Dropdown
-                align="start"
-                trigger={
-                  <button
-                    type="button"
-                    aria-label={`${name} is worth ${points?.[name] ?? 1} ${(points?.[name] ?? 1) === 1 ? 'point' : 'points'}. Change points`}
-                    title="Points for this item"
-                    className="inline-flex items-center gap-0.5 h-5 pointer-coarse:h-11 px-1.5 rounded-md t-meta font-medium tabular-nums text-text-muted cursor-pointer transition-colors duration-150 hover:bg-surface-hover hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
-                  >
-                    {points?.[name] ?? 1} pt
-                    <ChevronDown size={12} aria-hidden />
-                  </button>
-                }
-                items={POINT_CHOICES.map((value) => ({
-                  label: `${value} ${value === 1 ? 'point' : 'points'}`,
-                  onClick: () => onPointsChange(name, value),
-                }))}
-              />
-            )}
-            {onToggleCritical && (
-              <button
-                type="button"
-                onClick={() => onToggleCritical(name)}
-                aria-pressed={isCritical}
-                aria-label={isCritical ? `${name} is critical. Tap to make it normal` : `Mark ${name} as critical`}
-                title={isCritical ? 'Critical: missing it fails the person' : 'Mark as critical'}
-                className={`flex items-center justify-center size-5 pointer-coarse:size-11 rounded-md cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 ${isCritical ? 'text-danger hover:bg-danger/15' : 'text-text-light hover:bg-danger/10 hover:text-danger'}`}
-              >
-                <ShieldAlert size={14} aria-hidden />
-              </button>
-            )}
             <button
               type="button"
               onClick={() => remove(name)}
@@ -107,8 +50,7 @@ export const AccessoriesListEditor = ({
               <X size={14} aria-hidden />
             </button>
           </span>
-          );
-        })}
+        ))}
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

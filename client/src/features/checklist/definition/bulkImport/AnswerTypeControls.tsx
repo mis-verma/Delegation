@@ -1,9 +1,10 @@
 import { SelectDropdown } from '../../../../components/dropdown/SelectDropdown';
 import { cn } from '@/lib/utils';
 import type { AnswerMode } from '../../../../api/checklistCreateImport';
-import { ANSWER_TYPES, parseOptions } from './answerTypes';
+import { QuestionTypeTile } from '../builder/QuestionTypeTile';
+import { ANSWER_TYPES, builderTypeOf, parseOptions } from './answerTypes';
 
-const TYPE_OPTIONS = ANSWER_TYPES.map((t) => ({ value: t.value, label: t.short }));
+const TYPE_OPTIONS = ANSWER_TYPES.map((t) => ({ value: t.value, label: t.short, lead: <QuestionTypeTile entry={builderTypeOf(t.value)} className="size-6" /> }));
 
 interface AnswerTypeSelectProps {
   value?: AnswerMode;

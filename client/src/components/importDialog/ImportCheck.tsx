@@ -19,7 +19,7 @@ export const ImportCheck = ({ checked, onChange, disabled, label }: ImportCheckP
         checked ? 'border-primary-600 bg-primary-600 text-white' : 'border-border-hover text-transparent',
       )}
     >
-      <Check size={12} strokeWidth={3} />
+      <Check size={12} strokeWidth={3} className={cn('transition-transform duration-200 ease-out', !checked && 'scale-50')} />
     </span>
   </>
 );

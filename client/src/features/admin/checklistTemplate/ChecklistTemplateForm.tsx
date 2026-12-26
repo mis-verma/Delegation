@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { ListChecks, Plus } from 'lucide-react';
+import { Building2, ListChecks } from 'lucide-react';
 import {
-  Button, ChecklistItemDraftRow, Combobox, InlineError, Input, Modal, Segmented, emptyChecklistItemDraft, moveDraftItem,
+  Button, ChecklistItemDraftRow, AddStepButton, STEP_LIST, SmoothRows, Combobox, InlineError, Input, Modal, Segmented, emptyChecklistItemDraft, moveDraftItem,
   type ChecklistItemDraft,
 } from '../../../components';
 import { SmoothItem } from '../../../components/smoothItem';
@@ -12,12 +12,14 @@ import { useAssignableUsersQuery } from '../../tickets/hook';
 import { useCreateChecklistTemplateMutation, useDepartmentsQuery, useUpdateChecklistTemplateMutation } from '../hook';
 import { useDiscardGuard } from '../useDiscardGuard';
 import { FormField } from '../users/FormField';
+import { TARGET_ICON, TARGET_LABEL } from './templateTarget';
 import { copyDrafts, toDraft, toNewItems, toSavedItems } from './templateDraft';
 
-const TARGETS: { value: ChecklistTemplateTarget; label: string }[] = [
-  { value: 'TASK', label: 'Tasks' },
-  { value: 'TICKET', label: 'Tickets' },
-];
+const TARGETS = (['TASK', 'TICKET'] as const).map((value) => {
+  const Icon = TARGET_ICON[value];
+  return { value, label: TARGET_LABEL[value], icon: <Icon className="size-4" aria-hidden /> };
+});
+const STEP_MAX = 191;
 const FORM_ID = 'checklist-template-form';
 
 interface ChecklistTemplateFormProps {
@@ -68,6 +70,12 @@ export const ChecklistTemplateForm = ({ template, copy = false, onClose }: Check
     const next = emptyChecklistItemDraft();
     setDrafts((all) => [...all.slice(0, after + 1), next, ...all.slice(after + 1)]);
     setFocusId(next.id);
+  };
+  /** The first line fills the step it was pasted into, the rest become steps after it. */
+  const pasteSteps = (at: number, [first, ...rest]: string[]) => {
+    const added = rest.map((line) => ({ ...emptyChecklistItemDraft(), label: line.slice(0, STEP_MAX) }));
+    setDrafts((all) => all.flatMap((d, i) => (i === at ? [{ ...d, label: `${d.label}${first}`.slice(0, STEP_MAX) }, ...added] : [d])));
+    setFocusId(added.at(-1)?.id ?? null);
   };
   const changeDepartment = (id: string) => {
     if (id === departmentId) return;
@@ -138,6 +146,7 @@ export const ChecklistTemplateForm = ({ template, copy = false, onClose }: Check
                 onChange={changeDepartment}
                 options={departments.map((d) => ({ value: d.id, label: d.name }))}
                 emptyOptionLabel="Every department"
+                icon={Building2}
                 label="Department"
                 searchPlaceholder="Search departments…"
               />
@@ -145,33 +154,37 @@ export const ChecklistTemplateForm = ({ template, copy = false, onClose }: Check
           </div>
 
           <section className="flex flex-col gap-2" aria-label="Steps">
-            <h3 className="t-label">Steps <span className="font-medium tabular-nums text-text-muted">{written}</span></h3>
-            {drafts.map((draft, i) => (
-              <SmoothItem key={draft.id} active>
-                <ChecklistItemDraftRow
-                  index={i}
-                  draft={draft}
-                  startClosed
-                  showDueDate={false}
-                  assignableUsers={assignableUsers}
-                  assigneeDisabledReason={departmentId ? undefined : 'Pick a department first'}
-                  canRemove={savedIds.has(draft.id) ? user?.role === 'ADMIN' : drafts.length > 1}
-                  onChange={(patch) => patchDraft(draft.id, patch)}
-                  onRemove={() => setDrafts((all) => all.filter((d) => d.id !== draft.id))}
-                  onMoveUp={() => setDrafts((all) => moveDraftItem(all, i, 'up'))}
-                  onMoveDown={() => setDrafts((all) => moveDraftItem(all, i, 'down'))}
-                  canMoveUp={i > 0}
-                  canMoveDown={i < drafts.length - 1}
-                  autoFocus={draft.id === focusId}
-                  onEnter={() => addStep(i)}
-                  error={tried && isBlanked(draft) ? 'Name this step' : undefined}
-                />
-              </SmoothItem>
-            ))}
-            <Button type="button" variant="outline" size="sm" onClick={() => addStep()} className="pointer-coarse:h-11">
-              <Plus aria-hidden />
-              Add step
-            </Button>
+            <h3 className="flex flex-wrap items-baseline justify-between gap-x-2">
+              <span className="t-label">Steps{written > 0 && <span className="font-medium tabular-nums text-text-muted"> {written}</span>}</span>
+              <span className="t-meta font-normal text-text-muted">Paste a list to add many</span>
+            </h3>
+            <div className={STEP_LIST}>
+              <SmoothRows label="Steps" items={drafts} rowKey={(draft) => draft.id} className="flex flex-col divide-y divide-border/60">
+                {(draft, i) => (
+                  <SmoothItem active>
+                    <ChecklistItemDraftRow
+                      index={i}
+                      draft={draft}
+                      showDueDate={false}
+                      assignableUsers={assignableUsers}
+                      assigneeDisabledReason={departmentId ? undefined : 'Pick a department first'}
+                      canRemove={savedIds.has(draft.id) ? user?.role === 'ADMIN' : drafts.length > 1}
+                      onChange={(patch) => patchDraft(draft.id, patch)}
+                      onRemove={() => setDrafts((all) => all.filter((d) => d.id !== draft.id))}
+                      onMoveUp={() => setDrafts((all) => moveDraftItem(all, i, 'up'))}
+                      onMoveDown={() => setDrafts((all) => moveDraftItem(all, i, 'down'))}
+                      canMoveUp={i > 0}
+                      canMoveDown={i < drafts.length - 1}
+                      autoFocus={draft.id === focusId}
+                      onEnter={() => addStep(i)}
+                      onPasteLines={(lines) => pasteSteps(i, lines)}
+                      error={tried && isBlanked(draft) ? 'Name this step' : undefined}
+                    />
+                  </SmoothItem>
+                )}
+              </SmoothRows>
+              <AddStepButton onClick={() => addStep()} />
+            </div>
           </section>
 
           {error && <InlineError message={errorMessage(error, "Couldn't save the template. Try again.")} />}

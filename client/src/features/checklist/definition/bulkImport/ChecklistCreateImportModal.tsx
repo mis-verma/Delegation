@@ -15,7 +15,7 @@ import { ISSUES_ID } from './CreateImportEditor';
 import { TEMPLATE_COLUMNS } from './answerTypes';
 import type { ReviewActions } from './reviewActions';
 import {
-  DEFAULT_SCHEDULE, MAX_BATCH, clearChecks, countProofChanges, failedGroups, groupChecks, groupProblems, nextToFix, patchGroup, plural, removeItem, setAnswer,
+  DEFAULT_SCHEDULE, MAX_BATCH, clearChecks, countProofChanges, failedGroups, groupChecks, groupProblems, nextToFix, patchGroup, plural, removeItem, setAnswer, setAudit,
   setLabel, setOptions, setProof, timesProblem, toEditableGroups, toPublishPayload, usesBatchTimes, type EditableGroup, type ScheduleState,
 } from './createImportModel';
 
@@ -26,9 +26,9 @@ interface ChecklistCreateImportModalProps {
   initialFile?: File | null;
 }
 
-type Sheet = Pick<CreateImportPreviewResponse, 'stores' | 'users' | 'warnings'>;
+type Sheet = Pick<CreateImportPreviewResponse, 'stores' | 'warnings'>;
 
-const EMPTY_SHEET: Sheet = { stores: [], users: [], warnings: [] };
+const EMPTY_SHEET: Sheet = { stores: [], warnings: [] };
 
 const errorText = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
 
@@ -79,7 +79,7 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
   const handleFile = (file: File) =>
     previewMutation.mutate(file, {
       onSuccess: (data) => {
-        setSheet({ stores: data.stores, users: data.users, warnings: data.warnings });
+        setSheet({ stores: data.stores, warnings: data.warnings });
         showGroups(toEditableGroups(data));
       },
     });
@@ -122,6 +122,7 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
     },
     setLabel: (key, id, text) => setGroups((prev) => setLabel(prev, key, id, text)),
     setOptions: (key, id, text) => setGroups((prev) => setOptions(prev, key, id, text)),
+    setAudit: (key, id, patch) => setGroups((prev) => setAudit(prev, key, id, patch)),
     removeItem: (key, id) => setGroups((prev) => removeItem(prev, key, id)),
   }), []);
 
@@ -168,7 +169,6 @@ export const ChecklistCreateImportModal = ({ open, onClose, initialFile }: Check
           groups={groups}
           warnings={sheet.warnings}
           stores={stores}
-          people={sheet.users}
           activeKey={activeKey}
           onOpen={setOpenKey}
           wide={wide}

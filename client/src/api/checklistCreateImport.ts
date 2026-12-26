@@ -1,6 +1,6 @@
 import { apiFetch, freshToken, refreshAccessToken } from './http';
 import { downloadBlob } from '../lib/exportTable';
-import type { ChecklistRecurrence } from './checklistDefinitions';
+import type { ChecklistRecurrence, CreateChecklistDefinitionItemPayload } from './checklistDefinitions';
 import type { MatchConfidence } from './matchConfidence';
 
 export type ApiResponse<T> = { success: boolean; data: T };
@@ -10,7 +10,7 @@ export type ApiResponse<T> = { success: boolean; data: T };
 // YES_PHOTO_NO_REMARKS is a Yes/No with a photo on Yes and a remark on No, and is the default.
 export type AnswerMode =
   | 'YES_PHOTO_NO_REMARKS' | 'YES_NO' | 'PASS_PHOTO_FAIL_REMARKS' | 'PASS_FAIL' | 'CHECKBOX' | 'PHOTO_ONLY' | 'VIDEO' | 'TEXT'
-  | 'NUMBER' | 'RATING' | 'DATE_TIME' | 'SIGNATURE' | 'MULTIPLE_CHOICE' | 'DROPDOWN';
+  | 'NUMBER' | 'RATING' | 'DATE_TIME' | 'SIGNATURE' | 'MULTIPLE_CHOICE' | 'DROPDOWN' | 'AUDIT';
 
 export type CreateImportMatchedRow = {
   rowIndex: number;
@@ -30,7 +30,7 @@ export type CreateImportGroupPreview = {
   checklistName: string;
   recurrence: ChecklistRecurrence | null;
   rowIndexes: number[];
-  items: { label: string; answer: AnswerMode; options: string[]; conflict: boolean }[];
+  items: { label: string; answer: AnswerMode; options: string[]; conflict: boolean; audit?: { accessories: string[]; criticalAccessories: string[]; auditUserIds: string[] } }[];
   personIds: string[];
   unmatchedPeople: string[];
   storeIds: string[];
@@ -60,7 +60,7 @@ export type CreateImportGroupPayload = {
   recurrence: ChecklistRecurrence;
   storeIds: string[];
   assigneeIds: string[];
-  items: { label: string; answer: AnswerMode; options?: string[] }[];
+  items: { label: string; answer: AnswerMode; options?: string[]; audit?: Partial<CreateChecklistDefinitionItemPayload> }[];
   opensTime?: string;
   cutoffTime?: string;
   lateUntilTime?: string;

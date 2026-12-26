@@ -160,7 +160,7 @@ export const checklistDefinitionService = {
         await assertUsersBelongToStores(input.assigneeIds, input.storeIds, "assignees")
         for (const item of input.items) {
             if (item.itemType === "AUDIT" && item.auditUserIds?.length) {
-                await assertUsersBelongToStores(item.auditUserIds, input.storeIds, "auditors")
+                await assertUsersBelongToStores(item.auditUserIds, input.storeIds, "people to audit")
             }
         }
 
@@ -285,7 +285,7 @@ export const checklistDefinitionService = {
         await assertUsersBelongToStores(input.assigneeIds, input.storeIds, "assignees")
         for (const item of input.items) {
             if (item.itemType === "AUDIT" && item.auditUserIds?.length) {
-                await assertUsersBelongToStores(item.auditUserIds, input.storeIds, "auditors")
+                await assertUsersBelongToStores(item.auditUserIds, input.storeIds, "people to audit")
             }
         }
 

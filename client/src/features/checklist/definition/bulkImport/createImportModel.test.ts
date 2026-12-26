@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CreateImportGroupPreview } from '../../../../api/checklistCreateImport';
 import {
-  DEFAULT_SCHEDULE, countProofChanges, groupChecks, groupProblems, clearChecks, describeGroup, failedGroups, nextToFix, patchGroup, proofSwap, setProof, removeItem, setAnswer, setOptions, dayWindowOf, patchTimes, resolveTimes, timesProblem, timeWindowLabel, toEditable, toEditableGroups, toPublishPayload, toggleIds, usesStartDate,
+  DEFAULT_SCHEDULE, countProofChanges, groupChecks, groupProblems, clearChecks, describeGroup, failedGroups, nextToFix, patchGroup, proofSwap, setProof, removeItem, setAnswer, setAudit, setOptions, dayWindowOf, patchTimes, resolveTimes, timesProblem, timeWindowLabel, toEditable, toEditableGroups, toPublishPayload, toggleIds, usesStartDate,
 } from './createImportModel';
 
 const preview = (over: Partial<CreateImportGroupPreview> = {}): CreateImportGroupPreview => ({
@@ -211,5 +211,21 @@ describe('bulk create import model', () => {
     const monthly = toEditable(preview({ recurrence: 'MONTHLY', dueDate: '2027-01-07' }));
     expect(describeGroup(monthly, stores, DEFAULT_SCHEDULE).when).toBe('Monthly · Due 7 Jan 2027 · 5d early, 5d late');
     expect(describeGroup({ ...monthly, dueDate: null }, stores, DEFAULT_SCHEDULE).when).toBe('Monthly · Starts today · 5d early, 5d late');
+  });
+
+  it('asks for the people and items an audit is missing, then sends its setup', () => {
+    const audit = { accessories: ['ID card', 'Tie'], criticalAccessories: ['Tie'], auditUserIds: [] };
+    const g = toEditable(preview({ items: [{ label: 'Uniform', answer: 'AUDIT', options: ['ID card', 'Tie*'], conflict: false, audit }] }));
+    const { id } = g.items[0]!;
+    expect(groupProblems(g)).toEqual(['"Uniform": pick who gets audited']);
+    const [empty] = setAudit([g], g.key, id, { auditUserIds: ['u1'], accessories: [] });
+    expect(groupProblems(empty!)).toEqual(['"Uniform": add at least one item to tick']);
+    const [ready] = setAudit([g], g.key, id, { auditUserIds: ['u1'], accessoryPoints: { Tie: 5 } });
+    expect(groupProblems(ready!)).toEqual([]);
+    expect(toPublishPayload([ready!], DEFAULT_SCHEDULE).groups[0]!.items[0]).toMatchObject({
+      answer: 'AUDIT',
+      audit: { auditUserIds: ['u1'], accessories: ['ID card', 'Tie'], criticalAccessories: ['Tie'], accessoryPoints: { Tie: 5 } },
+    });
+    expect(toPublishPayload(setAnswer([ready!], 'YES_NO', {}), DEFAULT_SCHEDULE).groups[0]!.items[0]).not.toHaveProperty('audit');
   });
 });

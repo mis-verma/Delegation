@@ -5,12 +5,12 @@ import { FailedPhotoNote } from '../checklist/instance/FailedPhotoNote';
 import { passingPhotos } from '../checklist/photoQuality';
 import { useMemo, useState } from 'react';
 import {
-  Plus, Trash2, Loader2, CheckSquare, ChevronDown, ChevronRight,
+  Trash2, Loader2, CheckSquare, ChevronDown, ChevronRight,
   Camera, Image as ImageIcon, RotateCcw, ListChecks, AlertCircle, Library,
 } from 'lucide-react';
 import {
   Button, Combobox,
-  ChecklistItemDraftRow, emptyChecklistItemDraft, moveDraftItem, type ChecklistItemDraft,
+  ChecklistItemDraftRow, AddStepButton, STEP_LIST, SmoothRows, emptyChecklistItemDraft, moveDraftItem, type ChecklistItemDraft,
 } from '../../components';
 import { DETAIL_SECTION_HEADING, DETAIL_SECTION_TILE } from './detail/detailConstants';
 import { SmoothItem } from '../../components/smoothItem';
@@ -489,39 +489,30 @@ export const ChecklistPanel = ({ ticketId, checklists, workerIds = [] }: Checkli
             />
           </div>
 
-          <div className="flex flex-col gap-3">
-            <h5 className="t-meta font-display font-bold text-text-secondary">
-              Steps <span className="text-text-muted font-medium">({itemDrafts.length})</span>
+          <div className="flex flex-col gap-2">
+            <h5 className="t-label">
+              Steps <span className="font-medium tabular-nums text-text-muted">{itemDrafts.length}</span>
             </h5>
 
-            <div className="flex flex-col gap-3">
-              {itemDrafts.map((draft, i) => (
-                <ChecklistItemDraftRow
-                  key={draft.id}
-                  index={i}
-                  draft={draft}
-                  assignableUsers={assignableUsers}
-                  canRemove={itemDrafts.length > 1}
-                  onChange={patch => updateDraft(i, patch)}
-                  onRemove={() => handleRemoveDraft(i)}
-                  onMoveUp={() => setItemDrafts(d => moveDraftItem(d, i, 'up'))}
-                  onMoveDown={() => setItemDrafts(d => moveDraftItem(d, i, 'down'))}
-                  canMoveUp={i > 0}
-                  canMoveDown={i < itemDrafts.length - 1}
-                />
-              ))}
+            <div className={STEP_LIST}>
+              <SmoothRows label="Steps" items={itemDrafts} rowKey={(draft) => draft.id} className="flex flex-col divide-y divide-border/60">
+                {(draft, i) => (
+                  <ChecklistItemDraftRow
+                    index={i}
+                    draft={draft}
+                    assignableUsers={assignableUsers}
+                    canRemove={itemDrafts.length > 1}
+                    onChange={patch => updateDraft(i, patch)}
+                    onRemove={() => handleRemoveDraft(i)}
+                    onMoveUp={() => setItemDrafts(d => moveDraftItem(d, i, 'up'))}
+                    onMoveDown={() => setItemDrafts(d => moveDraftItem(d, i, 'down'))}
+                    canMoveUp={i > 0}
+                    canMoveDown={i < itemDrafts.length - 1}
+                  />
+                )}
+              </SmoothRows>
+              <AddStepButton onClick={() => setItemDrafts(d => [...d, emptyChecklistItemDraft()])} />
             </div>
-
-            <button
-              type="button"
-              onClick={() => setItemDrafts(d => [...d, emptyChecklistItemDraft()])}
-              className="group flex items-center justify-center gap-2 min-h-12 py-3 text-sm font-medium text-primary-600 bg-primary-500/5 hover:bg-primary-500/10 border-2 border-primary-200 dark:border-primary-500/30 hover:border-primary-300 rounded-xl transition-all w-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 group-hover:scale-110 transition-transform">
-                <Plus size={12} strokeWidth={2.5} />
-              </span>
-              Add another step
-            </button>
           </div>
 
           {addChecklist.isError && (

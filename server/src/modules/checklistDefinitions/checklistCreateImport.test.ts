@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { buildGroupPreviews, dueScheduleFor, fillBlankCells, groupKeyOf, parseRecurrenceText, readRowTimes, scheduleTimesFor, type CreateImportMatchedRow, type CreateImportRawRow } from "./checklistCreateImport.service.js"
-import { ANSWER_MODES, ANSWER_MODE_TEXT, answerItemFields, parseAnswerMode, parseOptions, readAnswerMode, type AnswerMode } from "./checklistCreateAnswer.js"
+import { ANSWER_MODES, ANSWER_MODE_TEXT, answerItemFields, parseAnswerMode, parseOptions, readAnswerMode, readAuditItems, type AnswerMode } from "./checklistCreateAnswer.js"
+import { checklistCreateImportPublishSchema } from "./checklistCreateImport.validation.js"
 
-const row = (over: Partial<CreateImportMatchedRow["raw"]> & { rowIndex: number; answer?: AnswerMode; options?: string[]; personId?: string | null; storeId?: string | null }): CreateImportMatchedRow => ({
+const row = (over: Partial<CreateImportMatchedRow["raw"]> & { rowIndex: number; answer?: AnswerMode; options?: string[]; auditPeople?: CreateImportMatchedRow["auditPeople"]; personId?: string | null; storeId?: string | null }): CreateImportMatchedRow => ({
     rowIndex: over.rowIndex,
     raw: {
         checklistName: over.checklistName ?? "Stock & Tagging",
@@ -13,6 +14,7 @@ const row = (over: Partial<CreateImportMatchedRow["raw"]> & { rowIndex: number; 
     },
     answer: over.answer ?? "YES_PHOTO_NO_REMARKS",
     options: over.options ?? [],
+    auditPeople: over.auditPeople,
     recurrence: parseRecurrenceText(over.recurrenceText ?? "Daily"),
     personId: over.personId === undefined ? "u1" : over.personId,
     personMatchConfidence: over.personId === null ? "none" : "exact",
@@ -265,5 +267,38 @@ describe("cells left empty under a checklist's first row", () => {
 
     it("never borrow another checklist's type, or a name from below", () => {
         expect(filled(raw("", "Daily"), raw("Opening", "Daily"), raw("GST", ""))).toEqual([["", "Daily"], ["Opening", "Daily"], ["GST", ""]])
+    })
+})
+
+describe("audit rows", () => {
+    const audit = (rowIndex: number, auditPeople: CreateImportMatchedRow["auditPeople"], options: string[] = []) => row({ rowIndex, question: "Uniform", answer: "AUDIT", options, auditPeople })
+
+    it("reads a star as critical and keeps a comma inside brackets", () => {
+        expect(readAuditItems(parseOptions("ID card, Shoes (black, polished)*, *"))).toEqual({
+            accessories: ["ID card", "Shoes (black, polished)"],
+            criticalAccessories: ["Shoes (black, polished)"],
+        })
+    })
+
+    it("adds the people of repeated rows, and lists the names that matched no one", () => {
+        const [group] = buildGroupPreviews([
+            audit(1, { ids: ["u1"], unmatched: ["Asha S"] }, ["ID card", "Tie*"]),
+            audit(2, { ids: ["u2", "u1"], unmatched: ["Asha S"] }),
+        ])
+        expect(group!.items).toEqual([{
+            label: "Uniform", answer: "AUDIT", options: ["ID card", "Tie*"], conflict: false,
+            audit: { accessories: ["ID card", "Tie"], criticalAccessories: ["Tie"], auditUserIds: ["u1", "u2"] },
+        }])
+        expect(group!.unmatchedPeople).toEqual(["Asha S"])
+    })
+
+    it("needs people, and tidies the lists it is sent", () => {
+        const publish = (setup?: object) => checklistCreateImportPublishSchema.safeParse({
+            groups: [{ name: "Opening", recurrence: "DAILY", storeIds: ["s1"], assigneeIds: ["u1"], items: [{ label: "Uniform", answer: "AUDIT", audit: setup }] }],
+        })
+        expect(publish().success).toBe(false)
+        expect(publish({ auditUserIds: [] }).success).toBe(false)
+        expect(publish({ auditUserIds: ["u1"], accessories: ["x".repeat(192)] }).success).toBe(false)
+        expect(publish({ auditUserIds: ["u1"], accessories: [" Tie ", "Tie", " "] }).data?.groups[0]!.items[0]!.audit?.accessories).toEqual(["Tie"])
     })
 })

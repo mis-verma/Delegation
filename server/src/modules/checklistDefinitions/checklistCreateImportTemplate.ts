@@ -6,7 +6,7 @@ import { MAX_EARLY_LATE_DAYS } from "../../db/schema/checklistDefinition.js"
 import { defaultDayWindow } from "./dayWindow.js"
 
 // The popup's paste box shows these same columns in this order; keep the two in step.
-const HEADERS = ["Checklist Name", "Type", "Question", "Answer", "Options", "Person", "Store", "Time Slot", "Late until", "Due date", "Shows early (days)", "Can finish late (days)"] as const
+const HEADERS = ["Checklist Name", "Type", "Question", "Answer", "Options", "Audit people", "Person", "Store", "Time Slot", "Late until", "Due date", "Shows early (days)", "Can finish late (days)"] as const
 const RECURRENCES = ["Daily", "Weekly", "Monthly", "Quarterly", "Yearly", "One time"]
 // The default comes first: most questions are a Yes/No with a photo on Yes and a remark on No.
 const ANSWER_CHOICES = ANSWER_MODES.map((m) => ANSWER_MODE_TEXT[m])
@@ -16,7 +16,8 @@ const HOW_TO_FILL: [string, string][] = [
     ["Type", "Required. How often it runs: Daily, Weekly, Monthly, Quarterly, Yearly or One time. Enough on the first row of a checklist."],
     ["Question", "Required. One task or question per row, exactly as it should appear on the checklist."],
     ["Answer", `Optional. The question type, picked from the list. Empty means "${ANSWER_MODE_TEXT.YES_PHOTO_NO_REMARKS}". The types are listed below.`],
-    ["Options", "Only for Multiple choice and Dropdown. At least two, separated by | (for example: Clean | Dirty | Not checked)."],
+    ["Options", "Only for Multiple choice, Dropdown and Audit. For a choice, at least two, separated by | (for example: Clean | Dirty | Not checked). For an Audit, the things to tick for each person; a star makes one critical (for example: ID card | Name badge*)."],
+    ["Audit people", "Only for Audit. The people who get checked, by email or full name, separated by |. You can also pick them after uploading, with different lists for women, men and dress types."],
     ["Person", "Required. Who should fill it in. Type their email or full name. Add more rows with the same Checklist Name to add more people."],
     ["Store", "Required. The store this checklist runs at. Add more rows with the same Checklist Name to add more stores."],
     ["Time Slot", "Optional. Daily and one-time checklists only. When it opens and closes, for example 9:00 AM - 11:00 AM. Empty uses the times you pick after uploading."],
@@ -53,7 +54,7 @@ export const buildChecklistCreateImportTemplate = async (): Promise<Buffer> => {
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF003860" } }
         cell.alignment = { vertical: "middle" }
     })
-    const widths = [28, 12, 46, 30, 28, 34, 20, 24, 14, 14, 18, 22]
+    const widths = [28, 12, 46, 30, 28, 34, 34, 20, 24, 14, 14, 18, 22]
     widths.forEach((w, i) => { sheet.getColumn(i + 1).width = w })
 
     lists.forEach((values, col) => {
@@ -115,7 +116,7 @@ export const buildChecklistCreateImportTemplate = async (): Promise<Buffer> => {
         const row = how.addRow([ANSWER_MODE_TEXT[mode], ANSWER_MODE_HELP[mode]])
         row.getCell(1).font = { bold: true }
     }
-    how.addRow(["Not in the sheet", "Location, QR / barcode, Cash tally, Audit and Two signatures need extra setup. Add them in the checklist builder after the import."])
+    how.addRow(["Not in the sheet", "Location, QR / barcode, Cash tally and Two signatures need extra setup. Add them in the checklist builder after the import."])
     how.getRow(3).getCell(1).alignment = { wrapText: true }
     how.mergeCells("A3:B3")
     how.getRow(3).height = 48
