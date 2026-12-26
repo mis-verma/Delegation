@@ -46,6 +46,8 @@ export const ReviewFacts = ({ id, risk, items, onUnanswered, onWrong, onNoPhoto 
   const { completion, compliance, photosNeeded, photosHave, photosTaken } = risk;
   const toggle = () => { setOpened(true); setOpen((v) => !v); };
   return (
+    // Stays in view while the questions scroll. Opened up it is too tall for a phone, so then it scrolls away.
+    <div className={cn('-mb-2 bg-surface pt-4 pb-2', !open && 'sticky top-0 z-10')}>
     <section aria-label="Run summary" className="rounded-xl border border-border/60">
       <div className="flex items-stretch divide-x divide-border/50">
         <Fact label="Filled" value={`${Math.round(completion)}%`} tone={completion < 100 ? 'text-danger' : 'text-text'} onClick={onUnanswered} />
@@ -72,5 +74,6 @@ export const ReviewFacts = ({ id, risk, items, onUnanswered, onWrong, onNoPhoto 
         )}
       </Collapse>
     </section>
+    </div>
   );
 };

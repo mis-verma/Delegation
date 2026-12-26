@@ -11,7 +11,6 @@ import { canWaiveRun } from '../checklist/instance/canWaive';
 import { answerRightsOf } from '../checklist/instance/answerRights';
 import { ReviewEditsProvider } from '../checklist/instance/ReviewEditsProvider';
 import { ReviewEditBar } from '../checklist/instance/ReviewEditBar';
-import { CompletedGroup } from '../checklist/instance/CompletedGroup';
 import { ReviewActions } from '../checklist/instance/ReviewActions';
 import { approveLabelFor } from '../checklist/approvalStage';
 import { CorrectionDialog } from './CorrectionDialog';
@@ -21,7 +20,7 @@ import { ReviewFacts } from './ReviewFacts';
 import { ReviewProgress } from './ReviewProgress';
 import type { ItemRemark } from './decisionRequests';
 import { projectReviewScores } from './reviewScore';
-import { reviewGroups } from './reviewGroups';
+import { isPlainAnswer, reviewQuestions } from './reviewQuestions';
 import { pickDefaults, runCorrectionItems, type CorrectionItem, type PickDefaults, type SendBackPayload } from './correctionItems';
 import type { ReviewDraft } from './useReviewDraft';
 import type { ChecklistRow } from './verificationModel';
@@ -29,11 +28,17 @@ import type { ChecklistInstanceItem } from '../../api/checklistInstances';
 
 export type { SendBackPayload } from './correctionItems';
 
-const CHECKED_OPEN_MS = 280;
-/** Full question cards in the first paint. The rest follow right after, so the review opens at once. */
-const FIRST_CARDS = 3;
+/** Questions in the first paint. The rest follow right after, so the review opens at once. */
+const FIRST_QUESTIONS = 4;
 
 const NONE: ReadonlySet<string> = new Set();
+
+/** Runs after the question is drawn again as a line or a card, so the keyboard stays where the reviewer is. */
+const focusQuestion = (id: string, scroll = false) => requestAnimationFrame(() => {
+  const el = document.getElementById(`item-${id}`);
+  if (scroll) el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el?.focus({ preventScroll: true });
+});
 
 /** Who sent the run and when, on one line. */
 const sentLine = ({ instance, storeName }: ChecklistRow): string => {
@@ -60,14 +65,6 @@ interface BodyProps {
   onItemNote: (itemId: string, note: string) => void;
 }
 
-const GroupTitle = ({ title, count, hint }: { title: string; count: number; hint?: string }) => (
-  <div className="flex items-baseline gap-2">
-    <h3 className="shrink-0 t-card font-display font-bold text-text">{title}</h3>
-    <span className="t-meta font-display font-semibold text-text-muted tabular-nums">{count}</span>
-    {hint && <span className="ml-auto min-w-0 truncate t-meta text-text-muted">{hint}</span>}
-  </div>
-);
-
 const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, photoOnlySet, looksRightSet, onTogglePicked, onPickWith, onToggleLooksRight, onTogglePhotoOnly, onItemNote }: BodyProps) {
   const { instance, risk } = row;
   const { user } = useAuth();
@@ -79,40 +76,39 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
   const canRaiseTicket = !instance.assigneeIds.includes(user?.id ?? '');
   const { items } = instance;
   const correctionById = useMemo(() => new Map<string, CorrectionItem>(runCorrectionItems(items).map((c) => [c.id, c])), [items]);
-  const groups = useMemo(() => reviewGroups(items), [items]);
-  const [checkedOpen, setCheckedOpen] = useState(false);
-  const [openPlain, setOpenPlain] = useState(NONE);
+  const { ordered, toCheck } = useMemo(() => reviewQuestions(items), [items]);
+  // Read once when the review opens: a question that is fixed here stays open while the reviewer is on it.
+  const [plainAtOpen] = useState<ReadonlySet<string>>(() => new Set(ordered.filter(isPlainAnswer).map((i) => i.id)));
+  const [openedIds, setOpenedIds] = useState(NONE);
   const [settled, setSettled] = useState(false);
   useEffect(() => {
     const frame = requestAnimationFrame(() => startTransition(() => setSettled(true)));
     return () => cancelAnimationFrame(frame);
   }, []);
-  // A question the reviewer has already judged moves out of the way, so what is left on screen
-  // is always what still needs them.
-  const isDecided = useCallback((item: ChecklistInstanceItem) => looksRightSet.has(item.id) || pickedSet.has(item.id), [looksRightSet, pickedSet]);
-  const toCheck = useMemo(() => groups.toCheck.filter((i) => !isDecided(i)), [groups, isDecided]);
-  const plain = useMemo(() => groups.plain.filter((i) => !isDecided(i)), [groups, isDecided]);
-  const checkedItems = useMemo(() => [...groups.toCheck, ...groups.plain].filter(isDecided), [groups, isDecided]);
 
-  const goTo = useCallback((id: string) => {
-    const inChecked = checkedItems.some((i) => i.id === id);
-    if (inChecked) setCheckedOpen(true);
-    const reveal = () => {
-      const el = document.getElementById(`item-${id}`);
-      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      el?.focus({ preventScroll: true });
-    };
-    if (inChecked) window.setTimeout(reveal, CHECKED_OPEN_MS);
-    else requestAnimationFrame(reveal);
-  }, [checkedItems]);
+  // Every question keeps its place. One that needs nothing more is a single line; a tap opens it again.
+  const isOpen = (item: ChecklistInstanceItem) => pickedSet.has(item.id) || openedIds.has(item.id)
+    || (!looksRightSet.has(item.id) && !(plainAtOpen.has(item.id) && isPlainAnswer(item)));
+  const openQuestion = useCallback((id: string) => {
+    setOpenedIds((prev) => new Set(prev).add(id));
+    focusQuestion(id);
+  }, []);
+  const toggleLooksRight = useCallback((id: string) => {
+    setOpenedIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    onToggleLooksRight(id);
+    focusQuestion(id);
+  }, [onToggleLooksRight]);
 
-  const jumpTo = (id: string | undefined) => (id ? () => goTo(id) : undefined);
+  const jumpTo = (id: string | undefined) => (id ? () => focusQuestion(id, true) : undefined);
   const { firstUnanswered, firstWrong, firstNoPhoto } = useMemo(() => ({
-    firstUnanswered: groups.toCheck.find((i) => !i.isDone && !i.isNotApplicable)?.id,
-    firstWrong: groups.toCheck.find((i) => itemFlags(i).bad)?.id,
-    firstNoPhoto: groups.toCheck.find((i) => itemFlags(i).missingPhotos)?.id,
-  }), [groups]);
-  const openPlainRow = useCallback((id: string) => setOpenPlain((prev) => new Set(prev).add(id)), []);
+    firstUnanswered: toCheck.find((i) => !i.isDone && !i.isNotApplicable)?.id,
+    firstWrong: toCheck.find((i) => itemFlags(i).bad)?.id,
+    firstNoPhoto: toCheck.find((i) => itemFlags(i).missingPhotos)?.id,
+  }), [toCheck]);
 
   const togglePicked = useCallback((itemId: string) => {
     if (pickedSet.has(itemId)) {
@@ -124,10 +120,11 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
     else onTogglePicked(itemId);
   }, [pickedSet, correctionById, onTogglePicked, onPickWith]);
 
-  const renderRow = (item: ChecklistInstanceItem) => (
+  const renderQuestion = (item: ChecklistInstanceItem, number: number) => (isOpen(item) ? (
     <DetailItemRow
       key={item.id}
       item={item}
+      number={number}
       instanceId={instance.id}
       canWork={canSetAnswers}
       isLocked={!canSetAnswers}
@@ -137,7 +134,7 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
       picked={pickedSet.has(item.id)}
       onTogglePicked={togglePicked}
       looksRight={looksRightSet.has(item.id)}
-      onToggleLooksRight={onToggleLooksRight}
+      onToggleLooksRight={toggleLooksRight}
       photoOnly={photoOnlySet.has(item.id)}
       onTogglePhotoOnly={onTogglePhotoOnly}
       canWaive={canWaive}
@@ -145,12 +142,21 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
       note={picked[item.id] ?? ''}
       onNoteChange={onItemNote}
     />
-  );
+  ) : <PlainAnswerRow item={item} number={number} looksRight={looksRightSet.has(item.id)} onOpen={openQuestion} />);
 
   return (
     <PhotoReviewContext.Provider value={instance.verificationStatus === 'PENDING_APPROVAL' ? { kind: 'run', ownerId: instance.id } : null}>
       <ReviewEditsProvider instanceId={instance.id} items={items} enabled={canSetAnswers} canUnanswer={rights.unanswer}>
       <div className="flex flex-col gap-4">
+        <ReviewFacts
+          id={`review-summary-${instance.id}`}
+          risk={risk}
+          items={items}
+          onUnanswered={jumpTo(firstUnanswered)}
+          onWrong={jumpTo(firstWrong)}
+          onNoPhoto={jumpTo(firstNoPhoto)}
+        />
+
         {(risk.sentBackTimes > 0 || risk.ticketsRaised > 0) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {risk.sentBackTimes > 0 && (
@@ -167,54 +173,15 @@ const ReviewPaneBody = memo(function ReviewPaneBody({ row, picked, pickedSet, ph
           </div>
         )}
 
-        <ReviewFacts
-          id={`review-summary-${instance.id}`}
-          risk={risk}
-          items={items}
-          onUnanswered={jumpTo(firstUnanswered)}
-          onWrong={jumpTo(firstWrong)}
-          onNoPhoto={jumpTo(firstNoPhoto)}
-        />
-
         {canSetAnswers && (
           <ReviewEditBar locked={false} filling className="rounded-xl border border-border/60 bg-surface-hover/30 px-3 py-2" />
         )}
 
-        {toCheck.length > 0 && (
-          <section aria-label="Check these" className="flex flex-col gap-2">
-            <GroupTitle title="Check these" count={toCheck.length} />
-            <div className="flex flex-col gap-2 sm:gap-3">
-              {(settled ? toCheck : toCheck.slice(0, FIRST_CARDS)).map((item) => renderRow(item))}
-            </div>
-          </section>
-        )}
-
-        {plain.length > 0 && (
-          <section aria-label="Good answers" className="flex flex-col gap-2">
-            <GroupTitle title="Good answers" count={plain.length} hint={canSetAnswers ? 'Tap to change or send back' : 'Tap to send back'} />
-            <ul className="flex flex-col divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60">
-              {plain.map((item) => (
-                <li key={item.id} className={cn(openPlain.has(item.id) && 'bg-surface-hover/40 p-2')}>
-                  {openPlain.has(item.id) ? renderRow(item) : <PlainAnswerRow item={item} onOpen={openPlainRow} />}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {checkedItems.length > 0 && (
-          <CompletedGroup
-            id={`review-checked-${instance.id}`}
-            count={checkedItems.length}
-            total={items.length}
-            hint="Questions you have already marked. Open it to change your mind."
-            open={checkedOpen}
-            onToggle={() => setCheckedOpen((v) => !v)}
-            bodyClassName="flex flex-col gap-2 sm:gap-3"
-          >
-            {checkedItems.map((item) => renderRow(item))}
-          </CompletedGroup>
-        )}
+        <ol className="flex flex-col gap-2" aria-label="Questions">
+          {(settled ? ordered : ordered.slice(0, FIRST_QUESTIONS)).map((item, index) => (
+            <li key={item.id}>{renderQuestion(item, index + 1)}</li>
+          ))}
+        </ol>
       </div>
       </ReviewEditsProvider>
     </PhotoReviewContext.Provider>
@@ -235,7 +202,7 @@ const ReviewPaneFooter = memo(function ReviewPaneFooter({ row, draft, onApprove,
   const { pickedIds, pickedSet, looksRightSet } = draft;
   const corrections = useMemo(() => runCorrectionItems(items), [items]);
   const scores = useMemo(() => projectReviewScores(items, pickedSet), [items, pickedSet]);
-  const toCheck = useMemo(() => reviewGroups(items).toCheck, [items]);
+  const toCheck = useMemo(() => reviewQuestions(items).toCheck, [items]);
   const checked = toCheck.reduce((n, i) => n + (pickedSet.has(i.id) || looksRightSet.has(i.id) ? 1 : 0), 0);
   const approveLabel = approveLabelFor(user?.role, row.instance);
 
@@ -300,8 +267,8 @@ export const ReviewPane = ({ row, draft, onApprove, onSendBack }: FooterProps) =
       <h2 className="line-clamp-2 t-section font-display font-bold text-text">{row.instance.title}</h2>
       <p className="t-meta text-text-muted">{sentLine(row)}</p>
     </header>
-    <div className="p-5">
-      <ReviewPaneBody {...bodyProps(row, draft)} />
+    <div className="px-5 pb-5">
+      <ReviewPaneBody key={row.id} {...bodyProps(row, draft)} />
     </div>
     <div className="sticky bottom-0 z-10 flex rounded-b-2xl border-t border-border/60 bg-surface p-4">
       <ReviewPaneFooter row={row} draft={draft} onApprove={onApprove} onSendBack={onSendBack} />
@@ -326,6 +293,7 @@ export const ReviewSheet = memo(function ReviewSheet({ row, draft, onApprove, on
       title={run?.instance.title ?? 'Review'}
       description={run ? sentLine(run) : undefined}
       size="2xl"
+      bodyClassName="pt-0"
       contentClassName="max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none"
       footer={run ? <ReviewPaneFooter row={run} draft={draft} onApprove={onApprove} onSendBack={onSendBack} /> : undefined}
     >

@@ -14,6 +14,9 @@ checklistInstanceRouter.get("/team/critical", requireRole("MANAGER", "SENIOR"), 
 checklistInstanceRouter.get("/mine/due-dates", checklistInstanceController.myDueDates)
 checklistInstanceRouter.get("/audit-history", requireRole("ADMIN", "PC", "MANAGER", "SENIOR"), checklistInstanceController.auditHistory)
 checklistInstanceRouter.get("/pending-verification", checklistInstanceController.listPendingVerification)
+// Open to everyone who signs in, like the waiting list: each person sees only the runs they approve or look after.
+checklistInstanceRouter.get("/approvals/checklists", checklistInstanceController.approvalBoard)
+checklistInstanceRouter.get("/approvals/checklists/:definitionId", checklistInstanceController.approvalResponses)
 checklistInstanceRouter.get("/pending-approval-preview", checklistInstanceController.pendingApprovalPreview)
 checklistInstanceRouter.get("/decisions", requireRole("ADMIN", "PC", "MANAGER", "SENIOR"), checklistInstanceController.decisions)
 checklistInstanceRouter.get("/former-people",requireRole("ADMIN", "PC"), checklistInstanceController.formerPeople)

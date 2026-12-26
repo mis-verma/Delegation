@@ -36,8 +36,8 @@ export const PreviousAnswerPanel = ({ instanceId, itemId }: PreviousAnswerPanelP
         {open ? 'Hide last time' : 'Compare with last time'}
         <ChevronDown size={16} aria-hidden="true" className={cn('transition-transform duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)]', open && 'rotate-180')} />
       </button>
-      <Collapse open={open} innerClassName="pt-2">
-        <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/30 p-3">
+      <Collapse open={open}>
+        <div className="mt-1 mb-2 flex flex-col gap-2 rounded-xl border border-border/60 bg-surface-hover/30 p-3">
           {isPending && <p className="t-meta font-display text-text-muted" role="status">Loading the earlier answer.</p>}
           {isError && <InlineError message="Couldn't load the earlier answer." onRetry={() => void refetch()} />}
           {!isPending && !isError && !data && <p className="t-meta font-display text-text-muted">There is no earlier answer to compare with.</p>}

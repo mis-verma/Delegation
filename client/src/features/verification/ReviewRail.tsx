@@ -1,11 +1,12 @@
-import { memo, useMemo } from 'react';
+import { memo } from 'react';
 import { cn } from '@/lib/utils';
 import { complianceToneClass, formatDateLocal } from '../checklist/checklistDisplay';
-import { personKeyOf, type ChecklistRow } from './verificationModel';
+import type { ChecklistRow } from './verificationModel';
 
 const personNameOf = (row: ChecklistRow): string => row.instance.submittedByName ?? row.assigneeNames[0] ?? 'Unassigned';
 
 interface ReviewRailProps {
+  /** Every run this person has waiting, the open one included. */
   rows: readonly ChecklistRow[];
   openRow: ChecklistRow;
   onOpen: (id: string) => void;
@@ -37,35 +38,20 @@ const RailItem = ({ row, active, onOpen }: { row: ChecklistRow; active: boolean;
   );
 };
 
-/** Desktop side list next to an open review: the same person's runs first, then everyone else's. */
+/** Desktop side list next to an open review: the other checklists the same person is waiting on. */
 export const ReviewRail = memo(function ReviewRail({ rows, openRow, onOpen }: ReviewRailProps) {
-  const person = personKeyOf(openRow);
-  const [mine, others] = useMemo(() => {
-    const own: ChecklistRow[] = [];
-    const rest: ChecklistRow[] = [];
-    for (const r of rows) (personKeyOf(r) === person ? own : rest).push(r);
-    return [own, rest];
-  }, [rows, person]);
-
-  const section = (label: string, list: ChecklistRow[]) => list.length > 0 && (
-    <section className="flex flex-col gap-1" aria-label={label}>
-      <h3 className="flex items-center justify-between gap-2 px-3 t-meta font-display font-semibold text-text-secondary">
-        <span className="truncate">{label}</span>
-        <span className="shrink-0 rounded-full bg-surface-hover px-1.5 tabular-nums text-text-muted">{list.length}</span>
-      </h3>
-      <ul className="flex flex-col gap-1">
-        {list.map((r) => <RailItem key={r.id} row={r} active={r.id === openRow.id} onOpen={onOpen} />)}
-      </ul>
-    </section>
-  );
-
   return (
     <nav
-      aria-label="Checklists waiting"
-      className="hidden lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-7.5rem)] lg:flex-col lg:gap-4 lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-border/60 lg:bg-surface lg:p-2 lg:py-3"
+      aria-label="Waiting from this person"
+      className="hidden lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-7.5rem)] lg:flex-col lg:gap-1 lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-border/60 lg:bg-surface lg:p-2 lg:py-3"
     >
-      {section(personNameOf(openRow), mine.length > 0 ? mine : [openRow])}
-      {section('Others waiting', others)}
+      <h3 className="flex items-center justify-between gap-2 px-3 t-meta font-display font-semibold text-text-secondary">
+        <span className="truncate">{personNameOf(openRow)}</span>
+        <span className="shrink-0 rounded-full bg-surface-hover px-1.5 tabular-nums text-text-muted">{rows.length}</span>
+      </h3>
+      <ul className="flex flex-col gap-1">
+        {rows.map((r) => <RailItem key={r.id} row={r} active={r.id === openRow.id} onOpen={onOpen} />)}
+      </ul>
     </nav>
   );
 });
