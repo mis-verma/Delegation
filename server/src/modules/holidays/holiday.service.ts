@@ -71,9 +71,7 @@ export const holidayService = {
         await db.update(holidays).set({ ...input, updatedAt: new Date() }).where(eq(holidays.id, id))
         const holiday = await findHoliday(id)
         await auditService.record({ entityType: "Holiday", entityId: id, action: "UPDATE", actorId, before, after: holiday })
-
-        const samePeople = known.size === holiday.openDepartmentIds.length && holiday.openDepartmentIds.every((d) => known.has(d))
-        return { holiday, removedRuns: samePeople ? 0 : await applyToRuns([holiday.date]) }
+        return { holiday, removedRuns: await applyToRuns([holiday.date]) }
     },
 
     async preview(date: string, openDepartmentIds: string[]) {
