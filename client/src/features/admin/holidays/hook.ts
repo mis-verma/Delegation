@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '../../../context/AuthContext';
-import { holidayApi, type NewHoliday } from '../../../api/holidays';
+import { holidayApi, type HolidayChange, type NewHoliday } from '../../../api/holidays';
 import { extraWorkingDayApi, type NewExtraWorkingDays } from '../../../api/extraWorkingDays';
 import { handleQueryRetry, invalidateScoreCaches } from '../../../lib/queryHelpers';
 
@@ -60,8 +60,20 @@ export const useCreateHolidaysMutation = () => {
   });
 };
 
-export const previewHolidayClears = async (dates: string[]) => {
-  const results = await Promise.all(dates.map(d => holidayApi.preview(d)));
+export const useUpdateHolidayMutation = () => {
+  const refresh = useRefreshAfterChange();
+  return useMutation({
+    mutationFn: (payload: HolidayChange) => holidayApi.update(payload),
+    onSuccess: (res) => {
+      refresh();
+      toast.success('Holiday saved', { description: runsNote(res.removedRuns) });
+    },
+    onError: (err) => toast.error(errorMessage(err, "Couldn't save the holiday")),
+  });
+};
+
+export const previewHolidayClears = async (dates: string[], openDepartmentIds: readonly string[]) => {
+  const results = await Promise.all(dates.map(d => holidayApi.preview(d, openDepartmentIds)));
   return results.reduce(
     (sum, r) => ({ untouchedRuns: sum.untouchedRuns + r.untouchedRuns, startedRuns: sum.startedRuns + r.startedRuns }),
     { untouchedRuns: 0, startedRuns: 0 },
@@ -76,7 +88,7 @@ export const useDeleteHolidayMutation = () => {
       refresh();
       toast.success('Holiday removed', {
         description: res.backfilled
-          ? "Today's and future checklists appear within the hour."
+          ? "Today's checklists appear in a moment, later ones when their day comes."
           : 'Past days are not filled in again.',
       });
     },

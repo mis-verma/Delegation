@@ -123,6 +123,7 @@ const KEY_LABEL_OVERRIDES: Record<string, string> = {
   assigneeId: 'Assignee',
   categoryId: 'Category',
   departmentId: 'Department',
+  openDepartmentIds: 'Departments Working',
   storeId: 'Store',
   ownerId: 'Owner',
   userId: 'User',
@@ -182,6 +183,7 @@ const ID_FIELD_RESOLVER: Record<string, keyof AuditIdResolvers> = {
   deletedBy: 'users',
   categoryId: 'categories',
   departmentId: 'departments',
+  openDepartmentIds: 'departments',
   storeId: 'stores',
 };
 
