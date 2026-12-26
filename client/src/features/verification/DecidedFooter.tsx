@@ -22,7 +22,9 @@ export const DecidedFooter = ({ instance, onReopened, children }: DecidedFooterP
   const confirm = useConfirm();
   const { mutate, isPending } = useReopenApprovalMutation();
   const decided = state === 'approved' || state === 'sent_back';
-  const line = decided ? [instance.verifiedByName && `by ${instance.verifiedByName}`, instance.verifiedAt && formatDateTime(instance.verifiedAt)].filter(Boolean).join(' · ') : '';
+  const line = state === 'submitted'
+    ? [instance.submittedByName && `by ${instance.submittedByName}`, instance.submittedAt && formatDateTime(instance.submittedAt)].filter(Boolean).join(' · ')
+    : decided ? [instance.verifiedByName && `by ${instance.verifiedByName}`, instance.verifiedAt && formatDateTime(instance.verifiedAt)].filter(Boolean).join(' · ') : '';
 
   const reopen = async () => {
     const ok = await confirm({

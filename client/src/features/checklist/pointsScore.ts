@@ -123,6 +123,10 @@ export const floorPoints = (items: readonly PointScorable[]): FloorTally[] => {
 
 export const isPointsScored = (run: { scoringMode?: string | null }): boolean => run.scoringMode === 'POINTS';
 
+/** An audit is finished once it is sent in: its marks stand and nobody approves it. */
+export const isFinishedOnMarks = (run: { scoringMode?: string | null; verificationStatus?: string; verifiedAt?: string | null }): boolean =>
+  isPointsScored(run) && run.verificationStatus === 'APPROVED' && !run.verifiedAt;
+
 /** A run's scores. An audit's compliance is the marks it scored out of the marks it could, known once every question is answered. */
 export const scoresOf = (run: { items: readonly PointScorable[]; scoringMode?: string | null }): RunScores => {
   const scores = runScores(run.items);

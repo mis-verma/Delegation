@@ -1,4 +1,4 @@
-import { conditionalReasonPatch, stalePhotoPurposes } from "./booleanAnswerRules.js"
+import { answerAsksPhoto, conditionalReasonPatch, stalePhotoPurposes } from "./booleanAnswerRules.js"
 import { db } from "../../config/db.js"
 import {
     checklistInstances,
@@ -216,28 +216,45 @@ const commitSubmission = async (instance: typeof checklistInstances.$inferSelect
     const now = new Date()
     const assigneeDepartmentIds = await headDepartmentIdsOf(instance, assigneeIds)
     const fillerIds = await runFillerIds({ ...instance, submittedBy: actorId }, assigneeIds)
-    const stage = instance.hodApprovedAt ? "PC" : await firstApprovalStage(instance.id, fillerIds, assigneeDepartmentIds)
+    // An audit is only about its marks: handing it in finishes it, and nobody approves it.
+    const isAudit = instance.scoringMode === "POINTS"
+    const verificationStatus = isAudit ? "APPROVED" as const : "PENDING_APPROVAL" as const
+    const stage = isAudit ? null : instance.hodApprovedAt ? "PC" : await firstApprovalStage(instance.id, fillerIds, assigneeDepartmentIds)
     const [submitted] = await db.update(checklistInstances)
         .set({
-            verificationStatus: "PENDING_APPROVAL", submittedAt: now, submittedBy: actorId, verificationNote: null,
+            verificationStatus, submittedAt: now, submittedBy: actorId, verificationNote: null,
+            ...(isAudit ? { verifiedBy: null, verifiedAt: null } : {}),
             approvalStage: stage, approvalReminderSentAt: null, approvalEscalatedAt: null, updatedAt: now,
         })
         .where(and(eq(checklistInstances.id, instance.id), inArray(checklistInstances.verificationStatus, ["NOT_SUBMITTED", "REJECTED"])))
     if (submitted.affectedRows === 0) return false
 
-    const target = { _id: instance.id, title: instance.title, storeId: instance.storeId, assigneeIds }
-    const notify = stage === "HOD"
-        ? stageHeadIds(fillerIds, assigneeDepartmentIds).then((headIds) => notificationService.notifyChecklistAwaitingHead(target, headIds))
-        : notificationService.notifyChecklistPendingVerification(target)
-    notify.catch((err) => console.error("Failed to notify the approver of a submitted checklist:", err))
+    if (!isAudit) {
+        const target = { _id: instance.id, title: instance.title, storeId: instance.storeId, assigneeIds }
+        const notify = stage === "HOD"
+            ? stageHeadIds(fillerIds, assigneeDepartmentIds).then((headIds) => notificationService.notifyChecklistAwaitingHead(target, headIds))
+            : notificationService.notifyChecklistPendingVerification(target)
+        notify.catch((err) => console.error("Failed to notify the approver of a submitted checklist:", err))
+    }
     await auditService.record({
         entityType: "ChecklistInstance", entityId: instance.id, action: "SUBMIT", actorId,
         before: { verificationStatus: instance.verificationStatus },
-        after: { verificationStatus: "PENDING_APPROVAL", submittedAt: now, approvalStage: stage, ...(auto ? { autoSubmitted: true } : {}), ...(assigneeIds.includes(actorId) ? {} : { onBehalf: true }) },
+        after: { verificationStatus, submittedAt: now, approvalStage: stage, ...(auto ? { autoSubmitted: true } : {}), ...(assigneeIds.includes(actorId) ? {} : { onBehalf: true }) },
     })
     await dropChecklistSummaries(assigneeIds)
     emitChecklistEvent("checklist-instance:updated", { storeId: instance.storeId }, { instanceId: instance.id })
     return true
+}
+
+const assertNoPhotosOwed = (questions: string[]) => {
+    const owed = [...new Set(questions)]
+    if (owed.length === 0) return
+    const rest = owed.length - 3
+    throw AppError.badRequest(
+        owed.length === 1
+            ? `"${owed[0]}" still needs its photo. Add it, then submit.`
+            : `${owed.length} questions still need their photos: ${owed.slice(0, 3).join(", ")}${rest > 0 ? ` and ${rest} more` : ""}. Add them, then submit.`,
+    )
 }
 
 export const submit = async (id: string, user: AccessTokenPayload) => {
@@ -264,16 +281,7 @@ export const submit = async (id: string, user: AccessTokenPayload) => {
         missingPhotoQuestions(id),
         missingConditionalPhotoQuestions(id),
     ])
-    const missingAll = [...new Set([...missingPhotos, ...missingConditionalPhotos])]
-    if (missingAll.length > 0) {
-        const shown = missingAll.slice(0, 3).join(", ")
-        const rest = missingAll.length - Math.min(missingAll.length, 3)
-        throw AppError.badRequest(
-            missingAll.length === 1
-                ? `"${missingAll[0]}" still needs its photo. Add it, then submit.`
-                : `${missingAll.length} questions still need their photos: ${shown}${rest > 0 ? ` and ${rest} more` : ""}. Add them, then submit.`,
-        )
-    }
+    assertNoPhotosOwed([...missingPhotos, ...missingConditionalPhotos])
 
     const committed = await commitSubmission(instance, assigneeIds, user.sub)
     if (!committed) throw AppError.conflict("This checklist was just submitted. Refresh to see where it stands.")
@@ -313,6 +321,10 @@ export const autoSubmit = async (id: string): Promise<boolean> => {
     return commitSubmission(instance, assigneeIds, actorId, true)
 }
 
+/** An audit that finished when it was handed in, so nobody has approved it. */
+const isFinishedOnMarks = (run: { scoringMode: string; verificationStatus: string; verifiedAt: Date | null }) =>
+    run.scoringMode === "POINTS" && run.verificationStatus === "APPROVED" && !run.verifiedAt
+
 const RESET_ITEM_VALUES = {
     booleanAnswer: null, textValue: null, numericValue: null, dateValue: null,
     gpsLat: null, gpsLng: null, gpsAccuracy: null, gpsCapturedAt: null,
@@ -332,7 +344,7 @@ export const revokeSubmission = async (id: string, input: { itemId?: string; not
     if (!isSelf && !note) throw AppError.badRequest("Say why you are revoking this checklist.")
     const keepAnswers = input.keepAnswers === true
     if (keepAnswers && (!isSelf || input.itemId)) throw AppError.badRequest("Only the person who submitted it can take it back to change answers.")
-    const revocable = isSelf ? ["PENDING_APPROVAL"] : ["PENDING_APPROVAL", "APPROVED"]
+    const revocable = isSelf && !isFinishedOnMarks(instance) ? ["PENDING_APPROVAL"] : ["PENDING_APPROVAL", "APPROVED"]
     if (!revocable.includes(instance.verificationStatus)) {
         throw AppError.badRequest(instance.verificationStatus === "APPROVED" ? "This checklist is already approved, so it can't be taken back." : "This checklist isn't waiting for approval.")
     }
@@ -637,6 +649,8 @@ export const completeAll = async (id: string, input: { reason: string }, user: A
         if (instance.verificationStatus === "APPROVED") throw AppError.badRequest("This checklist is already approved.")
     }
     assertInstanceOpen(instance)
+    // Closing the open questions also hands the run in, so the ones already answered must have their photos.
+    if (instance.verificationStatus !== "PENDING_APPROVAL") assertNoPhotosOwed(await missingConditionalPhotoQuestions(id))
 
     const now = new Date()
     const reason = input.reason.trim()
@@ -648,6 +662,8 @@ export const completeAll = async (id: string, input: { reason: string }, user: A
             acceptableMin: checklistInstanceItems.acceptableMin,
             acceptableMax: checklistInstanceItems.acceptableMax,
             requiredImageCount: checklistInstanceItems.requiredImageCount,
+            yesActions: checklistInstanceItems.yesActions,
+            noActions: checklistInstanceItems.noActions,
         }).from(checklistInstanceItems)
             .where(and(eq(checklistInstanceItems.instanceId, id), eq(checklistInstanceItems.isDone, false)))
             .for("update")
@@ -673,11 +689,12 @@ export const completeAll = async (id: string, input: { reason: string }, user: A
         const waived: string[] = []
         const batches = new Map<string, { patch: Partial<typeof checklistInstanceItems.$inferInsert>; ids: string[] }>()
         for (const item of open) {
-            if (item.requiredImageCount > 0 && (photosOf.get(item.id) ?? 0) < item.requiredImageCount) {
+            const patch = goodAnswerPatch(item) ?? {}
+            const shortOfPhotos = item.requiredImageCount > 0 && (photosOf.get(item.id) ?? 0) < item.requiredImageCount
+            if (shortOfPhotos || (patch.booleanAnswer && answerAsksPhoto(item, patch.booleanAnswer))) {
                 waived.push(item.id)
                 continue
             }
-            const patch = goodAnswerPatch(item) ?? {}
             const key = JSON.stringify(patch)
             const batch = batches.get(key)
             if (batch) batch.ids.push(item.id)

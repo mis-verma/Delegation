@@ -11,7 +11,7 @@ import type { ChecklistIcon, ChecklistScoringMode } from '../../../../api/checkl
 
 const KIND_OPTIONS: readonly ChoiceOption<ChecklistScoringMode>[] = [
   { value: 'RULE', label: 'Checklist', hint: 'Daily work. Counts in everyone’s scores', icon: ListChecks },
-  { value: 'POINTS', label: 'Audit', hint: 'Yes = 1, No = 0. Not in checklist scores', icon: ClipboardCheck },
+  { value: 'POINTS', label: 'Audit', hint: 'Marks only: Yes = 1, No = 0. No approval', icon: ClipboardCheck },
 ];
 
 interface ChecklistDetailsFieldsProps {

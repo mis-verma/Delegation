@@ -31,7 +31,7 @@ export const CompleteAllAction = ({ instanceId, openCount }: { instanceId: strin
         size="md"
         icon={<ListChecks className="size-5" />}
         title={`Close ${openCount} open ${openCount === 1 ? 'question' : 'questions'}`}
-        description="They are marked done by you and waived, so they don't count against anyone's compliance. The checklist then goes for approval. The reason is shown on each question and kept in the audit log."
+        description="They are marked done by you and waived, so they don't count against anyone's compliance. It is then submitted. The reason is shown on each question and kept in the audit log."
         footer={
           <div className="flex w-full items-center justify-end gap-2">
             <Button variant="ghost" onClick={close} disabled={completeAll.isPending}>Cancel</Button>

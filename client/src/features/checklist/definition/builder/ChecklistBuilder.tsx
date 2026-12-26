@@ -28,6 +28,7 @@ import { PICKER_SIZE, RECURRENCE_REGISTRY, auditStaysOpen, defaultDayWindow, sta
 import { BuilderAssignPanel } from './BuilderAssignPanel';
 import { BuilderQuestionsStep } from './BuilderQuestionsStep';
 import { BuilderQuickAdd } from './BuilderQuickAdd';
+import { AuditNoApproval } from './AuditNoApproval';
 import { BuilderReviewersPanel } from './BuilderReviewersPanel';
 import { BuilderStepper } from './wizard/BuilderStepper';
 import { BuilderStepFrame } from './wizard/BuilderStepFrame';
@@ -477,7 +478,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
     basics: name.trim(),
     schedule: [countOf(storeIds.length, 'store', 'stores'), exhibitions.length > 0 ? countOf(exhibitions.length, 'exhibition', 'exhibitions') : RECURRENCE_LABEL[recurrence] ?? recurrence].filter(Boolean).join(' · '),
     items: countOf(namedItemCount, 'question', 'questions'),
-    reviewers: countOf(reviewerIds.length, 'approver', 'approvers'),
+    reviewers: isAudit ? 'Not needed' : countOf(reviewerIds.length, 'approver', 'approvers'),
     assign: countOf(visibleAssigneeCount, 'person', 'people'),
     review: '',
   };
@@ -751,7 +752,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
         validPersonIds={storePersonIds}
       />
     ),
-    reviewers: () => (
+    reviewers: () => (isAudit ? <AuditNoApproval /> : (
       <BuilderReviewersPanel
         storeIds={storeIds}
         assigneeIds={assigneeIds}
@@ -761,7 +762,7 @@ export const ChecklistBuilder = ({ definitionId: embeddedId, onDone, embedded = 
         onReviewerIdsChange={setReviewerIds}
         people={people}
       />
-    ),
+    )),
     assign: () => (
       <BuilderAssignPanel
         storeIds={storeIds}

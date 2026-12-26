@@ -59,7 +59,8 @@ const statusCondition = (status: SubmissionStatus): SQL | undefined => {
         case "submitted":
             return sql`(${ci.submittedAt} IS NOT NULL OR ${ci.verificationStatus} IN ('PENDING_APPROVAL', 'APPROVED'))`
         case "approved":
-            return eq(ci.verificationStatus, "APPROVED")
+            // An audit nobody approved is only "submitted".
+            return sql`(${ci.verificationStatus} = 'APPROVED' AND (${ci.scoringMode} = 'RULE' OR ${ci.verifiedAt} IS NOT NULL))`
         case "pending":
             return eq(ci.verificationStatus, "PENDING_APPROVAL")
         case "sent_back":

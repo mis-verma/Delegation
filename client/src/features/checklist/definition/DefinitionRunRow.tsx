@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
 import { useSharedNow } from '../../../lib/useSharedNow';
 import { formatDate, formatPeriodSpan, getInstanceView, type InstanceView } from '../checklistDisplay';
+import { isFinishedOnMarks } from '../pointsScore';
 import type { ChecklistInstance } from '../../../api/checklistInstances';
 
 type Tone = 'good' | 'info' | 'warn' | 'bad' | 'muted';
@@ -26,6 +27,7 @@ const TONE_BAR: Record<Tone, string> = {
 // First match wins: one status per run, so a row never carries two chips that say the same thing.
 const STATE_RULES: readonly { when: (v: InstanceView, run: ChecklistInstance) => boolean; label: (v: InstanceView) => string; tone: Tone }[] = [
   { when: (v) => v.closed, label: () => 'Missed', tone: 'bad' },
+  { when: (_v, r) => isFinishedOnMarks(r), label: () => 'Submitted', tone: 'good' },
   { when: (v, r) => v.isComplete && r.verificationStatus === 'APPROVED', label: () => 'Approved', tone: 'good' },
   { when: (v, r) => v.isComplete && r.verificationStatus === 'PENDING_APPROVAL', label: () => 'Waiting for approval', tone: 'info' },
   { when: (_v, r) => r.verificationStatus === 'REJECTED', label: () => 'Sent back', tone: 'warn' },

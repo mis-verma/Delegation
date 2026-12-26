@@ -257,7 +257,7 @@ export const notifyChecklistSubmitReminder = async (instance: VerifiableChecklis
   return notifyMany(assigneeIds, {
     type: 'CHECKLIST_DRAFT_REMINDER',
     title: 'Submit your checklist',
-    message: `"${instance.title}" is finished but not submitted. Submit it so it can be reviewed.`,
+    message: `"${instance.title}" is answered but not submitted. Add any photo it still needs, then submit it.`,
     checklistInstanceId: instance._id.toString(),
   });
 }

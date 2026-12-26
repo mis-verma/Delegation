@@ -2,6 +2,9 @@ import { memo } from 'react';
 import { Check, ChevronDown, Flag } from 'lucide-react';
 import { ChecklistItemIconTile } from '../checklist/instance/ChecklistItemIconTile';
 import { ITEM_TYPE_ICON } from '../checklist/instance/checklistItemIcon';
+import { useAuth } from '../../context/AuthContext';
+import { photoTimeText } from '../checklist/instance/answerTimes';
+import { formatTimeOnly } from '../checklist/checklistDisplay';
 import { ItemMark } from '../checklist/instance/ItemMark';
 import { shortAnswer } from './shortAnswer';
 import type { ChecklistInstanceItem } from '../../api/checklistInstances';
@@ -16,6 +19,8 @@ interface PlainAnswerRowProps {
 
 /** A question in one line: a good answer, or one already marked right. Opening it brings up the full question, to change it or send it back. */
 export const PlainAnswerRow = memo(function PlainAnswerRow({ item, number, looksRight, onOpen }: PlainAnswerRowProps) {
+  const { user } = useAuth();
+  const photoTime = user?.role === 'ADMIN' || user?.role === 'PC' ? photoTimeText(item) : null;
   return (
     <button
       type="button"
@@ -27,6 +32,9 @@ export const PlainAnswerRow = memo(function PlainAnswerRow({ item, number, looks
       <span className="min-w-0 flex-1 t-card text-text">
         {item.label}
         {item.isCritical && <Flag size={12} className="ml-1.5 inline align-baseline text-text-muted" aria-label="Critical question" />}
+        {photoTime && item.completedAt && (
+          <span className="block t-meta text-text-muted">Answered {formatTimeOnly(item.completedAt)} · {photoTime}</span>
+        )}
       </span>
       <span className="flex max-w-[50%] shrink-0 items-center gap-1 break-words text-right t-card font-display font-semibold text-success">
         {looksRight && <Check size={16} aria-hidden className="shrink-0" />}
