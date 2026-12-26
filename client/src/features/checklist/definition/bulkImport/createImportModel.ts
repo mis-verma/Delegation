@@ -1,5 +1,8 @@
 import type { AnswerMode, CreateImportGroupPreview, CreateImportGroupPayload, CreateImportPreviewResponse, CreateImportPublishPayload, CreateImportSummary } from '../../../../api/checklistCreateImport';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
+import { emptyItemDraft } from '../itemDraft';
+import { firstFilledList, type AuditSetup } from '../builder/auditLists';
+import { modelOf } from '../../questionTypes/model';
 import { NEEDS_OPTIONS, parseOptions } from './answerTypes';
 import { DEFAULT_CUTOFF_TIME, DEFAULT_LATE_UNTIL_TIME, DEFAULT_OPENS_TIME } from '../builder/builderModel';
 import { RECURRENCE_LABEL, defaultDayWindow, type DayWindow } from '../../recurrenceRegistry';
@@ -13,7 +16,7 @@ export type ResponseMode = 'SHARED' | 'PER_DEPARTMENT' | 'PER_USER';
 
 export const SUPPORTED_RECURRENCES: readonly ChecklistRecurrence[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY', 'ONE_TIME'];
 
-export type EditableItem = { id: string; label: string; answer: AnswerMode; optionsText: string; conflict: boolean };
+export type EditableItem = { id: string; label: string; answer: AnswerMode; optionsText: string; conflict: boolean; audit: AuditSetup };
 
 // '' is "not set". A checklist with no opening and no closing time takes the batch times.
 export type ScheduleTimes = { opensTime: string; cutoffTime: string; lateUntilTime: string };
@@ -49,6 +52,8 @@ export type AnswerScope = { groupKey?: string; itemIds?: ReadonlySet<string> };
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+const EMPTY_AUDIT: AuditSetup = emptyItemDraft();
+
 const isRecurrence = (value: ChecklistRecurrence | null): value is ChecklistRecurrence =>
   value !== null && SUPPORTED_RECURRENCES.includes(value);
 
@@ -57,7 +62,7 @@ export const toEditable = (g: CreateImportGroupPreview, found: { guesses?: NameG
   name: g.checklistName,
   recurrence: isRecurrence(g.recurrence) ? g.recurrence : '',
   excluded: false,
-  items: g.items.map((i, index) => ({ id: `${g.key}#${index}`, label: i.label, answer: i.answer, optionsText: i.options.join(' | '), conflict: i.conflict })),
+  items: g.items.map((i, index) => ({ id: `${g.key}#${index}`, label: i.label, answer: i.answer, optionsText: i.answer === 'AUDIT' ? '' : i.options.join(' | '), conflict: i.conflict, audit: { ...EMPTY_AUDIT, ...i.audit } })),
   personIds: g.personIds,
   storeIds: g.storeIds,
   notFound: [...g.unmatchedPeople, ...g.unmatchedStores],
@@ -110,6 +115,12 @@ const NAME_MAX = 191;
 export const needsMoreOptions = (item: Pick<EditableItem, 'answer' | 'optionsText'>) =>
   NEEDS_OPTIONS.has(item.answer) && parseOptions(item.optionsText).length < 2;
 
+const auditMissing = ({ answer, audit }: EditableItem): string | null => {
+  if (answer !== 'AUDIT') return null;
+  if (audit.auditUserIds.length === 0) return 'pick who gets audited';
+  return firstFilledList(audit) ? null : 'add at least one item to tick';
+};
+
 export const isTimed = (g: Pick<EditableGroup, 'recurrence'>) => g.recurrence !== '' && isTimedRecurrence(g.recurrence);
 
 /** The early and late days a checklist gets: what the sheet or the reviewer set, else its recurrence's own. */
@@ -154,6 +165,13 @@ const GROUP_RULES: readonly { fails: (g: EditableGroup) => boolean; message: (g:
   { fails: (g) => g.items.some((i) => !i.label.trim()), message: () => 'A question is empty' },
   { fails: (g) => g.items.some((i) => i.label.trim().length > NAME_MAX), message: () => `Keep each question under ${NAME_MAX + 1} letters` },
   { fails: (g) => g.items.some(needsMoreOptions), message: (g) => `"${g.items.find(needsMoreOptions)?.label}" needs at least two options` },
+  {
+    fails: (g) => g.items.some(auditMissing),
+    message: (g) => {
+      const item = g.items.find(auditMissing)!;
+      return `"${item.label}": ${auditMissing(item)}`;
+    },
+  },
   { fails: (g) => g.storeIds.length === 0, message: () => 'Pick at least one store' },
   { fails: (g) => g.personIds.length === 0, message: () => 'Pick at least one person' },
 ];
@@ -236,6 +254,9 @@ export const setLabel = (groups: EditableGroup[], key: string, id: string, label
 export const setOptions = (groups: EditableGroup[], key: string, id: string, optionsText: string) =>
   mapItem(groups, key, id, (i) => ({ ...i, optionsText }));
 
+export const setAudit = (groups: EditableGroup[], key: string, id: string, patch: Partial<AuditSetup>) =>
+  mapItem(groups, key, id, (i) => ({ ...i, audit: { ...i.audit, ...patch } }));
+
 export const removeItem = (groups: EditableGroup[], key: string, id: string) => mapItem(groups, key, id, () => null);
 
 export const toggleIds = (selected: ReadonlySet<string>, ids: readonly string[], on: boolean): ReadonlySet<string> => {
@@ -255,7 +276,12 @@ export const toGroupPayload = (g: EditableGroup, batch: ScheduleTimes): CreateIm
   recurrence: g.recurrence as ChecklistRecurrence,
   storeIds: g.storeIds,
   assigneeIds: g.personIds,
-  items: g.items.map((i) => ({ label: i.label.trim(), answer: i.answer, options: NEEDS_OPTIONS.has(i.answer) ? parseOptions(i.optionsText) : undefined })),
+  items: g.items.map((i) => ({
+    label: i.label.trim(),
+    answer: i.answer,
+    options: NEEDS_OPTIONS.has(i.answer) ? parseOptions(i.optionsText) : undefined,
+    ...(i.answer === 'AUDIT' ? { audit: modelOf('AUDIT').payload?.({ ...emptyItemDraft(), ...i.audit }, { storePersonIds: null }) } : {}),
+  })),
   ...timesPayload(g, batch),
   ...(isDated(g) ? { dueDate: g.dueDate ?? undefined } : {}),
   ...(isTimed(g) ? {} : { earlyDays: g.earlyDays ?? undefined, lateDays: g.lateDays ?? undefined }),

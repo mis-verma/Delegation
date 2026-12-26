@@ -26,6 +26,7 @@ export const ANSWER_TYPES: readonly AnswerTypeEntry[] = [
   { value: 'SIGNATURE', sheetText: 'Signature', short: 'Sign', hint: 'Signature on screen' },
   { value: 'MULTIPLE_CHOICE', sheetText: 'Multiple choice', short: 'Choice', hint: 'Pick one, needs Options' },
   { value: 'DROPDOWN', sheetText: 'Dropdown', short: 'Dropdown', hint: 'Pick from a list, needs Options' },
+  { value: 'AUDIT', sheetText: 'Audit', short: 'Audit', hint: 'Check people one by one, needs Options' },
 ];
 
 export const DEFAULT_ANSWER_TYPE = ANSWER_TYPES[0]!;
@@ -33,8 +34,8 @@ export const DEFAULT_ANSWER_TYPE = ANSWER_TYPES[0]!;
 export const NEEDS_OPTIONS: ReadonlySet<AnswerMode> = new Set(['MULTIPLE_CHOICE', 'DROPDOWN']);
 
 export const NOT_IN_SHEET = {
-  full: 'Location, QR / barcode, Cash tally, Audit and Two signatures need setup. Add them in the builder after the import.',
-  short: 'Location, QR, Cash, Audit, 2 signs: add in the builder.',
+  full: 'Location, QR / barcode, Cash tally and Two signatures need setup. Add them in the builder after the import.',
+  short: 'Location, QR, Cash, 2 signs: add in the builder.',
 };
 
 const WEEKLY_DAYS = defaultDayWindow('WEEKLY');
@@ -45,7 +46,8 @@ export const TEMPLATE_COLUMNS: readonly SheetColumn[] = [
   { name: 'Type', required: true, help: 'Daily, Weekly, Monthly, Quarterly, Yearly, One time. First row is enough' },
   { name: 'Question', required: true, help: 'One question per row' },
   { name: 'Answer', required: false, help: 'Question type, see below. Empty = Y/N + proof' },
-  { name: 'Options', required: false, help: 'Choice and Dropdown only, e.g. Clean | Dirty' },
+  { name: 'Options', required: false, help: 'Choice and Dropdown: Clean | Dirty. Audit: what to tick, * = critical, e.g. ID card | Name badge*' },
+  { name: 'Audit people', required: false, help: 'Audit only. Who is checked: emails or names, split with |' },
   { name: 'Person', required: true, help: 'Email or full name' },
   { name: 'Store', required: true, help: 'Store name' },
   { name: 'Time Slot', required: false, help: 'Daily and one time, e.g. 9:30 AM - 11:30 PM' },
@@ -57,6 +59,6 @@ export const TEMPLATE_COLUMNS: readonly SheetColumn[] = [
 
 // Same split as the server: | ; or new lines, else commas.
 export const parseOptions = (text: string): string[] => {
-  const parts = /[|;\n]/.test(text) ? text.split(/[|;\n]/) : text.split(',');
+  const parts = /[|;\n]/.test(text) ? text.split(/[|;\n]/) : text.split(/,(?![^()]*\))/);
   return [...new Set(parts.map((p) => p.trim()).filter(Boolean))].slice(0, 50);
 };

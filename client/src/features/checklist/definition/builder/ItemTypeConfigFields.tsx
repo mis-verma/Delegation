@@ -1,15 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { MapPin, Info, X, AlertCircle } from 'lucide-react';
-import { AccessoriesListEditor, AddChip, Button, Input, Segmented, ToggleChip, PeoplePicker } from '../../../../components';
-import { AuditUniformLists } from './AuditUniformLists';
-import { useDepartmentsQuery } from '../../hook';
-import { SelectedPeopleChips } from '../form/SelectedPeopleChips';
+import { MapPin, Info, X } from 'lucide-react';
+import { AccessoriesListEditor, AddChip, Button, Input, Segmented, ToggleChip } from '../../../../components';
+import { AuditFields } from './AuditFields';
 import { FollowUpRules } from './FollowUpRules';
 import { PhotoRulesPanel } from './PhotoRulesPanel';
-import { HiddenPeopleNotice } from './HiddenPeopleNotice';
 import { SettingBlock, SettingList, SettingRow, SettingSwitch } from './SettingRow';
 import { booleanLabelsOf } from './questionSettings';
-import { peopleCount, splitByVisible } from './useStorePeople';
 import { isScorableType, modelOf, type ScoringKind } from '../../questionTypes/model';
 import type { ChecklistItemType } from '../../../../api/checklistDefinitions';
 import type { ItemDraft } from '../itemDraft';
@@ -21,7 +17,6 @@ export interface ItemTypeFieldsProps {
   validPersonIds?: ReadonlySet<string> | null;
 }
 
-const LABEL = 't-label';
 const INPUT = 'tabular-nums';
 
 const fid = (draft: ItemDraft, name: string) => `${name}-${draft.key}`;
@@ -53,42 +48,11 @@ const StandardFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
 
 const VideoFields = ({ draft, onChange }: ItemTypeFieldsProps) => <PhotoRulesPanel draft={draft} onChange={onChange} noun="videos" />;
 
-const hasNoAuditList = (d: ItemDraft) =>
-  d.accessories.length === 0 && d.accessoriesFemale.length === 0 && d.accessoriesMale.length === 0
-  && Object.values(d.accessoriesByType).every((list) => list.length === 0);
-
-const AuditFields = ({ draft, onChange, storeIds, validPersonIds }: ItemTypeFieldsProps) => {
-  const { data: departments = [] } = useDepartmentsQuery();
-  const { shown, hidden } = splitByVisible(draft.auditUserIds, validPersonIds ?? null);
-  return (
+const AuditTypeFields = ({ draft, onChange, storeIds, validPersonIds }: ItemTypeFieldsProps) => (
   <SettingBlock>
-    <div className="flex flex-col gap-1.5">
-      <span className={LABEL}>Who gets audited</span>
-      {hidden.length > 0 && (
-        <HiddenPeopleNotice
-          message={`${peopleCount(hidden.length)} ${hidden.length === 1 ? 'is' : 'are'} not in the selected stores.`}
-          onRemove={() => onChange({ auditUserIds: shown })}
-        />
-      )}
-      <PeoplePicker
-        title="Who gets audited"
-        storeIds={storeIds ?? []}
-        departments={departments}
-        selected={shown}
-        onChange={(ids) => onChange({ auditUserIds: [...hidden, ...ids] })}
-      />
-      <SelectedPeopleChips ids={shown} label="People to audit" onRemove={(id) => onChange({ auditUserIds: draft.auditUserIds.filter((x) => x !== id) })} />
-    </div>
-    <AuditUniformLists draft={draft} onChange={onChange} />
-    {hasNoAuditList(draft) && (
-      <p className="flex items-center gap-1.5 text-sm font-medium text-danger">
-        <AlertCircle size={16} className="shrink-0" aria-hidden />
-        Add at least one item to tick.
-      </p>
-    )}
+    <AuditFields id={draft.key} setup={draft} onChange={onChange} storeIds={storeIds} validPersonIds={validPersonIds} />
   </SettingBlock>
-  );
-};
+);
 
 const NumberFields = ({ draft, onChange }: ItemTypeFieldsProps) => {
   const isCash = draft.itemType === 'CASH_TALLY';
@@ -337,7 +301,7 @@ const note = (text: string) => () => <SettingBlock><Note>{text}</Note></SettingB
 const FIELDS_BY_TYPE: Record<ChecklistItemType, FieldRenderer> = {
   STANDARD: StandardFields,
   VIDEO_UPLOAD: VideoFields,
-  AUDIT: AuditFields,
+  AUDIT: AuditTypeFields,
   NUMBER_ENTRY: NumberFields,
   CASH_TALLY: NumberFields,
   RATING: RatingFields,

@@ -1,18 +1,23 @@
 import { memo, useState, type ReactNode } from 'react';
-import { Trash2 } from 'lucide-react';
-import { Button, DatePicker } from '../../../../components';
+import { ChevronDown, Trash2 } from 'lucide-react';
+import { Button, Collapse, DatePicker, PeoplePicker } from '../../../../components';
 import { ImportCheck, ImportIssue } from '../../../../components/importDialog';
-import { UserMultiSelect } from '../../../../components/userMultiSelect';
 import { SelectDropdown } from '../../../../components/dropdown/SelectDropdown';
 import { cn } from '@/lib/utils';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
+import { useDepartmentsQuery } from '../../hook';
 import { RECURRENCE_LABEL } from '../../recurrenceRegistry';
+import { SelectedPeopleChips } from '../form/SelectedPeopleChips';
+import { AuditFields } from '../builder/AuditFields';
+import { listIdsOf, listItems } from '../builder/auditLists';
+import { peopleCount, splitByVisible } from '../builder/peopleSplit';
+import { useStorePeople } from '../builder/useStorePeople';
 import { DayWindowFields } from '../builder/DayWindowFields';
 import { AnswerTypeSelect, ItemOptionsField, ProofSelect } from './AnswerTypeControls';
 import { TimeFields } from './TimeFields';
 import { NEEDS_OPTIONS } from './answerTypes';
 import {
-  SUPPORTED_RECURRENCES, dayWindowOf, groupChecks, groupProblems, hasOwnTimes, isDated, isTimed, toDayKey, toggleIds,
+  SUPPORTED_RECURRENCES, dayWindowOf, groupChecks, groupProblems, hasOwnTimes, isDated, isTimed, plural, toDayKey, toggleIds,
   type EditableGroup, type EditableItem,
 } from './createImportModel';
 import type { ReviewActions } from './reviewActions';
@@ -110,9 +115,39 @@ const Schedule = ({ group, update }: { group: EditableGroup; update: (patch: Par
   );
 };
 
+/** An audit's setup, closed to one line so a long sheet stays short. Opens by itself while something is missing. */
+const AuditPanel = ({ item, groupKey, storeIds, actions }: { item: EditableItem; groupKey: string; storeIds: string[]; actions: ReviewActions }) => {
+  const { audit } = item;
+  const { storePersonIds } = useStorePeople(storeIds);
+  const elsewhere = splitByVisible(audit.auditUserIds, storePersonIds).hidden.length;
+  const count = new Set(listIdsOf(audit).flatMap((id) => listItems(audit, id))).size;
+  const [open, setOpen] = useState(() => audit.auditUserIds.length === 0 || count === 0);
+  const bodyId = `audit-${item.id}`;
+  return (
+    <div className="col-span-full flex min-w-0 flex-col px-3 sm:pl-11">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        className="flex min-h-9 cursor-pointer items-center gap-1.5 self-start rounded-lg text-left t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
+      >
+        {peopleCount(audit.auditUserIds.length)} audited, {plural(count, 'item')} to tick
+        {elsewhere > 0 && <span className="text-warning">· {elsewhere} not in these stores</span>}
+        <ChevronDown className={cn('size-4 shrink-0 transition-transform duration-150', open && 'rotate-180')} aria-hidden />
+      </button>
+      <Collapse id={bodyId} open={open}>
+        <div className="pb-2 pt-1">
+          <AuditFields id={item.id} setup={audit} onChange={(patch) => actions.setAudit(groupKey, item.id, patch)} storeIds={storeIds} validPersonIds={storePersonIds} />
+        </div>
+      </Collapse>
+    </div>
+  );
+};
+
 /** One question: tick, text, answer type and delete on a fixed grid. Phones put the type under the text. */
-const QuestionRow = memo(({ item, groupKey, picked, actions, onPick }: {
-  item: EditableItem; groupKey: string; picked: boolean; actions: ReviewActions; onPick: (id: string, on: boolean) => void;
+const QuestionRow = memo(({ item, groupKey, storeIds, picked, actions, onPick }: {
+  item: EditableItem; groupKey: string; storeIds: string[]; picked: boolean; actions: ReviewActions; onPick: (id: string, on: boolean) => void;
 }) => (
   <li className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-start gap-y-2 py-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_10rem_2.5rem] sm:gap-x-1">
     <label className="flex h-11 cursor-pointer items-center justify-center sm:h-10">
@@ -151,6 +186,7 @@ const QuestionRow = memo(({ item, groupKey, picked, actions, onPick }: {
         className="col-start-2 sm:col-span-2"
       />
     )}
+    {item.answer === 'AUDIT' && <AuditPanel item={item} groupKey={groupKey} storeIds={storeIds} actions={actions} />}
   </li>
 ));
 QuestionRow.displayName = 'QuestionRow';
@@ -179,27 +215,23 @@ const Questions = ({ group, actions }: { group: EditableGroup; actions: ReviewAc
       </div>
       <ul className="flex flex-col divide-y divide-border/60 rounded-lg border border-border">
         {group.items.map((item) => (
-          <QuestionRow key={item.id} item={item} groupKey={group.key} picked={picked.has(item.id)} actions={actions} onPick={pick} />
+          <QuestionRow key={item.id} item={item} groupKey={group.key} storeIds={group.storeIds} picked={picked.has(item.id)} actions={actions} onPick={pick} />
         ))}
       </ul>
     </section>
   );
 };
 
-const pickedNames = (ids: readonly string[], people: readonly Named[]) =>
-  ids.map((id) => people.find((p) => p.id === id)?.name).filter(Boolean).join(', ');
-
 interface CreateImportEditorProps {
   group: EditableGroup;
   stores: readonly Named[];
-  people: readonly Named[];
   actions: ReviewActions;
 }
 
 /** One checklist from the sheet, with everything about it that can be changed before it is created. */
-export const CreateImportEditor = ({ group, stores, people, actions }: CreateImportEditorProps) => {
+export const CreateImportEditor = ({ group, stores, actions }: CreateImportEditorProps) => {
   const update = (patch: Partial<EditableGroup>) => actions.updateGroup(group.key, patch);
-  const names = pickedNames(group.personIds, people);
+  const { data: departments = [] } = useDepartmentsQuery();
 
   return (
     <fieldset disabled={group.excluded} aria-label={group.name || 'Untitled checklist'} className={cn('flex min-w-0 flex-col gap-4 transition-opacity duration-150', group.excluded && 'opacity-50')}>
@@ -231,14 +263,9 @@ export const CreateImportEditor = ({ group, stores, people, actions }: CreateImp
         <StoreChips picked={group.storeIds} stores={stores} onChange={(storeIds) => update({ storeIds })} />
       </Field>
 
-      <Field label="People" hint={group.personIds.length ? `${group.personIds.length} picked` : undefined}>
-        {names && <p className="text-sm text-text-secondary">{names}</p>}
-        <UserMultiSelect
-          storeIds={group.storeIds}
-          selected={group.personIds}
-          onChange={(personIds) => update({ personIds })}
-          all={group.storeIds.length === 0}
-        />
+      <Field label="People">
+        <PeoplePicker title="People" storeIds={group.storeIds} departments={departments} selected={group.personIds} onChange={(personIds) => update({ personIds })} />
+        <SelectedPeopleChips ids={group.personIds} label="People" onRemove={(id) => update({ personIds: group.personIds.filter((x) => x !== id) })} />
       </Field>
 
       <Questions group={group} actions={actions} />

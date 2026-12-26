@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { ListChecks, Plus } from 'lucide-react';
+import { ListChecks } from 'lucide-react';
 import {
-  Button, ChecklistItemDraftRow, Combobox, InlineError, Input, Modal, Segmented, emptyChecklistItemDraft, moveDraftItem,
+  Button, ChecklistItemDraftRow, AddStepButton, STEP_LIST, Combobox, InlineError, Input, Modal, Segmented, emptyChecklistItemDraft, moveDraftItem,
   type ChecklistItemDraft,
 } from '../../../components';
 import { SmoothItem } from '../../../components/smoothItem';
@@ -18,6 +18,7 @@ const TARGETS: { value: ChecklistTemplateTarget; label: string }[] = [
   { value: 'TASK', label: 'Tasks' },
   { value: 'TICKET', label: 'Tickets' },
 ];
+const STEP_MAX = 191;
 const FORM_ID = 'checklist-template-form';
 
 interface ChecklistTemplateFormProps {
@@ -68,6 +69,12 @@ export const ChecklistTemplateForm = ({ template, copy = false, onClose }: Check
     const next = emptyChecklistItemDraft();
     setDrafts((all) => [...all.slice(0, after + 1), next, ...all.slice(after + 1)]);
     setFocusId(next.id);
+  };
+  /** The first line fills the step it was pasted into, the rest become steps after it. */
+  const pasteSteps = (at: number, [first, ...rest]: string[]) => {
+    const added = rest.map((line) => ({ ...emptyChecklistItemDraft(), label: line.slice(0, STEP_MAX) }));
+    setDrafts((all) => all.flatMap((d, i) => (i === at ? [{ ...d, label: `${d.label}${first}`.slice(0, STEP_MAX) }, ...added] : [d])));
+    setFocusId(added.at(-1)?.id ?? null);
   };
   const changeDepartment = (id: string) => {
     if (id === departmentId) return;
@@ -145,7 +152,11 @@ export const ChecklistTemplateForm = ({ template, copy = false, onClose }: Check
           </div>
 
           <section className="flex flex-col gap-2" aria-label="Steps">
-            <h3 className="t-label">Steps <span className="font-medium tabular-nums text-text-muted">{written}</span></h3>
+            <h3 className="flex flex-wrap items-baseline justify-between gap-x-2">
+              <span className="t-label">Steps{written > 0 && <span className="font-medium tabular-nums text-text-muted"> {written}</span>}</span>
+              <span className="t-meta font-normal text-text-muted">Paste a list to add many</span>
+            </h3>
+            <div className={STEP_LIST}>
             {drafts.map((draft, i) => (
               <SmoothItem key={draft.id} active>
                 <ChecklistItemDraftRow
@@ -164,14 +175,13 @@ export const ChecklistTemplateForm = ({ template, copy = false, onClose }: Check
                   canMoveDown={i < drafts.length - 1}
                   autoFocus={draft.id === focusId}
                   onEnter={() => addStep(i)}
+                  onPasteLines={(lines) => pasteSteps(i, lines)}
                   error={tried && isBlanked(draft) ? 'Name this step' : undefined}
                 />
               </SmoothItem>
             ))}
-            <Button type="button" variant="outline" size="sm" onClick={() => addStep()} className="pointer-coarse:h-11">
-              <Plus aria-hidden />
-              Add step
-            </Button>
+            <AddStepButton onClick={() => addStep()} />
+            </div>
           </section>
 
           {error && <InlineError message={errorMessage(error, "Couldn't save the template. Try again.")} />}

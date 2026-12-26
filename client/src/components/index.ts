@@ -46,6 +46,8 @@ export { SelectBar, SelectMark, STICKY_BAR } from './selectBar';
 export { ActiveRangeBadge } from './activeRangeBadge';
 export { ChecklistItemDraftRow, emptyChecklistItemDraft, moveDraftItem } from './checklistItemDraftRow/ItemDraftRow';
 export type { ChecklistItemDraft } from './checklistItemDraftRow/ItemDraftRow';
+export { AddStepButton } from './checklistItemDraftRow/AddStepButton';
+export { STEP_LIST } from './checklistItemDraftRow/stepList';
 export { OrbitDecoration } from './orbitDecoration';
 export { ComingSoon } from './comingSoon';
 export { ChecklistProgressBar } from './progress';

@@ -303,7 +303,7 @@ export const assertUsersBelongToStores = async (userIds: string[], storeIds: str
 
     const foundIds = new Set(rows.map((r) => r.id))
     const missing = uniqueIds.filter((id) => !foundIds.has(id))
-    if (missing.length) throw AppError.badRequest(`Unknown ${roleLabel} id(s): ${missing.join(", ")}`)
+    if (missing.length) throw AppError.badRequest(`Unknown ${roleLabel}: ${missing.join(", ")}`)
 
     const storeSet = new Set(storeIds)
     const outOfScope = rows.filter((r) => !r.storeId || !storeSet.has(r.storeId))

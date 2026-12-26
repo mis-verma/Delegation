@@ -6,13 +6,14 @@ import { env } from "../../config/env.js"
 import { AppError } from "../../utils/AppError.js"
 import { parseSheetRecords, type SheetRecord } from "../../utils/sheetRows.js"
 import { matchExactOrFuzzy, type MatchConfidence } from "../../utils/fuzzyMatch.js"
-import { matchPerson, personLabel } from "../../utils/orgMatch.js"
+import { matchPerson, personLabel, type MatchablePerson } from "../../utils/orgMatch.js"
 import { checklistDefinitionService } from "./checklistDefinition.service.js"
+import type { ChecklistCreateImportPublishInput } from "./checklistCreateImport.validation.js"
 import type { CreateChecklistDefinitionInput } from "./checklistDefinition.validation.js"
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { isTimedRecurrence, lateWindowProblem, sameOpenAndCloseProblem } from "./lateWindow.js"
 import { parseClockText, parseDateText, parseDayCount, parseTimeSlot } from "./checklistImportTimes.js"
-import { answerItemFields, CHOICE_ANSWER_MODES, DEFAULT_ANSWER_MODE, parseOptions, readAnswerMode, type AnswerMode } from "./checklistCreateAnswer.js"
+import { answerItemFields, CHOICE_ANSWER_MODES, DEFAULT_ANSWER_MODE, parseOptions, readAnswerMode, readAuditItems, type AnswerMode } from "./checklistCreateAnswer.js"
 
 export type CreateImportRawRow = {
     rowIndex: number
@@ -21,6 +22,7 @@ export type CreateImportRawRow = {
     question: string
     answerText: string
     optionsText: string
+    auditPeopleText: string
     personName: string
     storeName: string
     opensText: string
@@ -49,6 +51,7 @@ export type CreateImportMatchedRow = {
     // The Answer text was filled but is not a known type, so the default was used.
     answerUnknown?: boolean
     options: string[]
+    auditPeople?: { ids: string[]; unmatched: string[] }
     times?: RowTimes
     recurrence: ChecklistRecurrence | null
     personId: string | null
@@ -57,12 +60,21 @@ export type CreateImportMatchedRow = {
     storeMatchConfidence: MatchConfidence
 }
 
+export type CreateImportItemPreview = {
+    label: string
+    answer: AnswerMode
+    options: string[]
+    conflict: boolean
+    /** Only for an audit: what to tick, and who is checked. */
+    audit?: { accessories: string[]; criticalAccessories: string[]; auditUserIds: string[] }
+}
+
 export type CreateImportGroupPreview = {
     key: string
     checklistName: string
     recurrence: ChecklistRecurrence | null
     rowIndexes: number[]
-    items: { label: string; answer: AnswerMode; options: string[]; conflict: boolean }[]
+    items: CreateImportItemPreview[]
     personIds: string[]
     unmatchedPeople: string[]
     storeIds: string[]
@@ -87,19 +99,7 @@ export type CreateImportPreviewResult = {
     warnings: string[]
 }
 
-export type CreateImportGroupInput = {
-    name: string
-    recurrence: ChecklistRecurrence
-    storeIds: string[]
-    assigneeIds: string[]
-    items: { label: string; answer: AnswerMode; options?: string[] }[]
-    opensTime?: string
-    cutoffTime?: string
-    lateUntilTime?: string
-    dueDate?: string
-    earlyDays?: number
-    lateDays?: number
-}
+export type CreateImportGroupInput = ChecklistCreateImportPublishInput["groups"][number]
 
 export type CreateImportSchedule = { startDate?: string; opensTime?: string; cutoffTime?: string; lateUntilTime?: string; responseMode?: ChecklistResponseMode }
 
@@ -131,6 +131,9 @@ const HEADER_ALIASES: Record<string, keyof Omit<CreateImportRawRow, "rowIndex">>
     "options": "optionsText",
     "choices": "optionsText",
     "answer options": "optionsText",
+    "audit people": "auditPeopleText",
+    "people to audit": "auditPeopleText",
+    "who gets audited": "auditPeopleText",
     "person": "personName",
     "assignee": "personName",
     "assigned to": "personName",
@@ -231,6 +234,7 @@ const buildRowFromRecord = (record: SheetRecord, rowIndex: number): CreateImport
         question: mapped.question ?? "",
         answerText: mapped.answerText ?? "",
         optionsText: mapped.optionsText ?? "",
+        auditPeopleText: mapped.auditPeopleText ?? "",
         personName: mapped.personName ?? "",
         storeName: mapped.storeName ?? "",
         opensText: mapped.opensText ?? "",
@@ -285,6 +289,13 @@ export const readRowTimes = (row: Pick<CreateImportRawRow, "opensText" | "closes
     }
 }
 
+/** Someone is audited by name, so only a sure match counts. The rest are listed for the reviewer to pick. */
+const matchAuditPeople = <T extends MatchablePerson & { id: string }>(text: string, people: readonly T[], storeId?: string) => {
+    const found = parseOptions(text).map((name) => ({ name, match: matchPerson(name, people, { storeId }) }))
+    const sure = found.filter((f) => f.match.match && f.match.confidence === "exact")
+    return { ids: [...new Set(sure.map((f) => f.match.match!.id))], unmatched: found.filter((f) => !sure.includes(f)).map((f) => f.name) }
+}
+
 export const groupKeyOf = (checklistName: string, recurrence: ChecklistRecurrence | null): string =>
     `${checklistName.trim().toLowerCase()}::${recurrence ?? ""}`
 
@@ -303,9 +314,19 @@ export const buildGroupPreviews = (rows: CreateImportMatchedRow[]): CreateImport
 
         if (row.raw.question.trim()) {
             const existingItem = group.items.find((i) => i.label.trim().toLowerCase() === row.raw.question.trim().toLowerCase())
-            const options = CHOICE_ANSWER_MODES.has(row.answer) ? row.options : []
-            if (!existingItem) group.items.push({ label: row.raw.question.trim(), answer: row.answer, options, conflict: false })
-            else if (existingItem.answer !== row.answer || existingItem.options.join("|") !== options.join("|")) existingItem.conflict = true
+            const isAudit = row.answer === "AUDIT"
+            const options = isAudit || CHOICE_ANSWER_MODES.has(row.answer) ? row.options : []
+            const auditUserIds = row.auditPeople?.ids ?? []
+            if (!existingItem) {
+                group.items.push({
+                    label: row.raw.question.trim(), answer: row.answer, options, conflict: false,
+                    ...(isAudit ? { audit: { ...readAuditItems(options), auditUserIds } } : {}),
+                })
+            }
+            else if (existingItem.answer !== row.answer || (options.length > 0 && existingItem.options.join("|") !== options.join("|"))) existingItem.conflict = true
+            // The same audit repeated on more rows adds the people named there.
+            else if (existingItem.audit) existingItem.audit.auditUserIds = [...new Set([...existingItem.audit.auditUserIds, ...auditUserIds])]
+            if (isAudit) group.unmatchedPeople.push(...(row.auditPeople?.unmatched ?? []).filter((name) => !group.unmatchedPeople.includes(name)))
         }
 
         if (row.raw.personName.trim()) {
@@ -386,6 +407,7 @@ export const checklistCreateImportService = {
                 answer: answer ?? DEFAULT_ANSWER_MODE,
                 answerUnknown: !answer,
                 options: parseOptions(raw.optionsText),
+                ...(answer === "AUDIT" ? { auditPeople: matchAuditPeople(raw.auditPeopleText, people, storeMatch.match?.id) } : {}),
                 times: readRowTimes(raw, recurrence),
                 recurrence,
                 personId: personMatch.match?.id ?? null,
@@ -426,6 +448,7 @@ export const checklistCreateImportService = {
                     items: group.items.map((item, index) => ({
                         ...EMPTY_ITEM_DEFAULTS,
                         ...answerItemFields(item.answer, item.options),
+                        ...(item.answer === "AUDIT" ? item.audit : {}),
                         label: item.label,
                         order: index,
                     })),

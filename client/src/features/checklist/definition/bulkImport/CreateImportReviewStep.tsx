@@ -13,7 +13,6 @@ interface ReviewStepProps {
   groups: EditableGroup[];
   warnings: string[];
   stores: readonly Named[];
-  people: readonly Named[];
   /** The checklist being edited, or null for just the list (phones). */
   activeKey: string | null;
   onOpen: (key: string | null) => void;
@@ -22,7 +21,7 @@ interface ReviewStepProps {
 }
 
 /** One checklist fills the step. More of them show the list and one checklist side by side; below `lg` the checklist opens over the list, which keeps its place. */
-export const CreateImportReviewStep = ({ groups, warnings, stores, people, activeKey, onOpen, wide, actions }: ReviewStepProps) => {
+export const CreateImportReviewStep = ({ groups, warnings, stores, activeKey, onOpen, wide, actions }: ReviewStepProps) => {
   const active = groups.find((g) => g.key === activeKey) ?? null;
   const single = groups.length === 1;
   const over = !!active && !wide && !single;
@@ -41,7 +40,7 @@ export const CreateImportReviewStep = ({ groups, warnings, stores, people, activ
       {active && (
         <div ref={editor} className={cn(STEP_SCROLL, 'lg:pt-4', over && 'absolute inset-0 bg-surface duration-200 animate-in fade-in slide-in-from-right-6')}>
           {single && warnings.length > 0 && <div className="flex flex-col gap-3 pb-4">{warnings.map((w) => <ImportNote key={w}>{w}</ImportNote>)}</div>}
-          <CreateImportEditor key={active.key} group={active} stores={stores} people={people} actions={actions} />
+          <CreateImportEditor key={active.key} group={active} stores={stores} actions={actions} />
         </div>
       )}
     </div>
