@@ -1,5 +1,6 @@
 import type { AnswerMode } from '../../../../api/checklistCreateImport';
 import type { SheetColumn } from '../../../../components/importDialog';
+import { QUESTION_TYPES, type QuestionTypeEntry } from '../builder/questionTypes';
 import { defaultDayWindow } from '../../recurrenceRegistry';
 
 export interface AnswerTypeEntry {
@@ -31,12 +32,18 @@ export const ANSWER_TYPES: readonly AnswerTypeEntry[] = [
 
 export const DEFAULT_ANSWER_TYPE = ANSWER_TYPES[0]!;
 
+const BUILDER_TYPE: Record<AnswerMode, string> = {
+  YES_PHOTO_NO_REMARKS: 'YES_NO', YES_NO: 'YES_NO', PASS_PHOTO_FAIL_REMARKS: 'PASS_FAIL', PASS_FAIL: 'PASS_FAIL', CHECKBOX: 'CHECKBOX',
+  PHOTO_ONLY: 'PHOTO', VIDEO: 'VIDEO_UPLOAD', TEXT: 'TEXT_BOX', NUMBER: 'NUMBER_ENTRY', RATING: 'RATING', DATE_TIME: 'DATE_TIME',
+  SIGNATURE: 'SIGNATURE', MULTIPLE_CHOICE: 'MULTIPLE_CHOICE', DROPDOWN: 'DROPDOWN', AUDIT: 'AUDIT',
+};
+
+/** The builder's entry for a sheet's answer type, so both show the same icon and colour. */
+export const builderTypeOf = (answer: AnswerMode): QuestionTypeEntry => QUESTION_TYPES.find((t) => t.id === BUILDER_TYPE[answer])!;
+
 export const NEEDS_OPTIONS: ReadonlySet<AnswerMode> = new Set(['MULTIPLE_CHOICE', 'DROPDOWN']);
 
-export const NOT_IN_SHEET = {
-  full: 'Location, QR / barcode, Cash tally and Two signatures need setup. Add them in the builder after the import.',
-  short: 'Location, QR, Cash, 2 signs: add in the builder.',
-};
+export const NOT_IN_SHEET = 'Location, QR / barcode, Cash tally and Two signatures need setup. Add them in the builder after the import.';
 
 const WEEKLY_DAYS = defaultDayWindow('WEEKLY');
 const LONGER_DAYS = defaultDayWindow('MONTHLY');

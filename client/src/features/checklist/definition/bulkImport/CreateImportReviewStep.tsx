@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { ImportNote, STEP_SCROLL } from '../../../../components/importDialog';
 import { cn } from '@/lib/utils';
 import { useCloseOnBack } from '../../../../lib/useCloseOnBack';
@@ -8,6 +9,14 @@ import type { EditableGroup } from './createImportModel';
 import type { ReviewActions } from './reviewActions';
 
 type Named = { id: string; name: string };
+
+/** Opens over the list from the right and leaves the same way, like a page on a phone. */
+const SLIDE = {
+  initial: { x: '100%' },
+  animate: { x: 0 },
+  exit: { x: '100%' },
+  transition: { duration: 0.26, ease: [0.22, 1, 0.36, 1] },
+} as const;
 
 interface ReviewStepProps {
   groups: EditableGroup[];
@@ -30,19 +39,29 @@ export const CreateImportReviewStep = ({ groups, warnings, stores, activeKey, on
   const editor = useRef<HTMLDivElement>(null);
   useEffect(() => { editor.current?.scrollTo({ top: 0 }); }, [activeKey]);
 
+  const reduceMotion = useReducedMotion();
+  const activeEditor = active && <CreateImportEditor group={active} stores={stores} actions={actions} />;
+
   return (
-    <div className="relative flex min-h-0 flex-1 border-border lg:border-t">
+    <div className="relative flex min-h-0 flex-1 overflow-clip border-border lg:border-t">
       {!single && (
-        <div className={cn(STEP_SCROLL, 'lg:max-w-[22rem] lg:border-r lg:border-border lg:pt-4', over && 'invisible')}>
+        <div inert={over} className={cn(STEP_SCROLL, 'lg:max-w-[22rem] lg:border-r lg:border-border lg:pt-4')}>
           <CreateImportList groups={groups} warnings={warnings} stores={stores} activeKey={activeKey} actions={actions} onOpen={onOpen} />
         </div>
       )}
-      {active && (
-        <div ref={editor} className={cn(STEP_SCROLL, 'lg:pt-4', over && 'absolute inset-0 bg-surface duration-200 animate-in fade-in slide-in-from-right-6')}>
+      {active && !over && (
+        <div ref={editor} className={cn(STEP_SCROLL, 'lg:pt-4')}>
           {single && warnings.length > 0 && <div className="flex flex-col gap-3 pb-4">{warnings.map((w) => <ImportNote key={w}>{w}</ImportNote>)}</div>}
-          <CreateImportEditor key={active.key} group={active} stores={stores} actions={actions} />
+          <div key={active.key} className="view-enter">{activeEditor}</div>
         </div>
       )}
+      <AnimatePresence>
+        {over && (
+          <m.div key={active.key} {...(reduceMotion ? {} : SLIDE)} className={cn(STEP_SCROLL, 'absolute inset-0 bg-surface')}>
+            {activeEditor}
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

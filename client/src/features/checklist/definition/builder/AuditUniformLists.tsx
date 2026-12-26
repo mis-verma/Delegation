@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { AlertTriangle, Copy, Plus, Trash2 } from 'lucide-react';
-import { Button, Combobox, Dropdown, InlineError, NoticeBanner, ToggleChip, useConfirm } from '../../../../components';
+import { Button, Combobox, Dropdown, InlineError, NoticeBanner, SmoothShow, ToggleChip, useConfirm } from '../../../../components';
+import { useSlideFrom } from '../../../../lib/useSlideFrom';
+import { useSmoothHeight } from '../../../../lib/useSmoothHeight';
 import { fullName } from '../../../admin/users/userDisplay';
 import { useUsersQuery } from '../../../admin/hook';
 import { useDressTypesQuery } from '../../../admin/dressTypes/hook';
@@ -35,6 +37,8 @@ export const AuditUniformLists = ({ setup, onChange, personIds }: AuditUniformLi
   const listIds = listIdsOf(setup);
   const active = listIds.includes(picked) ? picked : MAIN_LIST;
   const items = listItems(setup, active);
+  const slideFrom = useSlideFrom(listIds.indexOf(active));
+  const listBox = useSmoothHeight<HTMLDivElement>(active);
   const isDressType = !(active in FIXED_LABEL);
   const nameOf = (id: string) => FIXED_LABEL[id] ?? dressTypes?.find((t) => t.id === id)?.name ?? (isLoading ? 'Loading' : 'Removed type');
 
@@ -124,29 +128,32 @@ export const AuditUniformLists = ({ setup, onChange, personIds }: AuditUniformLi
       </div>
       {isError && <InlineError message="Couldn't load the dress types." onRetry={() => void refetch()} />}
 
-      {/* Keyed, so half-typed text never carries over to another list. */}
-      <AuditItemList
-        key={active}
-        label={nameOf(active)}
-        items={items}
-        onChange={setItems}
-        critical={setup.criticalAccessories}
-        onToggleCritical={toggleCritical}
-        points={setup.accessoryPoints}
-        onPointsChange={setPoints}
-      />
+      <div ref={listBox}>
+        {/* Keyed, so it slides in from its side and half-typed text never carries over to another list. */}
+        <div key={active} style={slideFrom} className="tab-slide flex flex-col gap-2">
+          <AuditItemList
+            label={nameOf(active)}
+            items={items}
+            onChange={setItems}
+            critical={setup.criticalAccessories}
+            onToggleCritical={toggleCritical}
+            points={setup.accessoryPoints}
+            onPointsChange={setPoints}
+          />
 
-      <p className="t-meta text-text-muted">
-        {usedFor.length > 0 && <>Used for <span className="font-semibold text-text-secondary">{shortNames(usedFor)}</span>. </>}
-        {items.length > 0
-          ? 'The shield fails a person who misses that item.'
-          : active !== MAIN_LIST && 'While this is empty, they are checked against the Everyone list.'}
-      </p>
-      {without.length > 0 && (
-        <NoticeBanner tone="warning" icon={AlertTriangle}>
-          {shortNames(without)} {without.length === 1 ? 'has' : 'have'} nothing to tick, so {without.length === 1 ? 'gets' : 'they get'} no score. Add items under Everyone.
-        </NoticeBanner>
-      )}
+          <p className="t-meta text-text-muted">
+            {usedFor.length > 0 && <>Used for <span className="font-semibold text-text-secondary">{shortNames(usedFor)}</span>. </>}
+            {items.length > 0
+              ? 'The shield fails a person who misses that item.'
+              : active !== MAIN_LIST && 'While this is empty, they are checked against the Everyone list.'}
+          </p>
+        </div>
+        <SmoothShow show={without.length > 0}>
+          <NoticeBanner tone="warning" icon={AlertTriangle} className="mt-2">
+            {shortNames(without)} {without.length === 1 ? 'has' : 'have'} nothing to tick, so {without.length === 1 ? 'gets' : 'they get'} no score. Add items under Everyone.
+          </NoticeBanner>
+        </SmoothShow>
+      </div>
 
       {creatingName !== null && (
         <DressTypeFormDialog nested prefillName={creatingName} onClose={() => setCreatingName(null)} onCreated={(created) => addType(created.id)} />

@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { SHEET_ENTRY_CLASS, SHEET_HINT_CLASS, SHEET_LIST_CLASS, SHEET_SUBHEAD_CLASS } from '../../../../components/importDialog';
-import { ANSWER_TYPES, DEFAULT_ANSWER_TYPE, NOT_IN_SHEET } from './answerTypes';
+import { QuestionTypeTile } from '../builder/QuestionTypeTile';
+import { ANSWER_TYPES, DEFAULT_ANSWER_TYPE, NOT_IN_SHEET, builderTypeOf } from './answerTypes';
 
 /** The words the sheet's Answer column understands. */
 export const QuestionTypesGuide = () => (
@@ -10,18 +11,15 @@ export const QuestionTypesGuide = () => (
     </h4>
     <ul className={cn(SHEET_LIST_CLASS, 'sm:grid-cols-2 lg:grid-cols-3')}>
       {ANSWER_TYPES.map((t) => (
-        <li key={t.value} className={SHEET_ENTRY_CLASS} title={t.sheetText}>
-          <span className="t-meta font-display font-bold text-text">
-            <span className="sm:hidden">{t.short}</span>
-            <span className="hidden sm:inline">{t.sheetText}</span>
+        <li key={t.value} className={cn(SHEET_ENTRY_CLASS, 'flex-row items-center gap-2.5')}>
+          <QuestionTypeTile entry={builderTypeOf(t.value)} />
+          <span className="flex min-w-0 flex-col">
+            <span className="t-meta font-display font-bold text-text">{t.sheetText}</span>
+            <span className={SHEET_HINT_CLASS}>{t.hint}</span>
           </span>
-          <span className={SHEET_HINT_CLASS}>{t.hint}</span>
         </li>
       ))}
     </ul>
-    <p className="t-meta text-text-muted">
-      <span className="sm:hidden">{NOT_IN_SHEET.short}</span>
-      <span className="hidden sm:inline">{NOT_IN_SHEET.full}</span>
-    </p>
+    <p className="t-meta text-text-muted">{NOT_IN_SHEET}</p>
   </div>
 );

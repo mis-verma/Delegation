@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { ListChecks } from 'lucide-react';
+import { Building2, ListChecks } from 'lucide-react';
 import {
-  Button, ChecklistItemDraftRow, AddStepButton, STEP_LIST, Combobox, InlineError, Input, Modal, Segmented, emptyChecklistItemDraft, moveDraftItem,
+  Button, ChecklistItemDraftRow, AddStepButton, STEP_LIST, SmoothRows, Combobox, InlineError, Input, Modal, Segmented, emptyChecklistItemDraft, moveDraftItem,
   type ChecklistItemDraft,
 } from '../../../components';
 import { SmoothItem } from '../../../components/smoothItem';
@@ -12,12 +12,13 @@ import { useAssignableUsersQuery } from '../../tickets/hook';
 import { useCreateChecklistTemplateMutation, useDepartmentsQuery, useUpdateChecklistTemplateMutation } from '../hook';
 import { useDiscardGuard } from '../useDiscardGuard';
 import { FormField } from '../users/FormField';
+import { TARGET_ICON, TARGET_LABEL } from './templateTarget';
 import { copyDrafts, toDraft, toNewItems, toSavedItems } from './templateDraft';
 
-const TARGETS: { value: ChecklistTemplateTarget; label: string }[] = [
-  { value: 'TASK', label: 'Tasks' },
-  { value: 'TICKET', label: 'Tickets' },
-];
+const TARGETS = (['TASK', 'TICKET'] as const).map((value) => {
+  const Icon = TARGET_ICON[value];
+  return { value, label: TARGET_LABEL[value], icon: <Icon className="size-4" aria-hidden /> };
+});
 const STEP_MAX = 191;
 const FORM_ID = 'checklist-template-form';
 
@@ -145,6 +146,7 @@ export const ChecklistTemplateForm = ({ template, copy = false, onClose }: Check
                 onChange={changeDepartment}
                 options={departments.map((d) => ({ value: d.id, label: d.name }))}
                 emptyOptionLabel="Every department"
+                icon={Building2}
                 label="Department"
                 searchPlaceholder="Search departments…"
               />
@@ -157,30 +159,31 @@ export const ChecklistTemplateForm = ({ template, copy = false, onClose }: Check
               <span className="t-meta font-normal text-text-muted">Paste a list to add many</span>
             </h3>
             <div className={STEP_LIST}>
-            {drafts.map((draft, i) => (
-              <SmoothItem key={draft.id} active>
-                <ChecklistItemDraftRow
-                  index={i}
-                  draft={draft}
-                  startClosed
-                  showDueDate={false}
-                  assignableUsers={assignableUsers}
-                  assigneeDisabledReason={departmentId ? undefined : 'Pick a department first'}
-                  canRemove={savedIds.has(draft.id) ? user?.role === 'ADMIN' : drafts.length > 1}
-                  onChange={(patch) => patchDraft(draft.id, patch)}
-                  onRemove={() => setDrafts((all) => all.filter((d) => d.id !== draft.id))}
-                  onMoveUp={() => setDrafts((all) => moveDraftItem(all, i, 'up'))}
-                  onMoveDown={() => setDrafts((all) => moveDraftItem(all, i, 'down'))}
-                  canMoveUp={i > 0}
-                  canMoveDown={i < drafts.length - 1}
-                  autoFocus={draft.id === focusId}
-                  onEnter={() => addStep(i)}
-                  onPasteLines={(lines) => pasteSteps(i, lines)}
-                  error={tried && isBlanked(draft) ? 'Name this step' : undefined}
-                />
-              </SmoothItem>
-            ))}
-            <AddStepButton onClick={() => addStep()} />
+              <SmoothRows label="Steps" items={drafts} rowKey={(draft) => draft.id} className="flex flex-col divide-y divide-border/60">
+                {(draft, i) => (
+                  <SmoothItem active>
+                    <ChecklistItemDraftRow
+                      index={i}
+                      draft={draft}
+                      showDueDate={false}
+                      assignableUsers={assignableUsers}
+                      assigneeDisabledReason={departmentId ? undefined : 'Pick a department first'}
+                      canRemove={savedIds.has(draft.id) ? user?.role === 'ADMIN' : drafts.length > 1}
+                      onChange={(patch) => patchDraft(draft.id, patch)}
+                      onRemove={() => setDrafts((all) => all.filter((d) => d.id !== draft.id))}
+                      onMoveUp={() => setDrafts((all) => moveDraftItem(all, i, 'up'))}
+                      onMoveDown={() => setDrafts((all) => moveDraftItem(all, i, 'down'))}
+                      canMoveUp={i > 0}
+                      canMoveDown={i < drafts.length - 1}
+                      autoFocus={draft.id === focusId}
+                      onEnter={() => addStep(i)}
+                      onPasteLines={(lines) => pasteSteps(i, lines)}
+                      error={tried && isBlanked(draft) ? 'Name this step' : undefined}
+                    />
+                  </SmoothItem>
+                )}
+              </SmoothRows>
+              <AddStepButton onClick={() => addStep()} />
             </div>
           </section>
 

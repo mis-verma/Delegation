@@ -4,6 +4,7 @@ import { PickerShell } from '@/components/dateTime/PickerShell';
 import { OptionList, type ListOption } from '@/components/dropdown/OptionList';
 import { cn } from '@/lib/utils';
 import { QUESTION_TYPES, QUESTION_GROUPS, GROUP_TILE, questionTypeOf, type QuestionTypeEntry } from './questionTypes';
+import { QuestionTypeTile } from './QuestionTypeTile';
 import type { ItemDraft } from '../itemDraft';
 
 interface QuestionTypeMenuProps {
@@ -20,18 +21,9 @@ const TRIGGER_LOOK = {
   field: { button: 'min-h-14 w-full gap-3 rounded-xl border-border px-3 py-2', tile: 'size-9 rounded-full', label: 't-card font-bold text-text', icon: 18 },
 } as const;
 
-const TypeTile = ({ entry }: { entry: QuestionTypeEntry }) => {
-  const Icon = entry.icon;
-  return (
-    <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full', GROUP_TILE[entry.group])} aria-hidden="true">
-      <Icon className="size-3.5! text-white!" />
-    </span>
-  );
-};
-
 const TYPE_OPTIONS: ListOption[] = QUESTION_GROUPS.flatMap((group) =>
   QUESTION_TYPES.filter((entry) => entry.group === group.id).map((entry) => ({
-    value: entry.id, label: entry.label, hint: entry.hint, group: group.label, lead: <TypeTile entry={entry} />,
+    value: entry.id, label: entry.label, hint: entry.hint, group: group.label, lead: <QuestionTypeTile entry={entry} />,
   })));
 
 export const QuestionTypeMenu = ({ draft, onPick, variant = 'pill' }: QuestionTypeMenuProps) => {

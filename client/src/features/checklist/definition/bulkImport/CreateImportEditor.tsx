@@ -1,6 +1,6 @@
 import { memo, useState, type ReactNode } from 'react';
 import { ChevronDown, Trash2 } from 'lucide-react';
-import { Button, Collapse, DatePicker, PeoplePicker } from '../../../../components';
+import { Button, Collapse, DatePicker, PeoplePicker, SmoothRows, SmoothShow, ToggleChip } from '../../../../components';
 import { ImportCheck, ImportIssue } from '../../../../components/importDialog';
 import { SelectDropdown } from '../../../../components/dropdown/SelectDropdown';
 import { cn } from '@/lib/utils';
@@ -43,23 +43,24 @@ const Field = ({ label, hint, children, className }: { label: string; hint?: str
 const Issues = ({ group, actions }: { group: EditableGroup; actions: ReviewActions }) => {
   const problems = groupProblems(group);
   const checks = groupChecks(group);
-  if (!problems.length && !checks.length) return null;
   return (
-    <div
-      id={ISSUES_ID}
-      tabIndex={-1}
-      className={cn('flex flex-col gap-2 rounded-lg border p-3 outline-none sm:flex-row sm:items-center sm:justify-between', problems.length ? 'border-danger/40' : 'border-late/40')}
-    >
-      <ul className="flex min-w-0 flex-col gap-1">
-        {problems.map((p) => <li key={p}><ImportIssue tone="fix">{p}</ImportIssue></li>)}
-        {checks.map((c) => <li key={c}><ImportIssue tone="check">{c}</ImportIssue></li>)}
-      </ul>
-      <div className="flex shrink-0 flex-wrap gap-2">
-        {group.unread.length > 0 && <Button variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => actions.updateGroup(group.key, { unread: [] })}>Leave it empty</Button>}
-        {/* A failed try has nothing to agree with; any edit clears it. */}
-        {checks.length > (group.failure ? 1 : 0) && <Button variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => actions.acceptChecks(group.key)}>Looks right</Button>}
+    <SmoothShow show={!group.excluded && problems.length + checks.length > 0} className="-mb-4">
+      <div
+        id={ISSUES_ID}
+        tabIndex={-1}
+        className={cn('mb-4 flex flex-col gap-2 rounded-lg border p-3 outline-none transition-colors duration-200 sm:flex-row sm:items-center sm:justify-between', problems.length ? 'border-danger/40' : 'border-late/40')}
+      >
+        <ul className="flex min-w-0 flex-col gap-1">
+          {problems.map((p) => <li key={p}><ImportIssue tone="fix">{p}</ImportIssue></li>)}
+          {checks.map((c) => <li key={c}><ImportIssue tone="check">{c}</ImportIssue></li>)}
+        </ul>
+        <div className="flex shrink-0 flex-wrap gap-2 empty:hidden">
+          {group.unread.length > 0 && <Button variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => actions.updateGroup(group.key, { unread: [] })}>Leave it empty</Button>}
+          {/* A failed try has nothing to agree with; any edit clears it. */}
+          {checks.length > (group.failure ? 1 : 0) && <Button variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => actions.acceptChecks(group.key)}>Looks right</Button>}
+        </div>
       </div>
-    </div>
+    </SmoothShow>
   );
 };
 
@@ -68,18 +69,9 @@ const StoreChips = ({ picked, stores, onChange }: { picked: readonly string[]; s
     {stores.map((s) => {
       const active = picked.includes(s.id);
       return (
-        <button
-          key={s.id}
-          type="button"
-          aria-pressed={active}
-          onClick={() => onChange(active ? picked.filter((id) => id !== s.id) : [...picked, s.id])}
-          className={cn(
-            'inline-flex h-9 cursor-pointer items-center rounded-lg border px-3 text-sm font-display font-semibold outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:cursor-not-allowed pointer-coarse:h-11',
-            active ? 'border-primary-600 bg-primary-600 text-white' : 'border-border bg-surface text-text-secondary hover:border-border-hover',
-          )}
-        >
+        <ToggleChip key={s.id} on={active} onClick={() => onChange(active ? picked.filter((id) => id !== s.id) : [...picked, s.id])}>
           {s.name}
-        </button>
+        </ToggleChip>
       );
     })}
   </div>
@@ -124,13 +116,13 @@ const AuditPanel = ({ item, groupKey, storeIds, actions }: { item: EditableItem;
   const [open, setOpen] = useState(() => audit.auditUserIds.length === 0 || count === 0);
   const bodyId = `audit-${item.id}`;
   return (
-    <div className="col-span-full flex min-w-0 flex-col px-3 sm:pl-11">
+    <div className="flex min-w-0 flex-col px-3 sm:pl-12">
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={bodyId}
-        className="flex min-h-9 cursor-pointer items-center gap-1.5 self-start rounded-lg text-left t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
+        className="flex min-h-9 cursor-pointer items-center gap-1.5 self-start rounded-lg text-left max-sm:ml-10 t-meta font-display font-semibold text-text-secondary outline-none transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
       >
         {peopleCount(audit.auditUserIds.length)} audited, {plural(count, 'item')} to tick
         {elsewhere > 0 && <span className="text-warning">· {elsewhere} not in these stores</span>}
@@ -149,7 +141,7 @@ const AuditPanel = ({ item, groupKey, storeIds, actions }: { item: EditableItem;
 const QuestionRow = memo(({ item, groupKey, storeIds, picked, actions, onPick }: {
   item: EditableItem; groupKey: string; storeIds: string[]; picked: boolean; actions: ReviewActions; onPick: (id: string, on: boolean) => void;
 }) => (
-  <li className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-start gap-y-2 py-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_10rem_2.5rem] sm:gap-x-1">
+  <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-start py-1.5 sm:grid-cols-[2.5rem_minmax(0,1fr)_12rem_2.5rem] sm:gap-x-1">
     <label className="flex h-11 cursor-pointer items-center justify-center sm:h-10">
       <ImportCheck checked={picked} onChange={(on) => onPick(item.id, on)} label={`Select: ${item.label}`} />
     </label>
@@ -160,7 +152,7 @@ const QuestionRow = memo(({ item, groupKey, storeIds, picked, actions, onPick }:
         rows={item.label.length > 34 ? 2 : 1}
         aria-label="Question"
         aria-invalid={!item.label.trim() || undefined}
-        className="field-box field-sizing-content resize-none"
+        className="field-sizing-content min-h-11 w-full resize-none rounded-lg bg-transparent px-2 py-2.5 text-base font-display font-semibold leading-snug text-text outline-none transition-colors duration-150 hover:bg-surface-hover/60 focus-visible:bg-surface-hover/60 aria-invalid:bg-danger/8 sm:min-h-10 sm:py-2 sm:text-sm"
       />
       {item.conflict && <ImportIssue tone="check">Rows differ, first one used</ImportIssue>}
     </div>
@@ -178,16 +170,18 @@ const QuestionRow = memo(({ item, groupKey, storeIds, picked, actions, onPick }:
     >
       <Trash2 size={16} aria-hidden />
     </button>
-    {NEEDS_OPTIONS.has(item.answer) && (
+    <SmoothShow show={NEEDS_OPTIONS.has(item.answer)} className="col-start-2 px-2 sm:col-span-2">
       <ItemOptionsField
         value={item.optionsText}
         onChange={(text) => actions.setOptions(groupKey, item.id, text)}
         label={`Options for ${item.label}`}
-        className="col-start-2 sm:col-span-2"
+        className="pt-2"
       />
-    )}
-    {item.answer === 'AUDIT' && <AuditPanel item={item} groupKey={groupKey} storeIds={storeIds} actions={actions} />}
-  </li>
+    </SmoothShow>
+    <SmoothShow show={item.answer === 'AUDIT'} className="col-span-full">
+      <AuditPanel item={item} groupKey={groupKey} storeIds={storeIds} actions={actions} />
+    </SmoothShow>
+  </div>
 ));
 QuestionRow.displayName = 'QuestionRow';
 
@@ -213,11 +207,11 @@ const Questions = ({ group, actions }: { group: EditableGroup; actions: ReviewAc
         <AnswerTypeSelect onChange={(next) => actions.setAnswer(next, scope)} label={`Answer type for ${target}`} placeholder={`Type · ${target}`} disabled={!ids.length} />
         <ProofSelect onChange={(on) => actions.setProof(on, scope)} label={`Photo and remark for ${target}`} placeholder={`Photo · ${target}`} disabled={!ids.length} />
       </div>
-      <ul className="flex flex-col divide-y divide-border/60 rounded-lg border border-border">
-        {group.items.map((item) => (
-          <QuestionRow key={item.id} item={item} groupKey={group.key} storeIds={group.storeIds} picked={picked.has(item.id)} actions={actions} onPick={pick} />
-        ))}
-      </ul>
+      <SmoothRows items={group.items} rowKey={(item) => item.id} className="flex flex-col divide-y divide-border/60 rounded-xl border border-border">
+        {(item) => (
+          <QuestionRow item={item} groupKey={group.key} storeIds={group.storeIds} picked={picked.has(item.id)} actions={actions} onPick={pick} />
+        )}
+      </SmoothRows>
     </section>
   );
 };
@@ -235,7 +229,7 @@ export const CreateImportEditor = ({ group, stores, actions }: CreateImportEdito
 
   return (
     <fieldset disabled={group.excluded} aria-label={group.name || 'Untitled checklist'} className={cn('flex min-w-0 flex-col gap-4 transition-opacity duration-150', group.excluded && 'opacity-50')}>
-      {!group.excluded && <Issues group={group} actions={actions} />}
+      <Issues group={group} actions={actions} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
         <Field label="Checklist name">

@@ -7,6 +7,7 @@ import { Collapse } from '../collapse';
 import { Combobox } from '../combobox';
 import { DatePicker } from '../datePicker';
 import { CardMenu } from '../entityCard';
+import { SmoothShow } from '../smoothRows';
 import { ToggleChip } from '../toggleChip';
 import { CountStepper } from '../../features/checklist/definition/builder/CountStepper';
 import { PhotoSourceChips } from '../../features/checklist/definition/builder/PhotoRulesPanel';
@@ -55,8 +56,6 @@ interface ChecklistItemDraftRowProps {
   onMoveDown:              () => void;
   canMoveUp:               boolean;
   canMoveDown:             boolean;
-  /** Starts with only the name and one line of its settings in sight. */
-  startClosed?:            boolean;
   autoFocus?:              boolean;
   /** Enter in the name, for adding the next step without leaving the keyboard. */
   onEnter?:                () => void;
@@ -74,13 +73,13 @@ const photoText = (min: number, max: number | undefined, live: boolean) => {
   return live ? `${count}, live only` : count;
 };
 
-/** One step being written: its name, and who does it, by when and with which photos. */
+/** One step being written: its name, and one line that opens to who does it, by when and with which photos. */
 export const ChecklistItemDraftRow = ({
   index, draft, assignableUsers, canRemove, onChange, onRemove, showDueDate = true, assigneeDisabledReason,
-  onMoveUp, onMoveDown, canMoveUp, canMoveDown, startClosed = false, autoFocus = false, onEnter, onPasteLines, error,
+  onMoveUp, onMoveDown, canMoveUp, canMoveDown, autoFocus = false, onEnter, onPasteLines, error,
 }: ChecklistItemDraftRowProps) => {
   const id = useId();
-  const [expanded, setExpanded] = useState(!startClosed);
+  const [expanded, setExpanded] = useState(false);
   const name = draft.label.trim() || `step ${index + 1}`;
 
   const people = (assignableUsers ?? []).map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName ?? ''}`.trim() }));
@@ -111,7 +110,12 @@ export const ChecklistItemDraftRow = ({
   return (
     <div className="flex flex-col py-1 pl-2 pr-1">
       <div className="flex items-center gap-2">
-        <span className="w-5 shrink-0 text-center t-meta font-display font-bold tabular-nums text-text-muted" aria-hidden>{index + 1}</span>
+        <span
+          className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-display font-bold leading-none tabular-nums transition-colors duration-200 ease-out', draft.label.trim() ? 'bg-primary-600 text-white' : 'bg-surface-hover text-text-muted')}
+          aria-hidden
+        >
+          {index + 1}
+        </span>
         <input
           value={draft.label}
           onChange={(e) => onChange({ label: e.target.value })}
@@ -135,7 +139,7 @@ export const ChecklistItemDraftRow = ({
           disabled={!canMoveUp && !canMoveDown && !canRemove}
         />
       </div>
-      {error && <p id={`${id}-error`} role="alert" className="pl-7 text-sm font-medium text-danger">{error}</p>}
+      <SmoothShow show={!!error}><p id={`${id}-error`} role="alert" className="pl-8 text-sm font-medium text-danger">{error}</p></SmoothShow>
 
       <button
         type="button"
@@ -143,7 +147,7 @@ export const ChecklistItemDraftRow = ({
         aria-expanded={expanded}
         aria-controls={`${id}-details`}
         aria-label={`Settings of ${name}: ${summary}`}
-        className="ml-7 flex min-h-7 cursor-pointer items-center gap-1.5 self-start rounded-lg text-left t-meta font-display font-medium text-text-muted outline-none transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
+        className="ml-8 flex min-h-7 cursor-pointer items-center gap-1.5 self-start rounded-lg text-left t-meta font-display font-medium text-text-muted outline-none transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary-500/40 pointer-coarse:min-h-11"
       >
         {summary}
         <ChevronDown className={cn('size-4 shrink-0 transition-transform duration-150', expanded && 'rotate-180')} aria-hidden />

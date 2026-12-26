@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import {
   Button, Combobox,
-  ChecklistItemDraftRow, AddStepButton, STEP_LIST, emptyChecklistItemDraft, moveDraftItem, type ChecklistItemDraft,
+  ChecklistItemDraftRow, AddStepButton, STEP_LIST, SmoothRows, emptyChecklistItemDraft, moveDraftItem, type ChecklistItemDraft,
 } from '../../components';
 import { DETAIL_SECTION_HEADING, DETAIL_SECTION_TILE } from './detail/detailConstants';
 import { SmoothItem } from '../../components/smoothItem';
@@ -495,21 +495,22 @@ export const ChecklistPanel = ({ ticketId, checklists, workerIds = [] }: Checkli
             </h5>
 
             <div className={STEP_LIST}>
-              {itemDrafts.map((draft, i) => (
-                <ChecklistItemDraftRow
-                  key={draft.id}
-                  index={i}
-                  draft={draft}
-                  assignableUsers={assignableUsers}
-                  canRemove={itemDrafts.length > 1}
-                  onChange={patch => updateDraft(i, patch)}
-                  onRemove={() => handleRemoveDraft(i)}
-                  onMoveUp={() => setItemDrafts(d => moveDraftItem(d, i, 'up'))}
-                  onMoveDown={() => setItemDrafts(d => moveDraftItem(d, i, 'down'))}
-                  canMoveUp={i > 0}
-                  canMoveDown={i < itemDrafts.length - 1}
-                />
-              ))}
+              <SmoothRows label="Steps" items={itemDrafts} rowKey={(draft) => draft.id} className="flex flex-col divide-y divide-border/60">
+                {(draft, i) => (
+                  <ChecklistItemDraftRow
+                    index={i}
+                    draft={draft}
+                    assignableUsers={assignableUsers}
+                    canRemove={itemDrafts.length > 1}
+                    onChange={patch => updateDraft(i, patch)}
+                    onRemove={() => handleRemoveDraft(i)}
+                    onMoveUp={() => setItemDrafts(d => moveDraftItem(d, i, 'up'))}
+                    onMoveDown={() => setItemDrafts(d => moveDraftItem(d, i, 'down'))}
+                    canMoveUp={i > 0}
+                    canMoveDown={i < itemDrafts.length - 1}
+                  />
+                )}
+              </SmoothRows>
               <AddStepButton onClick={() => setItemDrafts(d => [...d, emptyChecklistItemDraft()])} />
             </div>
           </div>

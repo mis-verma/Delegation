@@ -131,3 +131,4 @@ export { StatTiles }       from './statTiles';
 export type { StatTileItem, StatTileTone } from './statTiles';
 export { PageTabs, PageTabPanel } from './pageTabs';
 export type { PageTab }    from './pageTabs';
+export { SmoothRows, SmoothShow } from './smoothRows';
