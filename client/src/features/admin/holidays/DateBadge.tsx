@@ -1,17 +1,19 @@
 import { cn } from '@/lib/utils';
 import { MONTH_SHORT } from './holidayDates';
 
-export type DateBadgeTone = 'accent' | 'success' | 'muted';
+export type DateBadgeTone = 'accent' | 'success' | 'plain' | 'muted';
 
 const BOX: Record<DateBadgeTone, string> = {
   accent: 'border-primary-500/40 bg-primary-500/10',
   success: 'border-success/40 bg-success/10',
+  plain: 'border-border bg-surface',
   muted: 'border-border/60 bg-surface-hover',
 };
 
 const MONTH_TEXT: Record<DateBadgeTone, string> = {
   accent: 'text-primary-700 dark:text-primary-300',
   success: 'text-success',
+  plain: 'text-text-secondary',
   muted: 'text-text-muted',
 };
 

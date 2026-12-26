@@ -17,6 +17,7 @@ type P = ReturnType<typeof person>
 const ctx = (over: Partial<Parameters<typeof workingPeople<P>>[1]> = {}) => ({
     daily: true,
     holiday: false,
+    openDepartmentIds: new Set<string>(),
     weekday: MONDAY,
     activeWeekdays: null,
     extras: [] as ExtraDayRule[],
@@ -67,6 +68,14 @@ describe("who works on a given day", () => {
     it("brings back only the people an extra day covers on a holiday", () => {
         const extras: ExtraDayRule[] = [{ scope: "PEOPLE", targetIds: ["bob"] }]
         expect(ids(workingPeople(team, ctx({ holiday: true, extras })))).toEqual(["bob"])
+    })
+
+    it("keeps only the open departments working on a holiday, each person still taking their own week off", () => {
+        const store = [person("anna"), person("gita", { departmentId: "sales" }), person("hari", { departmentId: "sales", off: [MONDAY] }), person("ivan", { departmentId: null })]
+        const openDepartmentIds = new Set(["sales"])
+        expect(ids(workingPeople(store, ctx({ holiday: true, openDepartmentIds })))).toEqual(["gita"])
+        expect(ids(workingPeople(store, ctx({ holiday: true, openDepartmentIds, daily: false })))).toEqual(["gita", "hari"])
+        expect(workingPeople(store, ctx({ holiday: true, openDepartmentIds, activeWeekdays: [2, 3] }))).toEqual([])
     })
 
     it("lets an extra day override a person's week off and the checklist's own days", () => {

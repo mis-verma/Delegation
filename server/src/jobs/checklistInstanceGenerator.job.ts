@@ -19,8 +19,6 @@ import {
     checklistInstanceItemSubmissionAccessories,
     checklistInstanceItemSubmissionImages,
     users,
-    holidays,
-    extraWorkingDays,
     departments,
     stores,
 } from "../db/schema/index.js"
@@ -35,6 +33,8 @@ import { syncVerificationStatus, dropChecklistSummaries, deadlineExpr, localNowE
 import { leaveUserIdsOn } from "../modules/leave/leaveLookup.js"
 import { exhibitionTitle, firstWorkingDate, holidayApplies, isInExhibitions, isPastEndDate, isScheduledDay, missingIds, storesWithoutAssigneesOn, workingPeople, type ExhibitionRange } from "../modules/scores/workingDayRules.js"
 import { isOvernightWindow, runDayWindowFor, runHeadWindowFor, windowTimesFor } from "../modules/checklistDefinitions/lateWindow.js"
+import { orgLocalDate } from "../modules/checklistInstances/checklistReportRange.js"
+import { loadExtraDays, loadHolidays, withSubDepartments, type HolidayRule } from "../modules/scores/offDayRules.js"
 import { runDeadlineMs } from "../modules/checklistInstances/checklistRunEnd.js"
 import { exhibitionSpan, planDailyExhibitionRuns, planExhibitionRuns, type PlanRun } from "../modules/checklistInstances/exhibitionRunPlan.js"
 import { groupBy, groupValues } from "../utils/groupBy.js"
@@ -461,25 +461,7 @@ const generateInstanceForStore = async (
     return { id: instanceId }
 }
 
-const isHoliday = async (dateStr: string): Promise<boolean> => {
-    const [row] = await db.select({ id: holidays.id }).from(holidays).where(eq(holidays.date, dateStr)).limit(1)
-    return !!row
-}
-
-const extrasOn = async (dateStr: string) =>
-    (await db.select({ scope: extraWorkingDays.scope, targetIds: extraWorkingDays.targetIds })
-        .from(extraWorkingDays).where(eq(extraWorkingDays.date, dateStr)))
-        .map((e) => ({ scope: e.scope, targetIds: e.targetIds ?? [] }))
-
 const MAX_HOLIDAY_LOOKAHEAD_DAYS = 60
-
-const firstWorkingDateInPeriod = async (periodStart: Date, periodEnd: Date): Promise<string | null> => {
-    const capEnd = new Date(Math.min(periodEnd.getTime(), periodStart.getTime() + MAX_HOLIDAY_LOOKAHEAD_DAYS * 86_400_000))
-    const startStr = periodStart.toISOString().slice(0, 10)
-    const endStr = capEnd.toISOString().slice(0, 10)
-    const rows = await db.select({ date: holidays.date }).from(holidays).where(and(gte(holidays.date, startStr), lte(holidays.date, endStr)))
-    return firstWorkingDate(periodStart, periodEnd, new Set(rows.map((r) => r.date)))
-}
 
 const memoize = <A extends unknown[], R>(keyOf: (...args: A) => string, load: (...args: A) => Promise<R>) => {
     const cache = new Map<string, Promise<R>>()
@@ -495,15 +477,18 @@ const memoize = <A extends unknown[], R>(keyOf: (...args: A) => string, load: (.
 }
 
 export type WorkCalendar = {
-    isHoliday: (dateStr: string) => Promise<boolean>
-    firstWorkingDate: (periodStart: Date, periodEnd: Date) => Promise<string | null>
-    extrasOn: (dateStr: string) => Promise<Awaited<ReturnType<typeof extrasOn>>>
+    holidaysBetween: (from: string, to: string) => Promise<HolidayRule[]>
+    extrasOn: (dateStr: string) => ReturnType<typeof loadExtraDays>
 }
 
-export const createWorkCalendar = (): WorkCalendar => ({
-    isHoliday: memoize((dateStr) => dateStr, isHoliday),
-    firstWorkingDate: memoize((start, end) => `${start.toISOString()}|${end.toISOString()}`, firstWorkingDateInPeriod),
-    extrasOn: memoize((dateStr) => dateStr, extrasOn),
+/** `planned` is a holiday as it would be saved, to see what it changes before saving it. */
+export const createWorkCalendar = (planned?: HolidayRule): WorkCalendar => ({
+    holidaysBetween: memoize((from, to) => `${from}|${to}`, async (from, to) => {
+        const saved = await loadHolidays(from, to)
+        if (!planned || planned.date < from || planned.date > to) return saved
+        return [...saved.filter((h) => h.date !== planned.date), ...await withSubDepartments([planned])]
+    }),
+    extrasOn: memoize((dateStr) => dateStr, (dateStr) => loadExtraDays(dateStr, dateStr)),
 })
 
 // A daily checklist that falls on a holiday is simply skipped that day. A weekly, monthly or other
@@ -521,9 +506,11 @@ const applyWorkingDayRules = async (definition: GenerationDefinition, period: Pe
     if (!holidayApplies(definition.recurrence)) return definition
     const daily = definition.recurrence === "DAILY"
     const periodStartStr = period.periodStart.toISOString().slice(0, 10)
-    const firstWorking = daily ? null : await calendar.firstWorkingDate(period.periodStart, period.periodEnd)
+    const lookaheadEnd = new Date(Math.min(period.periodEnd.getTime(), period.periodStart.getTime() + MAX_HOLIDAY_LOOKAHEAD_DAYS * 86_400_000)).toISOString().slice(0, 10)
+    const holidayRules = await calendar.holidaysBetween(periodStartStr, daily ? periodStartStr : lookaheadEnd)
+    const firstWorking = daily ? null : firstWorkingDate(period.periodStart, period.periodEnd, new Set(holidayRules.map((h) => h.date)))
     const dateStr = daily ? periodStartStr : (firstWorking ?? periodStartStr)
-    const holiday = daily ? await calendar.isHoliday(dateStr) : firstWorking === null
+    const holiday = daily ? holidayRules.length > 0 : firstWorking === null
     if (!daily && !holiday) return definition
     const weekday = period.periodStart.getUTCDay()
     const extras = await calendar.extrasOn(dateStr)
@@ -548,6 +535,7 @@ const applyWorkingDayRules = async (definition: GenerationDefinition, period: Pe
     const onLeave = definition.includeOnLeave ? new Set<string>() : await leaveUserIdsOn(dateStr, people.map((p) => p.id))
     const working = workingPeople(people, {
         ...day,
+        openDepartmentIds: new Set(holidayRules.flatMap((h) => h.openDepartmentIds)),
         extras,
         onLeave,
         offDaysOf: (p) => effectiveWeekOff(p.weekOffDays, p.storeId ? storeDays.get(p.storeId) : null, p.departmentId ? departmentDays.get(p.departmentId) : null),
@@ -563,47 +551,71 @@ const applyWorkingDayRules = async (definition: GenerationDefinition, period: Pe
     return liveStoreIds.length ? { ...definition, assigneeIds, storeIds: liveStoreIds } : null
 }
 
-export const dropRunsNoLongerWorkingOn = async (dateStr: string): Promise<number> => {
+type DayPlan = { definition: GenerationDefinition; storeIds: Set<string>; scopesAt: (storeId: string) => RunScope[] }
+
+/** Every repeating run that starts on a day, and what its checklist would create for that day under this calendar. */
+const loadDayPlans = async (dateStr: string, calendar: WorkCalendar) => {
     const dayStart = new Date(`${dateStr}T00:00:00.000Z`)
-    const runs = await db.select({ id: checklistInstances.id, storeId: checklistInstances.storeId, definitionId: checklistInstances.definitionId, scopeKey: checklistInstances.scopeKey })
-        .from(checklistInstances)
+    const runs = await db.select().from(checklistInstances)
         .where(and(ne(checklistInstances.recurrence, "ONE_TIME"), eq(checklistInstances.periodStart, dayStart)))
-    if (!runs.length) return 0
+    const plans = new Map<string, DayPlan>()
     const definitions = await loadDefinitionsForGeneration([...new Set(runs.map((r) => r.definitionId))])
     const offset = env.CHECKLIST_TIMEZONE_OFFSET_MINUTES
     const fakePeriod = { periodKey: dateStr, periodStart: dayStart, periodEnd: dayStart } as Period
-    const liveByDef = new Map<string, { storeIds: Set<string>; scopesAt: (storeId: string) => RunScope[] }>()
-    const calendar = createWorkCalendar()
-    for (const [id, def] of definitions) {
+    for (const [id, definition] of definitions) {
         // Use the definition's real period (not just this one day) so a weekly/monthly run isn't
         // dropped just because the holiday landed on its periodStart day — applyWorkingDayRules can
         // still find a later working day inside that same real period.
-        const realPeriod = getCurrentPeriod(def.recurrence, def.startDate, dayStart, offset, def.occurrenceDays, periodRoster(def)) ?? fakePeriod
-        const working = await applyWorkingDayRules(def, realPeriod, calendar)
-        if (working) liveByDef.set(id, { storeIds: new Set(working.storeIds), scopesAt: await buildScopeResolver(working) })
+        const realPeriod = getCurrentPeriod(definition.recurrence, definition.startDate, dayStart, offset, definition.occurrenceDays, periodRoster(definition)) ?? fakePeriod
+        const working = await applyWorkingDayRules(definition, realPeriod, calendar)
+        if (working) plans.set(id, { definition, storeIds: new Set(working.storeIds), scopesAt: await buildScopeResolver(working) })
     }
+    /** The run's own copy in the plan, or nothing when nobody works on it that day. */
+    const scopeOf = (run: Pick<RunRow, "definitionId" | "storeId" | "scopeKey">): RunScope | undefined => {
+        const plan = plans.get(run.definitionId)
+        return plan?.storeIds.has(run.storeId) ? plan.scopesAt(run.storeId).find((sc) => sc.key === run.scopeKey) : undefined
+    }
+    return { runs, plans, scopeOf }
+}
+
+/**
+ * Lines a day's runs up with who works that day. A run nobody works on goes away unless someone started it. A daily
+ * run whose people changed goes away too while the day can still be made again, so the generator remakes it for the
+ * right people; on a past day only the people who were off come off it.
+ */
+export const dropRunsNoLongerWorkingOn = async (dateStr: string): Promise<number> => {
+    const { runs, plans, scopeOf } = await loadDayPlans(dateStr, createWorkCalendar())
+    const canRemake = dateStr >= orgLocalDate(Date.now())
 
     let removed = 0
     const affected = new Set<string>()
-    for (const run of runs) {
-        const live = liveByDef.get(run.definitionId)
-        if (live?.storeIds.has(run.storeId) && live.scopesAt(run.storeId).some((sc) => sc.key === run.scopeKey)) continue
+    for (const { id, storeId, definitionId, recurrence, scopeKey } of runs) {
+        const scope = scopeOf({ definitionId, storeId, scopeKey })
+        if (scope && recurrence !== "DAILY") continue
         try {
-            const gone = await db.transaction(async (tx) => {
-                const [row] = await tx.select().from(checklistInstances).where(eq(checklistInstances.id, run.id)).for("update").limit(1)
-                if (!row || await runHasProgress(tx, row)) return false
-                const links = await tx.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees)
-                    .where(eq(checklistInstanceAssignees.instanceId, run.id))
-                await tx.delete(checklistInstances).where(eq(checklistInstances.id, run.id))
-                for (const l of links) affected.add(l.userId)
-                return true
+            const outcome = await db.transaction(async (tx) => {
+                const [row] = await tx.select().from(checklistInstances).where(eq(checklistInstances.id, id)).for("update").limit(1)
+                if (!row) return "kept"
+                const links = (await tx.select({ userId: checklistInstanceAssignees.userId }).from(checklistInstanceAssignees)
+                    .where(eq(checklistInstanceAssignees.instanceId, id))).map((l) => l.userId)
+                const assigned = new Set(plans.get(definitionId)?.definition.assigneeIds)
+                const working = new Set(scope?.assigneeIds)
+                const off = links.filter((userId) => assigned.has(userId) && !working.has(userId))
+                const missing = missingIds(working, links)
+                if (scope && (row.deletedAt || (!off.length && !(canRemake && missing.length)))) return "kept"
+                if (await runHasProgress(tx, row)) return "kept"
+                for (const userId of links) affected.add(userId)
+                if (scope && !canRemake) {
+                    await tx.delete(checklistInstanceAssignees).where(and(eq(checklistInstanceAssignees.instanceId, id), inArray(checklistInstanceAssignees.userId, off)))
+                    return "trimmed"
+                }
+                await tx.delete(checklistInstances).where(eq(checklistInstances.id, id))
+                return scope ? "remade" : "removed"
             })
-            if (gone) {
-                removed++
-                emitChecklistEvent("checklist-instance:updated", { storeId: run.storeId }, { instanceId: run.id })
-            }
+            if (outcome === "removed") removed++
+            if (outcome !== "kept") emitChecklistEvent("checklist-instance:updated", { storeId }, { instanceId: id })
         } catch (err) {
-            console.error(`Removing off-day run ${run.id} failed:`, err)
+            console.error(`Removing off-day run ${id} failed:`, err)
         }
     }
     if (affected.size) await dropChecklistSummaries([...affected]).catch((err) => console.error("Clearing checklist summary cache after an off-day change failed:", err))
@@ -1321,14 +1333,14 @@ export const clearSummariesForDefinition = async (definitionId: string): Promise
     if (everyone.length) await dropChecklistSummaries(everyone.map((e) => e.userId)).catch((err) => console.error("Clearing checklist summary cache failed:", err))
 }
 
-export const previewRunsOn = async (dateStr: string): Promise<{ untouchedRuns: number; startedRuns: number }> => {
-    const dayStart = new Date(`${dateStr}T00:00:00.000Z`)
-    const runs = await db.select().from(checklistInstances)
-        .where(and(ne(checklistInstances.recurrence, "ONE_TIME"), eq(checklistInstances.periodStart, dayStart)))
+/** What saving this holiday would clear: runs nobody started, and started ones that stay. */
+export const previewHoliday = async (planned: HolidayRule): Promise<{ untouchedRuns: number; startedRuns: number }> => {
+    const { runs, scopeOf } = await loadDayPlans(planned.date, createWorkCalendar(planned))
     let untouchedRuns = 0
     let startedRuns = 0
     await db.transaction(async (tx) => {
         for (const run of runs) {
+            if (scopeOf(run)) continue
             if (await runHasProgress(tx, run)) startedRuns++
             else untouchedRuns++
         }

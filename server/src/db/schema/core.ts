@@ -57,6 +57,8 @@ export const holidays = mysqlTable(
     id: varchar('id', { length: 191 }).primaryKey().$defaultFn(() => createId()),
     date: varchar('date', { length: 10 }).notNull(),
     name: varchar('name', { length: 191 }).notNull(),
+    /** Departments that still work that day, their sub-departments included. Empty means everyone is off. */
+    openDepartmentIds: json('openDepartmentIds').$type<string[]>().notNull().default([]),
     createdBy: varchar('createdBy', { length: 191 }).notNull(),
     createdAt: datetime('createdAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
     updatedAt: datetime('updatedAt', { mode: 'date' }).notNull().$defaultFn(() => new Date()),
