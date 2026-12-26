@@ -10,7 +10,7 @@ import { ModuleBlock } from './ModuleBlock';
 import { DRILL_LINK_CLASS } from './controlStyles';
 import { CountsLine, ScorePct } from './ScorePct';
 import { DepartmentLine } from './scoreTableParts';
-import { drillTargets, isForeignDepartment, itemLinksFor, type DrillLink, type ItemLinkWindow, type ScoreScope } from './scoresDisplay';
+import { drillTargets, itemLinksFor, type DrillLink, type ItemLinkWindow } from './scoresDisplay';
 
 const KIND_WORD: Record<ExplorerRow['kind'], string> = {
   department: 'Department', store: 'Store', person: 'Person', checklist: 'Checklist', module: 'Module', total: 'Total', unassigned: 'Unassigned work',
@@ -23,7 +23,6 @@ interface ScoreRowDialogProps {
   window: ItemLinkWindow;
   orgWide: boolean;
   parentSubject: DrillSubject;
-  scope?: ScoreScope;
   onClose: () => void;
   onDrill: (row: ExplorerRow, view: ExplorerView) => void;
 }
@@ -33,8 +32,7 @@ const listWords = (words: string[]) => (words.length < 2 ? words.join('') : `${w
 const subjectOf = (row: ExplorerRow, parentSubject: DrillSubject): DrillSubject =>
   row.kind === 'department' || row.kind === 'store' || row.kind === 'person' ? { kind: row.kind, id: row.id } : parentSubject;
 
-export const ScoreRowDialog = ({ row, modules, windowLabel, window, orgWide, parentSubject, scope, onClose, onDrill }: ScoreRowDialogProps) => {
-  const foreign = !!row && isForeignDepartment(row, scope);
+export const ScoreRowDialog = ({ row, modules, windowLabel, window, orgWide, parentSubject, onClose, onDrill }: ScoreRowDialogProps) => {
   const scored = row ? modules.filter((m) => row[m].due > 0) : [];
   const idle = row ? modules.filter((m) => row[m].due === 0) : [];
   // With one module scored, its score is the overall score, so the header figure is enough.
@@ -63,7 +61,7 @@ export const ScoreRowDialog = ({ row, modules, windowLabel, window, orgWide, par
           <div className="flex flex-col gap-3">
             {scored.map((m) => {
               const b = row[m];
-              const links: DrillLink[] = !foreign && b.due > 0 && row.kind !== 'unassigned' && row.kind !== 'total' ? itemLinksFor(orgWide, subjectOf(row, parentSubject), window, row, m) : [];
+              const links: DrillLink[] = b.due > 0 && row.kind !== 'unassigned' && row.kind !== 'total' ? itemLinksFor(orgWide, subjectOf(row, parentSubject), window, row, m) : [];
               return (
                 <ModuleBlock
                   key={m}
@@ -96,9 +94,7 @@ export const ScoreRowDialog = ({ row, modules, windowLabel, window, orgWide, par
             </Link>
           )}
 
-          {foreign && <p className="t-meta text-text-muted">This is another department. You see its scores to compare. Its people and checklists open for its own head.</p>}
-
-          {!foreign && drillTargets(row).length > 0 && (
+          {drillTargets(row).length > 0 && (
             <div className="flex flex-col gap-2 sm:flex-row">
               {drillTargets(row).map((t, i) => (
                 <Button key={t.view} type="button" variant={i === 0 ? 'primary' : 'outline'} className="pointer-coarse:min-h-11 sm:flex-1" onClick={() => onDrill(row, t.view)}>

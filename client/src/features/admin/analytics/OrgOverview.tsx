@@ -52,31 +52,24 @@ const ScopeNotice = memo(({ role, departmentId, storeId, departments, stores, is
   const department = departments?.find((d) => d.id === departmentId);
   const store = stores?.find((s) => s.id === storeId);
 
-  if (role === 'MANAGER' && !department) {
+  if (role === 'MANAGER' ? !department : !departmentId && !storeId) {
     return (
       <NoticeBanner tone="warning" icon={AlertTriangle}>
-        No department is assigned to your account, so there are no numbers to show yet. Ask an admin to set one.
+        No {role === 'MANAGER' ? 'department' : 'store or department'} is assigned to your account, so there are no numbers to show yet. Ask an admin to set one.
       </NoticeBanner>
     );
   }
-  if (role === 'SENIOR' && (!storeId || !departmentId)) {
-    const text = !storeId && !departmentId
-      ? 'No store or department is assigned to your account, so there are no numbers to show yet. Ask an admin to set one.'
-      : !storeId
-        ? 'No store is assigned to your account, so the ticket and delegation charts are empty. Scores and checklists still show your department. Ask an admin to set a store.'
-        : 'No department is assigned to your account, so scores and checklists are empty. Ticket and delegation charts still show your store. Ask an admin to set a department.';
+  if (!departmentId) {
     return (
       <NoticeBanner tone="warning" icon={AlertTriangle}>
-        {text}
+        No department is assigned to your account, so scores and checklists are empty. Ticket and delegation charts show {store?.name ?? 'your store'}. Ask an admin to set a department.
       </NoticeBanner>
     );
   }
 
   return (
     <NoticeBanner tone="info" icon={Info}>
-      {role === 'MANAGER'
-        ? `You are seeing numbers for the ${department?.name} department only.`
-        : `Scores and checklists are for the ${department?.name ?? 'your'} department. Ticket and delegation charts are for ${store?.name ?? 'your store'}.`}
+      You are seeing numbers for {department?.name ?? 'your department'} only.
     </NoticeBanner>
   );
 });

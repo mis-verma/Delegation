@@ -14,6 +14,7 @@ import { headDepartmentIdsOf, headLooksAfterRunSql } from "../checklistInstances
 import { firstApprovalStage } from "../checklistInstances/checklistApprovalStage.js"
 import { checklistReportService as monthlyReports } from "../checklistInstances/checklistReport.service.js"
 import { periodDepartmentScores } from "../checklistInstances/checklistInstanceReports.js"
+import { scoreExplorerService } from "../scores/scoreExplorer.service.js"
 import { scoreService } from "../scores/score.service.js"
 import { userService } from "../users/user.service.js"
 import { departmentService } from "./department.service.js"
@@ -152,6 +153,21 @@ describe("a department that reports to one in another store", () => {
         expect(await scoreService.forScope(admin(), "department", main.id, DAY, DAY)).toMatchObject({ overall: row.overall, totalDue: 4 })
         expect(await scoreService.forScope(solanHead(), "person", ids[3]!, DAY, DAY)).toMatchObject({ totalDue: 2 })
         await expect(scoreService.forScope(otherHead(), "person", ids[3]!, DAY, DAY)).rejects.toThrow()
+    })
+
+    it("shows a head their own department only, never another one to compare", async () => {
+        const explore = (viewer: AccessTokenPayload, parentId?: string) => scoreExplorerService.explorer(viewer, { from: DAY, to: DAY, view: parentId ? "person" : "department", parentId })
+        for (const role of ["MANAGER", "SENIOR"] as const) {
+            const viewer = asUser(1, role, main.id)
+            const { rows, total } = await explore(viewer)
+            expect(rows.map((r) => r.id)).toEqual([main.id])
+            expect(total.totalDue).toBe(4)
+            expect((await scoreService.forScope(viewer, "department", main.id, DAY, DAY)).totalDue).toBe(4)
+            await expect(scoreService.forScope(viewer, "department", cash.id, DAY, DAY)).rejects.toThrow()
+            await expect(explore(viewer, cash.id)).rejects.toThrow()
+        }
+        expect((await explore(otherHead())).rows).toEqual([])
+        expect((await explore(admin())).rows.map((r) => r.id)).toEqual(expect.arrayContaining([main.id, cash.id]))
     })
 
     it("still shows its own work when it or its store is picked", async () => {

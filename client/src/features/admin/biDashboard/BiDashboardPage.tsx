@@ -53,7 +53,7 @@ export const BiDashboardPage = () => {
   const scope = useMemo<BiScope>(() => ({ storeId, departmentId, personId }), [storeId, departmentId, personId]);
 
   const { data: stores } = useStoresQuery(!pinned);
-  const { data: departments } = useDepartmentsQuery(!pinned);
+  const { data: departments } = useDepartmentsQuery();
   const storeOptions = useMemo(() => (stores ?? []).map((s) => ({ value: s.id, label: s.name })), [stores]);
   const departmentOptions = useMemo(
     () => (departments ?? []).filter((d) => !storeId || d.storeId === storeId).map((d) => ({ value: d.id, label: d.name })),
@@ -62,7 +62,7 @@ export const BiDashboardPage = () => {
 
   // Every department sits in one store, so stores only rank when nothing narrower is picked.
   const showStores = !pinned && !storeId && !departmentId && !personId;
-  const showDepartments = !departmentId && !personId;
+  const showDepartments = !pinned && !departmentId && !personId;
 
   const byDepartment = useScopedExplorer(win, scope, 'department', showDepartments);
   const byStore = useStoreExplorer(win, showStores);
@@ -76,22 +76,20 @@ export const BiDashboardPage = () => {
   const total = focus.data?.total;
   const departmentRows = useMemo(() => rankRows(byDepartment.data?.rows ?? [], undefined, module), [byDepartment.data, module]);
   const storeRows = useMemo(() => rankRows(byStore.data?.rows ?? [], undefined, module), [byStore.data, module]);
-  const people = useMemo(
-    () => rankRows(byPerson.data?.rows ?? [], (r) => (departmentId || pinned ? undefined : r.departmentName || undefined), module),
-    [byPerson.data, departmentId, pinned, module],
-  );
+  // One department needs no label on every person; a head whose department others report to sees who is from where.
+  const people = useMemo(() => {
+    const rows = byPerson.data?.rows ?? [];
+    const several = new Set(rows.map((r) => r.departmentName).filter(Boolean)).size > 1;
+    return rankRows(rows, (r) => (several && r.departmentName) || undefined, module);
+  }, [byPerson.data, module]);
   const pickablePeople = useMemo(() => personOptions(byPerson.data?.rows), [byPerson.data]);
 
-  const ownDepartment = pinned ? byDepartment.data?.rows.find((r) => r.id === user?.departmentId)?.name : undefined;
   const storeName = storeOptions.find((o) => o.value === storeId)?.label;
-  const departmentName = ownDepartment ?? (departments ?? []).find((d) => d.id === departmentId)?.name;
+  const shownDepartmentId = pinned ? user?.departmentId : departmentId;
+  const departmentName = (departments ?? []).find((d) => d.id === shownDepartmentId)?.name;
   const scopeLabel = [storeName, departmentName].filter(Boolean).join(' · ') || undefined;
 
-  const departmentHint = [
-    { when: pinned, text: 'How your department compares' },
-    { when: !!storeName, text: `Departments inside ${storeName}. Pick one to filter the page` },
-    { when: true, text: 'Pick a department to filter the page' },
-  ].find((rule) => rule.when)!.text;
+  const departmentHint = storeName ? `Departments inside ${storeName}. Pick one to filter the page` : 'Pick a department to filter the page';
 
   const personRow = byPerson.data?.rows.find((r) => r.id === personId);
   const personName = focus.data?.parent?.name ?? personRow?.name ?? 'This person';
@@ -184,8 +182,7 @@ export const BiDashboardPage = () => {
               hint={departmentHint}
               noun="departments"
               rows={departmentRows}
-              pickedId={pinned ? user?.departmentId ?? undefined : undefined}
-              onPick={pinned ? undefined : pickDepartment}
+              onPick={pickDepartment}
               loading={byDepartment.isPending}
               updating={byDepartment.updating}
               error={failed(byDepartment)}
@@ -214,7 +211,7 @@ export const BiDashboardPage = () => {
           <BiPeople
             leave={leave.data}
             peopleWithWork={byPerson.data ? withWork(byPerson.data.rows, module) : undefined}
-            departmentsWithWork={!pinned && byDepartment.data && showDepartments ? withWork(byDepartment.data.rows, module) : undefined}
+            departmentsWithWork={byDepartment.data && showDepartments ? withWork(byDepartment.data.rows, module) : undefined}
             scopeLabel={scopeLabel}
             loading={leave.isPending}
             error={failed(leave)}

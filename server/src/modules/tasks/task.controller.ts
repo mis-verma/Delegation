@@ -8,9 +8,10 @@ import { resolveReportScope, resolveDepartmentIdsForStore } from "../../utils/re
 import type { AccessTokenPayload } from "../../middleware/auth/auth.js"
 import { routeParam } from "../../utils/routeParam.js"
 
-const seniorDepartmentIds = async (user: AccessTokenPayload): Promise<string[] | undefined> => {
-    if (user.role !== "SENIOR") return undefined;
-    return user.storeId ? resolveDepartmentIdsForStore(user.storeId) : [];
+/** Delegations have no store of their own, so a store's figures are those of its departments. */
+const reportDepartments = async (user: AccessTokenPayload, asked?: string): Promise<{ departmentId?: string; departmentIds?: string[] }> => {
+    const { departmentId, storeId } = resolveReportScope(user, { departmentId: asked });
+    return storeId ? { departmentIds: await resolveDepartmentIdsForStore(storeId) } : { departmentId };
 };
 
 export const taskController = {
@@ -87,10 +88,9 @@ export const taskController = {
         const query = complianceReportQuerySchema.parse(req.query);
         const role = req.user!.role;
         const isPrivileged = role === "ADMIN" || role === "PC";
-        const { departmentId } = resolveReportScope(req.user!, { departmentId: query.departmentId });
+        const { departmentId, departmentIds } = await reportDepartments(req.user!, query.departmentId);
         const isDeptOrOrgScoped = role === "MANAGER" || role === "SENIOR";
         const userId = isPrivileged ? query.userId : isDeptOrOrgScoped ? undefined : req.user!.sub;
-        const departmentIds = await seniorDepartmentIds(req.user!);
         const data = await taskService.complianceReport(query.groupBy, departmentId, query.from, query.to, userId, departmentIds);
         res.json({ success : true, data })
     }),
@@ -108,8 +108,7 @@ export const taskController = {
 
     ownerStats : asyncHandler(async (req : Request , res : Response) => {
         const query = taskOwnerStatsQuerySchema.parse(req.query);
-        const { departmentId } = resolveReportScope(req.user!, { departmentId: query.departmentId });
-        const departmentIds = await seniorDepartmentIds(req.user!);
+        const { departmentId, departmentIds } = await reportDepartments(req.user!, query.departmentId);
         const data = await taskService.ownerStats(query.scope, query.from, query.to, departmentId, departmentIds);
         res.json({ success : true, data })
     }),

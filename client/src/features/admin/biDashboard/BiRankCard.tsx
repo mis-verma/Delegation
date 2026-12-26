@@ -12,13 +12,12 @@ const ROW = 'flex min-w-0 items-center gap-3';
 const ROW_PICK =
   '-mx-2 w-[calc(100%+1rem)] cursor-pointer rounded-xl px-2 py-1.5 text-left outline-none transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary-500 pointer-coarse:min-h-11 motion-reduce:transition-none';
 const ROW_PICKED = 'bg-primary-500/10 hover:bg-primary-500/15 dark:bg-primary-500/15';
-const ROW_MINE = '-mx-2 rounded-xl px-2 py-1.5 bg-primary-500/10 dark:bg-primary-500/15';
 
 interface RankItemProps {
   row: RankRow;
   place: number;
   picked: boolean;
-  onPick?: (id: string) => void;
+  onPick: (id: string) => void;
 }
 
 const RankItem = ({ row, place, picked, onPick }: RankItemProps) => {
@@ -40,7 +39,6 @@ const RankItem = ({ row, place, picked, onPick }: RankItemProps) => {
       <ScorePill score={row.score} />
     </>
   );
-  if (!onPick) return <li className={cn(ROW, picked && ROW_MINE)} aria-current={picked || undefined}>{body}</li>;
   return (
     <li className="flex min-w-0">
       <button type="button" onClick={() => onPick(row.id)} aria-pressed={picked} className={cn(ROW, ROW_PICK, picked && ROW_PICKED)}>
@@ -55,13 +53,13 @@ interface RankListProps {
   rows: RankRow[];
   startAt: (i: number) => number;
   pickedId?: string;
-  onPick?: (id: string) => void;
+  onPick: (id: string) => void;
 }
 
 const RankList = ({ heading, rows, startAt, pickedId, onPick }: RankListProps) => (
   <div className="flex min-w-0 flex-col gap-3">
     {heading && <div>{heading}</div>}
-    <ol className={cn('flex flex-col', onPick ? 'gap-0.5' : 'gap-2.5')}>
+    <ol className="flex flex-col gap-0.5">
       {rows.map((row, i) => <RankItem key={row.id} row={row} place={startAt(i)} picked={row.id === pickedId} onPick={onPick} />)}
     </ol>
   </div>
@@ -77,7 +75,7 @@ interface BiRankCardProps {
   /** The row the page is filtered to, shown as picked. */
   pickedId?: string;
   /** Rows become buttons that filter the whole page to that row. */
-  onPick?: (id: string) => void;
+  onPick: (id: string) => void;
   loading: boolean;
   updating?: boolean;
   error: boolean;

@@ -12,7 +12,7 @@ import { trendPeriodFor } from './biDashboardData';
 export interface DayWindow { from: string; to: string }
 export interface BiScope { storeId: string; departmentId: string; personId: string }
 
-/** The view whose total is the team's own: a head's department view compares every department, so heads read theirs from the person view. */
+/** The view the headline figures are read from: heads list people, everyone else departments, so the page fetches it once. */
 export type TeamView = 'department' | 'person';
 
 const OPTIONS = { staleTime: 60_000, refetchOnWindowFocus: false, retry: handleQueryRetry, placeholderData: keepPreviousData } as const;
