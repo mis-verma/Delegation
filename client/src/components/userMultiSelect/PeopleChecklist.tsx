@@ -6,7 +6,7 @@ import { InlineError } from '../inlineError';
 import { RollingCount } from '../rollingCount';
 import { Skeleton } from '../skeleton';
 import { SlidingTabs } from '../slidingTabs';
-import { groupByDepartment, groupByOccupation, sharedNameIds, underName, userLabel, type PeopleGroup } from './people';
+import { groupByDepartment, groupByOccupation, personMatches, sharedNameIds, underName, type PeopleGroup } from './people';
 import { UserRow } from './UserRow';
 
 export type PeopleGrouping = 'department' | 'occupation';
@@ -120,9 +120,9 @@ export const PeopleChecklist = ({ people: everyone, departments, isLoading, isEr
     if (!needle) return all;
     // A heading's own name finds all of its people.
     return all
-      .map((group) => (group.name.toLowerCase().includes(needle) ? group : { ...group, users: group.users.filter((u) => `${userLabel(u)} ${u.occupation ?? ''}`.toLowerCase().includes(needle)) }))
+      .map((group) => (group.name.toLowerCase().includes(needle) ? group : { ...group, users: group.users.filter((u) => personMatches(u, departmentNames.get(u.departmentId ?? ''), needle)) }))
       .filter((group) => group.users.length > 0);
-  }, [everyone, pinned, departments, byOccupation, needle]);
+  }, [everyone, pinned, departments, departmentNames, byOccupation, needle]);
   const sharedNames = useMemo(() => sharedNameIds(everyone), [everyone]);
 
   const list = () => {
@@ -154,7 +154,7 @@ export const PeopleChecklist = ({ people: everyone, departments, isLoading, isEr
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={hasOccupations ? 'Search name or occupation' : 'Search a name or department'}
+            placeholder={hasOccupations ? 'Name, occupation or department' : 'Name or department'}
             aria-label="Search people"
             autoComplete="off"
             enterKeyHint="search"

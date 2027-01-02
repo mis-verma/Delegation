@@ -6,6 +6,12 @@ export const userLabel = (u: Pick<AssignableUser, 'firstName' | 'lastName'>) => 
 export const underName = (...parts: (string | null | undefined | false)[]): string | undefined =>
   parts.filter((part, i) => part && !parts.some((later, j) => j > i && later && (later === part || later.startsWith(`${part} · `)))).join(' · ') || undefined;
 
+/** Whether every word typed is in the person's name, occupation, department or the start of their email, in any order. */
+export const personMatches = (u: AssignableUser, departmentName: string | undefined, needle: string): boolean => {
+  const text = [userLabel(u), u.occupation, departmentName, u.email.split('@')[0]].filter(Boolean).join('\n').toLowerCase();
+  return needle.toLowerCase().split(/\s+/).every((word) => text.includes(word));
+};
+
 export interface PeopleGroup {
   id: string | null;
   name: string;

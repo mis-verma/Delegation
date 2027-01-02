@@ -14,6 +14,11 @@ const ids = (scope: DraftScope) => matchingDrafts(drafts, scope).map((d) => d.id
 describe('matchingDrafts', () => {
   it('keeps every draft when nothing is filtered', () => expect(ids({})).toEqual(['a', 'b']));
   it('finds a draft by its name', () => expect(ids({ search: ' uniform ' })).toEqual(['a']));
+  it('finds a draft by its store or the person picked on it', () => {
+    const names = { storeNames: new Map([['s1', 'Solan']]), peopleNames: new Map([['u1', 'Ravi Sharma']]) };
+    for (const search of ['ravi', 'SOLAN']) expect(matchingDrafts(drafts, { search }, names).map((d) => d.id)).toEqual(['a']);
+    expect(matchingDrafts(drafts, { search: 'meena' }, names)).toEqual([]);
+  });
   it('follows the filters, also for a draft that has nothing picked yet', () => {
     expect(ids({ recurrence: 'DAILY' })).toEqual(['a']);
     expect(ids({ storeId: 's1' })).toEqual(['a']);

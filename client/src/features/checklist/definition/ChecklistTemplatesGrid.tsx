@@ -25,6 +25,7 @@ import { useViewSwap } from '../../../lib/useViewSwap';
 import { ChecklistFilterSheet } from './list/ChecklistFilterSheet';
 import { matchingDrafts } from './list/matchingDrafts';
 import { useReturnToOpened } from './listReturn';
+import { normalizeTerm } from './list/searchDefinitions';
 import { useInstantSearch } from './list/useInstantSearch';
 import { ChecklistStatusFigures } from './list/ChecklistStatusFigures';
 import { ChecklistToolsMenu } from './list/ChecklistToolsMenu';
@@ -126,6 +127,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   });
   // The box updates at once; the cards follow as soon as there is room to draw them.
   const typed = useDeferredValue(search);
+  const term = normalizeTerm(typed);
   const instant = useInstantSearch({ search: typed, status, recurrence, sort, scope: filterScope, storeNames, peopleNames });
   const isAnswered = !isPending && !isPlaceholderData && typed.trim() === debouncedSearch.trim();
   const preview = isAnswered ? null : instant.result;
@@ -147,8 +149,8 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
   const savedFigures = useMemo(() => figuresOf(summary, status, recurrence), [summary, status, recurrence]);
   // Checklists this person started and saved with Save draft. They are not in the list yet, so Draft adds them.
   const anyUnfinished = useMemo(
-    () => matchingDrafts(checklistDrafts ?? [], { search: typed, storeId, departmentId, assigneeId, createdFrom }),
-    [checklistDrafts, typed, storeId, departmentId, assigneeId, createdFrom],
+    () => matchingDrafts(checklistDrafts ?? [], { search: typed, storeId, departmentId, assigneeId, createdFrom }, { storeNames, peopleNames }),
+    [checklistDrafts, typed, storeId, departmentId, assigneeId, createdFrom, storeNames, peopleNames],
   );
   const unfinished = useMemo(() => (recurrence === 'all' ? anyUnfinished : matchingDrafts(anyUnfinished, { recurrence })), [anyUnfinished, recurrence]);
   const figures = instantFigures ?? savedFigures;
@@ -403,7 +405,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
 
         {hasRows && view === 'table' && (
           <div className="hidden sm:block" aria-busy={isRefreshing}>
-            <ChecklistDefinitionTable auditScores={auditScores} auditsOnly={status === 'audit'} lead={showUnfinished && <UnfinishedRows drafts={unfinished} storeNames={storeNames} onOpen={openDraft} />} definitions={definitions} storeNames={storeNames} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} onOpen={openEditor} />
+            <ChecklistDefinitionTable people={peopleFaces} term={term} auditScores={auditScores} auditsOnly={status === 'audit'} lead={showUnfinished && <UnfinishedRows drafts={unfinished} storeNames={storeNames} onOpen={openDraft} />} definitions={definitions} storeNames={storeNames} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} onOpen={openEditor} />
           </div>
         )}
 
@@ -422,11 +424,11 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
                     <h3 className="t-card font-display font-bold text-text">{section.name}</h3>
                     <span className="t-meta font-display text-text-muted">{plural(section.defs.length, 'checklist')}</span>
                   </div>
-                  <ChecklistDefinitionRows definitions={section.defs} people={peopleFaces} storeNames={storeNames} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} onOpen={openEditor} />
+                  <ChecklistDefinitionRows definitions={section.defs} people={peopleFaces} term={term} storeNames={storeNames} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} onOpen={openEditor} />
                 </div>
               ))}
             </>) : (
-              <ChecklistDefinitionRows lead={unfinishedCards} definitions={definitions} people={peopleFaces} storeNames={storeNames} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} onOpen={openEditor} />
+              <ChecklistDefinitionRows lead={unfinishedCards} definitions={definitions} people={peopleFaces} term={term} storeNames={storeNames} selectionMode={selectMode} selection={selection} onToggleSelected={toggleSelected} onOpen={openEditor} />
             )}
           </div>
         )}

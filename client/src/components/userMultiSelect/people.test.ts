@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AssignableUser } from '../../api/users';
-import { groupByDepartment, groupByOccupation, importPersonOptions, personOptions, sharedNameIds, underName } from './people';
+import { groupByDepartment, groupByOccupation, importPersonOptions, personOptions, sharedNameIds, underName, personMatches } from './people';
 
 const person = (id: string, name: string, departmentId: string | null): AssignableUser => {
   const [firstName = '', lastName = null] = name.split(' ');
@@ -52,5 +52,17 @@ describe('underName', () => {
     expect(underName('Cashier', null, 'Sales · Solan')).toBe('Cashier · Sales · Solan');
     expect(underName('Accounts', 'Accounts · Solan')).toBe('Accounts · Solan');
     expect(underName(null, false, undefined)).toBeUndefined();
+  });
+});
+
+describe('personMatches', () => {
+  const ravi = { id: 'r', firstName: 'Ravi', lastName: 'Sharma', email: 'rs.cash@shop.in', role: 'USER', departmentId: 'd', occupation: 'Cashier' } as Parameters<typeof personMatches>[0];
+  const finds = (typed: string) => personMatches(ravi, 'Accounts', typed);
+  it('looks at the name, occupation, department and email name, in any order', () => {
+    for (const typed of ['ravi', 'Sharma Ravi', 'cashier', 'accounts ravi', 'rs.cash']) expect(finds(typed), typed).toBe(true);
+  });
+  it('needs every word, and leaves out the part of the email everyone shares', () => {
+    expect(finds('ravi security')).toBe(false);
+    expect(finds('shop.in')).toBe(false);
   });
 });
