@@ -5,7 +5,7 @@ import { invalidateScoreCaches } from '../../../lib/queryHelpers';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { toast } from 'sonner';
 import { useDraftsQuery } from '../../drafts/hook';
-import { ClipboardList, LayoutGrid, Plus, Repeat, Table2 } from 'lucide-react';
+import { ClipboardList, LayoutGrid, Plus, Repeat, Table2, X } from 'lucide-react';
 import { Button, SlidingTabs, Skeleton, EmptyState, InlineError, PageHeader, SearchField, AppliedFilters, type AppliedFilter, type SlidingTabOption } from '../../../components';
 import { CHECKLIST_CARD_GRID } from './checklistCard';
 import { UnfinishedCards, UnfinishedRows } from './UnfinishedChecklists';
@@ -55,6 +55,14 @@ const VIEW_KEYS = VIEW_TABS.map((t) => t.value);
 const FILTER_PARAMS = ['recurrence', 'store', 'department', 'user', 'period', 'group'] as const;
 
 const BUILDER_PATH = '/admin/scheduled-checklists/builder';
+
+/** Lets go of everything that narrows the list: the buttons on top, the filters and the search. */
+const ClearFilters = ({ onClick, className }: { onClick: () => void; className?: string }) => (
+  <Button variant="secondary" size="sm" onClick={onClick} aria-label="Clear all filters" className={cn('shrink-0 gap-1 border border-border bg-surface font-display font-semibold pointer-coarse:h-11', className)}>
+    <X size={16} aria-hidden />
+    Clear
+  </Button>
+);
 
 const ChecklistCardSkeleton = () => (
   <div className={cn(CARD_CLASS, 'flex items-center gap-3 p-3 sm:flex-col sm:items-stretch')}>
@@ -223,6 +231,8 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
     setSelectedIds(new Set());
   };
 
+  // A search alone is cleared in its own box.
+  const canClear = status !== 'all' || activeFilterCount > 0;
   const appliedFilters: AppliedFilter[] = [];
   if (period !== 'all') appliedFilters.push({ key: 'period', label: `Made this ${period}`, onRemove: () => setFilter('period', 'all') });
   // One with a button on top already shows there that it is on.
@@ -328,6 +338,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
           departments={departmentOptions}
           people={peopleOptions}
         />
+        {canClear && <ClearFilters onClick={clearFilters} className="max-xl:hidden" />}
         {selectMode ? selectActions : (
           <>
             <div className="hidden shrink-0 sm:mr-auto sm:block lg:ml-auto lg:mr-0">
@@ -355,10 +366,11 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
 
       {/* With only a search, the figures on top already show the count, so this row stays away and the cards never move. */}
       <p className="sr-only" aria-live="polite">{isAnswered && !isError && !!typed.trim() ? `${plural(total, 'checklist')} found` : ''}</p>
-      {appliedFilters.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      {canClear && (
+        <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-2', appliedFilters.length === 0 && 'xl:hidden')}>
           <p className="t-meta font-display font-semibold tabular-nums text-text-secondary">{isRefreshing ? 'Searching' : plural(total, 'checklist')}</p>
-          <AppliedFilters items={appliedFilters} onClearAll={clearFilters} />
+          <ClearFilters onClick={clearFilters} className="max-sm:ml-auto sm:order-last xl:hidden" />
+          {appliedFilters.length > 0 && <div className="min-w-0 max-sm:w-full"><AppliedFilters items={appliedFilters} /></div>}
         </div>
       )}
 
