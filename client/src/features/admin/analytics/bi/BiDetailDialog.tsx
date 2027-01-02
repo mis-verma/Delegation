@@ -140,7 +140,7 @@ const Body = ({ detail, matrixParams, onClose, onZoom, allowZoom = true }: BodyP
           <p className="t-meta font-medium text-text-muted">Nothing was due in any {period} of this period.</p>
         ) : (
           <>
-          <div ref={tableBoxRef} className="max-h-72 overflow-auto rounded-xl border border-border/60">
+          <div ref={tableBoxRef} className="relative max-h-72 overflow-auto rounded-xl border border-border/60">
             <table className="w-full border-separate border-spacing-0 t-meta">
               <caption className="sr-only">{row.name}, {PERIOD_LABEL_SR[period]} figures</caption>
               <thead className="sticky top-0 z-10 bg-surface">

@@ -26,7 +26,8 @@ export const Collapse = ({ open, lazy = false, id, className, innerClassName, ch
 
   return (
     <div id={id} inert={!open} data-open={open} onTransitionEnd={onTransitionEnd} className={cn('fold', className)}>
-      <div className={cn('min-h-0', clipped && 'overflow-hidden', innerClassName)}>{(!lazy || present) && children}</div>
+      {/* Positioned, so it also clips the `sr-only` labels inside: they would otherwise keep the page as tall as when this was open. */}
+      <div className={cn('relative min-h-0', clipped && 'overflow-hidden', innerClassName)}>{(!lazy || present) && children}</div>
     </div>
   );
 };

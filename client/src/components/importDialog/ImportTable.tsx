@@ -15,7 +15,7 @@ export const ImportTable = <T,>(props: ImportRowsProps<T>) => {
 
   const { label, columns, rows, rowKey, rowName, isPicked, canPick = () => true, onPick, details } = props;
   return (
-    <div className={cn(CARD_CLASS, 'max-h-[min(56svh,44rem)] overflow-auto overscroll-x-contain')}>
+    <div className={cn(CARD_CLASS, 'relative max-h-[min(56svh,44rem)] overflow-auto overscroll-x-contain')}>
       <table className="w-full border-separate border-spacing-0">
         <caption className="sr-only">{label}</caption>
         <thead>

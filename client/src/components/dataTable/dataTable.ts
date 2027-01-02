@@ -1,8 +1,9 @@
 import type { KeyboardEvent } from 'react';
 import { CARD_CLASS } from '@/components/card';
 
+/** Positioned, so the `sr-only` labels of rows further down stay in this box. Without it they make the page as tall as the whole table. */
 export const TABLE_FRAME_CLASS =
-  `${CARD_CLASS} w-full overflow-auto overscroll-x-contain max-h-[min(72svh,56rem)]`;
+  `${CARD_CLASS} relative w-full overflow-auto overscroll-x-contain max-h-[min(72svh,56rem)]`;
 
 export const TH_CLASS =
   'sticky top-0 z-20 bg-primary-800 px-3 py-3 text-left t-meta font-semibold text-white tracking-tight whitespace-nowrap';
