@@ -119,6 +119,7 @@ export const ExhibitionRoster = ({ rows, onChange, activeWeekdays }: ExhibitionR
             Paste the roster, one exhibition per line: location, venue, class, dates
           </label>
           <textarea
+            data-writing-help="off"
             id="roster-paste"
             value={pasted}
             onChange={(e) => setPasted(e.target.value)}

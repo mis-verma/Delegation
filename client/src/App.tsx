@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { createBrowserRouter, RouterProvider, Navigate, Outlet, useLocation } from 'react-router';
 import { FolderKanban } from 'lucide-react';
 import { ComingSoon } from './components/comingSoon';
@@ -82,12 +82,16 @@ import {
   ChecklistWeeklyReport,
 } from './pages';
 
+import { useWritingHelpEnabled } from './features/writingHelp/writingSetting';
 import { MAINTENANCE_ALL, usePublicSettingsQuery } from './lib/maintenance';
+
+const WritingHelp = lazy(() => import('./features/writingHelp').then((m) => ({ default: m.WritingHelp })));
 
 const ProtectedRoute = () => {
   const { token, user } = useAuth();
   const { pathname } = useLocation();
   const { data: maintenance } = usePublicSettingsQuery();
+  const [writingHelp] = useWritingHelpEnabled();
   if (!token) return <Navigate to="/login" replace />;
   if (user?.mustChangePassword) return <Suspense fallback={null}><ForcePasswordChange /></Suspense>;
   if (user?.role === 'OWNER' && !ownerMayVisit(pathname)) return <Navigate to={OWNER_HOME} replace />;
@@ -97,6 +101,7 @@ const ProtectedRoute = () => {
   return (
     <>
       <Outlet />
+      {writingHelp && <Suspense fallback={null}><WritingHelp /></Suspense>}
     </>
   );
 };

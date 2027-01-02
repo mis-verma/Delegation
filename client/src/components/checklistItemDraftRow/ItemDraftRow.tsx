@@ -120,6 +120,7 @@ export const ChecklistItemDraftRow = ({
           maxLength={191}
           autoFocus={autoFocus}
           aria-label={`Step ${index + 1}`}
+          data-writing-help="on"
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
           placeholder="What has to be done"

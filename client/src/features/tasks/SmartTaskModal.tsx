@@ -878,7 +878,7 @@ export const SmartTaskModal = ({ onClose }: SmartTaskModalProps) => {
 
                 {review && (
                     <FormGroup title="Check it before you create it" note={parsed && parsed.confidence < 0.6 && "I'm not sure I got all of this right, so look at each row."}>
-                        <Input id="smart-title" label="Title" value={review.title} onChange={(e) => setReview({ ...review, title: e.target.value })} />
+                        <Input id="smart-title" data-writing-help="on" label="Title" value={review.title} onChange={(e) => setReview({ ...review, title: e.target.value })} />
                         <Textarea
                             id="smart-context"
                             label="Details"

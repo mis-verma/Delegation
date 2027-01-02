@@ -88,6 +88,7 @@ export const ChecklistDetailsFields = ({
             <ChecklistIconField value={icon} onChange={onIconChange} checklistName={settledName} />
             <Input
               id="checklist-name"
+              data-writing-help="on"
               label="Name"
               containerClassName="min-w-0 flex-1"
               placeholder="e.g. Store opening check"

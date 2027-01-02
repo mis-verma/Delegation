@@ -262,6 +262,7 @@ export const PhoneTicketImport = ({ work, onClose }: { work: TicketImport; onClo
       {pasting ? (
         <div className={cn(CARD_CLASS, 'flex flex-col gap-2 p-4')}>
           <textarea
+            data-writing-help="off"
             autoFocus
             value={pasted}
             onChange={(e) => setPasted(e.target.value)}

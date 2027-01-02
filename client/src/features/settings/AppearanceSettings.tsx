@@ -1,7 +1,8 @@
-import { Sun, Moon, Monitor, Check, Vibrate, type LucideIcon } from 'lucide-react';
+import { Sun, Moon, Monitor, Check, SpellCheck, Vibrate, type LucideIcon } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { SettingsCard } from './SettingsCard';
 import { Switch } from '../../components/switch';
+import { useWritingHelpEnabled } from '../writingHelp/writingSetting';
 import { haptic, hapticsSupported, useHapticsEnabled } from '../../lib/haptics';
 import { cn } from '@/lib/utils';
 
@@ -14,6 +15,7 @@ const OPTIONS: { value: 'light' | 'dark' | 'system'; label: string; description:
 export const AppearanceSettings = () => {
   const { preference, setPreference } = useTheme();
   const [vibration, setVibration] = useHapticsEnabled();
+  const [writingHelp, setWritingHelp] = useWritingHelpEnabled();
   const supported = hapticsSupported();
 
   return (
@@ -91,6 +93,19 @@ export const AppearanceSettings = () => {
               if (on) haptic('success');
             }}
           />
+        </div>
+      </SettingsCard>
+
+      <SettingsCard
+        icon={SpellCheck}
+        title="Spelling and grammar"
+        hint="Marks English mistakes while you type. Press an underlined word to fix it. What you type is checked on this device and is not sent anywhere."
+      >
+        <div className="flex items-center justify-between gap-4">
+          <label htmlFor="writing-help-switch" className="t-card font-display font-semibold text-text">
+            Underline mistakes
+          </label>
+          <Switch id="writing-help-switch" checked={writingHelp} onChange={setWritingHelp} />
         </div>
       </SettingsCard>
     </div>

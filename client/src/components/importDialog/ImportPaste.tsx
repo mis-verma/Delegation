@@ -23,6 +23,7 @@ export const ImportPaste = ({ id, label, placeholder, value, onChange, status, c
     </div>
     <div className="flex flex-col gap-2">
       <textarea
+        data-writing-help="off"
         id={id}
         aria-label={label}
         value={value}

@@ -117,6 +117,7 @@ export const ChecklistTemplateForm = ({ template, copy = false, onClose }: Check
         <fieldset disabled={isPending} className="flex min-w-0 flex-col gap-4 disabled:opacity-60">
           <Input
             id="template-name"
+            data-writing-help="on"
             label="Name"
             value={name}
             maxLength={191}

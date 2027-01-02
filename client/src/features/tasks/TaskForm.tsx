@@ -385,7 +385,7 @@ export const TaskForm = ({ onClose, onCreated, defaultDueDate, prefill }: TaskFo
         aria-busy={isBusy}
       >
         <FormGroup title="What needs to be done">
-          <Input id="title" label="Title" placeholder="e.g. Complete the hallmarking audit" autoComplete="off" error={errors.title?.message} {...register('title')} autoFocus={autoFocusTitle} />
+          <Input id="title" data-writing-help="on" label="Title" placeholder="e.g. Complete the hallmarking audit" autoComplete="off" error={errors.title?.message} {...register('title')} autoFocus={autoFocusTitle} />
           <FormField stack htmlFor="description" label="Details">
             <Controller
               control={control}

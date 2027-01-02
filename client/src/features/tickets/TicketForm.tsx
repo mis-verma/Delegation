@@ -717,7 +717,7 @@ Who is affected: `;
         {modeChosen && whereSection}
         {modeChosen && (
           <FormGroup title="What happened" note={assignmentMode === 'AUTO' && !categoryId && 'The title fills in when you pick a category. You can change it.'}>
-            <Input id="title" data-field="title" label="Title" placeholder="e.g. Card machine at counter 2 not printing" autoComplete="off" error={errors.title?.message} {...register('title')} />
+            <Input id="title" data-writing-help="on" data-field="title" label="Title" placeholder="e.g. Card machine at counter 2 not printing" autoComplete="off" error={errors.title?.message} {...register('title')} />
             <FormField stack name="description" htmlFor="description" label="Details" error={errors.description?.message}>
               <Controller
                 control={control}

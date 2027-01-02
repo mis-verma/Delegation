@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite"
 import path from "node:path"
 import { visualizer } from "rollup-plugin-visualizer"
 import { contentSecurityPolicy } from "./vite.csp"
+import { writingChecker } from "./vite.writing"
 
 // One id per build: the commit on CI, a timestamp locally. The page compares it with /version.json to notice a new deploy.
 const BUILD_ID = (process.env.GITHUB_SHA ?? '').slice(0, 12) || Date.now().toString(36)
@@ -22,6 +23,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     appVersion(),
+    writingChecker(),
     react(),
     tailwindcss(),
     contentSecurityPolicy(loadEnv(mode, process.cwd(), 'VITE_').VITE_API_URL),
@@ -51,6 +53,9 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
+  worker: { format: 'es' },
+  // Made by a plugin, so there is no package to scan.
+  optimizeDeps: { include: ['harper.js'], exclude: ['virtual:writing-checker'] },
   server: {
     port: 5173,
     strictPort: true,
