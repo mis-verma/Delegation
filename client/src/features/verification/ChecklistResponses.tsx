@@ -28,6 +28,7 @@ import { useApprovalRange, useApprovalResponsesQuery, useBoardGroup } from './us
 import { useChecklistRows, useNow, useQueueLookups } from './useChecklistQueue';
 import { useWorkDecisions } from './useWorkDecisions';
 import type { ChecklistRow } from './verificationModel';
+import { useKeptOnBack } from '../../lib/useKeptOnBack';
 
 type StatusPill = 'all' | ApprovalResponseStatus;
 
@@ -96,8 +97,8 @@ const StoreResponses = ({ definitionId, storeId }: StoreResponsesProps) => {
   const [days, setDays] = useApprovalRange();
   const seesMissed = seesMissedRuns(useAuth().user?.role);
   const goBack = useGoBack('/checklists/approvals');
-  const [search, setSearch] = useState('');
-  const [searching, setSearching] = useState(false);
+  const [search, setSearch] = useKeptOnBack('search', '');
+  const [searching, setSearching] = useKeptOnBack('searching', false);
 
   const { data, isPending, isError, isPlaceholderData, isFetchingNextPage, hasNextPage, fetchNextPage, refetch } = useApprovalResponsesQuery(definitionId, storeId, days, pill === 'all' ? undefined : pill);
   const { entry: known, stores } = useBoardGroup(definitionId, storeId, days);
@@ -160,7 +161,7 @@ const StoreResponses = ({ definitionId, storeId }: StoreResponsesProps) => {
   useEffect(() => {
     setHeaderBack({ label: 'Back', onBack: goBack, title: name, onSearch: () => setSearching((was) => !was) });
     return () => setHeaderBack(null);
-  }, [goBack, name]);
+  }, [goBack, name, setSearching]);
 
   const searchBox = { value: search, onChange: setSearch, label: 'Search by person', placeholder: 'Search people' };
   const pills = <PhoneCountPills fit={isPhone} label="Show responses" items={seesMissed ? [...PILLS, MISSED_PILL] : PILLS} counts={counts} countsReady={!!meta || !!known} active={pill} onPick={pickPill} />;

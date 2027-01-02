@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { CheckCheck, Clock3, TriangleAlert } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { InlineError } from '../../../components';
@@ -12,6 +12,7 @@ import { displayTitle } from '../checklistDisplay';
 import { useVeryCriticalRunsQuery } from '../hook';
 import { assigneeNames } from './assigneeNames';
 import { veryCriticalRows } from './veryCriticalRuns';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 const PREVIEW = 5;
 
@@ -24,7 +25,7 @@ export const VeryCriticalPanel = () => {
   const { data, isPending, isError, refetch } = useVeryCriticalRunsQuery(watches);
   const { data: stores } = useStoresQuery();
   const { data: people } = useAssignableUsersQuery();
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useKeptOnBack('very-critical-all', false);
   const storeNames = useMemo(() => new Map((stores ?? []).map((s) => [s.id, s.name])), [stores]);
   const peopleNames = useMemo(() => new Map((people ?? []).map((u) => [u.id, `${u.firstName} ${u.lastName ?? ''}`.trim()])), [people]);
   const { left, done } = useMemo(() => veryCriticalRows(data ?? [], now), [data, now]);

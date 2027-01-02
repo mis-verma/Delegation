@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { IconChip, InlineError, PANEL_CLASS, Skeleton, SmoothRows } from '../../../components';
 import { cn } from '@/lib/utils';
 import { formatDayMonthYearUtc } from '../../../lib/dateFormat';
@@ -6,6 +5,7 @@ import type { ChecklistCadence, UpcomingChecklist } from '../../../api/checklist
 import { useUpcomingChecklistsQuery } from '../hook';
 import { displayTitle } from '../checklistDisplay';
 import { RunName } from './RunName';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 // Weekly, monthly, quarterly and yearly checklists that are not open yet. Without it their tab would look empty for
 // most of the period, as if nobody had been given one.
@@ -24,7 +24,7 @@ interface UpcomingChecklistsProps {
 }
 
 export const UpcomingChecklists = ({ scope, cadence, matches, describe }: UpcomingChecklistsProps) => {
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useKeptOnBack('upcoming-all', false);
   const { data, isPending, isError, refetch } = useUpcomingChecklistsQuery(scope, cadence);
   const rows = matches ? data?.filter(matches) : data;
 

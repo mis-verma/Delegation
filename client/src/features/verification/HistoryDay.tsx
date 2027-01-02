@@ -1,8 +1,9 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { DecisionCard } from './DecisionCard';
 import { decidedCount } from './decisionMonths';
 import { HistoryDayPanel } from './HistoryDayPanel';
 import { useDecisionDayQuery, type ChecklistDecision, type ChecklistDecisionDay, type ChecklistDecisionResult } from './useChecklistDecisions';
+import { useKeptOnBack } from '../../lib/useKeptOnBack';
 
 export interface ReopenControl {
   allowed: (decision: ChecklistDecision) => boolean;
@@ -21,7 +22,7 @@ interface HistoryDayProps {
 /** One date's approvals and send-backs. */
 export const HistoryDay = memo(function HistoryDay({ counts, result, today, startOpen, reopen }: HistoryDayProps) {
   const { day, approved, sentBack } = counts;
-  const [open, setOpen] = useState(startOpen);
+  const [open, setOpen] = useKeptOnBack(`day-${day}`, startOpen);
   return (
     <HistoryDayPanel
       day={day}
@@ -30,6 +31,7 @@ export const HistoryDay = memo(function HistoryDay({ counts, result, today, star
       onToggle={() => setOpen((was) => !was)}
       query={useDecisionDayQuery(day, result, open)}
       total={decidedCount(counts, result)}
+      noun="decisions"
       counts={(
         <>
           {result !== 'sent_back' && approved > 0 && <span className="text-success">{approved} approved</span>}

@@ -71,7 +71,7 @@ export const VerificationQueue = () => (useAuth().user?.role === 'PC' ? <PcQueue
 
 const WorkQueue = () => {
   const { user } = useAuth();
-  const { params, patch } = useQueueParams();
+  const { params, patch, stepOut } = useQueueParams();
   const isPhone = useIsPhone();
   const beside = useDetailBeside();
   const now = useNow();
@@ -112,8 +112,8 @@ const WorkQueue = () => {
     onHelp: () => setHelpOpen(true),
   });
 
-  const showDecided = useCallback(() => patch({ view: 'decided' }, { replace: false }), [patch]);
-  const showWaiting = useCallback(() => patch({ view: 'waiting' }), [patch]);
+  const showDecided = useCallback(() => patch({ view: 'decided' }, { step: true }), [patch]);
+  const showWaiting = useCallback(() => stepOut({ view: 'waiting' }), [stepOut]);
   if (params.view === 'decided') return <DecidedPage waitingIds={new Set(waiting.map((w) => w.id))} onLeave={showWaiting} />;
 
   // An Approval Manager only has the full scores in one go. An admin may take everything.
@@ -133,7 +133,7 @@ const WorkQueue = () => {
   };
 
   const withHeads = !kindTab && !withHead && (
-    <WithHeads heads={heads} nameOf={headNameOf} onOpen={(team) => patch({ withHead: true, team, open: null }, { replace: false })} />
+    <WithHeads heads={heads} nameOf={headNameOf} onOpen={(team) => patch({ withHead: true, team, open: null }, { step: true })} />
   );
   const lately = !kindTab && !withHead && !filtered && user?.role !== 'APPROVAL_MANAGER' && <Lately today={today} now={now} onSeeAll={showDecided} />;
 
@@ -192,7 +192,7 @@ const WorkQueue = () => {
           {withHead && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-text-muted">These wait for the team head first.</p>
-              <Button variant="outline" size="sm" onClick={() => patch({ withHead: false, team: null, open: null })}>Back to what is ready</Button>
+              <Button variant="outline" size="sm" onClick={() => stepOut({ withHead: false, team: null, open: null })}>Back to what is ready</Button>
             </div>
           )}
           {queue.failed && <InlineError message="We couldn't load everything. Check your connection and try again." onRetry={queue.refetch} />}

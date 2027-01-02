@@ -21,6 +21,7 @@ import { HistorySkeleton } from './HistorySkeleton';
 import { APPROVAL_CHOICES, MARKS_CHOICES, REPEAT_CHOICES, SORT_CHOICES, STATUS_CHOICES, type AuditHistoryFilters } from './useAuditHistoryFilters';
 import { AUDIT_VIEWS, AUDIT_VIEW_KEY, type AuditView } from './auditViews';
 import type { AuditLookups } from './useAuditLookups';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 const PAGE_SIZE = 21;
 
@@ -49,7 +50,7 @@ interface AuditRunsProps {
 export const AuditRuns = ({ filters, lookups, grouped }: AuditRunsProps) => {
   const { range, runs, page, view, patch, setRange, setPage, reset } = filters;
   const { storeNames, peopleNames, departmentNames, ownOnly } = lookups;
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useKeptOnBack('search', '');
   const q = useDebouncedValue(search, 300).trim() || undefined;
   const [showFilters, setShowFilters] = useState(false);
   const { stageRef, swapView } = useViewSwap(view, (next: AuditView) => patch({ view: next }));

@@ -44,6 +44,7 @@ import type { ChecklistRecurrence } from '../../../api/checklistDefinitions';
 import { useViewSwap } from '@/lib/useViewSwap';
 import { useTabSlide } from '@/lib/useTabSlide';
 import { CARD_CLASS } from '@/components/card';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 type View = 'list' | 'board' | 'table';
 /** What the list area shows: a picked view, the questions-only links, or (phones, one cadence) every question to answer in place. */
@@ -150,8 +151,8 @@ const InstancesSkeleton = ({ view }: { view: ListMode }) => {
 };
 
 export const MyChecklists = () => {
-  const [page, setPage] = useState(1);
-  const toFirstPage = useCallback(() => setPage(1), []);
+  const [page, setPage] = useKeptOnBack('page', 1);
+  const toFirstPage = useCallback(() => setPage(1), [setPage]);
   const [cadenceTab, cadence, setCadenceTab] = useCadenceTab(toFirstPage);
   const [searchParams] = useSearchParams();
   const [quickFilter, setQuickFilter] = useState<MyChecklistsQuickFilterKey | null>(() => readOneOf(searchParams, 'status', QUICK_FILTER_KEYS));
@@ -161,7 +162,7 @@ export const MyChecklists = () => {
   const storeOptions = useMemo(() => (stores ?? []).filter((s) => s.isActive).map((s) => ({ id: s.id, name: s.name })), [stores]);
   const storeNameById = useMemo(() => new Map(storeOptions.map((s) => [s.id, s.name])), [storeOptions]);
 
-  const [pickedView, setView] = useState<View>('board');
+  const [pickedView, setView] = useKeptOnBack<View>('view', 'board');
   const isNarrow = useMediaQuery(NARROW_QUERY);
   const view: View = isNarrow ? 'board' : pickedView;
   const { stageRef, swapView } = useViewSwap(view, setView);
@@ -255,7 +256,7 @@ export const MyChecklists = () => {
   const toggleQuickFilter = useCallback((key: MyChecklistsQuickFilterKey) => {
     setQuickFilter((prev) => (prev === key ? null : key));
     setPage(1);
-  }, []);
+  }, [setPage]);
 
   const clearAllFilters = () => { clearOptions(); setQuickFilter(null); setCadenceTab('ALL'); };
 
@@ -290,7 +291,7 @@ export const MyChecklists = () => {
   }, [sortedInstances, now, quickFilter]);
 
   const { pending: pendingRuns, done: doneRuns } = useDoneLast(instances, isRunDone);
-  const [doneOpen, setDoneOpen] = useState(true);
+  const [doneOpen, setDoneOpen] = useKeptOnBack('done-open', true);
   // A finished run folds away and opens under Completed; a new filter or page starts the feed again, once its runs are here.
   const feedKey = useHeldWhile(JSON.stringify([instanceFilter, page]), isPlaceholderData);
 

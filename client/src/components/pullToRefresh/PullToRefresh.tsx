@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { m } from 'framer-motion';
 import { haptic } from '../../lib/haptics';
 import { useLayoutAnimations } from '../../lib/useLayoutAnimations';
+import { usePlaceScroll } from '../../lib/placeMemory';
 import { SCROLL_TOP_EVENT, recalledScroll, rememberScroll } from '../../lib/appNav';
 import { ArrowDown, Loader2 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
@@ -68,17 +69,8 @@ export const PullToRefresh = ({ onRefresh, children, className, disabled, scroll
 
   useEffect(() => () => { if (frame.current !== null) cancelAnimationFrame(frame.current); }, []);
 
-  useLayoutEffect(() => {
-    const el = scrollRef.current;
-    if (!el || !scrollKey) return;
-    const target = recalledScroll(scrollKey);
-    el.scrollTop = target;
-    if (target === 0) return;
-    const retries = [120, 360, 800].map((ms) => window.setTimeout(() => {
-      if (el.scrollTop !== target && el.scrollHeight - el.clientHeight >= target) el.scrollTop = target;
-    }, ms));
-    return () => retries.forEach((t) => window.clearTimeout(t));
-  }, [scrollKey]);
+  // A menu tab opens where it was last scrolled to.
+  usePlaceScroll(scrollRef, recalledScroll);
 
   useEffect(() => {
     const el = scrollRef.current;

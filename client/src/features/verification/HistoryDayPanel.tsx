@@ -5,6 +5,7 @@ import { CARD_GRID, SECTION_SIZE } from './cardGrid';
 import { dayHeading } from './checklistSections';
 import { HistoryToggle } from './HistoryToggle';
 import { ShowRest } from './ShowRest';
+import { useKeptOnBack } from '../../lib/useKeptOnBack';
 
 const DaySkeleton = ({ cards }: { cards: number }) => (
   <div className={CARD_GRID} role="status" aria-label="Loading this day">
@@ -28,16 +29,18 @@ interface HistoryDayPanelProps<T> {
   onToggle: () => void;
   query: UseInfiniteQueryResult<InfiniteData<{ data: T[] }>, unknown>;
   total: number;
+  /** What it lists, such as "decisions". */
+  noun: string;
   /** The counts beside the date. */
   counts: ReactNode;
   children: (item: T) => ReactNode;
 }
 
 /** One date in a history. Its cards load the first time it is opened. */
-export const HistoryDayPanel = <T,>({ day, today, open, onToggle, query, total, counts, children }: HistoryDayPanelProps<T>) => {
+export const HistoryDayPanel = <T,>({ day, today, open, onToggle, query, total, noun, counts, children }: HistoryDayPanelProps<T>) => {
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useKeptOnBack(`${noun}-all-of-${day}`, false);
   const { data, isPending, isError, isPlaceholderData, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const items = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
   const shown = full ? items : items.slice(0, SECTION_SIZE);

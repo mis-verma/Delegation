@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,6 +12,7 @@ import { useAssignableUsersQuery } from '../../tickets/hook';
 import { ChecklistInstanceCard } from './ChecklistInstanceCard';
 import { assigneeNames } from './assigneeNames';
 import { HistorySkeleton } from './HistorySkeleton';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 const PAGE_SIZE = 20;
 
@@ -33,18 +34,18 @@ const ALL_TIME: DateRangeValue = { from: null, to: null };
 
 export const ChecklistHistory = () => {
   const [urlParams] = useSearchParams();
-  const [range, setRangeState] = useState<DateRangeValue>(() => {
+  const [range, setRangeState] = useKeptOnBack<DateRangeValue>('range', () => {
     const linkedFrom = parseDateParam(urlParams.get('from'));
     const linkedTo = parseDateParam(urlParams.get('to'));
     return linkedFrom && linkedTo && linkedFrom.getTime() <= linkedTo.getTime() ? { from: linkedFrom, to: linkedTo } : lastDays(7);
   });
-  const [storeId, setStoreIdState] = useState(() => urlParams.get('store') ?? '');
-  const [personId, setPersonIdState] = useState(() => urlParams.get('person') ?? '');
-  const [status, setStatusState] = useState<HistoryStatus>(() => {
+  const [storeId, setStoreIdState] = useKeptOnBack('store', () => urlParams.get('store') ?? '');
+  const [personId, setPersonIdState] = useKeptOnBack('person', () => urlParams.get('person') ?? '');
+  const [status, setStatusState] = useKeptOnBack<HistoryStatus>('status', () => {
     const s = urlParams.get('status');
     return STATUS_OPTIONS.some((o) => o.value === s) ? (s as HistoryStatus) : '';
   });
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useKeptOnBack('page', 1);
 
   const setRange = (value: DateRangeValue) => { setRangeState(value); setPage(1); };
   const setStoreId = (value: string) => { setStoreIdState(value); setPage(1); };

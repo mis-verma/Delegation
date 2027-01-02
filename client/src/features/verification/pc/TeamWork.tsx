@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import { Button } from '../../../components';
+import { openAtTop } from '../../../lib/placeMemory';
 import { useIsPhone } from '../../../lib/useMediaQuery';
 import { PhoneEmpty } from '../../tasks/phone/PhoneEmpty';
 import { PhoneListSection } from '../../tasks/phone/PhoneListRow';
@@ -43,6 +44,7 @@ const lateText = (work: readonly HandIn[], now: number) => {
 /** The finished tickets and delegations of one team, decided one by one or several together. */
 export const TeamWork = ({ name, box, now, progressText, onApprove, onSendBack, onApproveAll, onLeave }: TeamWorkProps) => {
   const isPhone = useIsPhone();
+  useLayoutEffect(openAtTop, []);
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
   const columns: { title: string; work: readonly HandIn[] }[] = box ? [{ title: 'Tickets', work: box.tickets }, { title: 'Delegations', work: box.delegations }].filter(({ work }) => work.length > 0) : [];
   const all = columns.flatMap(({ work }) => work);

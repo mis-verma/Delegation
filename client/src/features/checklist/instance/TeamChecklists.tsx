@@ -33,6 +33,7 @@ import { runCadenceLabel, formatDateTime, formatPeriodSpan, getInstanceView, isU
 import { useViewSwap } from '@/lib/useViewSwap';
 import { useTabSlide } from '@/lib/useTabSlide';
 import { CARD_INSET_CLASS } from '@/components/card';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 type Tab = 'pending' | 'due' | 'overdue' | 'completed' | 'all';
 type Window = 'current' | 'longer';
@@ -129,10 +130,10 @@ export const TeamChecklists = () => {
   const personId = params.get('person') ?? '';
   const sort = SORT_OPTIONS.find((o) => o.value === params.get('sort'))?.value ?? 'recent';
   const onlyNotStarted = params.get('started') === '0';
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useKeptOnBack('search', '');
   const debouncedSearch = useDebouncedValue(search, 300);
-  const [page, setPage] = useState(1);
-  const toFirstPage = useCallback(() => setPage(1), []);
+  const [page, setPage] = useKeptOnBack('page', 1);
+  const toFirstPage = useCallback(() => setPage(1), [setPage]);
   const [cadenceTab, cadence, setCadenceTab] = useCadenceTab(toFirstPage);
   const windows = TEAM_WINDOWS[cadenceTab];
   const windowKey: Window = windows.length > 1 && params.get('window') === 'longer' ? 'longer' : 'current';

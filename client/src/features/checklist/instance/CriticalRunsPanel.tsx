@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Clock3, TriangleAlert } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { InlineError } from '../../../components';
@@ -11,6 +11,7 @@ import { useHeadCriticalRunsQuery } from '../hook';
 import { shortName } from '../shortName';
 import { byHeadUrgency, criticalStatus } from './criticalRuns';
 import { isDepartmentHead } from './headCompletion';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 const PREVIEW = 4;
 
@@ -21,7 +22,7 @@ export const CriticalRunsPanel = () => {
   const now = useSharedNow();
   const isHead = isDepartmentHead(user);
   const { data, isError, refetch } = useHeadCriticalRunsQuery(isHead);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useKeptOnBack('critical-all', false);
   const runs = useMemo(() => [...(data ?? [])].sort(byHeadUrgency), [data]);
 
   if (!isHead) return null;

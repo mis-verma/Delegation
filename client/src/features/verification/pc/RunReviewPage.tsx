@@ -1,7 +1,9 @@
+import { useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MoreButton } from '../../../components/detailActions';
+import { openAtTop } from '../../../lib/placeMemory';
 import { useIsPhone } from '../../../lib/useMediaQuery';
 import { StandInNote } from '../../checklist/instance/StandInNote';
 import { PhoneAvatar } from '../../tasks/phone/PhoneAvatar';
@@ -73,6 +75,7 @@ export const RunReviewPage = ({ work, fromPerson, now, onOpen, onApprove, onSend
   const { instance, storeName, deptName } = row;
   const isPhone = useIsPhone();
   const navigate = useNavigate();
+  useLayoutEffect(() => { if (!isPhone) openAtTop(); }, [isPhone]);
   const draft = useReviewDraft(row.id);
 
   const startSendBack = () => draft.startWith(runCorrectionItems(instance.items).filter((item) => item.problems.length > 0).map((item) => [item.id, pickDefaults(item)]));

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Button } from '../../../components';
 import { useIsPhone } from '../../../lib/useMediaQuery';
 import { PhoneListSection } from '../../tasks/phone/PhoneListRow';
@@ -9,6 +8,7 @@ import type { RunSection } from './pcQueue';
 import { RunCard } from './RunCard';
 import { SectionTitle } from './SectionTitle';
 import { TextButton } from './TextButton';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 interface RunSectionsProps {
   sections: readonly RunSection[];
@@ -23,7 +23,7 @@ interface RunSectionsProps {
 /** The waiting checklists under their day or team. "Ready" ones have nothing wrong and can go through together. */
 export const RunSections = ({ sections, now, busy, onOpen, onApprove, onSendBack, onApproveReady }: RunSectionsProps) => {
   const isPhone = useIsPhone();
-  const [full, setFull] = useState<ReadonlySet<string>>(() => new Set());
+  const [full, setFull] = useKeptOnBack<ReadonlySet<string>>('full-sections', () => new Set());
   return sections.map(({ key, title, runs }) => {
     const ready = runs.filter((w) => w.row.risk.clean);
     const shown = full.has(key) ? runs : runs.slice(0, SECTION_SIZE);

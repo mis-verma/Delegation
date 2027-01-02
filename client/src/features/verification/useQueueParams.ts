@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { QueueTab, SortKey } from './verificationModel';
 
 export interface QueueParams {
@@ -41,7 +41,12 @@ const KEYS: Record<keyof QueueParams, string> = {
   view: 'view', tab: 'tab', by: 'by', sort: 'sort', q: 'q', team: 'dept', store: 'store', person: 'person', problems: 'attn', withHead: 'hod', overDay: 'old', teamPage: 'team', open: 'open',
 };
 
+const STEPPED_IN = { steppedIn: true };
+
+/** A filter replaces the address. `step` is for opening something: Back returns from it, and so does `stepOut`. */
 export const useQueueParams = () => {
+  const navigate = useNavigate();
+  const state = useLocation().state as Partial<typeof STEPPED_IN> | null;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const params = useMemo<QueueParams>(() => ({
@@ -60,7 +65,7 @@ export const useQueueParams = () => {
     open: searchParams.get('open'),
   }), [searchParams]);
 
-  const patch = useCallback((change: QueueParamsPatch, options: { replace?: boolean } = {}) => {
+  const patch = useCallback((change: QueueParamsPatch, { step = false }: { step?: boolean } = {}) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       for (const key of Object.keys(change) as (keyof QueueParams)[]) {
@@ -70,8 +75,13 @@ export const useQueueParams = () => {
         else next.set(KEYS[key], value === true ? '1' : String(value));
       }
       return next;
-    }, { replace: options.replace ?? true });
-  }, [setSearchParams]);
+    }, { replace: !step, state: step ? STEPPED_IN : state });
+  }, [setSearchParams, state]);
 
-  return { params, patch };
+  const stepOut = useCallback((fallback: QueueParamsPatch) => {
+    if (state?.steppedIn) void navigate(-1);
+    else patch(fallback);
+  }, [navigate, patch, state]);
+
+  return { params, patch, stepOut };
 };

@@ -1,8 +1,9 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Collapse, CompactCard, COMPACT_CARD_NAME } from '../../../components';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 import { RunName } from '../instance/RunName';
 
 const STORES_SHOWN = 3;
@@ -43,7 +44,7 @@ interface StoreGroupCardProps {
 
 /** One checklist that several stores send in: the total on top and a row for each store, which opens that store's dates. */
 export const StoreGroupCard = ({ name, line, chip, stores }: StoreGroupCardProps) => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useKeptOnBack(`stores-of-${name}`, false);
   const moreId = useId();
   const more = stores.slice(STORES_SHOWN);
   const summary = `${stores.length} stores · ${line}`;

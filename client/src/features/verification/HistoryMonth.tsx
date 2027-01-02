@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import { decidedCount } from './decisionMonths';
 import { HistoryDay, type ReopenControl } from './HistoryDay';
 import { HistoryMonthPanel } from './HistoryMonthPanel';
 import { useDecisionMonthQuery, type ChecklistDecisionResult } from './useChecklistDecisions';
+import { useKeptOnBack } from '../../lib/useKeptOnBack';
 
 const EMPTY_TEXT: Record<ChecklistDecisionResult | 'all', string> = {
   all: 'Nothing was approved or sent back in this month.',
@@ -21,7 +21,7 @@ interface HistoryMonthProps {
 
 /** One month of approvals and send-backs. */
 export const HistoryMonth = ({ month, result, today, current, reopen }: HistoryMonthProps) => {
-  const [open, setOpen] = useState(current);
+  const [open, setOpen] = useKeptOnBack(`month-${month}`, current);
   const query = useDecisionMonthQuery(month, open);
   const days = query.data?.filter((day) => decidedCount(day, result) > 0) ?? [];
   return (

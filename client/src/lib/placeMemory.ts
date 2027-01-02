@@ -60,12 +60,17 @@ const holdAt = (el: HTMLElement, top: number) => {
   const timer = window.setTimeout(stop, HOLD_MS);
   USER_MOVES.forEach((type) => window.addEventListener(type, stop, { capture: true, passive: true }));
   place();
-  for (const part of [el, el.firstElementChild]) if (part) observer.observe(part);
+  for (const part of [el, ...el.children]) observer.observe(part);
   return stop;
 };
 
-/** For the element that scrolls: a new page opens at its top, and going back finds the page where it was left. */
-export const usePlaceScroll = (ref: RefObject<HTMLElement | null>) => {
+/** For something that fills the page without a new path. Coming back to it, its own place wins. */
+export const openAtTop = () => { if (scroller && heldTop === null) scroller.scrollTop = 0; };
+
+const atTop = () => 0;
+
+/** For the element that scrolls: a new page opens at its top, or at `startOf` it, and going back finds the page where it was left. */
+export const usePlaceScroll = (ref: RefObject<HTMLElement | null>, startOf: (pathname: string) => number = atTop) => {
   const { key, pathname, hash } = useLocation();
   const action = useNavigationType();
   const shownPath = useRef<string | null>(null);
@@ -86,9 +91,10 @@ export const usePlaceScroll = (ref: RefObject<HTMLElement | null>) => {
     if (!el || (samePage && action === 'REPLACE')) return;
     stop.current?.();
     stop.current = null;
-    const top = action === 'POP' ? places.get(key)?.top : undefined;
-    if (top) stop.current = holdAt(el, top);
     // A hash names the row to open at, and the page scrolls to it itself.
-    else if (top === 0 || (!samePage && !hash)) el.scrollTop = 0;
-  }, [ref, key, pathname, hash, action]);
+    const start = samePage || hash ? undefined : startOf(pathname);
+    const top = (action === 'POP' ? places.get(key)?.top : undefined) ?? start;
+    if (top) stop.current = holdAt(el, top);
+    else if (top === 0) el.scrollTop = 0;
+  }, [ref, startOf, key, pathname, hash, action]);
 };

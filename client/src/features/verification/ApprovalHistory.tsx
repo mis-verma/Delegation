@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Button, useConfirm } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { useCanReopenApproval } from '../checklist/instance/useCanReopen';
@@ -12,6 +12,7 @@ import { MissedMonth } from './MissedMonth';
 import { seesMissedRuns } from './missedRuns';
 import { ALL_LOOK, APPROVED_LOOK, MISSED_LOOK, SENT_BACK_LOOK } from './statusPills';
 import type { ChecklistDecision, ChecklistDecisionResult } from './useChecklistDecisions';
+import { useKeptOnBack } from '../../lib/useKeptOnBack';
 
 type ResultPill = 'all' | ChecklistDecisionResult | 'missed';
 
@@ -37,8 +38,8 @@ interface ApprovalHistoryProps {
 export const ApprovalHistory = ({ waitingIds }: ApprovalHistoryProps) => {
   const today = useOrgToday();
   const seesMissed = seesMissedRuns(useAuth().user?.role);
-  const [pill, setPill] = useState<ResultPill>('all');
-  const [monthCount, setMonthCount] = useState(MONTHS_STEP);
+  const [pill, setPill] = useKeptOnBack<ResultPill>('history-pill', 'all');
+  const [monthCount, setMonthCount] = useKeptOnBack('history-months', MONTHS_STEP);
   const canReopen = useCanReopenApproval();
   const confirm = useConfirm();
   const { mutate, isPending: isReopening, variables: reopeningId } = useReopenApprovalMutation();

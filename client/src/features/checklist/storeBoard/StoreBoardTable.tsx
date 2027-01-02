@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -6,6 +6,7 @@ import { FIRST_COL_WIDTH_CLASS, NUM_CLASS, TABLE_FRAME_CLASS, TD_CLASS, TD_STICK
 import { dayHeading } from '../../verification/checklistSections';
 import { useOrgToday } from '../useOrgToday';
 import { entryKey, type StoreEntry, type StoreGroup } from './groupStores';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 const NAME = 'min-w-0 break-words rounded-sm text-left t-card font-display outline-none transition-colors duration-150 group-hover:text-primary-600 focus-visible:ring-2 focus-visible:ring-primary-500/40 dark:group-hover:text-primary-300';
 const NAME_CELL = cn(TD_CLASS, TD_STICKY_CLASS, FIRST_COL_WIDTH_CLASS);
@@ -85,7 +86,7 @@ interface StoreBoardTableProps<F, E extends StoreEntry & F> {
 /** The checklists as rows: name, store, the latest date and the figures. One with several stores keeps a row for each under its total. */
 export const StoreBoardTable = <F, E extends StoreEntry & F>({ caption, heading, groups, columns, timeColumn, pathOf }: StoreBoardTableProps<F, E>) => {
   const today = useOrgToday();
-  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
+  const [closed, setClosed] = useKeptOnBack<ReadonlySet<string>>('closed-groups', () => new Set());
   const toggle = (key: string) => setClosed((prev) => {
     const next = new Set(prev);
     if (!next.delete(key)) next.add(key);

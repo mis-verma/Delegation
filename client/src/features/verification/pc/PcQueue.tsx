@@ -63,7 +63,7 @@ const HAND_IN_TITLE: Record<Exclude<QueueTab, 'checklists'>, string> = { all: 'T
 /** The PC's queue: checklists as cards or a table, by day or by team, and the other finished work in one box per team. */
 export const PcQueue = () => {
   const navigate = useNavigate();
-  const { params, patch } = useQueueParams();
+  const { params, patch, stepOut } = useQueueParams();
   const isPhone = useIsPhone();
   const now = useNow();
   const today = useOrgToday();
@@ -103,8 +103,9 @@ export const PcQueue = () => {
   }, [offered, params, now]);
 
   const record = params.open ? waiting.filter(isRun).find((w) => w.id === params.open) : undefined;
-  const closeRecord = useCallback(() => patch({ open: null }), [patch]);
-  const leaveTeam = useCallback(() => patch({ teamPage: null }), [patch]);
+  // On a phone the open checklist is a page over the list that Back closes by itself.
+  const closeRecord = useCallback(() => (isPhone ? patch : stepOut)({ open: null }), [isPhone, patch, stepOut]);
+  const leaveTeam = useCallback(() => stepOut({ teamPage: null }), [stepOut]);
   const teamName = teamPage && (boxes.find((b) => b.teamId === teamPage)?.team ?? queue.names.team(teamPage));
   const recordOnPage = !!record && !isPhone;
   useEffect(() => {
@@ -113,8 +114,7 @@ export const PcQueue = () => {
     return () => setHeaderBack(null);
   }, [recordOnPage, teamName, closeRecord, leaveTeam]);
 
-  // On a phone the open checklist is a page over the list that Back closes by itself.
-  const openRun = (work: RunWork) => patch({ open: work.id }, { replace: isPhone || !!record });
+  const openRun = (work: RunWork) => patch({ open: work.id }, { step: !isPhone && !record });
   const decideApprove = (work: QueueWork, remarks?: Parameters<typeof approve>[1]) => { if (record) closeRecord(); approve(work, remarks); };
   const decideSendBack = (work: QueueWork, payload: SendBackPayload) => { if (record) closeRecord(); sendBack(work, payload); };
   const openGroup = (group: ChecklistGroup) => void navigate(responsesPath(group, days));
@@ -236,7 +236,7 @@ export const PcQueue = () => {
             <PhoneCountPills fit label="Show checklists" items={PILLS} counts={pillCounts} countsReady active={pill} onPick={(key) => patch({ problems: key === 'problems', overDay: key === 'overDay' })} />
           )}
           {notice && !(isPhone && showPills && !withHead) && (
-            <HeadNoticeRow notice={notice} headName={headNameOf(notice.teamId)} showing={withHead} onToggle={() => patch({ withHead: !withHead, tab: 'all', overDay: false }, { replace: withHead })} />
+            <HeadNoticeRow notice={notice} headName={headNameOf(notice.teamId)} showing={withHead} onToggle={() => (withHead ? stepOut({ withHead: false }) : patch({ withHead: true, tab: 'all', overDay: false }, { step: true }))} />
           )}
           {loading && <PhoneListSkeleton label="Loading the queue" />}
           {checklists}
@@ -246,7 +246,7 @@ export const PcQueue = () => {
             </PhoneEmpty>
           ) : <PhoneEmpty icon={Check} tone="done" title="All checked" text="Finished work will show here for you to check." />)}
           {tab !== 'checklists' && boxes.length > 0 && (
-            <TeamBoxes title={HAND_IN_TITLE[tab]} count={handIns.length} boxes={boxes} now={now} onOpen={({ teamId }) => patch({ teamPage: teamId }, { replace: false })} />
+            <TeamBoxes title={HAND_IN_TITLE[tab]} count={handIns.length} boxes={boxes} now={now} onOpen={({ teamId }) => patch({ teamPage: teamId }, { step: true })} />
           )}
           {queue.hasMore && <Button variant="outline" size="sm" className="self-center" isLoading={queue.isLoadingMore} onClick={queue.loadMore}>Load more</Button>}
           {showRuns && !withHead && !filtered && <ApprovalHistory waitingIds={new Set(waiting.map((w) => w.id))} />}
