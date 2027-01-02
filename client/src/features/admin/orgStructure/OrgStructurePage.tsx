@@ -31,6 +31,7 @@ import {
 } from './orgStructureDisplay';
 import { useViewSwap } from '@/lib/useViewSwap';
 import { CARD_CLASS } from '@/components/card';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 type OrgView = 'tree' | 'matrix';
 const VIEW_TABS: ViewTab<OrgView>[] = [
@@ -86,11 +87,11 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
   }, { replace: true });
   const { stageRef, swapView } = useViewSwap(view, setView);
   const presence = usePresenceQuery();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKeptOnBack('org:search', '');
   const deferredQuery = useDeferredValue(query);
-  const [showDeactivated, setShowDeactivated] = useState(false);
-  const [expandedStores, setExpandedStores] = useState<Set<string>>(new Set());
-  const [expandedDepts, setExpandedDepts] = useState<Set<string>>(new Set());
+  const [showDeactivated, setShowDeactivated] = useKeptOnBack('org:deactivated', false);
+  const [expandedStores, setExpandedStores] = useKeptOnBack<Set<string>>('org:stores', () => new Set());
+  const [expandedDepts, setExpandedDepts] = useKeptOnBack<Set<string>>('org:departments', () => new Set());
   const [isUnassignDropTarget, setIsUnassignDropTarget] = useState(false);
   const orgScores = useAllMonthScores();
 
@@ -124,8 +125,8 @@ export const OrgStructurePage = ({ embedded = false }: OrgStructurePageProps) =>
     else next.add(id);
     return next;
   };
-  const toggleStore = useCallback((id: string) => setExpandedStores((prev) => toggleInSet(prev, id)), []);
-  const toggleDept = useCallback((id: string) => setExpandedDepts((prev) => toggleInSet(prev, id)), []);
+  const toggleStore = useCallback((id: string) => setExpandedStores((prev) => toggleInSet(prev, id)), [setExpandedStores]);
+  const toggleDept = useCallback((id: string) => setExpandedDepts((prev) => toggleInSet(prev, id)), [setExpandedDepts]);
   const isDeptOpen = useCallback((id: string) => expandedDepts.has(id), [expandedDepts]);
 
   const moveMutation = useMutation({

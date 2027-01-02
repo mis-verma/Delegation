@@ -34,7 +34,7 @@ export const FormerPeoplePage = () => {
   const person = people.find((p) => p.id === openId);
   const open = useCallback((id: string) => {
     setParams((prev) => { prev.set(PERSON_PARAM, id); return prev; });
-    window.scrollTo({ top: 0 });
+    document.getElementById('main-content')?.scrollTo({ top: 0 });
   }, [setParams]);
   const goBack = useGoBack('/admin/checklist-former', { replace: true });
 

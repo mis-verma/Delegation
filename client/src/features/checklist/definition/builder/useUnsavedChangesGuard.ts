@@ -1,9 +1,11 @@
 import { useEffect, useCallback, type MutableRefObject } from 'react';
-import { useBlocker } from 'react-router';
+import { useBlocker, useLocation } from 'react-router';
+import { historySettled } from '../../../../lib/historyBack';
 import { useConfirm } from '@/components/confirmDialog';
 
 export const useUnsavedChangesGuard = (isDirtyNow: () => boolean, justSavedRef: MutableRefObject<boolean>) => {
   const confirm = useConfirm();
+  const { pathname } = useLocation();
   const blocker = useBlocker(
     useCallback(
       ({ currentLocation, nextLocation }) => isDirtyNow() && !justSavedRef.current && currentLocation.pathname !== nextLocation.pathname,
@@ -14,6 +16,8 @@ export const useUnsavedChangesGuard = (isDirtyNow: () => boolean, justSavedRef: 
     if (blocker.state !== 'blocked') return;
     let cancelled = false;
     (async () => {
+      await historySettled(pathname);
+      if (cancelled) return;
       const ok = await confirm({
         title: 'Discard unsaved changes?',
         description: 'This checklist has changes that haven\'t been saved yet. Leaving now will lose them.',
@@ -22,8 +26,9 @@ export const useUnsavedChangesGuard = (isDirtyNow: () => boolean, justSavedRef: 
         variant: 'danger',
       });
       if (cancelled) return;
-      if (ok) blocker.proceed();
-      else blocker.reset();
+      if (!ok) return blocker.reset();
+      await historySettled(pathname);
+      blocker.proceed();
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

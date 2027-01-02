@@ -10,7 +10,7 @@ import { exportTitle } from '../../lib/exportTable';
 import { MODULE_LABEL } from '../../lib/scoreLabels';
 import { useDepartmentsQuery, useStoresQuery } from '../tickets/hook';
 import { useAnalyticsRefresh } from '../admin/analytics/useAnalyticsQueries';
-import { useSearchPatch } from '../admin/analytics/useAnalyticsWindow';
+import { useSearchPatch, useStepOut } from '../admin/analytics/useAnalyticsWindow';
 import { previousWindow } from '../admin/analytics/bi/biTimeUtils';
 import { deltaOf } from '../admin/analytics/bi/biMetrics';
 import { asDelta } from '../../lib/percent';
@@ -29,6 +29,7 @@ import {
 } from './scoresDisplay';
 import { useScoreExplorer } from './useScoreExplorer';
 import { useScoreWindow } from './useScoreWindow';
+import { useKeptOnBack } from '../../lib/useKeptOnBack';
 
 const VIEW_SHORT: Partial<Record<ExplorerView, string>> = { department: 'Depts', checklist: 'Lists' };
 type ShowAs = 'list' | 'matrix';
@@ -41,6 +42,7 @@ export const ScoresPage = () => {
   const orgWide = user?.role === 'ADMIN' || user?.role === 'PC' || user?.role === 'OWNER';
   const [params] = useSearchParams();
   const patch = useSearchPatch();
+  const stepOut = useStepOut();
   const win = useScoreWindow();
   const { updatedAt, isRefreshing, refresh } = useAnalyticsRefresh();
   const setWindow = useCallback((from: string, to: string) => patch({ from, to, range: null, zf: null, zt: null }), [patch]);
@@ -105,8 +107,8 @@ export const ScoresPage = () => {
   const storeOptions = useMemo(() => (stores ?? []).map((s) => ({ value: s.id, label: s.name })), [stores]);
   const departmentOptions = useMemo(() => (departments ?? []).map((d) => ({ value: d.id, label: d.name })), [departments]);
 
-  const [sortKey, setSortKey] = useState<SortKey>('overall');
-  const [ascending, setAscending] = useState(false);
+  const [sortKey, setSortKey] = useKeptOnBack<SortKey>('sort', 'overall');
+  const [ascending, setAscending] = useKeptOnBack('ascending', false);
   const [openKey, setOpenKey] = useState<string | null>(null);
 
   const shownView = data?.view ?? view;
@@ -136,7 +138,7 @@ export const ScoresPage = () => {
   };
 
   const setTrail = useCallback((next: typeof trail, nextView?: ExplorerView) => {
-    patch({ trail: serializeTrail(next), view: nextView ?? null, matrix: null });
+    patch({ trail: serializeTrail(next), view: nextView ?? null, matrix: null }, { step: true });
     setOpenKey(null);
   }, [patch]);
   const drill = useCallback((row: ExplorerRow, nextView: ExplorerView) => {
@@ -145,7 +147,7 @@ export const ScoresPage = () => {
     setTrail([...trail, item], nextView);
   }, [setTrail, trail]);
   const goToCrumb = (index: number) => setTrail(trail.slice(0, index + 1), view);
-  const goBack = () => setTrail(trail.slice(0, -1), view);
+  const goBack = () => stepOut({ trail: serializeTrail(trail.slice(0, -1)), view, matrix: null });
 
   const changeFilters = (next: { store?: string; dept?: string; module?: string; rec?: string }) => {
     patch({
@@ -289,7 +291,7 @@ export const ScoresPage = () => {
           <section aria-label={`By ${VIEW_LABEL[shownView].toLowerCase()}`} aria-busy={query.updating} className={cn(PANEL_CLASS, 'flex flex-col gap-4', CARD_PAD)}>
             {/* These tabs change only the list under them, so they sit on it rather than with the page's filters. */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <SlidingTabs label="List by" value={view} options={viewOptions} onChange={(v) => patch({ view: v, matrix: null })} size="sm" fill="phone" className="sm:w-fit max-sm:[&_button]:px-1 max-[360px]:[&_button]:flex-auto max-[360px]:[&_button]:px-0" />
+              <SlidingTabs label="List by" value={view} options={viewOptions} onChange={(v) => patch({ view: v, matrix: null }, { step: true })} size="sm" fill="phone" className="sm:w-fit max-sm:[&_button]:px-1 max-[360px]:[&_button]:flex-auto max-[360px]:[&_button]:px-0" />
               {canMatrix && <SlidingTabs label="Show as" value={matrix ? 'matrix' : 'list'} options={SHOW_AS} onChange={(v) => patch({ matrix: v === 'matrix' ? '1' : null })} size="sm" fill="phone" className="sm:w-fit" />}
             </div>
 

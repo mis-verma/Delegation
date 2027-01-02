@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { ClipboardCheck, ClipboardList, History, Layers, Settings2, TicketCheck, Users } from 'lucide-react';
 import { PageNav, EmptyState, InlineError, PageHeader, PageTabPanel, PageTabs, Skeleton, ViewToggle, type PageTab, type ViewTab } from '../../../components';
 import { useAuditLogsQuery } from './hook';
@@ -12,6 +13,7 @@ import type { AuditGroup, AuditLog, AuditLogFilter } from '../../../api/auditLog
 import { useViewSwap } from '@/lib/useViewSwap';
 import { CARD_CLASS } from '@/components/card';
 import { cn } from '@/lib/utils';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 const ALL = 'all';
 
@@ -89,7 +91,14 @@ const DayHeading = ({ heading, count }: { heading: string; count: number }) => (
 );
 
 export const AuditLogPage = () => {
-  const [filter, setFilter] = useState<AuditLogFilter>({ page: 1, limit: 30 });
+  const [params, setParams] = useSearchParams();
+  const sectionParam = params.get('section');
+  const section: GroupTab = TABS.find((t) => t.value === sectionParam)?.value ?? ALL;
+  const group = section === ALL ? undefined : section;
+  const [saved, setFilter] = useKeptOnBack<AuditLogFilter>('filter', { page: 1, limit: 30 });
+  // The section is in the address, so Back returns to the one before. A filter made in another section starts over.
+  const filter = useMemo<AuditLogFilter>(() => (saved.group === group ? saved : { ...saved, group, entityType: undefined, page: 1 }), [saved, group]);
+  const setSection = (next: GroupTab) => setParams(next === ALL ? {} : { section: next });
   const [view, setView] = useState<AuditView>('list');
   const { stageRef, swapView } = useViewSwap(view, setView);
   const { data, isPending, isError, isFetching, refetch } = useAuditLogsQuery(filter, { keepPrevious: true });
@@ -97,22 +106,20 @@ export const AuditLogPage = () => {
   const resolvers = useAuditIdResolvers(true);
 
   const patchFilter = useCallback((patch: Partial<AuditLogFilter>) =>
-    setFilter((prev) => ({ ...prev, ...patch, page: 1 })), []);
+    setFilter({ ...filter, ...patch, page: 1 }), [filter, setFilter]);
 
   const clearPanelFilters = useCallback(() =>
-    setFilter((prev) => ({ page: 1, limit: prev.limit, group: prev.group })), []);
+    setFilter({ page: 1, limit: filter.limit, group }), [filter.limit, group, setFilter]);
 
   const groups = useMemo(() => groupByDay(data?.data ?? []), [data?.data]);
   const hasFilters = countActiveFilters(filter) > 0 || !!filter.group;
   const shown = data?.data.length ?? 0;
 
-  const section: GroupTab = filter.group || ALL;
-
   return (
     <div className="flex w-full flex-col gap-5">
       <PageHeader icon={History} title="Audit log" />
 
-      <PageTabs label="Section" tabs={TABS} value={section} onChange={(value) => patchFilter({ group: value === ALL ? undefined : value, entityType: undefined })}>
+      <PageTabs label="Section" tabs={TABS} value={section} onChange={setSection}>
         <PageTabPanel value={section} className="flex flex-col gap-4">
           <AuditLogFilters
             filter={filter}
@@ -138,7 +145,7 @@ export const AuditLogPage = () => {
               title="Nothing recorded here yet"
               description="No changes match what you picked. Try another section, person or date range."
               action={hasFilters
-                ? { label: 'Clear filters', onClick: () => setFilter({ page: 1, limit: filter.limit }) }
+                ? { label: 'Clear filters', onClick: () => { setFilter({ page: 1, limit: filter.limit }); if (group) setSection(ALL); } }
                 : undefined}
             />
           )}
@@ -165,7 +172,7 @@ export const AuditLogPage = () => {
               <PageNav
                 page={data.meta.page}
                 totalPages={data.meta.totalPages}
-                onPageChange={(page) => setFilter((prev) => ({ ...prev, page }))}
+                onPageChange={(page) => setFilter({ ...filter, page })}
               />
             </>
           )}

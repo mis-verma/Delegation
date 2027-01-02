@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { useDepartmentsQuery, useStoresQuery } from '../../../tickets/hook';
 import { useScoreExplorer } from '../../../scores/useScoreExplorer';
 import { useOverviewScoreWindow } from '../useOverviewScores';
-import { useSearchPatch } from '../useAnalyticsWindow';
+import { useSearchPatch, useStepOut } from '../useAnalyticsWindow';
 import { rowValue } from './biMetrics';
 import { biLevelParams } from './biParams';
 import { previousWindow } from './biTimeUtils';
@@ -27,6 +27,7 @@ export const BiOverview = ({ windowFrom, windowTo, orgWide, simple = false }: Bi
   const win = useOverviewScoreWindow(windowFrom, windowTo);
   const [params] = useSearchParams();
   const patch = useSearchPatch();
+  const stepOut = useStepOut();
   const { data: stores } = useStoresQuery(orgWide);
   const { data: departments } = useDepartmentsQuery(orgWide);
   const storeOptions = useMemo(() => (stores ?? []).map((s) => ({ value: s.id, label: s.name })), [stores]);
@@ -53,12 +54,12 @@ export const BiOverview = ({ windowFrom, windowTo, orgWide, simple = false }: Bi
   const zoomed = !!zoomFrom && !!zoomTo;
 
   const onZoom = useCallback((bucket: { from: string; to: string }) => {
-    patch({ from: bucket.from, to: bucket.to, range: null, ...(zoomed || !win ? {} : { zf: win.from, zt: win.to }) });
+    patch({ from: bucket.from, to: bucket.to, range: null, ...(zoomed || !win ? {} : { zf: win.from, zt: win.to }) }, { step: true });
   }, [patch, zoomed, win]);
 
   const onResetZoom = useCallback(() => {
-    patch({ from: zoomFrom, to: zoomTo, zf: null, zt: null, range: null });
-  }, [patch, zoomFrom, zoomTo]);
+    stepOut({ from: zoomFrom, to: zoomTo, zf: null, zt: null, range: null });
+  }, [stepOut, zoomFrom, zoomTo]);
 
   const { refetch } = query;
   const retry = useCallback(() => void refetch(), [refetch]);

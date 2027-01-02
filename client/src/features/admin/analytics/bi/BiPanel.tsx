@@ -23,6 +23,7 @@ import { effectivePeriod, periodAllowed, previousWindow, type BiPeriodChoice } f
 import { RingGrid } from './RingGrid';
 import type { BiChart, BiPrefsApi, BiTopN } from './useBiPrefs';
 import type { BiRoute } from './useBiRoute';
+import { useCloseOnBack } from '../../../../lib/useCloseOnBack';
 
 const TOP_OPTIONS: readonly { value: `${BiTopN}`; label: string }[] = [
   { value: '5', label: 'First 5' },
@@ -64,6 +65,7 @@ export const BiPanel = ({ route, prefs, query, win, orgWide, storeOptions, depar
   const fullButtonId = `${headingId}-full`;
   const queryClient = useQueryClient();
   const [full, setFull] = useState(false);
+  useCloseOnBack(full, () => setFull(false), { enabled: true, staysOpen: true });
   const data = query.data;
   const measure = module === 'all' ? 'score' : prefs.measure;
   const shownView: ExplorerView = data?.view ?? view;

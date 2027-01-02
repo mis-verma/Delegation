@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Ellipsis, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -39,6 +39,14 @@ const TAB_CLASS = cn(
 
 /** The section bar of an admin page: words on a line from 640px up, icons with short words on phones. */
 export const PageTabs = <T extends string>({ label, tabs, value, onChange, phoneTabs, children }: PageTabsProps<T>) => {
+  // A press also moves focus to the tab, which asks for it a second time. Passing that on would add two steps to go Back.
+  const asked = useRef(value);
+  useEffect(() => { asked.current = value; });
+  const choose = (next: T) => {
+    if (next === asked.current) return;
+    asked.current = next;
+    onChange(next);
+  };
   const slideFrom = useSlideFrom(tabs.findIndex((t) => t.value === value));
   const more = phoneTabs ? tabs.filter((t) => !phoneTabs.includes(t.value)) : [];
   const moreActive = more.find((t) => t.value === value);
@@ -46,7 +54,7 @@ export const PageTabs = <T extends string>({ label, tabs, value, onChange, phone
   const MoreIcon = moreActive?.icon ?? Ellipsis;
 
   return (
-    <Tabs value={value} onValueChange={(next) => onChange(next as T)} className="gap-4 overflow-x-clip" style={slideFrom}>
+    <Tabs value={value} onValueChange={(next) => choose(next as T)} className="gap-4 overflow-x-clip" style={slideFrom}>
       <TabsList
         aria-label={label}
         className={cn(
@@ -66,7 +74,7 @@ export const PageTabs = <T extends string>({ label, tabs, value, onChange, phone
           <div className="sm:hidden">
             <Dropdown
               title="More"
-              items={more.map((t) => ({ label: t.label, icon: t.icon, onClick: () => onChange(t.value) }))}
+              items={more.map((t) => ({ label: t.label, icon: t.icon, onClick: () => choose(t.value) }))}
               trigger={
                 <button
                   type="button"

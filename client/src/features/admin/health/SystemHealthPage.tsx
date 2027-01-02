@@ -65,7 +65,7 @@ export const SystemHealthPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const tab: TabValue = TABS.find((t) => t.value === tabParam)?.value ?? 'checks';
-  const setTab = (next: TabValue) => setSearchParams(new URLSearchParams({ tab: next }), { replace: true });
+  const setTab = (next: TabValue) => { if (next !== tab) setSearchParams(new URLSearchParams({ tab: next })); };
   const checks = health ? healthChecks(health) : [];
 
   return (

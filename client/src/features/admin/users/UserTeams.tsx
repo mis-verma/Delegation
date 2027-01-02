@@ -9,6 +9,7 @@ import { needsOwnHead } from '../../departments/departmentOptions';
 import { ReportsTo } from '../../departments/ReportsTo';
 import { buildTeams, type StoreTeams, type Team } from './teams';
 import { fullName, peopleCount } from './userDisplay';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 const PREVIEW = 6;
 /** Small companies open every department at once; bigger ones start at the list of departments. */
@@ -34,8 +35,8 @@ interface UserTeamsProps extends PeopleRenderers {
 }
 
 /** Follows the page until the person opens or closes it themselves. What is inside is only drawn once it has been open. */
-const useFold = (startOpen: boolean) => {
-  const [choice, setChoice] = useState<boolean | null>(null);
+const useFold = (id: string, startOpen: boolean) => {
+  const [choice, setChoice] = useKeptOnBack<boolean | null>(`fold:${id}`, null);
   const open = choice ?? startOpen;
   const [drawn, setDrawn] = useState(open);
   if (open && !drawn) setDrawn(true);
@@ -86,7 +87,7 @@ interface TeamSectionProps extends PeopleRenderers {
 /** A department with its people, then its sub-departments with theirs. */
 const TeamSection = ({ team, place, startOpen, nested = false, ...renderers }: TeamSectionProps) => {
   const { department, people, heads, subs, headcount } = team;
-  const { open, drawn, toggle } = useFold(startOpen);
+  const { open, drawn, toggle } = useFold(department.id, startOpen);
   const panelId = useId();
   const Heading = nested ? 'h5' : 'h4';
 
@@ -130,7 +131,7 @@ const teamsNote = ({ headcount, teams }: StoreTeams) =>
   teams.length === 0 ? peopleCount(headcount) : `${peopleCount(headcount)} in ${teams.length} ${teams.length === 1 ? 'department' : 'departments'}`;
 
 const StoreSection = ({ store, startOpen, ...renderers }: PeopleRenderers & { store: StoreTeams; startOpen: boolean }) => {
-  const { open, drawn, toggle } = useFold(true);
+  const { open, drawn, toggle } = useFold(`store:${store.storeId}`, true);
   const panelId = useId();
   const place = { storeId: store.storeId };
   return (

@@ -42,7 +42,7 @@ export const FillHub = ({ tab }: { tab?: 'compliance' }) => {
 
   const choose = (next: FillTab) => {
     const search = carryFilters(current, next, params, today).toString();
-    void navigate({ pathname: TAB_PATH[next], search: search && `?${search}` }, { replace: TAB_PATH[next] === TAB_PATH[current] });
+    void navigate({ pathname: TAB_PATH[next], search: search && `?${search}` });
   };
 
   return (

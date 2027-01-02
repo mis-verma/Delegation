@@ -9,7 +9,7 @@ import { useSavedOrder } from '../../../lib/savedOrder';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
 import { useDepartmentsQuery, useStoresQuery } from '../../tickets/hook';
 import { AnalyticsControlBar, GroupBySelect, type GroupBy } from './GroupByControl';
-import { useAnalyticsWindow, useSearchPatch } from './useAnalyticsWindow';
+import { useAnalyticsWindow, useSearchPatch, useStepOut } from './useAnalyticsWindow';
 import { TaskChecklistKpiSection } from './TaskChecklistKpiSection';
 import { TicketKpiSection } from './TicketKpiSection';
 import { ChecklistInstanceKpiSection } from './ChecklistInstanceKpiSection';
@@ -98,7 +98,7 @@ const OverviewTabs = memo(({ groupBy, from, to, windowFrom, windowTo, isOrgWideR
 
   return (
     <section id={SECTIONS_ANCHOR_ID} tabIndex={-1} aria-label="Performance by area" className="flex flex-col gap-3 scroll-mt-4 focus:outline-none">
-      <SlidingTabs label="Performance area" options={SECTION_TABS} value={section} onChange={(v) => patch({ tab: v === DEFAULT_SECTION ? null : v })} size="sm" fill="phone" className="w-full sm:w-fit max-sm:[&_button]:px-1" />
+      <SlidingTabs label="Performance area" options={SECTION_TABS} value={section} onChange={(v) => patch({ tab: v === DEFAULT_SECTION ? null : v }, { step: true })} size="sm" fill="phone" className="w-full sm:w-fit max-sm:[&_button]:px-1" />
       <TabSlide at={SECTION_TABS.findIndex((t) => t.value === section)}>
         <Section groupBy={groupBy} from={from} to={to} windowFrom={windowFrom} windowTo={windowTo} isOrgWideRole={isOrgWideRole} />
       </TabSlide>
@@ -113,12 +113,13 @@ export const OrgOverview = () => {
   const { user } = useAuth();
   const orgWide = isOrgWide(user?.role);
   const { params, patch, groupBy, range, from, to, windowFrom, windowTo, handleGroupBy, handleRange } = useAnalyticsWindow();
+  const stepOut = useStepOut();
   const detailed = params.get('classic') === '1';
   const isPhone = useMediaQuery('(max-width: 639px)');
 
   const jumpToSection = useCallback(
     (target: SectionValue) => {
-      patch({ tab: target === DEFAULT_SECTION ? null : target });
+      patch({ tab: target === DEFAULT_SECTION ? null : target }, { step: true });
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       requestAnimationFrame(() => {
         const section = document.getElementById(SECTIONS_ANCHOR_ID);
@@ -176,7 +177,7 @@ export const OrgOverview = () => {
         {detailed ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Button variant="ghost" size="sm" onClick={() => patch({ classic: null, tab: null, by: null, ...(params.get('range') === 'all' ? { range: null } : {}) })} className="min-h-11">
+              <Button variant="ghost" size="sm" onClick={() => stepOut({ classic: null, tab: null, by: null, ...(params.get('range') === 'all' ? { range: null } : {}) })} className="min-h-11">
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 Overview
               </Button>
@@ -188,7 +189,7 @@ export const OrgOverview = () => {
         ) : (
           <>
             <MoveCards cards={order.map((id) => ({ id, node: cards[id]() }))} onMove={moveCard} className="gap-3" />
-            <Button variant="ghost" size="sm" onClick={() => patch({ classic: '1' })} className="min-h-11 self-center">
+            <Button variant="ghost" size="sm" onClick={() => patch({ classic: '1' }, { step: true })} className="min-h-11 self-center">
               Detailed numbers
               <ArrowRight className="size-4" aria-hidden="true" />
             </Button>

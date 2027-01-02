@@ -9,7 +9,7 @@ import { useCloseOnBack } from "@/lib/useCloseOnBack"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   const { open, onOpenChange } = props
-  useCloseOnBack(!!open && !!onOpenChange, () => onOpenChange?.(false))
+  useCloseOnBack(!!open && !!onOpenChange, () => onOpenChange?.(false), { enabled: true })
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
 
