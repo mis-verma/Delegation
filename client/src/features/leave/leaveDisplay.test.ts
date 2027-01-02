@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { LeaveEntry } from '../../api/leave';
-import { joinReason, leaveDays, leaveGroupOf, leaveRange, leaveStatusOf, overlaps, quickLeaves, splitReason } from './leaveDisplay';
+import { joinReason, leaveDays, leaveGroupOf, leaveRange, leaveStatusOf, overlaps, quickLeaves, recentLeaveText, splitReason } from './leaveDisplay';
 
 const today = '2027-01-01';
 const entry = (over: Partial<LeaveEntry>): LeaveEntry => ({
   id: 'l1', userId: 'u1', userName: 'Arjun Mehta', departmentId: 'd1', departmentName: 'Repairs', startDate: '2027-01-04', endDate: '2027-01-06', dayPart: 'FULL', status: 'PENDING',
   reason: null, declineNote: null, createdByName: null, hodApprovedByName: null, decidedByName: null, decidedAt: null, autoApproved: false, decideBy: null,
-  createdAt: '2026-12-30T00:00:00Z', openTickets: 0, openDelegations: 0, mine: false, awaitsHod: true, canDecide: false, canRemove: false, ...over,
+  createdAt: '2026-12-30T00:00:00Z', openTickets: 0, openDelegations: 0, mine: false, awaitsHod: true, canDecide: false, canTakeBack: false, canRemove: false, ...over,
 });
 
 describe('leave reasons', () => {
@@ -52,6 +52,25 @@ describe('half a day', () => {
   it('leaves the other half free', () => {
     expect(overlaps(half, entry({ startDate: today, endDate: today, dayPart: 'SECOND_HALF' }))).toBe(false);
     expect(overlaps(half, entry({ startDate: today, endDate: today }))).toBe(true);
+  });
+});
+
+describe('recentLeaveText', () => {
+  const now = entry({ status: 'PENDING' });
+  const taken = (id: string, over: Partial<LeaveEntry>) => entry({ id, status: 'APPROVED', ...over });
+  it('adds up the days off of the last 30 days, without the leave itself', () => {
+    const all = [
+      now,
+      taken('a', { startDate: '2026-12-10', endDate: '2026-12-11' }),
+      taken('b', { startDate: '2026-12-20', endDate: '2026-12-20', dayPart: 'FIRST_HALF' }),
+      // Only what has been taken so far counts.
+      taken('c', { startDate: '2026-12-31', endDate: '2027-01-09' }),
+    ];
+    expect(recentLeaveText(all, now, today)).toBe('3 leaves, 4.5 days');
+  });
+  it('leaves out other people, rejected leave and leave still to come', () => {
+    const all = [now, taken('a', { userId: 'u2', startDate: '2026-12-10', endDate: '2026-12-11' }), entry({ id: 'b', status: 'DECLINED', startDate: '2026-12-10' }), taken('c', { startDate: '2027-01-20', endDate: '2027-01-21' })];
+    expect(recentLeaveText(all, now, today)).toBe('No other leave');
   });
 });
 

@@ -64,7 +64,7 @@ export const BiPeople = ({ leave, peopleWithWork, departmentsWithWork, scopeLabe
               tone={leave && leave.pending > 0 ? 'text-danger' : undefined}
               badge={leave && (leave.pending > 0
                 ? <BiPill tone="bad" icon={Hourglass}>Waiting</BiPill>
-                : <BiPill tone="neutral" icon={CalendarX}>{leave.declined} declined</BiPill>)}
+                : <BiPill tone="neutral" icon={CalendarX}>{leave.declined} rejected</BiPill>)}
             />
           </div>
           {busiest.length > 0 && leave && (

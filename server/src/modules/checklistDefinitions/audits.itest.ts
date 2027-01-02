@@ -31,8 +31,8 @@ vi.mock("../checklistInstances/missedAuditsFrom.js", () => {
 const today = orgLocalDate(new Date())
 const storeId = createId()
 const departmentId = createId()
-const ids = { admin: createId(), pc: createId(), worker: createId() }
-const roleOf = { admin: "ADMIN", pc: "PC", worker: "USER" } as const
+const ids = { admin: createId(), pc: createId(), head: createId(), worker: createId() }
+const roleOf = { admin: "ADMIN", pc: "PC", head: "MANAGER", worker: "USER" } as const
 const viewer: AccessTokenPayload = { sub: ids.admin, role: "ADMIN" }
 const tokens = {} as Record<keyof typeof ids, string>
 const made: string[] = []
@@ -80,7 +80,7 @@ beforeAll(async () => {
     await db.insert(stores).values({ id: storeId, name: `Audit store ${tag}` })
     await db.insert(departments).values({ id: departmentId, name: `Audit ${tag}`, shortName: `Audit ${tag}`, storeId })
     const passwordHash = await hashPassword(PASSWORD)
-    for (const who of ["admin", "pc", "worker"] as const) {
+    for (const who of ["admin", "pc", "head", "worker"] as const) {
         const email = `${who}.${tag}@itest.local`
         await db.insert(users).values({ id: ids[who], email, passwordHash, firstName: who, role: roleOf[who], isActive: true, mustChangePassword: false, storeId, departmentId: who === "worker" ? departmentId : null })
         tokens[who] = (await request(app).post("/auth/login").send({ email, password: PASSWORD })).body.accessToken as string
@@ -470,22 +470,16 @@ describe("audits", () => {
         })
     })
 
-    it("shows staff their own audits in the history and nobody else's, whoever they ask for", async () => {
+    it("keeps the audit history for Admin and PC, while staff still open the audits they fill", async () => {
         const mine = await fill(await create({ name: "Mine to fill", scoringMode: "POINTS" }), ["YES", "NO", "NO"])
         const theirs = await runOf(await create({ name: "Someone else's", scoringMode: "POINTS", assigneeIds: [ids.admin] }))
-        const days = `from=${today}&to=${today}`
-        for (const query of [days, `${days}&assigneeId=${ids.admin}`, `${days}&storeId=${storeId}&departmentId=${departmentId}`]) {
-            const { data, audits } = (await call("worker", "get", `/checklist-instances/audits?${query}&limit=100`)).body as { data: { id: string }[]; audits: { name: string }[] }
-            expect(data.map((run) => run.id)).toContain(mine)
-            expect(data.map((run) => run.id)).not.toContain(theirs.id)
-            expect(audits.map((audit) => audit.name)).not.toContain("Someone else's")
-            const board = (await call("worker", "get", `/checklist-instances/audits/board?${query}`)).body.data as { name: string }[]
-            expect(board.map((entry) => entry.name)).toContain("Mine to fill")
-            expect(board.map((entry) => entry.name)).not.toContain("Someone else's")
+        for (const path of ["/audits", "/audits/board", "/audit-history"]) {
+            expect((await call("pc", "get", `/checklist-instances${path}?from=${today}&to=${today}`)).status).toBe(200)
+            expect((await call("worker", "get", `/checklist-instances${path}?from=${today}&to=${today}`)).status).toBe(403)
+            expect((await call("head", "get", `/checklist-instances${path}?from=${today}&to=${today}`)).status).toBe(403)
         }
         expect((await call("worker", "get", `/checklist-instances/${mine}`)).status).toBe(200)
         expect((await call("worker", "get", `/checklist-instances/${theirs.id}`)).status).toBe(403)
-        expect((await call("worker", "get", "/checklist-instances/audit-history")).status).toBe(403)
     })
 
     it("shows an audit in the history from the day it was filled, even before its due day", async () => {
@@ -591,29 +585,17 @@ describe("audits", () => {
             expect(before.data.map((r) => r.scoresZero)).toEqual([false, false])
         })
 
-        it("leaves the history of its own person after a day, while the averages keep counting it", async () => {
+        it("closes for its own person after a day, while the history keeps it", async () => {
             const name = `Kept average ${createId()}`
             const full = await fill(await create({ name, scoringMode: "POINTS" }), ["YES", "YES", "NO"])
             const missed = (await runOf(await create({ name, scoringMode: "POINTS" }))).id
             const day = MISSED_AUDITS_COUNT_FROM
             await Promise.all([place(full, day), place(missed, day)])
-            const read = async (who: "worker" | "pc", path = "") => (await call(who, "get", `/checklist-instances/audits${path}?${new URLSearchParams({ storeId, q: name, from: day, to: day }).toString()}`)).body
-            const closeAgo = (days: number) => db.update(checklistInstances).set({ periodEnd: new Date(Date.now() + 330 * 60_000 - days * 86_400_000 - 60_000) }).where(eq(checklistInstances.id, missed))
-            const ids = (body: { data: { id: string }[] }) => body.data.map((r) => r.id).sort()
+            await db.update(checklistInstances).set({ periodEnd: new Date(Date.now() + 330 * 60_000 - 86_400_000 - 60_000) }).where(eq(checklistInstances.id, missed))
 
-            await closeAgo(0)
-            expect(ids(await read("worker"))).toEqual([full, missed].sort())
-
-            await closeAgo(1)
-            const own = await read("worker")
-            expect(ids(own)).toEqual([full])
-            expect(own.audits).toHaveLength(1)
-            expect(own.figures).toEqual({ total: 1, finished: 1, due: 0, overdue: 0, averagePct: 50 })
-            expect((await read("worker", "/board")).data).toEqual([expect.objectContaining({ total: 1, filled: 1, missed: 0, averagePct: 100 })])
             expect((await call("worker", "get", `/checklist-instances/${missed}`)).status).toBe(403)
-
-            const all = await read("pc")
-            expect(ids(all)).toEqual([full, missed].sort())
+            const all = (await call("pc", "get", `/checklist-instances/audits?${new URLSearchParams({ storeId, q: name, from: day, to: day }).toString()}`)).body as { data: { id: string }[]; figures: unknown }
+            expect(all.data.map((r) => r.id).sort()).toEqual([full, missed].sort())
             expect(all.figures).toMatchObject({ total: 2, finished: 1, overdue: 1, averagePct: 50 })
             expect((await call("pc", "get", `/checklist-instances/${missed}`)).status).toBe(200)
         })

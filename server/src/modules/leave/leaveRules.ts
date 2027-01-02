@@ -55,6 +55,10 @@ export const statusForNewLeave = (actor: LeaveActor, target: LeaveTarget): Leave
 export const canDecideLeave = (actor: LeaveActor, target: LeaveTarget, status: LeaveStatus): boolean =>
     target.id !== actor.sub && canManageLeave(actor, target) && isAwaitingDecision(status)
 
+/** Approved leave can still be rejected by whoever could have decided it, such as when the reason turns out to be untrue. */
+export const canTakeBackLeave = (actor: LeaveActor, target: LeaveTarget, status: LeaveStatus): boolean =>
+    target.id !== actor.sub && canManageLeave(actor, target) && status === "APPROVED"
+
 export type DepartmentHead = { id: string; role: string; departmentId: string | null }
 
 /** Whether an undecided request has an HOD who can decide it: of the person's department, or of the one it reports to. */

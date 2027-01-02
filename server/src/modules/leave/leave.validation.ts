@@ -33,5 +33,9 @@ export const decideLeaveSchema = z.object({
     note: z.string().trim().max(191).optional(),
 })
 
+export const takeBackLeaveSchema = z.object({
+    note: z.string("Say why you are rejecting leave that was approved before.").trim().min(1, "Say why you are rejecting leave that was approved before.").max(191),
+})
+
 export type CreateLeaveInput = z.infer<typeof createLeaveSchema>
 export type PreviewLeaveInput = z.infer<typeof previewLeaveQuerySchema>

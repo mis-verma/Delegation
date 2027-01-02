@@ -46,7 +46,13 @@ export const openWorkText = (work: Pick<LeaveEntry, 'openTickets' | 'openDelegat
     .filter(Boolean)
     .join(' and ');
 
-export const LEAVE_REASONS = ['Sick', 'Personal', 'Family', 'Travel'] as const;
+/** The ready reasons, most used first. Saved leave starts with one of these words, so a word that was in use stays. */
+export const LEAVE_REASONS = [
+  'Sick', 'Casual', 'Week off', 'Official work',
+  'Holiday', 'Emergency', 'Personal', 'Work from home',
+  'Comp off', 'Family', 'Wedding', 'Earned leave',
+  'Funeral', 'Maternity', 'Paternity', 'Travel',
+] as const;
 export type LeaveReason = (typeof LEAVE_REASONS)[number];
 export const REASON_MAX = 191;
 const REASON_JOIN = ' · ';
@@ -67,7 +73,7 @@ export const STATUS_FILTERS: readonly { key: StatusFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'pending', label: 'Pending' },
   { key: 'approved', label: 'Approved' },
-  { key: 'declined', label: 'Declined' },
+  { key: 'declined', label: 'Rejected' },
 ];
 export const STATUS_FILTER_OF: Record<LeaveStatus, Exclude<StatusFilter, 'all'>> = { PENDING: 'pending', PENDING_FINAL: 'pending', APPROVED: 'approved', DECLINED: 'declined' };
 
@@ -96,9 +102,22 @@ const waitingFor = (entry: LeaveEntry) => {
 
 export const leaveStatusOf = (entry: LeaveEntry, today: string): PhoneStatus => {
   if (isAwaitingDecision(entry)) return { label: `Waiting for ${waitingFor(entry)}`, icon: Hourglass, tone: 'bg-status-verify' };
-  if (entry.status === 'DECLINED') return { label: 'Declined', icon: X, tone: 'bg-alert' };
+  if (entry.status === 'DECLINED') return { label: 'Rejected', icon: X, tone: 'bg-alert' };
   if (phaseOf(entry, today) === 'now') return { label: isHalfDay(entry.dayPart) ? `Off today, ${halfText(entry.dayPart)}` : 'Away now', icon: CalendarOff, tone: 'bg-solid-muted' };
   return { label: 'Approved', icon: Check, tone: 'bg-success-strong' };
+};
+
+const RECENT_DAYS = 30;
+
+/** What else this person had off in the last 30 days, so that whoever decides sees when it adds up. */
+export const recentLeaveText = (all: readonly LeaveEntry[], entry: LeaveEntry, today: string): string => {
+  const since = addDays(today, -RECENT_DAYS);
+  const taken = all.filter((e) => e.userId === entry.userId && e.id !== entry.id && e.status === 'APPROVED' && e.startDate <= today && e.endDate >= since);
+  if (!taken.length) return 'No other leave';
+  const days = taken.reduce((sum, e) => sum + (isHalfDay(e.dayPart)
+    ? 0.5
+    : daysBetween(e.startDate > since ? e.startDate : since, e.endDate < today ? e.endDate : today) + 1), 0);
+  return `${plural(taken.length, 'leave')}, ${days === 0.5 ? 'half a day' : plural(days, 'day')}`;
 };
 
 /** The name a leave goes by in the list and on its page. */
@@ -149,12 +168,12 @@ export const removeCopy = (entry: LeaveEntry, today: string): RemoveCopy => {
   const range = leaveRange(entry);
   const started = entry.startDate <= today;
   if (entry.mine) {
-    if (entry.status === 'DECLINED') return { action: 'Remove from my list', title: 'Remove this from your list?', description: `${range}. It was declined, so nothing else changes.`, confirmLabel: 'Remove', cancelLabel: 'Keep it', toast: 'Removed from your list.' };
+    if (entry.status === 'DECLINED') return { action: 'Remove from my list', title: 'Remove this from your list?', description: `${range}. It was rejected, so nothing else changes.`, confirmLabel: 'Remove', cancelLabel: 'Keep it', toast: 'Removed from your list.' };
     if (entry.status === 'APPROVED') return { action: 'Cancel leave', title: 'Cancel your leave?', description: `${range}. You will be expected at work, and your checklists will come back.`, confirmLabel: 'Cancel leave', cancelLabel: 'Keep my leave', toast: 'Leave cancelled. Your checklists come back.' };
     return { action: 'Withdraw request', title: 'Withdraw your request?', description: `${range}. ${entry.awaitsHod ? 'Your team head' : 'Admin or PC'} will no longer see it.`, confirmLabel: 'Withdraw', cancelLabel: 'Keep it', toast: 'Request withdrawn.' };
   }
   const first = entry.userName.split(' ')[0];
-  if (isAwaitingDecision(entry)) return { action: 'Remove request', title: 'Remove this request?', description: `${entry.userName}, ${range}. It is deleted without an answer. Decline it instead if ${first} should be told why.`, confirmLabel: 'Remove', cancelLabel: 'Keep it', toast: 'Request removed.' };
+  if (isAwaitingDecision(entry)) return { action: 'Remove request', title: 'Remove this request?', description: `${entry.userName}, ${range}. It is deleted without an answer. Reject it instead if ${first} should be told why.`, confirmLabel: 'Remove', cancelLabel: 'Keep it', toast: 'Request removed.' };
   return {
     action: 'Remove leave',
     title: 'Remove this leave?',

@@ -158,6 +158,36 @@ describe("half-day leave", () => {
     })
 })
 
+describe("leave rejected after it was approved", () => {
+    const takeBack = (who: Who, id: string, note?: string) => as(who).post(`/leave/${id}/take-back`).send({ note })
+
+    it("needs a reason, comes from the head, and makes the person expected at work again", async () => {
+        const { id } = (await leave("keyHolder")).body.data as { id: string }
+        expect((await leaveUserIdsOn(day, [people.keyHolder.id])).size).toBe(1)
+        expect((await takeBack("head", id)).status).toBe(400)
+        expect((await takeBack("head", id, "  ")).status).toBe(400)
+        expect((await takeBack("keyHolder", id, "Mine")).status).toBe(403)
+        expect((await takeBack("colleague", id, "Theirs")).status).toBe(403)
+        expect((await as("head").get("/leave")).body.data.find((e: { id: string }) => e.id === id)).toMatchObject({ canTakeBack: true, canDecide: false })
+
+        expect((await takeBack("head", id, "The reason was not true")).status).toBe(200)
+        expect((await leaveUserIdsOn(day, [people.keyHolder.id])).size).toBe(0)
+        const entry = (await as("keyHolder").get("/leave")).body.data.find((e: { id: string }) => e.id === id)
+        expect(entry).toMatchObject({ status: "DECLINED", declineNote: "The reason was not true", decidedByName: "head", canTakeBack: false })
+        const told = async () => (await db.select({ message: notifications.message }).from(notifications).where(and(eq(notifications.recipientId, people.keyHolder.id), eq(notifications.type, "LEAVE_DECLINED")))).map((n) => n.message).join("\n")
+        await expect.poll(told).toContain("The reason was not true")
+        expect((await takeBack("head", id, "Again")).status).toBe(409)
+        // The days are free again, so they can ask anew.
+        expect((await leave("keyHolder", "FULL", "keyHolder")).body.status).toBe("PENDING")
+    })
+
+    it("is not for a request that still waits", async () => {
+        const { id } = (await leave("keyHolder", "FULL", "keyHolder")).body.data as { id: string }
+        expect((await takeBack("head", id, "Too many away")).status).toBe(409)
+        expect((await as("head").post(`/leave/${id}/decline`).send({})).status).toBe(200)
+    })
+})
+
 describe("very critical checklists", () => {
     it("come first in the team list, and alone when asked for", async () => {
         const plain = await checklist("Aaa cashier", MORNING)

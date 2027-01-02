@@ -13,7 +13,7 @@ OptionsSheet,OptionSection,OptionSegmented,OptionSelect,ChoiceChip,ChoiceIcon,Ch
 import { useIsMobile, useMediaQuery } from '../../../lib/useMediaQuery';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../../../context/AuthContext';
-import { ADMIN_AREA_ROLES, AUDIT_TEAM_ROLES, OWN_SCOPE_ROLES } from '../../../api/auth';
+import { ADMIN_AREA_ROLES, OWN_SCOPE_ROLES } from '../../../api/auth';
 import { useMyChecklistInstancesPageQuery, useMyFocusChecklistsQuery, useChecklistInstanceSummaryQuery, useAssignableUsersQuery, useDepartmentsQuery } from '../hook';
 import { useStoresQuery } from '../../tickets/hook';
 import { toFilterPeople } from '../../../lib/filterPeople';
@@ -606,10 +606,9 @@ export const MyChecklists = () => {
           </div>
         )}
 
-        {cadence === 'AUDIT' && user && (
+        {cadence === 'AUDIT' && user && ADMIN_AREA_ROLES.includes(user.role) && (
           <Link
-            // A head's history opens on their whole team, so theirs starts on their own name.
-            to={`/checklists/audit-history${AUDIT_TEAM_ROLES.includes(user.role) ? `?person=${user.id}` : ''}`}
+            to={`/checklists/audit-history?person=${user.id}`}
             viewTransition
             className={cn(CARD_CLASS, 'flex min-h-11 items-center gap-3 border border-transparent px-4 py-2.5 outline-none transition-all duration-150 ease-out hover:border-primary-500/40 focus-visible:ring-2 focus-visible:ring-primary-500/40 active:scale-[0.985] motion-reduce:transition-none')}
           >

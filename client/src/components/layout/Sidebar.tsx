@@ -265,9 +265,9 @@ const SidebarImpl = ({ isOpen, user, onNavigate, onToggleCollapse }: SidebarProp
         ...item,
         ...(isAdmin || isPC ? { quickCreateTo: '/admin/scheduled-checklists/builder', createLabel: 'New checklist' } : {}),
         ...(isAdmin || isPC || isManager || isSenior
-          ? { children: [CHECKLIST_TEAM_CHILD, CHECKLIST_AUDIT_CHILD, CHECKLIST_AUDIT_HISTORY_CHILD, CHECKLIST_HISTORY_CHILD, ...(isAdmin || isPC ? [CHECKLIST_WEEKLY_CHILD] : [])] }
+          ? { children: [CHECKLIST_TEAM_CHILD, CHECKLIST_AUDIT_CHILD, ...(isAdmin || isPC ? [CHECKLIST_AUDIT_HISTORY_CHILD] : []), CHECKLIST_HISTORY_CHILD, ...(isAdmin || isPC ? [CHECKLIST_WEEKLY_CHILD] : [])] }
           : user?.role === 'APPROVAL_MANAGER' ? { children: [CHECKLIST_TEAM_CHILD, CHECKLIST_AUDIT_CHILD] }
-          : { children: [...(hasReviewsWaiting ? [REVIEW_QUEUE_CHILD] : []), CHECKLIST_AUDIT_HISTORY_CHILD] }),
+          : hasReviewsWaiting ? { children: [REVIEW_QUEUE_CHILD] } : {}),
       };
     }
     if (item.label === 'Delegations') {

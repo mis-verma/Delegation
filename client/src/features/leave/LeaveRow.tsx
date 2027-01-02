@@ -18,10 +18,10 @@ interface LeaveRowProps {
   onOpen: (entry: LeaveEntry) => void;
   /** Left out when the buttons are already in view beside the list. */
   onApprove?: (entry: LeaveEntry) => void;
-  onDecline?: (entry: LeaveEntry) => void;
+  onReject?: (entry: LeaveEntry) => void;
 }
 
-export const LeaveRow = ({ entry, today, now, own, selected, onOpen, onApprove, onDecline }: LeaveRowProps) => {
+export const LeaveRow = ({ entry, today, now, own, selected, onOpen, onApprove, onReject }: LeaveRowProps) => {
   const status = leaveStatusOf(entry, today);
   const reason = splitReason(entry.reason);
   const note = reason.kind ?? reason.remark;
@@ -42,7 +42,7 @@ export const LeaveRow = ({ entry, today, now, own, selected, onOpen, onApprove, 
   const isAway = entry.status === 'APPROVED' && phaseOf(entry, today) === 'now';
   const facts = isAway && !isHalfDay(entry.dayPart) ? [`Until ${dayText(dayFromKey(entry.endDate))}`] : [leaveRange(entry), leaveDays(entry)];
   if (isAwaitingDecision(entry) && !entry.canDecide) facts.push(status.label.toLowerCase().replace('admin or pc', 'Admin or PC'));
-  if (entry.status === 'DECLINED') facts.push('declined');
+  if (entry.status === 'DECLINED') facts.push('rejected');
 
   return (
     <PhoneListRow
@@ -52,7 +52,7 @@ export const LeaveRow = ({ entry, today, now, own, selected, onOpen, onApprove, 
       onOpen={open}
       selected={selected}
       note={note}
-      buttons={onApprove && onDecline && <PhoneDecision title={entry.userName} backLabel="Decline" onBack={() => onDecline(entry)} onApprove={() => onApprove(entry)} />}
+      buttons={onApprove && onReject && <PhoneDecision title={entry.userName} backLabel="Reject" onBack={() => onReject(entry)} onApprove={() => onApprove(entry)} />}
     >
       <span>
         <span className="sr-only">{status.label}. </span>

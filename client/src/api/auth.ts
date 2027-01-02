@@ -20,9 +20,6 @@ export const homeFor = (role: Role): string => (role === 'OWNER' ? OWNER_HOME : 
 
 export const OWN_SCOPE_ROLES: readonly Role[] = ['AGENT', 'USER'];
 
-/** Who sees other people's audits in the audit history. Everyone else sees only their own. */
-export const AUDIT_TEAM_ROLES: readonly Role[] = ['ADMIN', 'PC', 'MANAGER', 'SENIOR'];
-
 export type AuthUser = {
   id:           string;
   email:        string;

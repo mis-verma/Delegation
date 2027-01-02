@@ -65,9 +65,6 @@ export const closedFromPastDayExpr = sql`(
     AND ${runClosingSql} <= ${localNowSql}
 )`
 
-/** Missed, and past the day its people still see it: missedTooLongAgo, in SQL. */
-export const missedTooLongAgoSql = sql`(${closedFromPastDayExpr} AND NOT ${closedWithinADaySql})`
-
 /** Missed on an earlier day: from then on it is hidden from its people, however often it repeats. */
 export const closedBeforeTodayExpr = sql`(${closedFromPastDayExpr} AND ${runClosingSql} < DATE(${localNowSql}))`
 

@@ -21,11 +21,11 @@ import { useOpenRecord } from '../workPage/useOpenRecord';
 import { SplitView, WorkPage } from '../workPage/WorkPage';
 import { WorkToolbar } from '../workPage/WorkToolbar';
 import { AwayWeek } from './AwayWeek';
-import { DeclineLeave } from './DeclineLeave';
-import { useDeclineLeaveMutation, useLeaveQuery, useRefreshAfterLeave, useRemoveLeaveMutation } from './hook';
+import { useLeaveQuery, useRefreshAfterLeave, useRejectLeaveMutation, useRemoveLeaveMutation } from './hook';
 import { LeaveDetail, type LeaveActions } from './LeaveDetail';
 import { LeaveForm } from './LeaveForm';
 import { LeaveRow } from './LeaveRow';
+import { RejectLeave } from './RejectLeave';
 import { PHASE_LABEL, STATUS_FILTERS, hodWaitOfLeave, isAwaitingDecision, removeCopy, type LeaveGroupKey } from './leaveDisplay';
 import { useLeaveList, type LeaveGroup } from './useLeaveList';
 
@@ -57,14 +57,14 @@ export const LeavePage = ({ scope }: { scope: PageTabsProps<'leave' | 'holidays'
   const { data = NO_LEAVE, isPending, isError, refetch } = useLeaveQuery();
   const refresh = useRefreshAfterLeave();
   const { mutate: removeLeave } = useRemoveLeaveMutation();
-  const { mutate: decline, isPending: declinePending } = useDeclineLeaveMutation();
+  const { mutate: reject, isPending: rejectPending } = useRejectLeaveMutation();
   // Approving waits a few seconds before it is sent, so it can be undone. The server has no way back from it.
   const { heldIds, schedule } = useDeferredDecisions({ afterSaved: refresh });
   const all = useMemo(() => (heldIds.size ? data.filter((e) => !heldIds.has(e.id)) : data), [data, heldIds]);
 
   const list = useLeaveList(all, today, !seesTeam);
   const [showForm, setShowForm] = useState(false);
-  const [declining, setDeclining] = useState<LeaveEntry | null>(null);
+  const [rejecting, setRejecting] = useState<LeaveEntry | null>(null);
   const [allPast, setAllPast] = useState(false);
 
   const beside = useDetailBeside();
@@ -91,7 +91,8 @@ export const LeavePage = ({ scope }: { scope: PageTabsProps<'leave' | 'holidays'
 
   const mayDecide = (entry: LeaveEntry) => entry.canDecide && !readOnly && isAwaitingDecision(entry);
   const actionsFor = (entry: LeaveEntry): LeaveActions => ({
-    ...(mayDecide(entry) && { onApprove: () => approve(entry), onDecline: () => setDeclining(entry) }),
+    ...(mayDecide(entry) && { onApprove: () => approve(entry), onReject: () => setRejecting(entry) }),
+    ...(entry.canTakeBack && !readOnly && { onReject: () => setRejecting(entry) }),
     ...(entry.canRemove && !readOnly && { onRemove: () => void remove(entry) }),
     ...(entry.mine && entry.status === 'DECLINED' && !readOnly && { onAskAgain: () => { close(); setShowForm(true); } }),
   });
@@ -125,7 +126,7 @@ export const LeavePage = ({ scope }: { scope: PageTabsProps<'leave' | 'holidays'
         )}
       >
         {isReady && all.length > 0 && <PhoneCountPills fit label="Show leave" items={STATUS_FILTERS} counts={list.counts} countsReady active={list.status} onPick={list.setStatus} />}
-        <HodLateBanner counts={hodLate} one="leave request" many="leave requests" ask="please approve or decline" />
+        <HodLateBanner counts={hodLate} one="leave request" many="leave requests" ask="please approve or reject" />
 
         {isPending && <PhoneListSkeleton label="Loading leave" />}
         {isError && <InlineError message="We couldn't load the leave list. Check your connection and try again." onRetry={() => void refetch()} />}
@@ -165,7 +166,7 @@ export const LeavePage = ({ scope }: { scope: PageTabsProps<'leave' | 'holidays'
                       selected={entry.id === selectedId}
                       onOpen={open}
                       onApprove={buttons ? approve : undefined}
-                      onDecline={buttons ? setDeclining : undefined}
+                      onReject={buttons ? setRejecting : undefined}
                     />
                   );
                 })}
@@ -178,12 +179,13 @@ export const LeavePage = ({ scope }: { scope: PageTabsProps<'leave' | 'holidays'
 
       {!readOnly && <Fab actions={[{ key: 'leave', label: createLabel, icon: Plus, onClick: openForm }]} />}
       {showForm && <LeaveForm today={today} onClose={() => setShowForm(false)} />}
-      {declining && (
-        <DeclineLeave
-          entry={declining}
-          busy={declinePending}
-          onClose={() => setDeclining(null)}
-          onConfirm={(note) => decline({ id: declining.id, note: note || undefined }, { onSuccess: () => { setDeclining(null); close(); } })}
+      {rejecting && (
+        <RejectLeave
+          entry={rejecting}
+          today={today}
+          busy={rejectPending}
+          onClose={() => setRejecting(null)}
+          onConfirm={(note) => reject({ entry: rejecting, note }, { onSuccess: () => { setRejecting(null); close(); } })}
         />
       )}
     </WorkPage>

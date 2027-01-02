@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
-import { leaveApi, type LeaveDaysAsked, type NewLeave } from '../../api/leave';
+import { leaveApi, type LeaveDaysAsked, type LeaveEntry, type NewLeave } from '../../api/leave';
 import { handleQueryRetry, invalidateScoreCaches } from '../../lib/queryHelpers';
 
 const KEY = ['leave'] as const;
@@ -69,13 +69,16 @@ export const useCreateLeaveMutation = () => {
 
 const removedText = (n: number) => `${n} checklist${n === 1 ? '' : 's'} nobody had started ${n === 1 ? 'was' : 'were'} removed.`;
 
-export const useDeclineLeaveMutation = () => {
+export const useRejectLeaveMutation = () => {
   const refresh = useRefreshAfterLeave();
   return useMutation({
-    mutationFn: ({ id, note }: { id: string; note?: string }) => leaveApi.decline(id, note),
+    mutationFn: async ({ entry, note }: { entry: LeaveEntry; note: string }) => {
+      if (entry.status === 'APPROVED') await leaveApi.takeBack(entry.id, note);
+      else await leaveApi.decline(entry.id, note || undefined);
+    },
     onSuccess: () => {
       refresh();
-      toast.success('Request declined. They have been told.');
+      toast.success('Leave rejected. They have been told.');
     },
     onError: (err) => {
       refresh();

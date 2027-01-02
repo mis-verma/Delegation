@@ -31,6 +31,8 @@ export interface LeaveEntry {
   /** Undecided, and the department has an HOD who can decide it. */
   awaitsHod: boolean;
   canDecide: boolean;
+  /** Approved, and this person may still reject it. */
+  canTakeBack: boolean;
   canRemove: boolean;
 }
 
@@ -70,6 +72,9 @@ export const leaveApi = {
     apiFetch<{ success: boolean; data: { status: LeaveStatus; removedRuns: number } }>(`/leave/${id}/approve`, { method: 'POST', ...options }).then((r) => r.data),
   decline: (id: string, note?: string) =>
     apiFetch<{ success: boolean; data: { status: LeaveStatus; removedRuns: number } }>(`/leave/${id}/decline`, { method: 'POST', body: JSON.stringify({ note }) }).then((r) => r.data),
+  /** Rejects leave that was approved before. The reason is required. */
+  takeBack: (id: string, note: string) =>
+    apiFetch<{ success: boolean }>(`/leave/${id}/take-back`, { method: 'POST', body: JSON.stringify({ note }) }),
   remove: (id: string) => apiFetch<{ success: boolean }>(`/leave/${id}`, { method: 'DELETE' }),
 };
 

@@ -32,7 +32,7 @@ export const notifyLeaveRequested = async (person: Person, days: LeaveDays) => {
     await notifyMany(await approversFor(person), {
         type: "LEAVE_REQUESTED",
         title: isHalfDay(days.dayPart) ? "Half-day request" : "Leave request",
-        message: `${person.name} asked for ${leaveNoun(days)} on ${leaveRangeText(days)}. Please approve or decline it within a day on the Leave page.`,
+        message: `${person.name} asked for ${leaveNoun(days)} on ${leaveRangeText(days)}. Please approve or reject it within a day on the Leave page.`,
     })
 }
 
@@ -43,15 +43,30 @@ export const notifyLeaveDecided = async (person: Person, approved: boolean, by: 
     const skipped = isHalfDay(days.dayPart) ? "Checklists that fall in that half are skipped. The rest stay with you." : "Your checklists are skipped on those days."
     await notifyMany([person.id], {
         type: approved ? "LEAVE_APPROVED" : "LEAVE_DECLINED",
-        title: approved ? "Leave approved" : "Leave declined",
+        title: approved ? "Leave approved" : "Leave rejected",
         message: approved
             ? `${by.name} approved your ${noun} on ${range}. ${skipped}`
-            : `${by.name} declined your ${noun} on ${range}.${note ? ` Note: ${note}` : ""}`,
+            : `${by.name} rejected your ${noun} on ${range}.${note ? ` Reason: ${note}` : ""}`,
     })
     await notifyMany((await approversFor(person)).filter((id) => id !== by.id), {
         type: "LEAVE_DECIDED",
-        title: approved ? "Leave approved" : "Leave declined",
-        message: `${by.name} ${approved ? "approved" : "declined"} ${person.name}'s ${noun} on ${range}.`,
+        title: approved ? "Leave approved" : "Leave rejected",
+        message: `${by.name} ${approved ? "approved" : "rejected"} ${person.name}'s ${noun} on ${range}.`,
+    })
+}
+
+/** The person counted on this leave, so they hear that it is off and why. */
+export const notifyLeaveTakenBack = async (person: Person, by: { id: string; name: string }, days: LeaveDays, note: string, isOver: boolean) => {
+    const leave = `${leaveNoun(days)} on ${leaveRangeText(days)}`
+    await notifyMany([person.id], {
+        type: "LEAVE_DECLINED",
+        title: "Approved leave rejected",
+        message: `${by.name} rejected your ${leave}, which was approved before.${isOver ? "" : " You are expected at work, and your checklists come back."} Reason: ${note}`,
+    })
+    await notifyMany((await approversFor(person)).filter((id) => id !== by.id), {
+        type: "LEAVE_DECIDED",
+        title: "Approved leave rejected",
+        message: `${by.name} rejected ${person.name}'s ${leave}, which was approved before. Reason: ${note}`,
     })
 }
 
@@ -64,6 +79,6 @@ export const notifyLeaveReminder = async (leave: WaitingLeave, today: string) =>
     await notifyMany(approvers.filter((id) => !away.has(id)), {
         type: "LEAVE_REMINDER",
         title: "Leave request still waiting",
-        message: `${leave.person.name} asked for ${leaveNoun(leave)} on ${leaveRangeText(leave)} and has waited ${formatWaiting(leave.hours)}. Please approve or decline it on the Leave page.`,
+        message: `${leave.person.name} asked for ${leaveNoun(leave)} on ${leaveRangeText(leave)} and has waited ${formatWaiting(leave.hours)}. Please approve or reject it on the Leave page.`,
     })
 }

@@ -120,7 +120,7 @@ export const LeaveForm = ({ today, onClose }: { today: string; onClose: () => vo
       </FormRows>
       <FormChoices label="How much of the day?" options={DAY_PARTS} value={dayPart} onPick={pickPart} />
       {splitsShift && <FormInfo icon={Clock}>Off in the {halfText(dayPart)}, {halfHours(dayPart, halfDayTime)}. Only checklists that fall fully in that half are skipped. The rest {forSelf ? 'stay with you' : 'stay with them'}.</FormInfo>}
-      {!isPhone && <FormChoices label="Reason" optional options={REASON_CHOICES} value={kind} onPick={(next) => setKind(kind === next ? null : next)} />}
+      {!isPhone && <FormChoices label="Reason" optional className="grid-cols-[repeat(4,auto)]" options={REASON_CHOICES} value={kind} onPick={(next) => setKind(kind === next ? null : next)} />}
       <FormText label="Remark" optional multiline value={remark} onChange={setRemark} maxLength={REASON_MAX - (kind ? kind.length + 3 : 0)} placeholder={isRequest ? 'Anything your team head should know' : 'Anything to note'} />
 
       {ready && preview.isPending && <Skeleton className="h-5 w-3/4" />}
@@ -129,7 +129,7 @@ export const LeaveForm = ({ today, onClose }: { today: string; onClose: () => vo
       {preview.data && <UncoveredNotice names={preview.data.uncovered} mine={forSelf} />}
       {openWork && <FormInfo icon={TriangleAlert}><b>Still open for {forSelf ? 'you' : 'them'}:</b> {openWork}. Hand them over first.</FormInfo>}
       {userId && (isRequest
-        ? !ready && <FormInfo icon={Info}>{approver.replace(/^./, (c) => c.toUpperCase())} will approve or decline it within a day.</FormInfo>
+        ? !ready && <FormInfo icon={Info}>{approver.replace(/^./, (c) => c.toUpperCase())} will approve or reject it within a day.</FormInfo>
         : <FormInfo icon={Check}>Approved straight away, because you are adding it.</FormInfo>)}
     </FormWindow>
   );

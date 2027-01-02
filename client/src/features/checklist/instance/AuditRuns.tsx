@@ -34,9 +34,6 @@ const FIGURES: readonly StatusFigureItem<Figure>[] = [
   { key: 'AVERAGE', kind: 'total', look: { icon: Star, tone: 'primary' }, label: 'Average marks', short: 'Marks', help: 'The average score. A missed audit counts as 0%, for audits from 31 Dec 2026 on.', fixed: true },
 ];
 
-/** Staff see a missed audit for one day, so the average has to say what it still counts. */
-const OWN_FIGURES = FIGURES.map((figure) => figure.key === 'AVERAGE' ? { ...figure, help: 'Your average score. Audits you missed count as 0%, also the older ones that are not listed here.' } : figure);
-
 const labelOf = <V extends string>(choices: readonly { value: V; label: string }[], value: V | undefined) => choices.find((c) => c.value === value)?.label;
 
 interface AuditRunsProps {
@@ -49,7 +46,7 @@ interface AuditRunsProps {
 /** Every audit and the marks it got, with its filters, figures and download. */
 export const AuditRuns = ({ filters, lookups, grouped }: AuditRunsProps) => {
   const { range, runs, page, view, patch, setRange, setPage, reset } = filters;
-  const { storeNames, peopleNames, departmentNames, ownOnly } = lookups;
+  const { storeNames, peopleNames, departmentNames } = lookups;
   const [search, setSearch] = useKeptOnBack('search', '');
   const q = useDebouncedValue(search, 300).trim() || undefined;
   const [showFilters, setShowFilters] = useState(false);
@@ -63,11 +60,9 @@ export const AuditRuns = ({ filters, lookups, grouped }: AuditRunsProps) => {
 
   const pickers = [
     { key: 'audit', label: 'Audit', all: 'All audits', options: auditOptions, value: runs.definitionId, name: labelOf(auditOptions, runs.definitionId) ?? 'One audit' },
-    ...(ownOnly ? [] : [{ key: 'person', label: 'Done by', all: 'Anyone', options: lookups.personOptions, value: runs.assigneeId, name: peopleNames.get(runs.assigneeId ?? '') ?? 'One person' }]),
+    { key: 'person', label: 'Done by', all: 'Anyone', options: lookups.personOptions, value: runs.assigneeId, name: peopleNames.get(runs.assigneeId ?? '') ?? 'One person' },
     { key: 'store', label: 'Store', all: 'All stores', options: lookups.storeOptions, value: runs.storeId, name: storeNames.get(runs.storeId ?? '') ?? 'One store' },
-    ...(lookups.departmentOptions
-      ? [{ key: 'dept', label: 'Department', all: 'All departments', options: lookups.departmentOptions, value: runs.departmentId, name: departmentNames.get(runs.departmentId ?? '') ?? 'One department' }]
-      : []),
+    { key: 'dept', label: 'Department', all: 'All departments', options: lookups.departmentOptions, value: runs.departmentId, name: departmentNames.get(runs.departmentId ?? '') ?? 'One department' },
   ];
   const chips = [
     { key: 'marks', label: 'Marks', choices: MARKS_CHOICES, value: runs.marks },
@@ -83,7 +78,6 @@ export const AuditRuns = ({ filters, lookups, grouped }: AuditRunsProps) => {
   const sorted = runs.sort !== 'recent';
   const clearAll = () => { setSearch(''); reset(); };
 
-  const items = ownOnly ? OWN_FIGURES : FIGURES;
   const total = data?.meta.total ?? 0;
   const empty = (
     <EmptyState
@@ -97,7 +91,7 @@ export const AuditRuns = ({ filters, lookups, grouped }: AuditRunsProps) => {
   return (
     <>
       <StatusFigureStats
-        items={items}
+        items={FIGURES}
         counts={{ ALL: figures?.total ?? 0, COMPLETED: figures?.finished ?? 0, DUE: figures?.due ?? 0, OVERDUE: figures?.overdue ?? 0, AVERAGE: 0 }}
         display={{ AVERAGE: figures?.averagePct == null ? '-' : `${figures.averagePct}%` }}
         active={(runs.status as Figure | undefined) ?? 'ALL'}
@@ -109,7 +103,7 @@ export const AuditRuns = ({ filters, lookups, grouped }: AuditRunsProps) => {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchField value={search} onChange={(value) => { setSearch(value); if (page > 1) setPage(1); }} label={ownOnly ? 'Search audits or stores' : 'Search audits, stores or people'} placeholder={ownOnly ? 'Search audit or store' : 'Search audit, store or person'} className="w-full flex-none sm:w-auto sm:flex-1" />
+        <SearchField value={search} onChange={(value) => { setSearch(value); if (page > 1) setPage(1); }} label="Search audits, stores or people" placeholder="Search audit, store or person" className="w-full flex-none sm:w-auto sm:flex-1" />
         <div className="min-w-0 flex-1 sm:w-52 sm:flex-none"><DateRangePicker value={range} onChange={setRange} placeholder="All time" placeholderIsValue /></div>
         <div className="flex shrink-0 items-center gap-2">
           <OptionsSheet

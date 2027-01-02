@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { awaitsHodDecision, decideByOf, leaveReminderDue, canAskForOwnLeave, canDecideLeave, canManageLeave, canRemoveLeave, eachDay, leaveScopeFor, rangeProblem, rangesOverlap, statusForNewLeave } from "./leaveRules.js"
+import { awaitsHodDecision, decideByOf, leaveReminderDue, canAskForOwnLeave, canDecideLeave, canManageLeave, canRemoveLeave, canTakeBackLeave, eachDay, leaveScopeFor, rangeProblem, rangesOverlap, statusForNewLeave } from "./leaveRules.js"
 import type { DayPart } from "./dayPart.js"
 
 describe("eachDay", () => {
@@ -128,6 +128,15 @@ describe("leave requests", () => {
         expect(canDecideLeave(staff, me, "PENDING")).toBe(false)
         expect(canDecideLeave({ sub: "h", role: "MANAGER", departmentId: "d1" }, { ...me, id: "h", role: "MANAGER" }, "PENDING")).toBe(false)
         expect(canDecideLeave({ sub: "a", role: "PC", departmentId: null }, { ...me, id: "h", role: "MANAGER" }, "PENDING")).toBe(true)
+    })
+    it("lets whoever could decide reject leave after it was approved, never the person", () => {
+        expect(canTakeBackLeave(head, me, "APPROVED")).toBe(true)
+        expect(canTakeBackLeave({ sub: "a", role: "PC", departmentId: null }, me, "APPROVED")).toBe(true)
+        expect(canTakeBackLeave(head, me, "PENDING")).toBe(false)
+        expect(canTakeBackLeave(head, me, "DECLINED")).toBe(false)
+        expect(canTakeBackLeave(staff, me, "APPROVED")).toBe(false)
+        expect(canTakeBackLeave({ ...head, departmentId: "d2" }, me, "APPROVED")).toBe(false)
+        expect(canTakeBackLeave({ sub: "a", role: "ADMIN", departmentId: null }, { ...me, id: "a", role: "ADMIN" }, "APPROVED")).toBe(false)
     })
     it("lets the person withdraw a request or future leave, not leave already started", () => {
         expect(canRemoveLeave(staff, me, { status: "PENDING", startDate: "2026-11-12" }, today)).toBe(true)

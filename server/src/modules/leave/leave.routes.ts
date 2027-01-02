@@ -6,7 +6,7 @@ import { routeParam } from "../../utils/routeParam.js"
 import { settingsService } from "../settings/settings.service.js"
 import { leaveService } from "./leave.service.js"
 import { backdateLimitFor } from "./leaveRules.js"
-import { createLeaveSchema, decideLeaveSchema, leaveStatsQuerySchema, previewLeaveQuerySchema } from "./leave.validation.js"
+import { createLeaveSchema, decideLeaveSchema, leaveStatsQuerySchema, previewLeaveQuerySchema, takeBackLeaveSchema } from "./leave.validation.js"
 import { leaveStats } from "./leaveStats.js"
 
 export const leaveRouter = Router()
@@ -43,6 +43,11 @@ leaveRouter.post("/:id/approve", asyncHandler(async (req, res) => {
 leaveRouter.post("/:id/decline", asyncHandler(async (req, res) => {
     const { note } = decideLeaveSchema.parse(req.body ?? {})
     res.json({ success: true, data: await leaveService.decide(routeParam(req, "id"), false, note, req.user!) })
+}))
+
+leaveRouter.post("/:id/take-back", asyncHandler(async (req, res) => {
+    const { note } = takeBackLeaveSchema.parse(req.body ?? {})
+    res.json({ success: true, data: await leaveService.takeBack(routeParam(req, "id"), note, req.user!) })
 }))
 
 leaveRouter.delete("/:id", asyncHandler(async (req, res) => {

@@ -18,10 +18,10 @@ import { leavePartsOn } from "./leaveLookup.js"
 import { uncoveredVeryCritical } from "./leaveCoverage.js"
 import type { CreateLeaveInput, PreviewLeaveInput } from "./leave.validation.js"
 import {
-    awaitsHodDecision, canAskForOwnLeave, canDecideLeave, isAwaitingDecision, canManageLeave, canRemoveLeave, decideByOf, eachDay, leaveScopeFor, rangeProblem, rangesOverlap, statusForNewLeave,
+    awaitsHodDecision, canAskForOwnLeave, canDecideLeave, isAwaitingDecision, canManageLeave, canRemoveLeave, canTakeBackLeave, decideByOf, eachDay, leaveScopeFor, rangeProblem, rangesOverlap, statusForNewLeave,
     type LeaveActor, type LeaveTarget,
 } from "./leaveRules.js"
-import { notifyLeaveDecided, notifyLeaveRequested } from "./leaveNotifications.js"
+import { notifyLeaveDecided, notifyLeaveRequested, notifyLeaveTakenBack } from "./leaveNotifications.js"
 
 const LIST_LOOKBACK_DAYS = 30
 const DAY_MS = 86_400_000
@@ -102,6 +102,15 @@ const scopeWhere = (actor: AccessTokenPayload) => {
     return actor.departmentId ? or(own, and(eq(users.departmentId, actor.departmentId), eq(personLeaves.status, "APPROVED"))) : own
 }
 
+const deciderOf = async (actor: AccessTokenPayload) => {
+    const decider = await loadTarget(actor.sub)
+    return { id: actor.sub, name: decider ? nameOf(decider) : "Your manager" }
+}
+
+const bringBackChecklists = () => {
+    generateDueInstances().catch((err) => console.error("Bringing back checklists after leave ended early failed:", err))
+}
+
 export const leaveService = {
     async list(actor: AccessTokenPayload) {
         const since = orgLocalDate(Date.now() - LIST_LOOKBACK_DAYS * DAY_MS)
@@ -177,6 +186,7 @@ export const leaveService = {
                 mine: r.userId === actor.sub,
                 awaitsHod: awaitsHodDecision(target, r.status, r.reportsToId, heads),
                 canDecide: canDecideLeave(who, target, r.status),
+                canTakeBack: canTakeBackLeave(who, target, r.status),
                 canRemove: canRemoveLeave(who, target, r, today),
             }
         })
@@ -236,11 +246,31 @@ export const leaveService = {
         if (result.affectedRows === 0) throw AppError.conflict(stale)
         await auditService.record({ entityType: "PersonLeave", entityId: id, action: approve ? "APPROVE" : "DECLINE", actorId: actor.sub, before: leave, after: { ...leave, ...changes } })
 
-        const decider = await loadTarget(actor.sub)
-        const by = { id: actor.sub, name: decider ? nameOf(decider) : "Your manager" }
+        const by = await deciderOf(actor)
         void notifySafely(() => notifyLeaveDecided(personOf(target), approve, by, leave, declineNote))
         const removedRuns = approve ? await dropRunsFor(leave) : 0
         return { status, removedRuns }
+    },
+
+    /** Rejects leave that was approved before, and brings its checklists back for the days still ahead. */
+    async takeBack(id: string, note: string, actor: AccessTokenPayload) {
+        const { leave, target } = await loadLeave(id)
+        const stale = "This leave is no longer approved. Refresh to see where it stands."
+        if (leave.status !== "APPROVED") throw AppError.conflict(stale)
+        if (!canTakeBackLeave(actorOf(actor), target, leave.status)) {
+            throw AppError.forbidden("You can only reject leave for people in your own department.")
+        }
+
+        const changes = { status: "DECLINED" as const, decidedBy: actor.sub, decidedAt: new Date(), declineNote: note }
+        const [result] = await db.update(personLeaves).set(changes).where(and(eq(personLeaves.id, id), eq(personLeaves.status, "APPROVED")))
+        if (result.affectedRows === 0) throw AppError.conflict(stale)
+        await auditService.record({ entityType: "PersonLeave", entityId: id, action: "DECLINE", actorId: actor.sub, before: leave, after: { ...leave, ...changes } })
+
+        const by = await deciderOf(actor)
+        const isOver = leave.endDate < orgLocalDate(Date.now())
+        void notifySafely(() => notifyLeaveTakenBack(personOf(target), by, leave, note, isOver))
+        if (!isOver) bringBackChecklists()
+        return { status: changes.status }
     },
 
     async remove(id: string, actor: AccessTokenPayload) {
@@ -250,7 +280,7 @@ export const leaveService = {
         }
         await db.delete(personLeaves).where(eq(personLeaves.id, id))
         await auditService.record({ entityType: "PersonLeave", entityId: id, action: "DELETE", actorId: actor.sub, before: leave })
-        if (leave.status === "APPROVED") generateDueInstances().catch((err) => console.error("Bringing back checklists after leave was removed failed:", err))
+        if (leave.status === "APPROVED") bringBackChecklists()
         return leave
     },
 }

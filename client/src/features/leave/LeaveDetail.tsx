@@ -9,11 +9,11 @@ import { PhoneFact } from '../tasks/phone/PhoneFact';
 import { RecordDetail, RecordFacts, RecordHead, RecordSection, RoundIcon } from '../workPage/RecordDetail';
 import { useLeavePreviewQuery } from './hook';
 import { UncoveredNotice } from './UncoveredNotice';
-import { decisionTime, isAwaitingDecision, leaveDays, leaveRange, leaveStatusOf, leaveTitle, overlaps, plural, removeCopy, splitReason } from './leaveDisplay';
+import { decisionTime, isAwaitingDecision, leaveDays, leaveRange, leaveStatusOf, leaveTitle, overlaps, plural, recentLeaveText, removeCopy, splitReason } from './leaveDisplay';
 
 export interface LeaveActions {
   onApprove?: () => void;
-  onDecline?: () => void;
+  onReject?: () => void;
   onRemove?: () => void;
   onAskAgain?: () => void;
 }
@@ -79,13 +79,15 @@ export const LeaveDetail = ({ entry, all, today, now, actions, onLeave }: LeaveD
   const remove = actions.onRemove && removeCopy(entry, today);
   const withdraw = entry.mine && waiting;
 
-  const footer = actions.onApprove && actions.onDecline ? (
+  const footer = actions.onApprove && actions.onReject ? (
     <>
-      <Button size="lg" variant="outline" className="min-w-0 flex-1 font-display" onClick={actions.onDecline}>Decline</Button>
+      <Button size="lg" variant="outline" className="min-w-0 flex-1 font-display" onClick={actions.onReject}>Reject</Button>
       <Button size="lg" variant="success" className="min-w-0 flex-1 font-display" onClick={actions.onApprove}>Approve</Button>
     </>
   ) : withdraw && remove ? (
     <Button size="lg" variant="outline" className="w-full font-display" onClick={actions.onRemove}>{remove.action}</Button>
+  ) : actions.onReject ? (
+    <Button size="lg" variant="outline" className="w-full font-display" onClick={actions.onReject}>Reject this leave</Button>
   ) : actions.onAskAgain && (
     <Button size="lg" className="w-full font-display" onClick={actions.onAskAgain}>Ask for other dates</Button>
   );
@@ -103,6 +105,7 @@ export const LeaveDetail = ({ entry, all, today, now, actions, onLeave }: LeaveD
         <RecordFacts>
           {kind && <PhoneFact label="Reason">{kind}</PhoneFact>}
           {!entry.mine && entry.departmentName && <PhoneFact label="Team">{entry.departmentName}</PhoneFact>}
+          {actions.onReject && <PhoneFact label="Other leave, last 30 days">{recentLeaveText(all, entry, today)}</PhoneFact>}
           <PhoneFact label="Asked">{momentText(new Date(entry.createdAt), now)}</PhoneFact>
           {waiting && entry.decideBy && (
             <PhoneFact label="Decide by">
@@ -111,7 +114,7 @@ export const LeaveDetail = ({ entry, all, today, now, actions, onLeave }: LeaveD
               </span>
             </PhoneFact>
           )}
-          {!waiting && decided && <PhoneFact label={declined ? 'Declined by' : 'Approved by'}>{decided}</PhoneFact>}
+          {!waiting && decided && <PhoneFact label={declined ? 'Rejected by' : 'Approved by'}>{decided}</PhoneFact>}
         </RecordFacts>
       )}
       {declined && entry.declineNote && (
