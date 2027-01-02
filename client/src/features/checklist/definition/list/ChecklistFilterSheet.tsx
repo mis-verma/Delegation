@@ -47,7 +47,7 @@ export const ChecklistFilterSheet = ({ filters, onChange, onReset, activeCount, 
         </ChoiceWrap>
       </OptionSection>
 
-      <div className="grid gap-4 sm:grid-cols-3 sm:gap-3">
+      <div className="grid gap-4 sm:grid-cols-[1fr_1.3fr_1fr] sm:gap-3">
         {pickers.map((p) => (
           <div key={p.key} className="flex min-w-0 flex-col gap-1.5">
             <span className="t-label">{p.label}</span>

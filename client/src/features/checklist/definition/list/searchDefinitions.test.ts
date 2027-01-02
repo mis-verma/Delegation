@@ -3,12 +3,12 @@ import type { ChecklistDefinition } from '../../../../api/checklistDefinitions';
 import { buildDefinitionIndex, matchDefinitions, normalizeTerm } from './searchDefinitions';
 
 const make = (id: string, name: string, over: Partial<ChecklistDefinition> = {}) =>
-  ({ id, name, storeIds: ['s1'], assigneeIds: ['u1'], isActive: true, ...over }) as ChecklistDefinition;
+  ({ id, name, storeIds: ['s1'], assigneeIds: ['u1'], isActive: true, recurrence: 'DAILY', ...over }) as ChecklistDefinition;
 
 const index = buildDefinitionIndex(
   [
     make('a', 'Accounts Head - Daily', { scoringMode: 'POINTS' }),
-    make('b', 'Gold tally', { storeIds: ['s2'], assigneeIds: ['u2'], isActive: false }),
+    make('b', 'Gold tally', { recurrence: 'WEEKLY', storeIds: ['s2'], assigneeIds: ['u2'], isActive: false }),
     make('c', 'Account opening', { assigneeIds: [], isActive: false }),
     make('d', 'Old store check', { storeIds: ['gone'], assigneeIds: ['left'] }),
   ],
@@ -30,5 +30,9 @@ describe('matchDefinitions', () => {
     expect(matchDefinitions(index, 'account', 'draft')).toMatchObject({ rows: [{ id: 'c' }], counts: { all: 2, active: 1, draft: 1, paused: 0, audit: 1 } });
     expect(ids('', 'paused')).toEqual(['b']);
     expect(ids('', 'audit')).toEqual(['a']);
+  });
+  it('narrows to one repeat, and counts each way of repeating in the chosen status', () => {
+    expect(matchDefinitions(index, '', 'all', 'WEEKLY')).toMatchObject({ rows: [{ id: 'b' }], counts: { all: 1, active: 0, paused: 1 }, repeats: { DAILY: 3, WEEKLY: 1 } });
+    expect(matchDefinitions(index, '', 'active', 'WEEKLY')).toMatchObject({ rows: [], repeats: { DAILY: 2 } });
   });
 });

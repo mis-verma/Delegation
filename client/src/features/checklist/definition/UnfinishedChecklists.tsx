@@ -7,6 +7,8 @@ import { formatRelativeTime } from '../../dashboard/dashboardDisplay';
 import { useAskDeleteDraft } from '../../drafts/useAskDeleteDraft';
 import { plural } from '../checklistDisplay';
 import { CHECKLIST_CARD_ACTION_CLASS, CHECKLIST_CARD_CLASS, CHECKLIST_CARD_TITLE_CLASS, CHECKLIST_DRAFT_CARD, onCardPress } from './checklistCard';
+import { RepeatChip } from './RepeatChip';
+import { cardName } from './list/cardName';
 import { draftSummary } from './list/draftSummary';
 import { storesLabel } from './list/storesLabel';
 import { compactScheduleLabel, longScheduleLabel } from './scheduleLabel';
@@ -17,9 +19,9 @@ interface UnfinishedProps {
   onOpen: (draftId: string) => void;
 }
 
-const savedText = (draft: Draft) => `Saved ${formatRelativeTime(draft.updatedAt).replace('Just now', 'just now')}`;
+const savedAgo = (draft: Draft) => formatRelativeTime(draft.updatedAt).replace('Just now', 'just now');
 
-const NotFinishedPill = () => <StatePill tone="draft" label="Not finished" />;
+const NotFinishedPill = ({ iconOnly, className }: { iconOnly?: boolean; className?: string }) => <StatePill tone="draft" label="Not finished" iconOnly={iconOnly} className={className} />;
 
 const ContinueButton = ({ title, onClick }: { title: string; onClick: () => void }) => (
   <button type="button" aria-label={`Continue ${title}`} onClick={onClick} className={CHECKLIST_CARD_ACTION_CLASS}>
@@ -45,21 +47,22 @@ export const UnfinishedCards = ({ drafts, storeNames, onOpen }: UnfinishedProps)
   return drafts.map((draft) => {
     const { schedule, storeIds, questionCount } = draftSummary(draft);
     const open = () => onOpen(draft.id);
+    const about = `${storesLabel(storeIds, storeNames)}, ${plural(questionCount, 'question')}`;
     return (
       <li key={draft.id} onClick={onCardPress(open)} className={cn(CHECKLIST_CARD_CLASS, CHECKLIST_DRAFT_CARD.card)}>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-none sm:gap-1">
-          <div className={cn('flex items-center gap-2 sm:min-h-7 sm:pr-8', CHECKLIST_DRAFT_CARD.top)}>
-            <span title={longScheduleLabel(schedule)} className="min-w-0 flex-1 t-meta font-display font-semibold text-primary-700 dark:text-primary-300">{compactScheduleLabel(schedule)}</span>
-            <NotFinishedPill />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-none">
+          <div className={cn('flex items-center gap-2 sm:min-h-6 sm:pr-6', CHECKLIST_DRAFT_CARD.top)}>
+            <RepeatChip schedule={schedule} />
+            <NotFinishedPill iconOnly className="h-6" />
           </div>
-          <button type="button" onClick={open} title={draft.title} data-card-open data-view-key={draft.id} className={cn(CHECKLIST_CARD_TITLE_CLASS, 'text-text')}>{draft.title}</button>
-          <span className="t-meta text-text-muted">{storesLabel(storeIds, storeNames)}, {plural(questionCount, 'question')}</span>
+          <button type="button" onClick={open} title={draft.title} aria-label={draft.title} data-card-open data-view-key={draft.id} className={cn(CHECKLIST_CARD_TITLE_CLASS, 'text-text')}>{cardName(draft.title, schedule.recurrence)}</button>
+          <span className="t-meta text-text-muted sm:hidden">{about}</span>
         </div>
-        <div className="flex shrink-0 items-center gap-3 sm:mt-auto sm:min-h-12">
+        <div className={cn('flex shrink-0 items-center gap-2 sm:@container sm:mt-auto sm:min-h-6', CHECKLIST_DRAFT_CARD.foot)}>
           <ContinueButton title={draft.title} onClick={open} />
-          <span className="ml-auto t-meta text-text-muted">{savedText(draft)}</span>
+          <span title={about} className="ml-auto min-w-0 truncate t-meta text-text-muted"><span className="sm:hidden sm:@min-[14rem]:inline">Saved </span>{savedAgo(draft)}</span>
         </div>
-        <span className={cn('z-10 flex sm:absolute sm:right-1.5 sm:top-3 sm:pointer-coarse:top-2', CHECKLIST_DRAFT_CARD.corner)}><DeleteButton title={draft.title} onClick={() => void askDelete(draft)} /></span>
+        <span className={cn('z-10 flex sm:absolute sm:right-0.5 sm:top-1.5 sm:pointer-coarse:top-0.5', CHECKLIST_DRAFT_CARD.corner)}><DeleteButton title={draft.title} onClick={() => void askDelete(draft)} /></span>
       </li>
     );
   });
@@ -89,7 +92,7 @@ export const UnfinishedRows = ({ drafts, storeNames, onOpen }: UnfinishedProps) 
         <td className={cn(TD_CLASS, NUM_CLASS)}>{questionCount}</td>
         <td className={TD_CLASS}><ContinueButton title={draft.title} onClick={open} /></td>
         <td className={TD_CLASS}><NotFinishedPill /></td>
-        <td className={cn(TD_CLASS, 'whitespace-nowrap text-right text-text-muted')}>{savedText(draft)}</td>
+        <td className={cn(TD_CLASS, 'whitespace-nowrap text-right text-text-muted')}>Saved {savedAgo(draft)}</td>
         <td className={TD_CLASS}><div className="flex justify-end"><DeleteButton title={draft.title} onClick={() => void askDelete(draft)} /></div></td>
       </tr>
     );

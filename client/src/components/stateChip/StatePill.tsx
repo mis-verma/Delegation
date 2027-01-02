@@ -11,6 +11,14 @@ const LOOK: Record<StatePillTone, { icon: LucideIcon; tone: string }> = {
   draft: { icon: FileClock, tone: 'bg-coral-500' },
 };
 
-export const StatePill = ({ tone, label, className }: { tone: StatePillTone; label: string; className?: string }) => (
-  <IconChip {...LOOK[tone]} label={label} className={className ? `shrink-0 ${className}` : 'shrink-0'} />
+interface StatePillProps {
+  tone: StatePillTone;
+  label: string;
+  /** Only the round icon, for a small card. Its word shows on hover and is still read out. */
+  iconOnly?: boolean;
+  className?: string;
+}
+
+export const StatePill = ({ tone, label, iconOnly = false, className }: StatePillProps) => (
+  <IconChip {...LOOK[tone]} label={label} title={iconOnly ? label : undefined} labelClassName={iconOnly ? 'sr-only' : undefined} className={className ? `shrink-0 ${className}` : 'shrink-0'} />
 );

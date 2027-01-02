@@ -98,6 +98,16 @@ const hasRuns = async (definitionId: string): Promise<boolean> => {
     return !!run
 }
 
+type DefinitionCounts = { total: number; active: number; draft: number; paused: number; audit: number }
+
+const sumCounts = (parts: readonly DefinitionCounts[]): DefinitionCounts => parts.reduce((sum, part) => ({
+    total: sum.total + part.total,
+    active: sum.active + part.active,
+    draft: sum.draft + part.draft,
+    paused: sum.paused + part.paused,
+    audit: sum.audit + part.audit,
+}), { total: 0, active: 0, draft: 0, paused: 0, audit: 0 })
+
 export const checklistDefinitionService = {
     async scoringGaps() {
         const rows = await db
@@ -154,20 +164,23 @@ export const checklistDefinitionService = {
         return { data: await hydrateDefinitions(definitionRows), meta: buildDefinitionsMeta(p, Number(total ?? 0)) }
     },
 
+    /** How many are in each state, in all and for each way of repeating. */
     async summary(filter: DefinitionScopeFilter) {
-        return cached(cacheKey("checklist-definitions-summary", filter.storeId, filter.departmentId, filter.assigneeId, filter.recurrence, filter.search, filter.createdFrom, filter.createdTo), 15, async () => {
+        return cached(cacheKey("checklist-definitions-counts", filter.storeId, filter.departmentId, filter.assigneeId, filter.recurrence, filter.search, filter.createdFrom, filter.createdTo), 15, async () => {
             const scope = await scopeConditionsFor(filter)
-            if (!scope) return { total: 0, active: 0, draft: 0, paused: 0, audit: 0 }
-            const [row] = await db.select({
+            if (!scope) return { ...sumCounts([]), repeats: {} }
+            const rows = await db.select({
+                recurrence: checklistDefinitions.recurrence,
                 total: sql<number>`COUNT(*)`,
                 active: sql<number>`SUM(CASE WHEN ${checklistDefinitions.isActive} = 1 THEN 1 ELSE 0 END)`,
                 draft: sql<number>`SUM(CASE WHEN ${checklistDefinitions.isActive} = 0 AND ${noAssigneesExpr} THEN 1 ELSE 0 END)`,
                 audit: sql<number>`SUM(CASE WHEN ${checklistDefinitions.scoringMode} = 'POINTS' THEN 1 ELSE 0 END)`,
-            }).from(checklistDefinitions).where(and(...scope))
-            const total = Number(row?.total ?? 0)
-            const active = Number(row?.active ?? 0)
-            const draft = Number(row?.draft ?? 0)
-            return { total, active, draft, paused: Math.max(0, total - active - draft), audit: Number(row?.audit ?? 0) }
+            }).from(checklistDefinitions).where(and(...scope)).groupBy(checklistDefinitions.recurrence)
+            const repeats = Object.fromEntries(rows.map((row) => {
+                const [total, active, draft, audit] = [Number(row.total), Number(row.active), Number(row.draft), Number(row.audit)]
+                return [row.recurrence, { total, active, draft, paused: Math.max(0, total - active - draft), audit }]
+            }))
+            return { ...sumCounts(Object.values(repeats)), repeats }
         })
     },
 

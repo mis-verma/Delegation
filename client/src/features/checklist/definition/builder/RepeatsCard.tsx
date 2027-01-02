@@ -1,7 +1,6 @@
-import {
-  CalendarCheck, CalendarClock, CalendarDays, CalendarRange, Repeat, Sun, Target, type LucideIcon,
-} from 'lucide-react';
+import { Repeat } from 'lucide-react';
 import { MonthDayPicker, SmoothShow, ToggleChip, WeekdayPicker } from '../../../../components';
+import { RECURRENCE_ICON } from '../../recurrenceIcons';
 import { PICKER_SIZE, RECURRENCE_ORDER, RECURRENCE_REGISTRY, canStayOpen } from '../../recurrenceRegistry';
 import type { ChecklistRecurrence } from '../../../../api/checklistDefinitions';
 import { BuilderField, BuilderSection } from './BuilderSection';
@@ -12,16 +11,6 @@ import { SettingSwitch } from './SettingRow';
 import { useAuditBuilder } from './embeddedBuilder';
 import { staysOpenHint, staysOpenLabel } from './dueWindow';
 
-const RECURRENCE_ICON: Record<ChecklistRecurrence, LucideIcon> = {
-  DAILY: Sun,
-  TWICE_WEEKLY: CalendarCheck,
-  WEEKLY: CalendarRange,
-  TWICE_MONTHLY: CalendarCheck,
-  MONTHLY: CalendarDays,
-  QUARTERLY: CalendarClock,
-  YEARLY: Repeat,
-  ONE_TIME: Target,
-};
 
 const OPTIONS = RECURRENCE_ORDER.map((value) => ({ value, label: RECURRENCE_REGISTRY[value].label, icon: RECURRENCE_ICON[value] }));
 

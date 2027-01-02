@@ -459,7 +459,15 @@ describe("audits", () => {
         const listed = async (query: string) => ((await call("pc", "get", `/checklist-definitions?search=${name}&${query}`)).body.data as { id: string }[]).map((d) => d.id).sort()
         expect(await listed("audit=true")).toEqual([running, paused].sort())
         expect(await listed("audit=false")).toEqual([plain])
-        expect((await call("pc", "get", `/checklist-definitions/summary?search=${name}`)).body.data).toEqual({ total: 3, active: 2, draft: 0, paused: 1, audit: 2 })
+        const weekly = await create({ name: `${name} weekly`, recurrence: "WEEKLY" })
+        expect(await listed("recurrence=WEEKLY")).toEqual([weekly])
+        expect((await call("pc", "get", `/checklist-definitions/summary?search=${name}`)).body.data).toEqual({
+            total: 4, active: 3, draft: 0, paused: 1, audit: 2,
+            repeats: {
+                DAILY: { total: 3, active: 2, draft: 0, paused: 1, audit: 2 },
+                WEEKLY: { total: 1, active: 1, draft: 0, paused: 0, audit: 0 },
+            },
+        })
     })
 
     it("shows staff their own audits in the history and nobody else's, whoever they ask for", async () => {

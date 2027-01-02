@@ -5,10 +5,11 @@ import { AvatarStack, DepartmentChip } from '../../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS } from '../../../components/dataTable';
 import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
 import { complianceToneClass, plural, smallRateToneClass } from '../checklistDisplay';
-import { isPointsScored } from '../pointsScore';
 import type { AuditScores } from './auditScores';
 import { CHECKLIST_CARD_CLASS, CHECKLIST_CARD_GRID, CHECKLIST_CARD_TITLE_CLASS, CHECKLIST_DRAFT_CARD, onCardPress } from './checklistCard';
 import { DefinitionActions, DefinitionMenu, NobodyYet } from './DefinitionActions';
+import { RepeatChip } from './RepeatChip';
+import { cardName } from './list/cardName';
 import { storesLabel } from './list/storesLabel';
 import { useDefinitionDelete } from './useDefinitionDelete';
 import { compactScheduleLabel, longScheduleLabel } from './scheduleLabel';
@@ -55,18 +56,6 @@ const rateOf = (d: ChecklistDefinition): number | null => d.currentRate ?? d.com
 
 const auditTone = (value: number | null) => (value === null ? 'text-text-muted' : complianceToneClass(value));
 const scoreText = (value: number | null | undefined) => (value == null ? '–' : `${value}%`);
-
-/** What an audit scored and how often it was filled, side by side. */
-const AuditFigures = ({ scores }: { scores: AuditScores | undefined }) => (
-  <dl className="flex gap-2 sm:gap-5">
-    {([['Audit', scores?.auditScore ?? null], ['Fill', scores?.fillScore ?? null]] as const).map(([label, value]) => (
-      <div key={label} className="flex min-w-10 flex-col items-center sm:items-end">
-        <dd className={cn('order-1 t-card font-display font-bold tabular-nums', auditTone(value))}>{scoreText(value)}</dd>
-        <dt className="order-2 whitespace-nowrap t-meta text-text-muted">{label}<span className="max-sm:sr-only"> score</span></dt>
-      </div>
-    ))}
-  </dl>
-);
 
 const ScoreCell = ({ value }: { value: number | null | undefined }) => (
   <td className={cn(TD_CLASS, NUM_CLASS, 'font-bold', auditTone(value ?? null))}>{scoreText(value)}</td>
@@ -168,32 +157,14 @@ export const ChecklistDefinitionTable = memo(({ definitions, auditScores, audits
 ));
 ChecklistDefinitionTable.displayName = 'ChecklistDefinitionTable';
 
-const ringTone = (value: number) => {
-  const tone = smallRateToneClass(value);
-  return tone === 'text-text-secondary' ? 'text-primary-500' : tone;
-};
-
-/** How much of the latest run was done: a thin ring with the figure inside. */
-const CompletionRing = ({ value }: { value: number }) => (
-  <span role="img" aria-label={`${value}% done on the latest run`} title={`${value}% done on the latest run`} className="relative flex size-11 shrink-0 sm:size-12 items-center justify-center">
-    <svg viewBox="0 0 48 48" fill="none" strokeWidth="3" className="absolute inset-0 -rotate-90" aria-hidden="true">
-      <circle cx="24" cy="24" r="22" className="stroke-border/70" />
-      {value > 0 && (
-        <circle cx="24" cy="24" r="22" pathLength="100" strokeDasharray={`${value} 100`} strokeLinecap="round" stroke="currentColor" className={ringTone(value)} />
-      )}
-    </svg>
-    <span className={cn('t-meta font-display font-bold tabular-nums', ringTone(value) === 'text-danger' ? 'text-danger' : 'text-text')}>{value}%</span>
-  </span>
-);
-
-const MAX_FACES = 3;
+const MAX_FACES = 2;
 
 const namesLabel = (names: readonly string[]): string => {
   if (names.length <= MAX_FACES) return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
   return `${names.slice(0, MAX_FACES).join(', ')} and ${names.length - MAX_FACES} more`;
 };
 
-// Who fills the checklist in: round photos (initials when there is no photo), the first three and a "+n".
+// Who fills the checklist in: round photos (initials when there is no photo), the first two and a "+n".
 const AssigneeFaces = ({ ids, people }: { ids: readonly string[]; people?: ReadonlyMap<string, AssigneeFace> }) => {
   const faces = useMemo(
     () => (people ? ids.flatMap((id) => { const p = people.get(id); return p ? [p] : []; }) : []),
@@ -203,16 +174,18 @@ const AssigneeFaces = ({ ids, people }: { ids: readonly string[]; people?: Reado
   const label = `Assigned to ${namesLabel(faces.map((f) => f.name))}`;
   return (
     <span role="img" aria-label={label} title={label} className="flex shrink-0">
-      <AvatarStack people={faces} max={MAX_FACES} size="sm" className="-space-x-1" />
+      <AvatarStack people={faces} max={MAX_FACES} size="xs" className="-space-x-1" />
     </span>
   );
 };
 
-const ListRow = memo(({ definition, scores, people, storeNames, selectionMode, selected, onToggle, onOpen }: { definition: ChecklistDefinition; scores?: AuditScores; people?: ReadonlyMap<string, AssigneeFace>; storeNames: ReadonlyMap<string, string>; selectionMode: boolean; selected: boolean; onToggle: (id: string) => void; onOpen: (id: string) => void }) => {
+const ListRow = memo(({ definition, people, storeNames, selectionMode, selected, onToggle, onOpen }: { definition: ChecklistDefinition; people?: ReadonlyMap<string, AssigneeFace>; storeNames: ReadonlyMap<string, string>; selectionMode: boolean; selected: boolean; onToggle: (id: string) => void; onOpen: (id: string) => void }) => {
   const { remove, isDeleting } = useDefinitionDelete(definition);
   const state = definitionState(definition);
-  const rate = rateOf(definition);
   const draftCard = state === 'draft' ? CHECKLIST_DRAFT_CARD : null;
+  const store = storesLabel(definition.storeIds, storeNames);
+  const questions = plural(definition.items.length, 'question');
+  const about = `${store}, ${questions}`;
   const press = () => (selectionMode ? onToggle(definition.id) : onOpen(definition.id));
   return (
     <li onClick={onCardPress(press)} className={cn(
@@ -221,49 +194,56 @@ const ListRow = memo(({ definition, scores, people, storeNames, selectionMode, s
       selected && 'border-primary-500 bg-primary-500/5',
       isDeleting && 'pointer-events-none opacity-50',
     )}>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-none sm:gap-1">
-        <div className={cn('flex items-center gap-2 sm:min-h-7 sm:pr-8', draftCard?.top)}>
-          <span title={longScheduleLabel(definition)} className={cn('min-w-0 t-meta font-display font-semibold text-primary-700 sm:flex-1 dark:text-primary-300', draftCard && 'flex-1')}>{compactScheduleLabel(definition)}</span>
-          <DefinitionStatePill state={state} className={draftCard ? undefined : 'max-sm:h-6'} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-none">
+        <div className={cn('flex items-center gap-2 sm:min-h-6', selectionMode ? 'sm:pr-8' : 'sm:pr-6', draftCard?.top)}>
+          <RepeatChip schedule={definition} className={draftCard ? undefined : 'max-sm:flex-initial'} />
+          <DefinitionStatePill state={state} iconOnly={state === 'live'} className="h-6" />
         </div>
         <button
           type="button"
           onClick={press}
           aria-pressed={selectionMode ? selected : undefined}
           title={definition.name}
+          aria-label={definition.name}
           data-card-open
           data-view-key={definition.id}
           className={cn(CHECKLIST_CARD_TITLE_CLASS, state === 'paused' ? 'text-text-secondary' : 'text-text')}
         >
-          {definition.name}
+          {cardName(definition.name, definition.recurrence)}
         </button>
-        <span className="t-meta text-text-muted">{storesLabel(definition.storeIds, storeNames)}, {plural(definition.items.length, 'question')}</span>
+        <span className="t-meta text-text-muted sm:hidden">{about}</span>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3 sm:mt-auto sm:min-h-12">
-        {state === 'draft' ? (selectionMode ? null : <NobodyYet definition={definition} />) : (
+      <div className={cn('flex shrink-0 items-center gap-2 sm:mt-auto sm:min-h-6', !selectionMode && draftCard?.foot)}>
+        {state === 'draft' ? (
+          <>
+            {!selectionMode && <NobodyYet definition={definition} />}
+            <span title={about} className="hidden min-w-0 flex-1 truncate t-meta text-text-muted sm:block">{store}</span>
+          </>
+        ) : (
           <>
             <span className="hidden sm:flex"><AssigneeFaces ids={definition.assigneeIds} people={people} /></span>
-            <span className="ml-auto flex">{isPointsScored(definition) ? <AuditFigures scores={scores} /> : rate === null ? <span className="t-meta text-text-muted">No runs yet</span> : <CompletionRing value={rate} />}</span>
+            <span title={store} className="hidden min-w-0 flex-1 truncate t-meta text-text-muted sm:block">{store}</span>
+            <span className="hidden shrink-0 t-meta text-text-muted sm:block">{questions}</span>
           </>
         )}
       </div>
 
       {selectionMode ? (
-        <span className={cn('flex px-2 sm:absolute sm:right-4 sm:top-4 sm:px-0', draftCard && 'max-sm:absolute max-sm:right-1 max-sm:top-3.5')}><SelectBox selected={selected} label={`Select ${definition.name}`} /></span>
+        <span className={cn('flex px-2 sm:absolute sm:right-3 sm:top-3 sm:px-0', draftCard && 'max-sm:absolute max-sm:right-1 max-sm:top-3.5')}><SelectBox selected={selected} label={`Select ${definition.name}`} /></span>
       ) : (
-        <span className={cn('z-10 flex sm:absolute sm:right-1.5 sm:top-3 sm:pointer-coarse:top-2', draftCard?.corner)}><DefinitionMenu definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} withPause /></span>
+        <span className={cn('z-10 flex sm:absolute sm:right-0.5 sm:top-1.5 sm:pointer-coarse:top-0.5', draftCard?.corner)}><DefinitionMenu definition={definition} onDelete={() => { void remove(); }} deleting={isDeleting} withPause /></span>
       )}
     </li>
   );
 });
 ListRow.displayName = 'DefinitionListRow';
 
-export const ChecklistDefinitionRows = memo(({ definitions, auditScores, people, storeNames, selectionMode, selection, onToggleSelected, onOpen, lead }: DefinitionViewProps) => (
+export const ChecklistDefinitionRows = memo(({ definitions, people, storeNames, selectionMode, selection, onToggleSelected, onOpen, lead }: Omit<DefinitionViewProps, 'auditScores' | 'auditsOnly'>) => (
   <ul className={CHECKLIST_CARD_GRID}>
     {lead}
     {definitions.map((d) => (
-      <ListRow key={d.id} definition={d} scores={auditScores?.get(d.id)} people={people} storeNames={storeNames} selectionMode={selectionMode} selected={selection.has(d.id)} onToggle={onToggleSelected} onOpen={onOpen} />
+      <ListRow key={d.id} definition={d} people={people} storeNames={storeNames} selectionMode={selectionMode} selected={selection.has(d.id)} onToggle={onToggleSelected} onOpen={onOpen} />
     ))}
   </ul>
 ));

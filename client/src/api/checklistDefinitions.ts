@@ -269,13 +269,18 @@ export type ChecklistDefinitionsPage = {
   hasNext: boolean;
 };
 
-export type ChecklistDefinitionsSummary = {
+export type ChecklistDefinitionCounts = {
   total: number;
   active: number;
   draft: number;
   paused: number;
   /** Audits in any state, so these are counted above too. */
   audit: number;
+};
+
+export type ChecklistDefinitionsSummary = ChecklistDefinitionCounts & {
+  /** The same for each way of repeating. One that no checklist has is left out. */
+  repeats: Partial<Record<ChecklistRecurrence, ChecklistDefinitionCounts>>;
 };
 
 export type ChecklistDefinitionsSummaryParams = Pick<ListChecklistDefinitionsParams, 'storeId' | 'departmentId' | 'assigneeId' | 'search' | 'recurrence' | 'createdFrom' | 'createdTo'>;
