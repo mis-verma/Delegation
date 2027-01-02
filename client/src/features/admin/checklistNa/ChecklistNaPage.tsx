@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Ban, Building2, CheckCircle2, CircleOff, ListChecks, ListFilter, MessageSquareOff, MessageSquareText, SearchX, Store, type LucideIcon } from 'lucide-react';
 import { Button, COMPACT_GRID, CompactCardSkeleton, EmptyState, InlineError, LoadIn, PageHeader, PageNav, SelectBar, SlidingTabs } from '../../../components';
 import { OptionSection, OptionSegmented } from '../../../components/optionsSheet';
@@ -9,6 +9,7 @@ import { useOrgList } from '../directory/useOrgList';
 import { usePendingNaChanges, useUpdateNaPolicyMutation } from './hook';
 import { NaPlaceCard } from './NaPlaceCard';
 import { withPending, type NaChange, type NaPlace, type PlaceKind } from './naPlace';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 const KINDS = ['department', 'store'] as const;
 const LOOK: Record<PlaceKind, { one: string; plural: string; noun: readonly [string, string]; icon: LucideIcon }> = {
@@ -30,8 +31,8 @@ const toPlaces = (rows: readonly Row[] | undefined): NaPlace[] => (rows ?? []).f
 }));
 
 export const ChecklistNaPage = () => {
-  const [kind, setKind] = useState<PlaceKind>('department');
-  const [rule, setRule] = useState<RuleFilter>('all');
+  const [kind, setKind] = useKeptOnBack<PlaceKind>('kind', 'department');
+  const [rule, setRule] = useKeptOnBack<RuleFilter>('rule', 'all');
   const departments = useDepartmentsQuery();
   const stores = useStoresQuery();
   const { mutate, isPending: saving } = useUpdateNaPolicyMutation();

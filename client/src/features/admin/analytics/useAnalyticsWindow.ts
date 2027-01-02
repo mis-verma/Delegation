@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import type { DateRangeValue } from '../../../components';
 import type { GroupBy } from './GroupByControl';
@@ -9,6 +9,7 @@ import { useOrgToday } from '../../checklist/useOrgToday';
 
 const DEFAULT_GROUP_BY: GroupBy = 'week';
 const MAX_SPAN_DAYS = 366;
+const STEPPED_IN = { steppedIn: true };
 
 const capFrom = (from: Date, to: Date): Date => {
   const earliest = new Date(to.getFullYear(), to.getMonth(), to.getDate() - (MAX_SPAN_DAYS - 1));
@@ -18,20 +19,36 @@ const capFrom = (from: Date, to: Date): Date => {
 const parseGroupBy = (value: string | null): GroupBy =>
   value === 'day' || value === 'week' || value === 'month' || value === 'year' ? value : DEFAULT_GROUP_BY;
 
+type SearchPatch = Record<string, string | null>;
+
+/** A filter replaces the address. `step` is for opening something: Back returns from it. */
 export const useSearchPatch = () => {
   const navigate = useNavigate();
   return useCallback(
-    (patch: Record<string, string | null>) => {
-      const next = new URLSearchParams(window.location.search);
+    (patch: SearchPatch, { step = false }: { step?: boolean } = {}) => {
+      const before = new URLSearchParams(window.location.search);
+      const next = new URLSearchParams(before);
       for (const [key, value] of Object.entries(patch)) {
         if (value == null || value === '') next.delete(key);
         else next.set(key, value);
       }
       const search = next.toString();
-      navigate({ search: search ? `?${search}` : '' }, { replace: true, preventScrollReset: true });
+      if (step && search === before.toString()) return;
+      navigate({ search: search ? `?${search}` : '' }, { replace: !step, preventScrollReset: true, state: step ? STEPPED_IN : undefined });
     },
     [navigate],
   );
+};
+
+/** For a page's own way out of something opened with `step`: the same as Back, unless a filter changed since. */
+export const useStepOut = () => {
+  const navigate = useNavigate();
+  const patch = useSearchPatch();
+  const steppedIn = (useLocation().state as typeof STEPPED_IN | null)?.steppedIn === true;
+  return useCallback((fallback: SearchPatch) => {
+    if (steppedIn) void navigate(-1);
+    else patch(fallback);
+  }, [navigate, patch, steppedIn]);
 };
 
 export const useAnalyticsWindow = () => {

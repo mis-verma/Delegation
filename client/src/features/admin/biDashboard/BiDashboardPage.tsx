@@ -9,7 +9,7 @@ import { exportTitle } from '../../../lib/exportTable';
 import { MODULE_LABEL } from '../../../lib/scoreLabels';
 import { ScoreReportMenu } from '../../scores/ScoreReportMenu';
 import { previousWindow } from '../analytics/bi/biTimeUtils';
-import { useAnalyticsWindow } from '../analytics/useAnalyticsWindow';
+import { useAnalyticsWindow, useStepOut } from '../analytics/useAnalyticsWindow';
 import { useOverviewScoreWindow } from '../analytics/useOverviewScores';
 import { BiApprovals } from './BiApprovals';
 import { BiKpis } from './BiKpis';
@@ -44,6 +44,7 @@ export const BiDashboardPage = () => {
   const teamView: TeamView = pinned ? 'person' : 'department';
 
   const { params, patch, range, windowFrom, windowTo, handleRange } = useAnalyticsWindow();
+  const stepOut = useStepOut();
   const win = useOverviewScoreWindow(windowFrom, windowTo);
   const prior = useMemo(() => (win ? previousWindow(win.from, win.to) : null), [win]);
 
@@ -104,10 +105,10 @@ export const BiDashboardPage = () => {
   const onFilter = useCallback((next: Partial<Record<BiFilterKey, string | null>>) => patch(next), [patch]);
   const onClear = useCallback(() => patch({ store: null, dept: null, person: null, module: null }), [patch]);
   const onModule = useCallback((m: BiModule) => patch({ module: m === 'all' ? null : m }), [patch]);
-  const pickStore = useCallback((id: string) => patch({ store: id, dept: null, person: null }), [patch]);
-  const pickDepartment = useCallback((id: string) => patch({ dept: id, person: null }), [patch]);
-  const pickPerson = useCallback((id: string) => patch({ person: id === personId ? null : id }), [patch, personId]);
-  const backToEveryone = useCallback(() => patch({ person: null }), [patch]);
+  const pickStore = useCallback((id: string) => patch({ store: id, dept: null, person: null }, { step: true }), [patch]);
+  const pickDepartment = useCallback((id: string) => patch({ dept: id, person: null }, { step: true }), [patch]);
+  const pickPerson = useCallback((id: string) => (id === personId ? stepOut({ person: null }) : patch({ person: id }, { step: true })), [patch, stepOut, personId]);
+  const backToEveryone = useCallback(() => stepOut({ person: null }), [stepOut]);
 
   return (
     // The cards follow the width this page really has, which the open or closed side menu changes.

@@ -579,7 +579,7 @@ export const ImageLightbox = ({ src, onClose, images, onChange, items, tools = f
     if (quarterTurns !== 0 && item) onRotate?.(item.src, quarterTurns);
   }, [item, onRotate]);
   const close = useCallback(() => { saveTurn(); onClose(); }, [saveTurn, onClose]);
-  useCloseOnBack(open, close);
+  useCloseOnBack(open, close, { enabled: true });
   const go = useCallback((step: number) => {
     if (!onChange || gallery.length < 2) return;
     const next = gallery[(index + step + gallery.length) % gallery.length];

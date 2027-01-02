@@ -15,6 +15,7 @@ import { useViewSwap } from '@/lib/useViewSwap';
 import { CARD_CLASS } from '@/components/card';
 import { STICKY_BAR } from '@/components/selectBar/stickyBar';
 import { cn } from '@/lib/utils';
+import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
 type LabelView = 'cards' | 'list';
 type Show = 'all' | 'used' | 'unused' | 'dupes';
@@ -72,8 +73,8 @@ export const LabelsPage = () => {
   const merge = useMergeTagsMutation();
   const [view, setView] = useState<LabelView>('cards');
   const { stageRef, swapView } = useViewSwap(view, setView);
-  const [show, setShow] = useState<Show>('all');
-  const [search, setSearch] = useState('');
+  const [show, setShow] = useKeptOnBack<Show>('show', 'all');
+  const [search, setSearch] = useKeptOnBack('search', '');
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState(EMPTY_PICK);
   const [editing, setEditing] = useState<Editing>(null);

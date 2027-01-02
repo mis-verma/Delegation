@@ -1,5 +1,6 @@
 import type { createBrowserRouter, RouterNavigateOptions, To } from 'react-router';
 import { slideBetween, type PageSlide } from './appNav';
+import { onPopupStep } from './useCloseOnBack';
 
 type Router = ReturnType<typeof createBrowserRouter>;
 
@@ -10,6 +11,14 @@ const OPEN_LAYER = '[role="dialog"]:not([inert], [data-state="closed"])';
 
 /** Set only when the page itself has to play the slide: the browser's own page transition was not used. */
 let ownSlide: PageSlide | null = null;
+
+/** A page opened from a popup takes the popup's step in history, so one Back returns to the page under it, not two. */
+export const leaveFromPopups = (router: Router) => {
+  const navigate = router.navigate as (to: To | number | null, opts?: RouterNavigateOptions) => Promise<void>;
+  const go = (to: To | number | null, opts?: RouterNavigateOptions) =>
+    navigate(to, typeof to !== 'number' && onPopupStep() ? { ...opts, replace: true } : opts);
+  router.navigate = go as Router['navigate'];
+};
 
 /**
  * Keeps the browser's own page transition for phones, where two pages slide past each other. It makes React build the new

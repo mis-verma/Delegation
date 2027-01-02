@@ -60,7 +60,7 @@ export const DirectoryPage = () => {
   const isAdmin = user?.role === 'ADMIN';
   // The other tabs are fetched while nothing else is going on, so switching to one shows it at once.
   useEffect(() => (isAdmin ? preloadWhenIdle(loadCategories, loadRoles, loadSettings) : undefined), [isAdmin]);
-  const setTab = (next: TabValue) => setSearchParams(new URLSearchParams({ tab: next }), { replace: true });
+  const setTab = (next: TabValue) => setSearchParams(new URLSearchParams({ tab: next }));
 
   return (
     <div className="flex flex-col gap-3 sm:gap-5 w-full">

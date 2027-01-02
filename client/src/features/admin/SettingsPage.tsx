@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
-import { useSearchParams, useBlocker } from 'react-router';
+import { useLocation, useSearchParams, useBlocker } from 'react-router';
+import { historySettled } from '../../lib/historyBack';
 import { useForm, FormProvider, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Settings as SettingsIcon, Building2, Upload, Bell, KeyRound, Database, CircleDot, type LucideIcon } from 'lucide-react';
@@ -47,6 +48,7 @@ export const SettingsPage = () => {
   const { data: settings, isPending, isError, refetch } = useSettingsQuery();
   const confirm = useConfirm();
   const mutation = useUpdateSettingsMutation();
+  const { pathname } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const visibleKeys = SECTION_KEYS.filter((key) => isAdmin || !SECTIONS[key].adminOnly);
@@ -54,14 +56,12 @@ export const SettingsPage = () => {
   const active = visibleKeys.find((key) => key === requested) ?? visibleKeys[0];
 
   const selectSection = (key: SectionKey) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set('section', key);
-        return next;
-      },
-      { replace: true },
-    );
+    if (key === active) return;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('section', key);
+      return next;
+    });
   };
 
   const methods = useForm<SettingsFields>({ resolver: zodResolver(settingsSchema) });
@@ -79,14 +79,26 @@ export const SettingsPage = () => {
   const blocker = useBlocker(({ currentLocation, nextLocation }) => isDirty && currentLocation.pathname !== nextLocation.pathname);
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    void confirm({
-      title: 'Leave without saving?',
-      description: 'Your changes to Settings have not been saved.',
-      confirmLabel: 'Leave',
-      cancelLabel: 'Stay',
-      variant: 'danger',
-    }).then((leave) => (leave ? blocker.proceed() : blocker.reset()));
-  }, [blocker, confirm]);
+    let cancelled = false;
+    void (async () => {
+      await historySettled(pathname);
+      if (cancelled) return;
+      const leave = await confirm({
+        title: 'Leave without saving?',
+        description: 'Your changes to Settings have not been saved.',
+        confirmLabel: 'Leave',
+        cancelLabel: 'Stay',
+        variant: 'danger',
+      });
+      if (cancelled) return;
+      if (!leave) return blocker.reset();
+      await historySettled(pathname);
+      blocker.proceed();
+    })();
+    return () => { cancelled = true; };
+    // Asked once per blocked move: only its state says a new one began.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocker.state]);
   useEffect(() => {
     if (!isDirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();

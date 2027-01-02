@@ -15,7 +15,7 @@ export const RolesPage = () => {
     if (next === 'guide') out.set('pane', next);
     else out.delete('pane');
     return out;
-  }, { replace: true });
+  });
 
   const tabs = <PeriodTabControl value={tab} options={TABS} labels={TAB_LABELS} onChange={setTab} fill="phone" className="max-sm:basis-full" />;
 

@@ -8,6 +8,7 @@ interface SheetEntry {
   idx: number | null;
   href: string;
   closing: boolean;
+  staysOpen: boolean;
   onBack: () => unknown;
 }
 
@@ -17,7 +18,6 @@ const sheets: SheetEntry[] = [];
 const pendingRemoval = new Map<string, number | null>();
 let ownPops = 0;
 let flushScheduled = false;
-let listening = false;
 let activeRouter: DataRouter | null = null;
 let seq = 0;
 
@@ -30,6 +30,12 @@ const pushEntry = (id: string): number | null => {
   const idx = typeof state?.idx === 'number' ? state.idx + 1 : null;
   window.history.pushState({ ...state, ...(idx !== null ? { idx } : {}), [KEY]: id }, '');
   return idx;
+};
+
+/** Whether the current history step belongs to a popup that closes when something in it is opened. */
+export const onPopupStep = () => {
+  const id = readState()?.[KEY];
+  return !!id && !sheets.some((s) => s.id === id && s.staysOpen);
 };
 
 const liveSheets = () => sheets.filter((s) => !s.closing);
@@ -65,11 +71,9 @@ const onPopState = (e: PopStateEvent) => {
   }
 };
 
-const ensureListener = () => {
-  if (listening) return;
-  listening = true;
-  window.addEventListener('popstate', onPopState, true);
-};
+// Added as the app loads, before the router adds its own. The window calls these in the order they were added, capture or
+// not, so a later one could not keep a popup's own step from the router, which would drop an unsaved changes question.
+if (typeof window !== 'undefined') window.addEventListener('popstate', onPopState, true);
 
 const routerBusy = () => !!activeRouter && activeRouter.state.navigation.state !== 'idle';
 
@@ -104,6 +108,8 @@ const PHONE_QUERY = '(max-width: 767px)';
 
 export interface UseCloseOnBackOptions {
   enabled?: boolean;
+  /** Opening something inside it moves on inside it, such as a full screen view. */
+  staysOpen?: boolean;
 }
 
 export function useCloseOnBack(open: boolean, onBack: () => unknown, options: UseCloseOnBackOptions = {}) {
@@ -114,13 +120,13 @@ export function useCloseOnBack(open: boolean, onBack: () => unknown, options: Us
 
   const router = useContext(UNSAFE_DataRouterContext)?.router ?? null;
   const enabledOpt = options.enabled;
+  const staysOpen = options.staysOpen ?? false;
 
   useEffect(() => {
     if (!open) return;
     if (enabledOpt === false) return;
     if (enabledOpt === undefined && !window.matchMedia(PHONE_QUERY).matches) return;
     if (router) activeRouter = router;
-    ensureListener();
 
     seq += 1;
     const id = `s${Date.now().toString(36)}${seq}`;
@@ -135,7 +141,7 @@ export function useCloseOnBack(open: boolean, onBack: () => unknown, options: Us
       idx = pushEntry(id);
     }
 
-    const entry: SheetEntry = { id, idx, href: window.location.href, closing: false, onBack: () => onBackRef.current() };
+    const entry: SheetEntry = { id, idx, href: window.location.href, closing: false, staysOpen, onBack: () => onBackRef.current() };
     sheets.push(entry);
 
     return () => {
@@ -145,5 +151,5 @@ export function useCloseOnBack(open: boolean, onBack: () => unknown, options: Us
       pendingRemoval.set(id, entry.idx);
       scheduleFlush();
     };
-  }, [open, enabledOpt, router]);
+  }, [open, enabledOpt, staysOpen, router]);
 }
