@@ -395,6 +395,20 @@ export type ApprovalResponsesPage = {
   meta: ChecklistInstancePage & { checklist: { name: string; storeName: string } | null; counts: ResponseCounts };
 };
 
+/** One response in a day's report. `day` is the day it is filed under. */
+export type DayReportRun = ChecklistInstance & { day: string; assigneeNames: string[] };
+
+export type DayReport = {
+  checklist: { name: string; storeName: string } | null;
+  /** Every day with a response this person may see, latest first. */
+  days: { day: string; responses: number }[];
+  from: string | null;
+  to: string | null;
+  /** All the responses in those days. `runs` holds the first of them when there are very many. */
+  total: number;
+  runs: DayReportRun[];
+};
+
 export type ChecklistInstanceSummary = {
   total: number;
   completed: number;
@@ -725,6 +739,11 @@ export const checklistInstanceApi = {
   getApprovalResponses: (definitionId: string, query: PageParams & { storeId: string; days: number; status?: ApprovalResponseStatus }) =>
     apiFetch<{ success: boolean } & ApprovalResponsesPage>(`/checklist-instances/approvals/checklists/${definitionId}${buildQuery(query)}`)
       .then((r) => ({ ...r, data: r.data.map((run) => ({ ...normalizeInstance(run), canDecide: run.canDecide })) })),
+
+  /** What everyone sent in for a checklist or audit at a store on these days, or on the latest day with a response. */
+  getDayReport: (definitionId: string, query: { storeId: string; from?: string; to?: string }) =>
+    apiFetch<ApiResponse<DayReport>>(`/checklist-instances/day-report/${definitionId}${buildQuery(query)}`)
+      .then(({ data }) => ({ ...data, runs: data.runs.map((run) => ({ ...normalizeInstance(run), day: run.day, assigneeNames: run.assigneeNames })) })),
 
   setItemDone: (itemId: string, isDone: boolean, values?: {
     numericValue?: number;

@@ -20,6 +20,8 @@ checklistInstanceRouter.get("/pending-verification", checklistInstanceController
 // Open to everyone who signs in, like the waiting list: each person sees only the runs they approve or look after.
 checklistInstanceRouter.get("/approvals/checklists", checklistInstanceController.approvalBoard)
 checklistInstanceRouter.get("/approvals/checklists/:definitionId", checklistInstanceController.approvalResponses)
+// Open to everyone who signs in: it holds only the responses the person may open one by one.
+checklistInstanceRouter.get("/day-report/:definitionId", checklistInstanceController.dayReport)
 checklistInstanceRouter.get("/pending-approval-preview", checklistInstanceController.pendingApprovalPreview)
 checklistInstanceRouter.get("/decisions", requireRole("ADMIN", "PC", "MANAGER", "SENIOR"), checklistInstanceController.decisions)
 checklistInstanceRouter.get("/missed", requireRole("ADMIN", "PC"), checklistInstanceController.missedRuns)

@@ -55,6 +55,7 @@ import {
   DirectoryPage,
   ReportsPage,
   ChecklistSubmissionsPage,
+  DayReportPage,
   SubmissionReportPage,
   SubmissionsPrintPage,
   TatLegReportPage,
@@ -244,6 +245,8 @@ const router = createBrowserRouter([
     element: <ProtectedRoute />,
     errorElement: <MyErrorBoundary />,
     children: [
+      // Open to everyone who signs in: the server sends only the responses the person may open.
+      { path: '/checklists/day-report/:definitionId', element: <Suspense fallback={<RouteFallback />}><DayReportPage /></Suspense> },
       {
         // A document page with no app chrome, so it prints cleanly on A4.
         element: <PcDeskRoute />,

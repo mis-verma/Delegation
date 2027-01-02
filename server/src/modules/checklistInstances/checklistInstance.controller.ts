@@ -3,6 +3,7 @@ import { checklistInstanceService, type InstanceRecurrence, type InstanceVerific
 import { setChecklistInstanceItemDoneSchema, verifyChecklistInstanceSchema, sendBackChecklistInstanceSchema, revokeChecklistInstanceSchema, waiveChecklistItemSchema, completeAllChecklistSchema, snoozeAlarmSchema, raiseChecklistTicketSchema, checklistInstanceComplianceReportQuerySchema, checklistInstanceByStoreReportQuerySchema, checklistInstanceScoreRunsQuerySchema, listChecklistInstancesQuerySchema, listPendingVerificationQuerySchema, approvalBoardQuerySchema, approvalResponsesQuerySchema, periodReportQuerySchema, decisionsQuerySchema, summaryQuerySchema, testRunPreviewSchema, testRunDeleteSchema, testRunPeopleSchema, testRunChecklistsSchema, missedRunsQuerySchema, deleteRunSchema, recycledRunsQuerySchema } from "./checklistInstance.validation.js"
 import { dayRange, deleteRun, deleteTestRuns, peopleForCleanup, previewTestRuns, runChecklistsForCleanup, restoreRun, listRecycledRuns, purgeRun } from "./checklistRunDeletion.js"
 import { approvalBoard, approvalResponses } from "./checklistApprovalBoard.js"
+import { dayReport, dayReportQuerySchema } from "./checklistDayReport.js"
 import { missedRuns } from "./checklistMissedList.js"
 import { cancelSnooze, myRingingAlarms, snoozeAlarm } from "./checklistAlarm.js"
 import { dueDatesQuerySchema, myDueDates } from "./checklistDueDates.js"
@@ -100,6 +101,11 @@ export const checklistInstanceController = {
     approvalResponses: asyncHandler(async (req: Request, res: Response) => {
         const query = approvalResponsesQuerySchema.parse(req.query)
         res.json({ success: true, ...(await approvalResponses(req.user!, routeParam(req, "definitionId"), query)) })
+    }),
+
+    dayReport: asyncHandler(async (req: Request, res: Response) => {
+        const data = await dayReport(req.user!, routeParam(req, "definitionId"), dayReportQuerySchema.parse(req.query))
+        res.json({ success: true, data })
     }),
 
     auditRuns: asyncHandler(async (req: Request, res: Response) => {

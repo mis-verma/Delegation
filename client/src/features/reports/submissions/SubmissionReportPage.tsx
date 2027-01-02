@@ -1,63 +1,26 @@
-import { useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { useParams } from 'react-router';
-import { ArrowLeft, CalendarDays, CheckCircle2, CircleDashed, CircleDot, FileDown, Hash, MinusCircle, ShieldAlert, ShieldCheck, Store as StoreIcon, UserRound, XCircle, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, CalendarDays, FileDown, Hash, ShieldAlert, Store as StoreIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { BrandLogo, Button, EmptyState, InlineError, Skeleton, ThumbImage } from '../../../components';
+import { BrandLogo, Button, EmptyState, InlineError, Skeleton } from '../../../components';
 import { useGoBack } from '../../../lib/historyBack';
-import { UPLOADS_BASE } from '../../../lib/uploadsBase';
 import { useChecklistInstanceQuery } from '../../checklist/hook';
-import { answerTextFor } from '../../checklist/questionTypes/model';
 import { complianceToneClass } from '../../checklist/checklistDisplay';
 import { answerVerdict } from '../../checklist/checklistCompliance';
-import { isPointsScored, markStateOf, marksText, scoresOf } from '../../checklist/pointsScore';
+import { isPointsScored, marksText, scoresOf } from '../../checklist/pointsScore';
 import { AuditRunContext } from '../../checklist/instance/itemNumber';
-import { photoTimeText } from '../../checklist/instance/answerTimes';
-import { ItemMark } from '../../checklist/instance/ItemMark';
-import type { ChecklistInstance, ChecklistInstanceItem } from '../../../api/checklistInstances';
+import type { ChecklistInstance } from '../../../api/checklistInstances';
 import { SubmissionStatusTag } from './SubmissionsTable';
-import { ComplianceBar, ReportBadge, type BadgeTone } from './ReportBadge';
+import { Answers, MarksCut } from './ReportAnswers';
+import { ScoreRing } from './ScoreRing';
+import { BLOCK, SECTION_TITLE, pctText } from './reportClasses';
+import { ComplianceBar, ReportBadge } from './ReportBadge';
 import { formatDateTime, formatRunPeriod, shortSubmissionId } from './submissionFormat';
 import { usePrintInLightTheme } from './usePrintInLightTheme';
-import { outcomeLabel, buildReport, itemOutcome, startedAtOf, type ItemOutcome, type ReportSection, type ReportTally } from './submissionReport';
+import { outcomeLabel, buildReport, startedAtOf, type ReportSection, type ReportTally } from './submissionReport';
 import { CARD_CLASS, CARD_INSET_CLASS } from '@/components/card';
 
 type RunLabels = { storeName?: string | null; assigneeNames?: string[] };
-
-const OUTCOME_LOOK: Record<ItemOutcome, { tone: BadgeTone; icon: LucideIcon }> = {
-  compliant: { tone: 'good', icon: CheckCircle2 },
-  not_compliant: { tone: 'bad', icon: XCircle },
-  na: { tone: 'muted', icon: MinusCircle },
-  waived: { tone: 'info', icon: ShieldCheck },
-  answered: { tone: 'plain', icon: CircleDot },
-  open: { tone: 'plain', icon: CircleDashed },
-};
-
-const SECTION_TITLE = 't-card font-display font-bold uppercase tracking-wide text-text-secondary break-after-avoid';
-const BLOCK = 'flex flex-col gap-2 break-inside-avoid-page';
-
-const pctText = (value: number | null) => (value === null ? '-' : `${value}%`);
-const ringTone = (pct: number) => (pct >= 90 ? 'text-success' : pct >= 70 ? 'text-warning' : 'text-danger');
-
-/** A static ring, so a print never catches it mid-animation. */
-const ScoreRing = ({ pct, label }: { pct: number | null; label: string }) => {
-  const r = 30;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="flex items-center gap-3">
-      <svg viewBox="0 0 72 72" className="size-14 shrink-0 -rotate-90 sm:size-18 print:size-18" role="img" aria-label={`${label} ${pctText(pct)}`}>
-        <circle cx="36" cy="36" r={r} fill="none" strokeWidth="7" className="stroke-border" />
-        {pct !== null && (
-          <circle cx="36" cy="36" r={r} fill="none" strokeWidth="7" strokeLinecap="round" stroke="currentColor"
-            strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(100, pct)) / 100)} className={ringTone(pct)} />
-        )}
-      </svg>
-      <div className="flex flex-col gap-0.5">
-        <span className={cn('t-stat font-figure font-extrabold tabular-nums leading-none', pct === null ? 'text-text-muted' : complianceToneClass(pct))}>{pctText(pct)}</span>
-        <span className="t-meta font-display font-semibold text-text-muted">{label}</span>
-      </div>
-    </div>
-  );
-};
 
 const Detail = ({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) => (
   <div className={cn('flex min-w-0 flex-col gap-0.5', wide && 'col-span-full')}>
@@ -166,125 +129,6 @@ const SectionSummary = ({ sections, points }: { sections: ReportSection[]; point
     </div>
   </section>
 );
-
-const NOTE_TONE = {
-  plain: 'border-border bg-surface-hover/50 text-text-secondary',
-  bad: 'border-danger/50 bg-danger/5 text-danger',
-  info: 'border-vivid-blue/50 bg-vivid-blue/5 text-vivid-blue-text',
-};
-
-const Note = ({ label, children, tone = 'plain' }: { label: string; children: ReactNode; tone?: keyof typeof NOTE_TONE }) => (
-  <p className={cn('rounded-r-md border-l-2 px-2 py-1 t-meta', NOTE_TONE[tone])}>
-    <span className="font-semibold">{label}: </span>
-    {children}
-  </p>
-);
-
-const photosOf = (item: ChecklistInstanceItem) => [
-  ...item.images,
-  ...item.submissions.flatMap((s) => s.images),
-].filter((img) => !img.mimeType.startsWith('video/'));
-
-const QuestionRow = ({ item, number }: { item: ChecklistInstanceItem; number: number }) => {
-  const audit = useContext(AuditRunContext);
-  const outcome = itemOutcome(item, audit);
-  const look = OUTCOME_LOOK[outcome];
-  const answer = item.isNotApplicable ? null : answerTextFor(item);
-  const photos = photosOf(item);
-  return (
-    <li className="flex items-start gap-2 border-b border-border/50 py-2.5 last:border-b-0 break-inside-avoid">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-hover t-meta font-display font-bold tabular-nums text-text-secondary">{number}</span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:justify-between sm:gap-3">
-          <p className="min-w-0 t-card font-display font-semibold leading-snug text-pretty! text-text sm:flex-1">{item.label}</p>
-          <span className="flex shrink-0 flex-wrap items-center gap-1.5">
-            {item.isCritical && <ReportBadge tone="plain" icon={ShieldAlert} label="Critical" className="text-danger ring-danger/50" />}
-            <ReportBadge tone={look.tone} icon={look.icon} label={outcomeLabel(outcome, audit)} />
-            <ItemMark item={item} />
-          </span>
-        </div>
-        {answer && <p className="text-sm font-medium text-text">{answer}</p>}
-        {(item.remarks || item.waivedAt || item.sendBackNote || item.reviewRemark) && (
-          <div className="flex flex-col gap-1">
-            {item.remarks && <Note label={item.isNotApplicable ? 'N/A reason' : 'Remarks'}>{item.remarks}</Note>}
-            {item.waivedAt && <Note label="Waived" tone="info">{item.waiveReason || 'By a reviewer'}</Note>}
-            {item.sendBackNote && <Note label={`Sent back${item.sendBackCount > 1 ? ` ${item.sendBackCount} times` : ''}`} tone="bad">{item.sendBackNote}</Note>}
-            {item.reviewRemark && <Note label="Reviewer">{item.reviewRemark}</Note>}
-          </div>
-        )}
-        {photos.length > 0 && (
-          <ul aria-label="Photos" className="flex flex-wrap gap-2">
-            {photos.map((img) => (
-              <li key={img.id}>
-                <a href={`${UPLOADS_BASE}${img.url}`} target="_blank" rel="noreferrer" className="block rounded-lg outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-primary-500/40">
-                  <ThumbImage
-                    src={`${UPLOADS_BASE}${img.url}`}
-                    alt={`Photo for: ${item.label}`}
-                    width={320}
-                    loading="eager"
-                    className="size-20 rounded-lg border border-border/60 object-cover print:size-24"
-                  />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        {(item.completedByName || item.completedAt) && (
-          <p className="flex items-start gap-1.5 t-meta text-text-muted">
-            <span className="flex h-lh shrink-0 items-center"><UserRound className="size-3.5" aria-hidden="true" /></span>
-            {[item.completedByName, item.completedAt && formatDateTime(item.completedAt), photoTimeText(item)].filter(Boolean).join(' · ')}
-          </p>
-        )}
-      </div>
-    </li>
-  );
-};
-
-/** The questions that lost marks, by the number they carry under Answers. */
-const MarksCut = ({ sections }: { sections: ReportSection[] }) => {
-  const cut = sections.flatMap((s) => s.items).map((item, i) => ({ item, number: i + 1 })).filter(({ item }) => markStateOf(item) === 'cut');
-  if (cut.length === 0) return null;
-  return (
-    <section aria-labelledby="report-cut" className={BLOCK}>
-      <h2 id="report-cut" className={SECTION_TITLE}>Marks cut</h2>
-      <ol className="flex flex-col divide-y divide-border/50 rounded-xl border border-border/60 px-3">
-        {cut.map(({ item, number }) => (
-          <li key={item.id} className="flex items-center gap-2 py-2 break-inside-avoid">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-danger t-meta font-display font-bold tabular-nums text-white">{number}</span>
-            <span className="min-w-0 flex-1 t-card text-text">{item.label}</span>
-            <ItemMark item={item} detailed />
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-};
-
-const Answers = ({ sections, points }: { sections: ReportSection[]; points: boolean }) => {
-  const firstNumber = sections.reduce<number[]>((starts, _s, i) => [...starts, i === 0 ? 1 : starts[i - 1] + sections[i - 1].items.length], []);
-  return (
-    <section aria-labelledby="report-answers" className="flex flex-col gap-3">
-      <h2 id="report-answers" className={SECTION_TITLE}>Answers</h2>
-      {sections.map((s, si) => (
-        <div key={s.key} className="flex flex-col overflow-hidden rounded-xl border border-border/60 print:overflow-visible">
-          {sections.length > 1 && (
-            <h3 className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-surface-hover/60 px-3 py-2 break-after-avoid">
-              <span className="t-card font-display font-bold text-text">{s.label}</span>
-              <span className="flex flex-wrap items-center gap-1.5">
-                {s.compliant > 0 && <ReportBadge tone="good" label={points ? `${s.compliant} got marks` : `${s.compliant} compliant`} />}
-                {s.notCompliant > 0 && <ReportBadge tone="bad" label={points ? `${s.notCompliant} cut` : `${s.notCompliant} not`} />}
-                {s.notApplicable > 0 && <ReportBadge tone="muted" label={`${s.notApplicable} N/A`} />}
-              </span>
-            </h3>
-          )}
-          <ol className="flex flex-col px-3">
-            {s.items.map((item, i) => <QuestionRow key={item.id} item={item} number={firstNumber[si] + i} />)}
-          </ol>
-        </div>
-      ))}
-    </section>
-  );
-};
 
 const Report = ({ run }: { run: ChecklistInstance & RunLabels }) => {
   const points = isPointsScored(run);

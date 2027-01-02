@@ -35,6 +35,7 @@ export const LabelsPage = lazyPage(() => import('./features/admin/labels').then(
 export const DirectoryPage = lazyPage(() => import('./features/admin/directory').then((m) => m.DirectoryPage));
 export const ReportsPage = lazyPage(() => import('./features/reports').then((m) => m.ReportsPage));
 export const ChecklistSubmissionsPage = lazyPage(() => import('./features/reports/submissions/ChecklistSubmissionsPage').then((m) => m.ChecklistSubmissionsPage));
+export const DayReportPage = lazyPage(() => import('./features/reports/submissions/DayReportPage').then((m) => m.DayReportPage));
 export const SubmissionReportPage = lazyPage(() => import('./features/reports/submissions/SubmissionReportPage').then((m) => m.SubmissionReportPage));
 export const SubmissionsPrintPage = lazyPage(() => import('./features/reports/submissions/SubmissionsPrintPage').then((m) => m.SubmissionsPrintPage));
 export const TatLegReportPage = lazyPage(() => import('./features/tickets/reports/TatLegReportPage').then((m) => m.TatLegReportPage));

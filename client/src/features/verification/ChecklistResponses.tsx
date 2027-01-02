@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { ArrowLeft, Inbox } from 'lucide-react';
+import { ArrowLeft, FileDown, Inbox } from 'lucide-react';
 import { Button, InlineError } from '../../components';
 import { setHeaderBack } from '../../components/layout/headerBack';
 import type { ApprovalBoardEntry, ApprovalResponse, ApprovalResponseStatus } from '../../api/checklistInstances';
@@ -10,12 +10,13 @@ import { useGoBack } from '../../lib/historyBack';
 import { useIsPhone } from '../../lib/useMediaQuery';
 import { entryKey } from '../checklist/storeBoard/groupStores';
 import { StoreSwitch } from '../checklist/storeBoard/StoreSwitch';
+import { dayReportPath } from '../reports/submissions/dayReport';
 import { PhoneCountPills } from '../tasks/phone/PhoneCountPills';
 import { PhoneEmpty } from '../tasks/phone/PhoneEmpty';
 import { PhoneListSection, PhoneListSkeleton } from '../tasks/phone/PhoneListRow';
 import { useOpenRecord } from '../workPage/useOpenRecord';
 import { SplitView, WorkPage } from '../workPage/WorkPage';
-import { WorkToolbar } from '../workPage/WorkToolbar';
+import { ToolbarButton, WorkToolbar } from '../workPage/WorkToolbar';
 import { countsAfter, responsesPath } from './approvalBoard';
 import { seesMissedRuns } from './missedRuns';
 import { runWork } from './queue/queueWork';
@@ -163,6 +164,8 @@ const StoreResponses = ({ definitionId, storeId }: StoreResponsesProps) => {
     return () => setHeaderBack(null);
   }, [goBack, name, setSearching]);
 
+  const hasResponses = counts.all > 0;
+  const openPdf = () => void navigate(dayReportPath({ definitionId, storeId }));
   const searchBox = { value: search, onChange: setSearch, label: 'Search by person', placeholder: 'Search people' };
   const pills = <PhoneCountPills fit={isPhone} label="Show responses" items={seesMissed ? [...PILLS, MISSED_PILL] : PILLS} counts={counts} countsReady={!!meta || !!known} active={pill} onPick={pickPill} />;
 
@@ -180,6 +183,7 @@ const StoreResponses = ({ definitionId, storeId }: StoreResponsesProps) => {
             </div>
           )}
           search={searchBox}
+          actions={hasResponses && <ToolbarButton label="PDF with answers and photos, day by day" text="PDF" icon={FileDown} onClick={openPdf} />}
         />
       )}
 
@@ -201,6 +205,12 @@ const StoreResponses = ({ definitionId, storeId }: StoreResponsesProps) => {
       >
         {stores && stores.length > 1 && <StoreSwitch stores={stores} value={entryKey({ definitionId, storeId })} onPick={openStore} />}
         {pills}
+        {isPhone && hasResponses && (
+          <Button variant="ghost" size="sm" className="-my-1 self-end pointer-coarse:h-11" onClick={openPdf}>
+            <FileDown aria-hidden="true" />
+            PDF with photos, day by day
+          </Button>
+        )}
         {isPending && storeId ? <PhoneListSkeleton label="Loading responses" /> : isError && !data ? (
           <InlineError message="We couldn't load the responses. Check your connection and try again." onRetry={() => void refetch()} />
         ) : shown.length === 0 && !isPlaceholderData ? (

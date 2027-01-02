@@ -9,6 +9,7 @@ import { exportTitle } from '../../../lib/exportTable';
 import { useGoBack } from '../../../lib/historyBack';
 import { useViewSwap } from '../../../lib/useViewSwap';
 import type { AuditBoardEntry, AuditRunsFilter, ChecklistInstanceStatus } from '../../../api/checklistInstances';
+import { dayReportPath } from '../../reports/submissions/dayReport';
 import { BACK_BUTTON } from '../../verification/rowParts';
 import { useAuditBoardQuery, useAuditRunsQuery } from '../hook';
 import { entryKey } from '../storeBoard/groupStores';
@@ -93,6 +94,7 @@ export const AuditDates = () => {
             getRows={() => auditExportRows(filter, storeNames, peopleNames)}
             disabled={!data?.meta.total || pending}
             iconOnly
+            pdf={figures?.finished ? { hint: 'Answers and photos, day by day', onSelect: () => void navigate(dayReportPath({ definitionId, storeId })) } : undefined}
           />
         </div>
       </div>

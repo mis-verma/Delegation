@@ -26,7 +26,7 @@ export type ResponseCounts = ApprovalCounts & { missed: number }
 const RESPONDED = ["PENDING_APPROVAL", "APPROVED", "REJECTED"] as const
 
 /** Every run this person may open because they approve it or look after its people: the same rule as assertCanView. */
-const viewScope = async (user: AccessTokenPayload): Promise<SQL | undefined> => {
+export const viewScope = async (user: AccessTokenPayload): Promise<SQL | undefined> => {
     const covers = await approvalCoverService.activeCoversFor(user.sub)
     const everyRun = [user, ...covers].some((person) => isAdminOrPc(person.role)) || user.role === "APPROVAL_MANAGER"
     if (everyRun) return undefined
