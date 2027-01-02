@@ -36,6 +36,7 @@ PageNav,
 useConfirm,
 } from "../../../components";
 import { useViewSwap } from '@/lib/useViewSwap';
+import { changeUrlParams } from '@/lib/changeUrlParams';
 
 type SortKey = "name" | "members";
 const SORT_LABEL: Record<SortKey, string> = { name: "Name A-Z", members: "Members, most first" };
@@ -49,6 +50,9 @@ const departmentsText = (list: readonly Department[]) => {
 const subsText = (n: number) => `${n} ${n === 1 ? 'sub-department' : 'sub-departments'}`;
 /** The full name carries the store, so "rohru sales" finds Sales in Rohru. */
 const matches = (d: Department, needle: string) => matchesTerms(d.name.toLowerCase(), searchTerms(needle));
+
+/** The same small cards as Users and Stores, as a divided list on a phone. */
+const DEPARTMENT_GRID = 'sm:grid sm:grid-cols-[repeat(auto-fill,minmax(max(13rem,(100%-3.1rem)/5),1fr))] sm:gap-3';
 
 const NO_FACES: Face[] = [];
 
@@ -75,12 +79,10 @@ export const DepartmentList = () => {
   const { data: allDepartments, isPending, isError, refetch } = useDepartmentsQuery();
   const { data: stores, isPending: storesPending, isError: storesError, refetch: refetchStores } = useStoresQuery();
   const storeId = searchParams.get('store') ?? '';
-  const setStoreId = useCallback((next: string) => setSearchParams((prev) => {
-    const params = new URLSearchParams(prev);
+  const setStoreId = useCallback((next: string) => changeUrlParams(setSearchParams, (params) => {
     if (next) params.set('store', next);
     else params.delete('store');
-    return params;
-  }, { replace: true }), [setSearchParams]);
+  }), [setSearchParams]);
   const departments = useMemo(
     () => (allDepartments ?? []).filter((d) => !storeId || d.storeId === storeId),
     [allDepartments, storeId],
@@ -298,14 +300,14 @@ export const DepartmentList = () => {
             {inStore.length === 0 ? (
               <p className="px-3 py-4 t-meta text-text-muted sm:px-4">No departments here yet. Add the first one, like Sales or Accounts.</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-border/50 sm:grid sm:grid-cols-2 sm:gap-3 sm:divide-y-0 sm:p-3 xl:grid-cols-3">
+              <ul className={cn('flex flex-col divide-y divide-border/50', DEPARTMENT_GRID, 'sm:divide-y-0 sm:p-3')}>
                 {branches.map(({ department, subs }) => (
                   <li key={department.id} className={cn('grid min-w-0', subs.length > 0 && 'sm:col-span-full sm:gap-3')}>
                     {renderCard(department, departmentPath(department))}
                     {subs.length > 0 && (
                       <ul
                         aria-label={`Sub-departments of ${department.name}`}
-                        className="ml-7 flex flex-col divide-y divide-border/50 border-l-2 border-border sm:ml-5 sm:grid sm:grid-cols-2 sm:gap-3 sm:divide-y-0 sm:pl-4 xl:grid-cols-3"
+                        className={cn('ml-7 flex flex-col divide-y divide-border/50 border-l-2 border-border sm:ml-5', DEPARTMENT_GRID, 'sm:divide-y-0 sm:pl-4')}
                       >
                         {subs.map((sub) => <li key={sub.id} className="grid min-w-0">{renderCard(sub, sub.shortName)}</li>)}
                       </ul>

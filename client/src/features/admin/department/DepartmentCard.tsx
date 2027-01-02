@@ -2,11 +2,11 @@ import { memo } from 'react';
 import { Link } from 'react-router';
 import { Building2, CalendarOff, CircleOff, CirclePower, Crown, Network } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Avatar, AvatarStack, EntityCardActions, Skeleton, StatePill, badgeTone, formatWeekdays } from '../../../components';
+import { Avatar, EntityCardActions, Skeleton, StatePill, badgeTone, formatWeekdays } from '../../../components';
 import type { Department } from '../../../api/departments';
 import type { ExplorerRow } from '../../../api/scores';
 import { avatarColorClass } from '../../../lib/avatarColors';
-import { ScoreDial } from '../directory/orgScores';
+import { ScoreAction, ScoreDial } from '../directory/orgScores';
 import { peopleText, type PeopleCount } from '../orgCounts';
 import type { Face } from '../orgFaces';
 import { ReportsTo } from '../../departments/ReportsTo';
@@ -55,18 +55,18 @@ const HeadFact = ({ faces, department, className }: { faces: Face[]; department:
 export const DepartmentCard = memo(({
   department, title, people, faces, score, scoreWindow, busy, isDeleting, onToggleActive, onEdit, onDelete, onAddSub,
 }: DepartmentCardProps) => {
-  const team = faces?.filter((f) => !f.isHead) ?? [];
+  const scoreProps = { kind: 'department', id: department.id, name: department.name, row: score, ...scoreWindow } as const;
   return (
     <div
       className={cn(
-        'group relative flex min-w-0 flex-col px-3 py-2.5 transition-colors duration-150 ease-out hover:bg-surface-hover/60 sm:gap-3 sm:rounded-2xl sm:border sm:border-transparent sm:bg-surface sm:shadow-card sm:p-3 sm:hover:border-primary-300 sm:dark:hover:border-primary-500/50',
+        'group relative flex min-w-0 flex-col px-3 py-2.5 transition-colors duration-150 ease-out hover:bg-surface-hover/60 sm:gap-2 sm:rounded-2xl sm:border sm:border-transparent sm:bg-surface sm:shadow-card sm:p-3 sm:hover:border-primary-300 sm:dark:hover:border-primary-500/50',
         busy && 'pointer-events-none opacity-60',
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3 sm:items-start sm:gap-2.5">
         <span
           aria-hidden="true"
-          className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg text-white sm:size-11 sm:rounded-xl', department.isActive ? badgeTone(department.id).solid : 'bg-solid-muted')}
+          className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg text-white sm:size-10 sm:rounded-xl', department.isActive ? badgeTone(department.id).solid : 'bg-solid-muted')}
         >
           <Building2 className="size-4 sm:size-5" />
         </span>
@@ -76,7 +76,7 @@ export const DepartmentCard = memo(({
               viewTransition
               to={`?${new URLSearchParams({ tab: 'users', dept: department.id, status: 'active' }).toString()}`}
               className={cn(
-                'min-w-0 line-clamp-2 break-words t-card font-display font-bold leading-snug outline-none transition-colors duration-150 group-hover:text-primary-600 dark:group-hover:text-primary-400',
+                'min-w-0 line-clamp-2 break-words t-card font-display font-bold leading-snug outline-none sm:text-sm sm:leading-snug transition-colors duration-150 group-hover:text-primary-600 dark:group-hover:text-primary-400',
                 'after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500/50',
                 department.isActive ? 'text-text' : 'text-text-secondary',
               )}
@@ -99,8 +99,8 @@ export const DepartmentCard = memo(({
             )}
           </div>
         </div>
-        <div className="relative z-10 flex shrink-0 items-center gap-1">
-          {!department.reportsToId && <ScoreDial kind="department" id={department.id} name={department.name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />}
+        <div className="relative z-10 flex shrink-0 items-center gap-1 sm:-mr-2 sm:-mt-1.5">
+          {!department.reportsToId && <span className="sm:hidden"><ScoreDial {...scoreProps} /></span>}
           <EntityCardActions
             onEdit={() => onEdit(department)}
             onDelete={onDelete ? () => onDelete(department) : undefined}
@@ -111,12 +111,10 @@ export const DepartmentCard = memo(({
           />
         </div>
       </div>
-      {faces && (
-        <div className="flex min-w-0 items-center justify-between gap-3 t-meta text-text-muted mt-auto min-h-9 border-t border-border/50 pt-2 max-sm:hidden">
-          <HeadFact faces={faces} department={department} />
-          <AvatarStack people={team} max={3} size="xs" className="ml-auto shrink-0 -space-x-1" />
-        </div>
-      )}
+      <div className="mt-auto flex min-h-8 min-w-0 items-center gap-2 border-t border-border/50 pt-1.5 t-meta text-text-muted max-sm:hidden">
+        {faces && <HeadFact faces={faces} department={department} />}
+        {!department.reportsToId && <ScoreAction {...scoreProps} className="-mr-2 ml-auto h-8 shrink-0 rounded-md px-2 pointer-coarse:h-11" />}
+      </div>
     </div>
   );
 });

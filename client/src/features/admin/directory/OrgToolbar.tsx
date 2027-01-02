@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { CheckCircle2, CircleOff, ListFilter, Plus, X } from 'lucide-react';
+import { CheckCircle2, CircleOff, ListFilter, Plus } from 'lucide-react';
 import {
-  Button,
+  ClearFilters,
   CreateButton,
   Fab,
   SearchField,
@@ -68,6 +68,14 @@ export const OrgToolbar = <V extends string = DirectoryView>({
           className="basis-40 sm:basis-56 sm:max-w-sm"
         />
 
+        {/* In the row's own free space on a computer, so the list below stays where it was; under it on smaller screens. */}
+        {resultText && (
+          <div className="flex items-center gap-3 max-lg:order-last max-lg:basis-full">
+            <span aria-hidden className="t-meta font-display font-semibold tabular-nums text-text-secondary">{resultText}</span>
+            {activeCount > 0 && <ClearFilters onClick={onClearFilters} className="max-sm:ml-auto" />}
+          </div>
+        )}
+
         <div className="hidden sm:ml-auto sm:block">
           {views && <ViewToggle iconOnly tabs={views.tabs} value={views.value} onChange={views.onChange} storageKey={views.storageKey} />}
         </div>
@@ -92,15 +100,6 @@ export const OrgToolbar = <V extends string = DirectoryView>({
       </div>
 
       <span className="sr-only" aria-live="polite">{resultText ?? ''}</span>
-      {resultText && (
-        <div className="flex items-center gap-2">
-          <span aria-hidden className="t-meta font-display text-text-muted">{resultText}</span>
-          <Button variant="ghost" size="sm" onClick={onClearFilters} className="pointer-coarse:min-h-11">
-            <X className="size-3.5" aria-hidden />
-            Clear filters
-          </Button>
-        </div>
-      )}
     </div>
   );
 };

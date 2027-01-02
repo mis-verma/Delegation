@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 import type { EntityStatusFilterValue } from '../../components';
+import { changeUrlParams } from '../../lib/changeUrlParams';
 
 export const useUrlStatus = (): [EntityStatusFilterValue, (next: EntityStatusFilterValue) => void] => {
   const [params, setParams] = useSearchParams();
@@ -8,12 +9,10 @@ export const useUrlStatus = (): [EntityStatusFilterValue, (next: EntityStatusFil
   const value: EntityStatusFilterValue = raw === 'active' || raw === 'inactive' ? raw : 'all';
 
   const set = useCallback((next: EntityStatusFilterValue) => {
-    setParams((prev) => {
-      const out = new URLSearchParams(prev);
-      if (next === 'all') out.delete('status');
-      else out.set('status', next);
-      return out;
-    }, { replace: true });
+    changeUrlParams(setParams, (params) => {
+      if (next === 'all') params.delete('status');
+      else params.set('status', next);
+    });
   }, [setParams]);
 
   return [value, set];

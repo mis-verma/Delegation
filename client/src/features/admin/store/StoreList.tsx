@@ -9,7 +9,7 @@ import { DIRECTORY_VIEW_TABS, useDirectoryView } from '../directory/useDirectory
 import { useOrgList } from '../directory/useOrgList';
 import { useMonthScores } from '../directory/orgScoreData';
 import {
-COMPACT_GRID,
+SMALL_CARD_GRID,
 EmptyState,
 FormChunkFallback,
 FormLoadError,
@@ -144,7 +144,7 @@ export const StoreList = () => {
 
   const renderContent = () => {
     if (isPending) return showTable ? <OrgTableSkeleton /> : (
-      <div className={COMPACT_GRID}>
+      <div className={SMALL_CARD_GRID}>
         {Array.from({ length: SKELETON_COUNT }).map((_, i) => <StoreCardSkeleton key={i} />)}
       </div>
     );
@@ -190,7 +190,7 @@ export const StoreList = () => {
     }
 
     return (
-      <LoadIn className={COMPACT_GRID}>
+      <LoadIn className={SMALL_CARD_GRID}>
         {pageStores.map(s => {
           const count = memberCounts?.get(s.id);
           return (

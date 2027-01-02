@@ -11,6 +11,7 @@ import { ChoiceChip, ChoiceIcon, ChoiceWrap, OptionSection, OptionSelect } from 
 import { preloadWhenIdle } from '../../lib/preloadWhenIdle';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { usePicked } from '../../lib/usePicked';
+import { changeUrlParams } from '../../lib/changeUrlParams';
 import { OrgStatusSection, OrgTableSkeleton, OrgToolbar } from '../admin/directory/OrgToolbar';
 import { useOrgList } from '../admin/directory/useOrgList';
 import { PeriodTabControl } from '../dashboard/PeriodTabControl';
@@ -64,12 +65,10 @@ export const CategoryList = () => {
   const canSeeReport = user?.role === 'ADMIN' || user?.role === 'PC';
   const [params, setParams] = useSearchParams();
   const setParam = useCallback((key: string, value: string | null) => {
-    startTransition(() => setParams((prev) => {
-      const next = new URLSearchParams(prev);
+    startTransition(() => changeUrlParams(setParams, (next) => {
       if (value) next.set(key, value);
       else next.delete(key);
-      return next;
-    }, { replace: true }));
+    }));
   }, [setParams]);
   const pane: Pane = canSeeReport && params.get('pane') === 'tat' ? 'tat' : 'list';
 

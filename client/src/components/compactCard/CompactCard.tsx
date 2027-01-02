@@ -22,11 +22,13 @@ interface CompactCardProps {
   nested?: ReactNode;
   busy?: boolean;
   selected?: boolean;
+  /** Less room inside, for cards that sit five across. */
+  small?: boolean;
   children?: ReactNode;
 }
 
 /** A full card from sm up; on a phone, a single quiet row whose other actions live in its menu. */
-export const CompactCard = ({ lead, title, tags, phoneLine, phoneAside, menu, footer, nested, busy = false, selected = false, children }: CompactCardProps) => (
+export const CompactCard = ({ lead, title, tags, phoneLine, phoneAside, menu, footer, nested, busy = false, selected = false, small = false, children }: CompactCardProps) => (
   <article
     className={cn(
       CARD,
@@ -35,18 +37,18 @@ export const CompactCard = ({ lead, title, tags, phoneLine, phoneAside, menu, fo
       busy && 'pointer-events-none opacity-60',
     )}
   >
-    <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
-      <div className={cn('flex items-center gap-3', tags && 'sm:items-start')}>
+    <div className={cn('flex flex-1 flex-col p-3', small ? 'gap-2' : 'gap-3 sm:p-4')}>
+      <div className={cn('flex items-center', small ? 'gap-2.5' : 'gap-3', tags && 'sm:items-start')}>
         {lead}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:gap-1">
           <h3 className="min-w-0">{title}</h3>
           <p className="line-clamp-2 t-meta font-display text-text-muted sm:hidden">{phoneLine.filter(Boolean).join(' · ')}</p>
-          {tags && <div className="flex flex-wrap items-center gap-1.5 max-sm:hidden">{tags}</div>}
+          {tags && <div className={cn('flex min-w-0 items-center gap-1.5 max-sm:hidden', !small && 'flex-wrap')}>{tags}</div>}
         </div>
         {phoneAside && <div className="relative z-10 shrink-0 sm:hidden">{phoneAside}</div>}
         {menu && <div className="relative z-10 -mr-2 shrink-0 sm:-mt-1.5">{menu}</div>}
       </div>
-      {children && <div className="flex flex-1 flex-col gap-3 max-sm:hidden">{children}</div>}
+      {children && <div className={cn('flex flex-1 flex-col max-sm:hidden', small ? 'gap-2' : 'gap-3')}>{children}</div>}
     </div>
     {nested}
     {footer && <div className="border-t border-border/50 max-sm:hidden">{footer}</div>}
@@ -79,11 +81,11 @@ export const CardFact = ({ icon: Icon, name, quiet = false, wide = false, title,
 );
 
 /** The same height as a finished card, so nothing jumps when the list arrives. */
-export const CompactCardSkeleton = ({ square = false, facts = 4, score = true, footer = true }: { square?: boolean; facts?: number; score?: boolean; footer?: boolean }) => (
+export const CompactCardSkeleton = ({ square = false, facts = 4, score = true, footer = true, small = false }: { square?: boolean; facts?: number; score?: boolean; footer?: boolean; small?: boolean }) => (
   <div className={CARD} aria-hidden>
-    <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
-      <div className="flex items-center gap-3 sm:items-start">
-        <Skeleton className={cn('size-12 shrink-0', square ? 'rounded-xl' : 'rounded-full')} />
+    <div className={cn('flex flex-1 flex-col p-3', small ? 'gap-2' : 'gap-3 sm:p-4')}>
+      <div className={cn('flex items-center sm:items-start', small ? 'gap-2.5' : 'gap-3')}>
+        <Skeleton className={cn('shrink-0', small ? 'size-10' : 'size-12', square ? 'rounded-xl' : 'rounded-full')} />
         <div className="flex flex-1 flex-col gap-1.5">
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-4 w-24 sm:h-6 sm:w-20 sm:rounded-full" />
@@ -92,7 +94,7 @@ export const CompactCardSkeleton = ({ square = false, facts = 4, score = true, f
       <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 max-sm:hidden">
         {Array.from({ length: facts }, (_, i) => <Skeleton key={i} className="h-4" />)}
       </div>
-      {score && <Skeleton className="h-11 max-sm:hidden" />}
+      {score && !small && <Skeleton className="h-11 max-sm:hidden" />}
     </div>
     {footer && <div className="h-11 border-t border-border/50 max-sm:hidden" />}
   </div>

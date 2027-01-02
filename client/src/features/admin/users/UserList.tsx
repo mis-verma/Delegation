@@ -41,7 +41,7 @@ import { peopleRosterRows, type PeopleExportOrder } from './peopleExport';
 import { TableSkeleton } from '../../../components/dataTable';
 import {
   Button,
-  COMPACT_GRID,
+  SMALL_CARD_GRID,
   EmptyState,
   ExportMenu,
   FormChunkFallback,
@@ -55,7 +55,7 @@ import { useViewSwap } from '@/lib/useViewSwap';
 import { CARD_CLASS } from '@/components/card';
 import { cn } from '@/lib/utils';
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 25;
 const BULK_LIMIT = 100;
 
 type Place = 'department' | 'store';
@@ -70,7 +70,7 @@ const UserForm = lazy(() =>
 );
 
 const UserGridSkeleton = () => (
-  <div className={COMPACT_GRID} role="status" aria-label="Loading people">
+  <div className={SMALL_CARD_GRID} role="status" aria-label="Loading people">
     {Array.from({ length: 6 }).map((_, i) => <UserCardSkeleton key={i} />)}
   </div>
 );
@@ -357,7 +357,7 @@ export const UserList = () => {
           {...actions}
         />
       ),
-      cards: () => <LoadIn className={COMPACT_GRID}>{pageRows.map(renderCard)}</LoadIn>,
+      cards: () => <LoadIn className={SMALL_CARD_GRID}>{pageRows.map(renderCard)}</LoadIn>,
     };
 
     return (

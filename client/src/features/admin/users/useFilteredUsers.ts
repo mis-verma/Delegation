@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { AdminUser, Role, UserPresence } from '../../../api/admin';
 import type { EntityStatusFilterValue } from '../../../components';
+import { changeUrlParams } from '../../../lib/changeUrlParams';
 import { ROLE_LABEL, ROLE_ORDER, isDepartmentHead } from '../roleBadge';
 import { fullName } from './userDisplay';
 
@@ -87,15 +88,13 @@ export const useFilteredUsers = ({ users, departmentNames, storeNames, occupatio
   const view: UserView = viewParam === 'table' || viewParam === 'list' || viewParam === 'cards' ? viewParam : 'group';
 
   const update = useCallback((patch: Record<string, string | null>, keepPage = false) => {
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
+    changeUrlParams(setParams, (next) => {
       for (const [key, value] of Object.entries(patch)) {
         if (value === null || value === '') next.delete(key);
         else next.set(key, value);
       }
       if (!keepPage && !('page' in patch)) next.delete('page');
-      return next;
-    }, { replace: true });
+    });
   }, [setParams]);
 
   const [searchText, setSearchText] = useState(urlQ);

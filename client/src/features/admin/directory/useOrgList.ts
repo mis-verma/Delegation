@@ -3,7 +3,7 @@ import type { EntityStatusFilterValue } from '../../../components';
 import { useUrlStatus } from '../useUrlStatus';
 import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 25;
 
 interface OrgItem {
   id: string;

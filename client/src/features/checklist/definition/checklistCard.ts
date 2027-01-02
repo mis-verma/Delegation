@@ -1,9 +1,6 @@
 import type { MouseEvent } from 'react';
 import { CARD_CLASS } from '@/components/card';
 
-/** As many as fit, five at most. It follows the room there is, so folding the side menu adds a column. */
-export const CHECKLIST_CARD_GRID = 'grid grid-cols-1 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(max(13rem,(100%-3.1rem)/5),1fr))] sm:gap-3';
-
 /** A checklist in the card view: one short row on phones, a small card from `sm` up, so four rows fit on a screen. */
 export const CHECKLIST_CARD_CLASS = `${CARD_CLASS} relative flex h-full cursor-pointer items-center gap-2 border border-transparent py-2.5 pl-3 pr-1.5 sm:flex-col sm:items-stretch sm:gap-1.5 sm:p-3 `
   // Press feedback only when the card itself is pressed (its stretched title button), never when a control on it is.

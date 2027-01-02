@@ -5,9 +5,8 @@ import { invalidateScoreCaches } from '../../../lib/queryHelpers';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { toast } from 'sonner';
 import { useDraftsQuery } from '../../drafts/hook';
-import { ClipboardList, LayoutGrid, Plus, Repeat, Table2, X } from 'lucide-react';
-import { Button, SlidingTabs, Skeleton, EmptyState, InlineError, PageHeader, SearchField, AppliedFilters, type AppliedFilter, type SlidingTabOption } from '../../../components';
-import { CHECKLIST_CARD_GRID } from './checklistCard';
+import { ClipboardList, LayoutGrid, Plus, Repeat, Table2 } from 'lucide-react';
+import { Button, ClearFilters, SMALL_CARD_GRID, SlidingTabs, Skeleton, EmptyState, InlineError, PageHeader, SearchField, AppliedFilters, type AppliedFilter, type SlidingTabOption } from '../../../components';
 import { UnfinishedCards, UnfinishedRows } from './UnfinishedChecklists';
 import { ChecklistQuickView } from './ChecklistQuickView';
 import { useConfirm } from '@/components/confirmDialog';
@@ -55,14 +54,6 @@ const VIEW_KEYS = VIEW_TABS.map((t) => t.value);
 const FILTER_PARAMS = ['recurrence', 'store', 'department', 'user', 'period', 'group'] as const;
 
 const BUILDER_PATH = '/admin/scheduled-checklists/builder';
-
-/** Lets go of everything that narrows the list: the buttons on top, the filters and the search. */
-const ClearFilters = ({ onClick, className }: { onClick: () => void; className?: string }) => (
-  <Button variant="secondary" size="sm" onClick={onClick} aria-label="Clear all filters" className={cn('shrink-0 gap-1 border border-border bg-surface font-display font-semibold pointer-coarse:h-11', className)}>
-    <X size={16} aria-hidden />
-    Clear
-  </Button>
-);
 
 const ChecklistCardSkeleton = () => (
   <div className={cn(CARD_CLASS, 'flex items-center gap-3 p-3 sm:flex-col sm:items-stretch')}>
@@ -386,7 +377,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
 
       <div ref={stageRef} className="relative flex flex-col gap-4 empty:hidden">
         {isLoadingList && (
-          <div className={CHECKLIST_CARD_GRID} aria-busy="true">
+          <div className={SMALL_CARD_GRID} aria-busy="true">
             {Array.from({ length: 20 }).map((_, i) => (
               <ChecklistCardSkeleton key={i} />
             ))}
@@ -427,7 +418,7 @@ export const ChecklistTemplatesGrid = ({ className = '' }: ChecklistTemplatesGri
               {unfinishedCards && (
                 <div className="flex flex-col gap-2">
                   <h3 data-view-part="" className="px-1 t-card font-display font-bold text-text">Not finished yet</h3>
-                  <ul className={CHECKLIST_CARD_GRID}>{unfinishedCards}</ul>
+                  <ul className={SMALL_CARD_GRID}>{unfinishedCards}</ul>
                 </div>
               )}
               {storeSections.map((section) => (

@@ -11,7 +11,7 @@ import { departmentPath } from '../../departments/departmentOptions';
 import type { Store } from '../../../api/stores';
 import type { ExplorerRow } from '../../../api/scores';
 import type { Face } from '../orgFaces';
-import { ScoreDial, ScoreLine } from '../directory/orgScores';
+import { ScoreAction, ScoreDial } from '../directory/orgScores';
 import { scoresHref } from '../directory/orgScoreData';
 
 interface StoreCardProps {
@@ -40,18 +40,19 @@ export const StoreCard = memo(({
   const departmentText = departments && `${departments.length} ${departments.length === 1 ? 'department' : 'departments'}`;
   return (
   <CompactCard
+    small
     busy={isDeleting || isUpdating}
     lead={<BadgeIconTile icon={StoreIcon} tone={store.isActive ? badgeTone(store.id) : MUTED_TONE} size="md" />}
     title={
       <Link
         viewTransition
         to={scoresHref('store', store.id, store.name, scoreWindow.from, scoreWindow.to)}
-        className={cn(COMPACT_CARD_TITLE, 'group-hover:text-primary-600 dark:group-hover:text-primary-300', store.isActive ? 'text-text' : 'text-text-muted')}
+        className={cn(COMPACT_CARD_TITLE, 'sm:text-sm sm:leading-snug group-hover:text-primary-600 dark:group-hover:text-primary-300', store.isActive ? 'text-text' : 'text-text-muted')}
       >
         {store.name}
       </Link>
     }
-    tags={store.isActive ? faces && faces.length > 0 && <AvatarStack people={faces} max={5} size="sm" className="-space-x-1" /> : <StatePill tone="off" label="Inactive" />}
+    tags={store.isActive ? faces && faces.length > 0 && <AvatarStack people={faces} max={4} size="xs" className="-space-x-1" /> : <StatePill tone="off" label="Inactive" />}
     phoneLine={[staffText, departmentText, !store.isActive && 'Inactive']}
     phoneAside={<ScoreDial kind="store" id={store.id} name={store.name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />}
     menu={
@@ -69,14 +70,13 @@ export const StoreCard = memo(({
       />
     }
     footer={
-      <div className="grid grid-cols-2 divide-x divide-border">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] divide-x divide-border">
+        <ScoreAction kind="store" id={store.id} name={store.name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />
         <Link viewTransition to={tabHref('users', store.id)} className={COMPACT_CARD_ACTION} aria-label={`Open the people in ${store.name}`} title={inactiveCount > 0 ? `${inactiveCount} more deactivated` : undefined}>
-          <Users aria-hidden />
-          <span className="tabular-nums">{staffText ?? 'Staff'}</span>
+          <span className="truncate tabular-nums">{staffText ?? 'Staff'}</span>
         </Link>
         <Link viewTransition to={tabHref('departments', store.id)} className={COMPACT_CARD_ACTION} aria-label={`Open the departments in ${store.name}`} title={departments?.map(departmentPath).join(', ') || undefined}>
-          <Building2 aria-hidden />
-          <span className="truncate tabular-nums">{departmentText ?? 'Departments'}</span>
+          <span className="truncate tabular-nums">{departments ? `${departments.length} ${departments.length === 1 ? 'dept' : 'depts'}` : 'Depts'}</span>
         </Link>
       </div>
     }
@@ -84,14 +84,11 @@ export const StoreCard = memo(({
     <CardFacts>
       <CardFact wide icon={MapPin} name="Address" quiet={!store.address} title={store.address || undefined}>{store.address || 'No address'}</CardFact>
       <CardFact icon={Hash} name="Store code" quiet={!store.code}>{store.code || 'No code'}</CardFact>
-      <CardFact icon={CalendarOff} name="Weekly day off" quiet={!store.weekOffDays?.length}>{store.weekOffDays?.length ? `Off ${formatWeekdays(store.weekOffDays)}` : 'Open all week'}</CardFact>
+      <CardFact icon={CalendarOff} name="Weekly day off" quiet={!store.weekOffDays?.length}>{store.weekOffDays?.length ? `Off ${formatWeekdays(store.weekOffDays)}` : 'No day off'}</CardFact>
     </CardFacts>
-    <div className="mt-auto flex min-h-11 items-center">
-      <ScoreLine kind="store" id={store.id} name={store.name} row={score} from={scoreWindow.from} to={scoreWindow.to} failed={scoreWindow.failed} />
-    </div>
   </CompactCard>
   );
 });
 StoreCard.displayName = 'StoreCard';
 
-export const StoreCardSkeleton = () => <CompactCardSkeleton square facts={3} />;
+export const StoreCardSkeleton = () => <CompactCardSkeleton small square facts={3} />;

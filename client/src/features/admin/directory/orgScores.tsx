@@ -1,9 +1,9 @@
-import { useContext, type CSSProperties } from 'react';
+import { useContext } from 'react';
 import { Link } from 'react-router';
-import { ClipboardCheck, ClipboardList, TicketCheck, Trophy, type LucideIcon } from 'lucide-react';
+import { Trophy, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CountUp, IconChip, Skeleton, BarFill } from '../../../components';
-import type { ExplorerBlock, ExplorerRow } from '../../../api/scores';
+import { COMPACT_CARD_ACTION, CountUp, IconChip, Skeleton } from '../../../components';
+import type { ExplorerRow } from '../../../api/scores';
 import { OrgScoresContext, scoresHref, type ScoreKind } from './orgScoreData';
 import { rateTone } from '../../dashboard/dashboardDisplay';
 
@@ -48,21 +48,7 @@ export const CardChip = ({ icon, label, tone = 'neutral', title }: { icon?: Luci
 );
 
 const TONE_TEXT = { success: 'text-success', warning: 'text-warning', danger: 'text-danger', neutral: 'text-text' } as const;
-const TONE_BAR = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger', neutral: 'bg-primary-500' } as const;
-const TONE_TRACK = { success: 'bg-success/15', warning: 'bg-warning/15', danger: 'bg-danger/15', neutral: 'bg-primary-500/15' } as const;
 type ScoreTone = keyof typeof TONE_TEXT;
-
-const MODULES: { key: 'checklist' | 'ticket' | 'delegation'; label: string; icon: LucideIcon }[] = [
-  { key: 'checklist', label: 'Checklists', icon: ClipboardCheck },
-  { key: 'ticket', label: 'Tickets', icon: TicketCheck },
-  { key: 'delegation', label: 'Delegations', icon: ClipboardList },
-];
-
-const ScoreBar = ({ value, tone, delay }: { value: number; tone: ScoreTone; delay: number }) => (
-  <span className={cn('relative block h-1.5 w-full overflow-hidden rounded-full', TONE_TRACK[tone])} style={{ '--stat-delay': `${delay}ms` } as CSSProperties} aria-hidden="true">
-    <BarFill percent={Math.max(3, value)} className={cn('bar-grow', TONE_BAR[tone])} />
-  </span>
-);
 
 /** A percent inside its own ring, which fills as the card appears. */
 const ScoreRing = ({ value, tone }: { value: number | null; tone: ScoreTone }) => (
@@ -111,27 +97,6 @@ export const ScoreDial = ({ kind, id, name, row, from, to, failed }: ScoreProps)
   );
 };
 
-/** Checklists, tickets and delegations as three small meters. One with nothing due is left out. */
-const ModuleMeters = ({ row }: { row: ExplorerRow }) => (
-  <span className="grid grid-cols-3 gap-2">
-    {MODULES.map((m, i) => {
-      const block: ExplorerBlock = row[m.key];
-      if (block.score === null) return null;
-      const tone = rateTone(block.score, Number.MAX_SAFE_INTEGER);
-      const percent = Math.round(block.score);
-      return (
-        <span key={m.key} className="flex min-w-0 flex-col gap-1" title={`${m.label}: ${percent}%`}>
-          <span className="flex min-w-0 items-center gap-1">
-            <m.icon className="size-3.5 shrink-0 text-text-muted" aria-label={m.label} />
-            <span className={cn('t-meta font-display font-bold tabular-nums', TONE_TEXT[tone])}>{percent}%</span>
-          </span>
-          <ScoreBar value={block.score} tone={tone} delay={120 + i * 70} />
-        </span>
-      );
-    })}
-  </span>
-);
-
 interface ScoreProps {
   kind: ScoreKind;
   id: string;
@@ -142,28 +107,20 @@ interface ScoreProps {
   failed?: boolean;
 }
 
-/** The month's score on one line, without a box of its own: the ring, then the three meters. */
-export const ScoreLine = ({ kind, id, name, row, from, to, failed }: ScoreProps) => {
-  if (row === undefined && !failed) return <Skeleton className="h-11 w-full" />;
+/** The score as the first item of a small card's bottom row. */
+export const ScoreAction = ({ kind, id, name, row, from, to, failed, className }: ScoreProps & { className?: string }) => {
   const overall = row?.overall ?? null;
   return (
     <Link
       viewTransition
       to={scoresHref(kind, id, name, from, to)}
       aria-label={overall === null ? `Open ${name}'s scores` : `${name} scores ${Math.round(overall)}% this month. Open scores`}
-      title="Score this month"
-      className="relative z-10 flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg outline-none transition-[opacity,scale] duration-150 ease-out hover:opacity-80 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-primary-500/50"
+      title={failed ? 'Score not loaded' : overall === null ? 'No score yet this month' : 'Score this month'}
+      className={cn(COMPACT_CARD_ACTION, 'px-3 tabular-nums', className)}
     >
-      {row && overall !== null ? (
-        <>
-          <ScoreRing value={overall} tone={rateTone(overall, row.totalDue)} />
-          <span className="min-w-0 flex-1"><ModuleMeters row={row} /></span>
-        </>
-      ) : (
-        <span className="flex items-center gap-1.5 t-meta font-display font-medium text-text-light">
-          <Trophy className="size-4 shrink-0" aria-hidden="true" />
-          {failed ? 'Score not loaded' : 'No score yet this month'}
-        </span>
+      <Trophy aria-hidden />
+      {row === undefined && !failed ? <Skeleton className="h-4 w-8" /> : (
+        <span className={overall === null ? 'text-text-light' : TONE_TEXT[rateTone(overall, row?.totalDue ?? 0)]}>{overall === null ? '-' : `${Math.round(overall)}%`}</span>
       )}
     </Link>
   );

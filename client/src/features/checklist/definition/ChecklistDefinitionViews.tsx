@@ -1,12 +1,12 @@
 import { memo, useMemo, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { AvatarStack, DepartmentChip } from '../../../components';
+import { AvatarStack, DepartmentChip, SMALL_CARD_GRID } from '../../../components';
 import { TABLE_FRAME_CLASS, TH_CLASS, TH_CORNER_CLASS, TD_CLASS, TR_CLASS, TD_STICKY_CLASS, NUM_CLASS, FIRST_COL_WIDTH_CLASS } from '../../../components/dataTable';
 import type { ChecklistDefinition } from '../../../api/checklistDefinitions';
 import { complianceToneClass, plural, smallRateToneClass } from '../checklistDisplay';
 import type { AuditScores } from './auditScores';
-import { CHECKLIST_CARD_CLASS, CHECKLIST_CARD_GRID, CHECKLIST_CARD_TITLE_CLASS, CHECKLIST_DRAFT_CARD, onCardPress } from './checklistCard';
+import { CHECKLIST_CARD_CLASS, CHECKLIST_CARD_TITLE_CLASS, CHECKLIST_DRAFT_CARD, onCardPress } from './checklistCard';
 import { DefinitionActions, DefinitionMenu, NobodyYet } from './DefinitionActions';
 import { RepeatChip } from './RepeatChip';
 import { cardName } from './list/cardName';
@@ -250,7 +250,7 @@ const ListRow = memo(({ definition, people, term, storeNames, selectionMode, sel
 ListRow.displayName = 'DefinitionListRow';
 
 export const ChecklistDefinitionRows = memo(({ definitions, people, term = '', storeNames, selectionMode, selection, onToggleSelected, onOpen, lead }: Omit<DefinitionViewProps, 'auditScores' | 'auditsOnly'>) => (
-  <ul className={CHECKLIST_CARD_GRID}>
+  <ul className={SMALL_CARD_GRID}>
     {lead}
     {definitions.map((d) => (
       <ListRow key={d.id} definition={d} people={people} term={term} storeNames={storeNames} selectionMode={selectionMode} selected={selection.has(d.id)} onToggle={onToggleSelected} onOpen={onOpen} />

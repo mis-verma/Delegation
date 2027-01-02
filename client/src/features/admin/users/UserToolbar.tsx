@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { CreateButton } from '../../../components/createButton';
-import { AppliedFilters, Fab, SlidingTabs, type FabAction } from '../../../components';
+import { AppliedFilters, ClearFilters, Fab, SlidingTabs, type FabAction } from '../../../components';
 import { BriefcaseBusiness, Building2, Crown, FileSpreadsheet, LayoutGrid, List as ListIcon, MailCheck, MapPinOff, Plus, ShieldCheck, Store, Table2, Upload, UserCheck, type LucideIcon } from 'lucide-react';
 import {
 Button,
@@ -14,6 +14,7 @@ type ViewTab,
 import {
 OptionsSheet,OptionSection,OptionSelect,ChoiceChip,ChoiceWrap,ChoiceClear
 } from '../../../components/optionsSheet';
+import { cn } from '@/lib/utils';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
 import { OrgStatusSection } from '../directory/OrgToolbar';
 import { ROLE_META, ROLE_ORDER } from '../roleBadge';
@@ -102,6 +103,9 @@ export const UserToolbar = ({
     }),
     ...QUICK_FILTERS.filter((q) => filters[q.key]).map((q) => ({ key: q.key, label: q.label, icon: q.icon, clear: () => onFilters({ [q.key]: false }) })),
   ];
+
+  // A search alone is cleared in its own box.
+  const canClear = filterChips.length > 0 || filters.status !== 'all';
 
   const resetOptions = () => {
     onClear();
@@ -210,6 +214,7 @@ export const UserToolbar = ({
             </OptionSection>
           )}
         </OptionsSheet>
+        {canClear && <ClearFilters onClick={onClear} className="max-2xl:hidden" />}
 
         {!phone && exportMenu}
 
@@ -233,10 +238,17 @@ export const UserToolbar = ({
       </div>
 
       <span className="sr-only" aria-live="polite">{resultText ?? ''}</span>
-      <AppliedFilters
-        items={filterChips.map(({ key, label, clear }) => ({ key, label, onRemove: clear }))}
-        onClearAll={onClear}
-      />
+      {canClear && (
+        <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-2', filterChips.length === 0 && '2xl:hidden')}>
+          <span aria-hidden className="t-meta font-display font-semibold tabular-nums text-text-secondary">{resultText}</span>
+          <ClearFilters onClick={onClear} className="max-sm:ml-auto sm:order-last 2xl:hidden" />
+          {filterChips.length > 0 && (
+            <div className="min-w-0 max-sm:w-full">
+              <AppliedFilters items={filterChips.map(({ key, label, clear }) => ({ key, label, onRemove: clear }))} />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

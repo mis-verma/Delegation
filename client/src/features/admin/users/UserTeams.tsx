@@ -1,7 +1,7 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Collapse, LoadIn } from '../../../components';
+import { Collapse, LoadIn, SMALL_CARD_GRID } from '../../../components';
 import type { AdminUser } from '../../../api/admin';
 import type { Department } from '../../../api/departments';
 import { OrgGroup } from '../directory/OrgGroup';
@@ -11,7 +11,7 @@ import { buildTeams, type StoreTeams, type Team } from './teams';
 import { fullName, peopleCount } from './userDisplay';
 import { useKeptOnBack } from '../../../lib/useKeptOnBack';
 
-const PREVIEW = 6;
+const PREVIEW = 10;
 /** Small companies open every department at once; bigger ones start at the list of departments. */
 const OPEN_UP_TO = 20;
 
@@ -52,7 +52,7 @@ const People = ({ people, place, phone, renderCard, renderRows }: PeopleRenderer
       {/* Only the one on show is drawn: a long list drawn twice opens twice as slowly. */}
       {phone
         ? renderRows(shown, place)
-        : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 min-[112rem]:grid-cols-4">{shown.map(renderCard)}</div>}
+        : <div className={SMALL_CARD_GRID}>{shown.map(renderCard)}</div>}
       {people.length > PREVIEW && (
         <button
           type="button"
