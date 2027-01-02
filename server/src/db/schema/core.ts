@@ -41,6 +41,8 @@ export const stores = mysqlTable(
     address: varchar('address', { length: 500 }),
     isActive: boolean('isActive').notNull().default(true),
     weekOffDays: json('weekOffDays').$type<number[]>(),
+    /** Decides the leave of everyone who works at this store, whatever their department. */
+    managerId: varchar('managerId', { length: 191 }).references((): AnyMySqlColumn => users.id, { onDelete: 'set null' }),
     /** Every question on checklists filled by people at this store may be marked not applicable. */
     checklistNaAllowed: boolean('checklistNaAllowed').notNull().default(false),
     /** Marking a question not applicable needs a written reason (only matters while N/A is allowed). */

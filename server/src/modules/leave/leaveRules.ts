@@ -1,8 +1,8 @@
 import type { DayPart } from "./dayPart.js"
 import { isAdminOrPc, isDepartmentHeadRole, leadsDepartment } from "../../utils/roles.js"
 
-export type LeaveActor = { sub: string; role: string; departmentId: string | null; reportingDepartmentIds?: string[] }
-export type LeaveTarget = { id: string; role: string; departmentId: string | null; isActive: boolean }
+export type LeaveActor = { sub: string; role: string; departmentId: string | null; reportingDepartmentIds?: string[]; managedStoreIds?: string[] }
+export type LeaveTarget = { id: string; role: string; departmentId: string | null; storeId?: string | null; isActive: boolean }
 
 // No practical limit on how long leave can be; a year only catches a mistyped year (2062 for 2026).
 export const MAX_LEAVE_DAYS = 366
@@ -59,13 +59,14 @@ export const canDecideLeave = (actor: LeaveActor, target: LeaveTarget, status: L
 export const canTakeBackLeave = (actor: LeaveActor, target: LeaveTarget, status: LeaveStatus): boolean =>
     target.id !== actor.sub && canManageLeave(actor, target) && status === "APPROVED"
 
-export type DepartmentHead = { id: string; role: string; departmentId: string | null }
+/** A department head, or the manager of a store. */
+export type LeaveDecider = { id: string; role: string; departmentId: string | null; managedStoreIds?: string[] }
 
-/** Whether an undecided request has an HOD who can decide it: of the person's department, or of the one it reports to. */
-export const awaitsHodDecision = (target: LeaveTarget, status: LeaveStatus, reportsToId: string | null, heads: readonly DepartmentHead[]): boolean =>
-    heads.some(({ id, role, departmentId }) => {
+/** Whether an undecided request has someone on the spot who can decide it: the HOD of the person's department or of the one it reports to, or their store manager. */
+export const awaitsHodDecision = (target: LeaveTarget, status: LeaveStatus, reportsToId: string | null, heads: readonly LeaveDecider[]): boolean =>
+    heads.some(({ id, role, departmentId, managedStoreIds }) => {
         const reportingDepartmentIds = target.departmentId && departmentId === reportsToId ? [target.departmentId] : []
-        return canDecideLeave({ sub: id, role, departmentId, reportingDepartmentIds }, target, status)
+        return canDecideLeave({ sub: id, role, departmentId, reportingDepartmentIds, managedStoreIds }, target, status)
     })
 
 export const canRemoveLeave = (actor: LeaveActor, target: LeaveTarget, leave: { status: LeaveStatus; startDate: string }, today: string): boolean =>
@@ -76,7 +77,7 @@ export const canManageLeave = (actor: LeaveActor, target: LeaveTarget): boolean 
     if (actor.role === "ADMIN" || actor.role === "PC") return true
     if (target.id === actor.sub) return false
     if (target.role === "ADMIN" || target.role === "PC") return false
-    return leadsDepartment(actor, target.departmentId)
+    return leadsDepartment(actor, target.departmentId) || (!!target.storeId && !!actor.managedStoreIds?.includes(target.storeId))
 }
 
 const HOUR_MS = 3_600_000

@@ -7,6 +7,7 @@ import { tickets } from "../../db/schema/ticket.js"
 import { AppError } from "../../utils/AppError.js"
 import { DEPARTMENT_HEAD_ROLES, ledDepartmentIds } from "../../utils/roles.js"
 import { auditService } from "../audit/audit.service.js"
+import { activeStoreManagers, managedStoreIdsOf } from "../stores/storeManagers.js"
 import { notifySafely } from "../notifications/notificationCore.js"
 import { orgLocalDate } from "../checklistInstances/checklistReportRange.js"
 import { dropRunsOfPeopleOnLeaveOn, generateDueInstances } from "../../jobs/checklistInstanceGenerator.job.js"
@@ -19,7 +20,7 @@ import { uncoveredVeryCritical } from "./leaveCoverage.js"
 import type { CreateLeaveInput, PreviewLeaveInput } from "./leave.validation.js"
 import {
     awaitsHodDecision, canAskForOwnLeave, canDecideLeave, isAwaitingDecision, canManageLeave, canRemoveLeave, canTakeBackLeave, decideByOf, eachDay, leaveScopeFor, rangeProblem, rangesOverlap, statusForNewLeave,
-    type LeaveActor, type LeaveTarget,
+    type LeaveActor, type LeaveDecider, type LeaveTarget,
 } from "./leaveRules.js"
 import { notifyLeaveDecided, notifyLeaveRequested, notifyLeaveTakenBack } from "./leaveNotifications.js"
 
@@ -28,14 +29,17 @@ const DAY_MS = 86_400_000
 
 const nameOf = (u: { firstName: string; lastName: string | null }) => `${u.firstName}${u.lastName ? ` ${u.lastName}` : ""}`
 
-const actorOf = (actor: AccessTokenPayload): LeaveActor => ({ sub: actor.sub, role: actor.role, departmentId: actor.departmentId ?? null, reportingDepartmentIds: actor.reportingDepartmentIds })
+const actorOf = async (actor: AccessTokenPayload): Promise<LeaveActor> => ({
+    sub: actor.sub, role: actor.role, departmentId: actor.departmentId ?? null, reportingDepartmentIds: actor.reportingDepartmentIds,
+    managedStoreIds: await managedStoreIdsOf(actor.sub),
+})
 
 type Target = LeaveTarget & { firstName: string; lastName: string | null }
 
 const personOf = (target: Target) => ({ id: target.id, name: nameOf(target), departmentId: target.departmentId })
 
 const loadTarget = async (userId: string): Promise<Target | null> => {
-    const [row] = await db.select({ id: users.id, role: users.role, departmentId: users.departmentId, isActive: users.isActive, firstName: users.firstName, lastName: users.lastName })
+    const [row] = await db.select({ id: users.id, role: users.role, departmentId: users.departmentId, storeId: users.storeId, isActive: users.isActive, firstName: users.firstName, lastName: users.lastName })
         .from(users).where(eq(users.id, userId)).limit(1)
     return row ?? null
 }
@@ -43,9 +47,9 @@ const loadTarget = async (userId: string): Promise<Target | null> => {
 const assertCanCreate = async (actor: AccessTokenPayload, userId: string) => {
     const target = await loadTarget(userId)
     if (!target) throw AppError.notFound("Person not found")
-    const who = actorOf(actor)
+    const who = await actorOf(actor)
     if (!canManageLeave(who, target) && !canAskForOwnLeave(who, target)) {
-        throw AppError.forbidden("You can ask for your own leave, or record leave for people in your own department.")
+        throw AppError.forbidden("You can ask for your own leave, or record leave for people in your own department or store.")
     }
     return target
 }
@@ -94,12 +98,13 @@ const openItemCounts = async (userIds: string[]) => {
     return counts
 }
 
-const scopeWhere = (actor: AccessTokenPayload) => {
+const scopeWhere = (actor: LeaveActor) => {
     const scope = leaveScopeFor(actor.role)
     if (scope === "all") return undefined
-    if (scope === "department") return actor.departmentId ? inArray(users.departmentId, ledDepartmentIds(actor)) : eq(users.id, actor.sub)
     const own = eq(personLeaves.userId, actor.sub)
-    return actor.departmentId ? or(own, and(eq(users.departmentId, actor.departmentId), eq(personLeaves.status, "APPROVED"))) : own
+    const store = actor.managedStoreIds?.length ? and(inArray(users.storeId, actor.managedStoreIds), notInArray(users.role, ["ADMIN", "PC", "OWNER"])) : undefined
+    if (scope === "department") return or(own, actor.departmentId ? inArray(users.departmentId, ledDepartmentIds(actor)) : undefined, store)
+    return or(own, actor.departmentId ? and(eq(users.departmentId, actor.departmentId), eq(personLeaves.status, "APPROVED")) : undefined, store)
 }
 
 const deciderOf = async (actor: AccessTokenPayload) => {
@@ -113,6 +118,7 @@ const bringBackChecklists = () => {
 
 export const leaveService = {
     async list(actor: AccessTokenPayload) {
+        const who = await actorOf(actor)
         const since = orgLocalDate(Date.now() - LIST_LOOKBACK_DAYS * DAY_MS)
         const rows = await db.select({
             id: personLeaves.id,
@@ -134,6 +140,7 @@ export const leaveService = {
             role: users.role,
             isActive: users.isActive,
             departmentId: users.departmentId,
+            storeId: users.storeId,
             departmentName: departments.name,
             reportsToId: departments.reportsToId,
         })
@@ -141,12 +148,12 @@ export const leaveService = {
             .innerJoin(users, eq(users.id, personLeaves.userId))
             .leftJoin(departments, eq(departments.id, users.departmentId))
             // A request nobody decided stays listed however old it is.
-            .where(and(or(gte(personLeaves.endDate, since), inArray(personLeaves.status, ["PENDING", "PENDING_FINAL"])), scopeWhere(actor)))
+            .where(and(or(gte(personLeaves.endDate, since), inArray(personLeaves.status, ["PENDING", "PENDING_FINAL"])), scopeWhere(who)))
             .orderBy(asc(personLeaves.startDate))
 
-        const who = actorOf(actor)
+        const targetOf = (r: (typeof rows)[number]): LeaveTarget => ({ id: r.userId, role: r.role, departmentId: r.departmentId, storeId: r.storeId, isActive: r.isActive })
         const limitedView = leaveScopeFor(actor.role) === "own"
-        const isLimited = (r: (typeof rows)[number]) => limitedView && r.userId !== actor.sub
+        const isLimited = (r: (typeof rows)[number]) => limitedView && r.userId !== actor.sub && !canManageLeave(who, targetOf(r))
         const peopleIds = [...new Set(rows.flatMap((r) => [r.createdBy, r.hodApprovedBy, r.decidedBy]).filter((id): id is string => !!id))]
         const named = peopleIds.length ? await db.select({ id: users.id, firstName: users.firstName, lastName: users.lastName }).from(users).where(inArray(users.id, peopleIds)) : []
         const nameById = new Map(named.map((c) => [c.id, nameOf(c)]))
@@ -154,13 +161,16 @@ export const leaveService = {
         const current = [...new Set(rows.filter((r) => r.endDate >= today && r.status !== "DECLINED" && !isLimited(r)).map((r) => r.userId))]
         const open = await openItemCounts(current)
 
-        const heads = rows.some((r) => isAwaitingDecision(r.status))
-            ? await db.select({ id: users.id, role: users.role, departmentId: users.departmentId }).from(users).where(and(inArray(users.role, DEPARTMENT_HEAD_ROLES), eq(users.isActive, true)))
+        const deciders: LeaveDecider[] = rows.some((r) => isAwaitingDecision(r.status))
+            ? (await Promise.all([
+                db.select({ id: users.id, role: users.role, departmentId: users.departmentId }).from(users).where(and(inArray(users.role, DEPARTMENT_HEAD_ROLES), eq(users.isActive, true))),
+                activeStoreManagers().then((managers) => managers.map(({ storeId, ...person }) => ({ ...person, managedStoreIds: [storeId] }))),
+            ])).flat()
             : []
 
         return rows.map((r) => {
             const limited = isLimited(r)
-            const target: LeaveTarget = { id: r.userId, role: r.role, departmentId: r.departmentId, isActive: r.isActive }
+            const target = targetOf(r)
             const showOpen = !limited && r.endDate >= today && r.status !== "DECLINED"
             return {
                 id: r.id,
@@ -184,7 +194,7 @@ export const leaveService = {
                 openTickets: showOpen ? open.get(r.userId)?.tickets ?? 0 : 0,
                 openDelegations: showOpen ? open.get(r.userId)?.delegations ?? 0 : 0,
                 mine: r.userId === actor.sub,
-                awaitsHod: awaitsHodDecision(target, r.status, r.reportsToId, heads),
+                awaitsHod: awaitsHodDecision(target, r.status, r.reportsToId, deciders),
                 canDecide: canDecideLeave(who, target, r.status),
                 canTakeBack: canTakeBackLeave(who, target, r.status),
                 canRemove: canRemoveLeave(who, target, r, today),
@@ -212,7 +222,7 @@ export const leaveService = {
             throw AppError.conflict(target.id === actor.sub ? "You already have leave or a request on some of those days." : `${nameOf(target)} already has leave on some of those days.`)
         }
 
-        const status = statusForNewLeave(actorOf(actor), target)
+        const status = statusForNewLeave(await actorOf(actor), target)
         const id = createId()
         const now = new Date()
         await db.insert(personLeaves).values({
@@ -235,8 +245,8 @@ export const leaveService = {
         const { leave, target } = await loadLeave(id)
         const stale = "Someone already decided on this request. Refresh to see where it stands."
         if (!isAwaitingDecision(leave.status)) throw AppError.conflict(stale)
-        if (!canDecideLeave(actorOf(actor), target, leave.status)) {
-            throw AppError.forbidden("You can only decide leave for people in your own department.")
+        if (!canDecideLeave(await actorOf(actor), target, leave.status)) {
+            throw AppError.forbidden("You can only decide leave for people in your own department or store.")
         }
 
         const status = approve ? "APPROVED" as const : "DECLINED" as const
@@ -257,8 +267,8 @@ export const leaveService = {
         const { leave, target } = await loadLeave(id)
         const stale = "This leave is no longer approved. Refresh to see where it stands."
         if (leave.status !== "APPROVED") throw AppError.conflict(stale)
-        if (!canTakeBackLeave(actorOf(actor), target, leave.status)) {
-            throw AppError.forbidden("You can only reject leave for people in your own department.")
+        if (!canTakeBackLeave(await actorOf(actor), target, leave.status)) {
+            throw AppError.forbidden("You can only reject leave for people in your own department or store.")
         }
 
         const changes = { status: "DECLINED" as const, decidedBy: actor.sub, decidedAt: new Date(), declineNote: note }
@@ -275,8 +285,8 @@ export const leaveService = {
 
     async remove(id: string, actor: AccessTokenPayload) {
         const { leave, target } = await loadLeave(id)
-        if (!canRemoveLeave(actorOf(actor), target, leave, orgLocalDate(Date.now()))) {
-            throw AppError.forbidden(target.id === actor.sub ? "Leave that has already started can only be removed by your manager." : "You can only remove leave for people in your own department.")
+        if (!canRemoveLeave(await actorOf(actor), target, leave, orgLocalDate(Date.now()))) {
+            throw AppError.forbidden(target.id === actor.sub ? "Leave that has already started can only be removed by your manager." : "You can only remove leave for people in your own department or store.")
         }
         await db.delete(personLeaves).where(eq(personLeaves.id, id))
         await auditService.record({ entityType: "PersonLeave", entityId: id, action: "DELETE", actorId: actor.sub, before: leave })

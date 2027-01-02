@@ -1,3 +1,4 @@
+import { managedStoreIdsOf } from "../stores/storeManagers.js"
 import path from "node:path";
 import fs from "node:fs";
 import { db } from "../../config/db.js";
@@ -624,7 +625,8 @@ export const userService = {
         if (isScoped && !effectiveDepartmentId && !effectiveStoreId && !effectiveStoreIds?.length) {
             const onConditions = [eq(users.id, user.sub)];
             if (user.departmentId) onConditions.push(isDepartmentHeadRole(user.role) ? inTeamOf(users.departmentId, user.departmentId) : eq(users.departmentId, user.departmentId))
-            if (user.storeId) onConditions.push(eq(users.storeId, user.storeId))
+            const ownStoreIds = [...(user.storeId ? [user.storeId] : []), ...await managedStoreIdsOf(user.sub)]
+            if (ownStoreIds.length) onConditions.push(inArray(users.storeId, ownStoreIds))
 
             conditions.push(or(...onConditions)!)
         }

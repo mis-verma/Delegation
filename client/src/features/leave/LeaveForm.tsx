@@ -14,7 +14,7 @@ import { PhonePickRow } from '../tasks/phone/form/PhonePickRow';
 import { useAssignableUsersQuery } from '../tickets/hook';
 import { FormBlock, FormChoices, FormDays, FormInfo, FormRows, FormText } from '../workPage/form/FormFields';
 import { FormWindow } from '../workPage/form/FormWindow';
-import { useCreateLeaveMutation, useLeavePreviewQuery, useLeaveRulesQuery } from './hook';
+import { useCreateLeaveMutation, useLeavePreviewQuery, useLeaveRulesQuery, useStoreManagers } from './hook';
 import { LEAVE_REASONS, REASON_MAX, addDays, joinReason, leaveDays, openWorkText, plural, quickLeaves, type LeaveReason } from './leaveDisplay';
 import { UncoveredNotice } from './UncoveredNotice';
 
@@ -30,7 +30,8 @@ export const LeaveForm = ({ today, onClose }: { today: string; onClose: () => vo
   const isPhone = useIsPhone();
   const { user } = useAuth();
   const myId = user?.id ?? '';
-  const canRecordOthers = !!user && LEAVE_RECORDER_ROLES.includes(user.role);
+  const { managedStoreIds, hasStoreManager } = useStoreManagers();
+  const canRecordOthers = !!user && (LEAVE_RECORDER_ROLES.includes(user.role) || managedStoreIds.length > 0);
   const isHead = user?.role === 'MANAGER' || user?.role === 'SENIOR';
   const isOrgWide = user?.role === 'ADMIN' || user?.role === 'PC';
 
@@ -50,12 +51,12 @@ export const LeaveForm = ({ today, onClose }: { today: string; onClose: () => vo
   const pickable = useMemo<AssignableUser[]>(() => {
     const all = people ?? [];
     const others = all
-      .filter((p) => p.id !== myId && p.role !== 'OWNER' && (!isHead || (p.role !== 'ADMIN' && p.role !== 'PC' && leadsDepartment(user, p.departmentId))))
+      .filter((p) => p.id !== myId && p.role !== 'OWNER' && (isOrgWide || (p.role !== 'ADMIN' && p.role !== 'PC' && (leadsDepartment(user, p.departmentId) || (!!p.storeId && managedStoreIds.includes(p.storeId))))))
       .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
     if (!user) return others;
     const me = all.find((p) => p.id === myId);
     return [{ id: myId, firstName: `${me?.firstName ?? user.name ?? 'Me'} (me)`, lastName: me?.lastName ?? null, email: user.email, role: user.role, departmentId: user.departmentId, occupation: me?.occupation }, ...others];
-  }, [people, isHead, myId, user]);
+  }, [people, isOrgWide, managedStoreIds, myId, user]);
 
   const startDate = days.from ? keyFromDay(days.from) : '';
   const endDate = days.to ? keyFromDay(days.to) : startDate;
@@ -68,7 +69,7 @@ export const LeaveForm = ({ today, onClose }: { today: string; onClose: () => vo
   const quick = quickPicks.find(({ from, to }) => startDate === from && endDate === to)?.value ?? null;
   const halfDayTime = rules?.halfDayTime ?? DEFAULT_HALF_DAY_TIME;
   const splitsShift = isHalfDay(dayPart);
-  const approver = isHead ? 'Admin or PC' : 'your team head, Admin or PC';
+  const approver = [!isHead && 'your team head', hasStoreManager && 'your store manager', 'Admin or PC'].filter(Boolean).join(', ');
   const openWork = preview.data && openWorkText(preview.data);
 
   const pickQuick = (key: string) => {

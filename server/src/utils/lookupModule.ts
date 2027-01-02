@@ -22,6 +22,8 @@ type LookupRow = Record<string, unknown> & { id: string }
 export type LookupOptions = {
     entityType?: string
     normalize?: (input: Record<string, unknown>) => Record<string, unknown>
+    /** Throws when what was sent can't be saved. */
+    check?: (input: Record<string, unknown>) => Promise<void>
     afterChange?: (before: LookupRow | undefined, after: LookupRow) => Promise<void>
     deleteBlockers?: (row: { id: string; name: string }) => Promise<string | null>
     beforeDelete?: (row: { id: string; name: string }) => Promise<void>
@@ -84,6 +86,7 @@ export const createLookupRouter = (table: LookupTable, bodySchema: z.ZodObject, 
         const input = (options.normalize ?? ((v) => v))(bodySchema.parse(req.body)) as z.infer<typeof bodySchema>
         const [existing] = (await db.select().from(table).where(eq(table.name, input.name)).limit(1)) as LookupRow[];
         if (existing) throw AppError.conflict("Name already exists")
+        await options.check?.(input)
         try {
             await db.insert(table).values(input)
         } catch (err) {
@@ -106,6 +109,7 @@ export const createLookupRouter = (table: LookupTable, bodySchema: z.ZodObject, 
         }
         const [before] = await db.select().from(table).where(eq(table.id, routeParam(req, "id"))).limit(1);
         if (!before) throw AppError.notFound("Not Found")
+        await options.check?.(input)
         try {
             await db.update(table).set({ ...input, updatedAt: new Date() }).where(eq(table.id, routeParam(req, "id")));
         } catch (err) {

@@ -66,6 +66,11 @@ export const StoreList = () => {
 
   const facesByStore = useMemo(() => (users ? facesBy(users, 'storeId') : undefined), [users]);
 
+  const managerNameOf = useCallback((store: Store) => {
+    const person = store.managerId ? users?.find((u) => u.id === store.managerId) : undefined;
+    return person && `${person.firstName} ${person.lastName ?? ''}`.trim();
+  }, [users]);
+
   const departmentsByStore = useMemo(
     () => departments && new Map(departmentsInOrder(departments, stores).map((g) => [g.id, g.departments])),
     [departments, stores],
@@ -177,6 +182,7 @@ export const StoreList = () => {
           stores={pageStores}
           memberCounts={memberCounts}
           membersFailed={usersError}
+          managerNameOf={managerNameOf}
           departmentsByStore={departmentsByStore}
           scoreById={scores.byId}
           scoreWindow={scoreWindow}
@@ -201,6 +207,7 @@ export const StoreList = () => {
               inactiveCount={count?.inactive ?? 0}
               departments={departmentsByStore?.get(s.id)}
               faces={facesByStore?.get(s.id)}
+              managerName={managerNameOf(s)}
               score={scores.byId ? (scores.byId.get(s.id) ?? null) : scores.failed ? null : undefined}
               scoreWindow={scoreWindow}
               isUpdating={updateMut.isPending && updateMut.variables?.id === s.id}

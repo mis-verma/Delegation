@@ -1058,6 +1058,13 @@
       "when": 1798990000000,
       "tag": "0150_team_check_proof",
       "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "5",
+      "when": 1799000000000,
+      "tag": "0151_store_manager",
+      "breakpoints": true
     }
   ]
 }

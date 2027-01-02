@@ -1,9 +1,10 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { leaveApi, type LeaveDaysAsked, type LeaveEntry, type NewLeave } from '../../api/leave';
 import { handleQueryRetry, invalidateScoreCaches } from '../../lib/queryHelpers';
+import { useStoresQuery } from '../tickets/hook';
 
 const KEY = ['leave'] as const;
 
@@ -17,6 +18,19 @@ export const useLeaveQuery = () => {
     enabled: !!token,
     retry: handleQueryRetry,
   });
+};
+
+/** Who decides leave by store: the stores this person manages, and whether their own store has a manager other than them. */
+export const useStoreManagers = () => {
+  const { user } = useAuth();
+  const { data: stores } = useStoresQuery();
+  return useMemo(() => {
+    const ownManagerId = stores?.find((s) => s.id === user?.storeId)?.managerId;
+    return {
+      managedStoreIds: (stores ?? []).filter((s) => !!user && s.managerId === user.id).map((s) => s.id),
+      hasStoreManager: !!ownManagerId && ownManagerId !== user?.id,
+    };
+  }, [stores, user]);
 };
 
 export const useLeaveRulesQuery = () => {

@@ -7,6 +7,8 @@ export type Store = {
   address: string | null;
   isActive: boolean;
   weekOffDays?: number[] | null;
+  /** Decides the leave of everyone who works here. */
+  managerId?: string | null;
   checklistNaAllowed?: boolean;
   checklistNaCommentRequired?: boolean;
 };
@@ -24,6 +26,7 @@ export type CreateStorePayload = {
   code?: string;
   address?: string;
   weekOffDays?: number[];
+  managerId?: string | null;
 };
 
 export type UpdateStorePayload = Partial<CreateStorePayload> & { isActive?: boolean };

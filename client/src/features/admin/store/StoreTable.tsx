@@ -12,6 +12,7 @@ interface StoreTableProps {
   stores: Store[];
   memberCounts: Map<string, PeopleCount> | undefined;
   membersFailed: boolean;
+  managerNameOf: (store: Store) => string | undefined;
   departmentsByStore: ReadonlyMap<string | null, readonly Department[]> | undefined;
   scoreById: Map<string, ExplorerRow> | undefined;
   scoreWindow: { from: string; to: string; failed: boolean };
@@ -23,7 +24,7 @@ interface StoreTableProps {
 }
 
 const StoreTableComponent = ({
-  stores, memberCounts, membersFailed, departmentsByStore, scoreById, scoreWindow, updatingId, deletingId, onToggleActive, onEdit, onDelete,
+  stores, memberCounts, membersFailed, managerNameOf, departmentsByStore, scoreById, scoreWindow, updatingId, deletingId, onToggleActive, onEdit, onDelete,
 }: StoreTableProps) => {
   return (
     <div className={TABLE_FRAME_CLASS}>
@@ -34,6 +35,7 @@ const StoreTableComponent = ({
             <th scope="col" className={cn(TH_CLASS, TH_CORNER_CLASS)}>Store</th>
             <th scope="col" className={TH_CLASS}>Code</th>
             <th scope="col" className={TH_CLASS}>Address</th>
+            <th scope="col" className={TH_CLASS}>Store manager</th>
             <th scope="col" className={cn(TH_CLASS, 'text-right')}>Staff</th>
             <th scope="col" className={cn(TH_CLASS, 'text-right')}>Departments</th>
             <th scope="col" className={cn(TH_CLASS, 'text-right')}>Score this month</th>
@@ -79,6 +81,8 @@ const StoreTableComponent = ({
                     <span className="text-text-light">-</span>
                   )}
                 </td>
+
+                <td className={cn(TD_CLASS, 'whitespace-nowrap')}>{managerNameOf(s) ?? <span className="text-text-light">-</span>}</td>
 
                 <td className={cn(TD_CLASS, 'whitespace-nowrap', NUM_CLASS)}>
                   {active === undefined ? (

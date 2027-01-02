@@ -1,5 +1,6 @@
 import { departmentHeadIds } from "../departments/departmentTeams.js"
 import { settingsService } from "../settings/settings.service.js"
+import { storeManagerIdsOf } from "../stores/storeManagers.js"
 import { dayPartText, isHalfDay, type DayPart } from "./dayPart.js"
 import { leaveUserIdsOn } from "./leaveLookup.js"
 import { activeVerifierIds, formatWaiting, notifyMany } from "../notifications/notificationCore.js"
@@ -19,13 +20,14 @@ const leaveNoun = ({ dayPart }: LeaveDays) => (isHalfDay(dayPart) ? "half-day le
 
 type Person = { id: string; name: string; departmentId: string | null }
 
-/** Everyone who can decide on this person's leave: the heads of the department, Admin and PC. */
+/** Everyone who can decide on this person's leave: the heads of the department, the manager of the store, Admin and PC. */
 const approversFor = async (person: Pick<Person, "id" | "departmentId">) => {
-    const [heads, desk] = await Promise.all([
+    const [heads, managers, desk] = await Promise.all([
         person.departmentId ? departmentHeadIds([person.departmentId], [person.id]) : [],
+        storeManagerIdsOf(person.id),
         activeVerifierIds(),
     ])
-    return [...new Set([...heads, ...desk])].filter((id) => id !== person.id)
+    return [...new Set([...heads, ...managers, ...desk])].filter((id) => id !== person.id)
 }
 
 export const notifyLeaveRequested = async (person: Person, days: LeaveDays) => {

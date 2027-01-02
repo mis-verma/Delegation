@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import request from "supertest"
 import type { Application } from "express"
 import { createId } from "@paralleldrive/cuid2"
@@ -26,7 +26,7 @@ const day = (() => {
 const MORNING = { opensTime: "09:30", cutoffTime: "11:00" }
 const EVENING = { opensTime: "19:00", cutoffTime: "21:30" }
 
-type Who = "admin" | "pc" | "awayPc" | "head" | "keyHolder" | "colleague"
+type Who = "admin" | "pc" | "awayPc" | "head" | "keyHolder" | "colleague" | "shopLead"
 
 let app: Application
 const storeId = createId()
@@ -39,14 +39,15 @@ const people: Record<Who, { id: string; role: Role; departmentId?: string; store
     head: { id: createId(), role: "MANAGER", departmentId: sales, storeId },
     keyHolder: { id: createId(), role: "USER", departmentId: sales, storeId },
     colleague: { id: createId(), role: "USER", departmentId: sales, storeId },
+    shopLead: { id: createId(), role: "USER", storeId },
 }
 const ids = Object.values(people).map((p) => p.id)
 const tokens = {} as Record<Who, string>
 const definitionIds: string[] = []
 
 const as = (who: Who) => {
-    const call = (method: "get" | "post" | "put" | "delete", path: string) => request(app)[method](path).set("Authorization", `Bearer ${tokens[who]}`)
-    return { get: (path: string) => call("get", path), post: (path: string) => call("post", path), put: (path: string) => call("put", path), delete: (path: string) => call("delete", path) }
+    const call = (method: "get" | "post" | "put" | "patch" | "delete", path: string) => request(app)[method](path).set("Authorization", `Bearer ${tokens[who]}`)
+    return { get: (path: string) => call("get", path), post: (path: string) => call("post", path), put: (path: string) => call("put", path), patch: (path: string) => call("patch", path), delete: (path: string) => call("delete", path) }
 }
 
 const checklist = async (name: string, extra: Record<string, unknown> = {}) => {
@@ -155,6 +156,44 @@ describe("half-day leave", () => {
         expect(await preview("FULL")).toEqual([])
         await leave("colleague")
         expect(await preview("FULL")).toEqual([shutter.name])
+    })
+})
+
+describe("the manager of a store", () => {
+    const setManager = (managerId: string | null, id = storeId) => as("admin").patch(`/stores/${id}`).send({ managerId })
+    const rowFor = async (who: Who, id: string) => (await as(who).get("/leave")).body.data.find((e: { id: string }) => e.id === id)
+
+    afterEach(() => setManager(null))
+
+    it("sees, decides and adds leave for everyone at the store, and hears about requests", async () => {
+        const { id } = (await leave("keyHolder", "FULL", "keyHolder")).body.data as { id: string }
+        expect(await rowFor("shopLead", id)).toBeUndefined()
+        expect((await as("shopLead").post(`/leave/${id}/approve`).send({})).status).toBe(403)
+
+        expect((await setManager(people.shopLead.id)).status).toBe(200)
+        expect(await rowFor("shopLead", id)).toMatchObject({ canDecide: true, awaitsHod: true })
+        expect(await rowFor("colleague", id)).toBeUndefined()
+        expect((await as("shopLead").post(`/leave/${id}/approve`).send({})).status).toBe(200)
+        expect(await rowFor("shopLead", id)).toMatchObject({ status: "APPROVED", canTakeBack: true })
+        expect((await as("shopLead").post(`/leave/${id}/take-back`).send({ note: "Needed at work" })).status).toBe(200)
+
+        expect((await leave("head", "FULL", "shopLead")).body.status).toBe("APPROVED")
+        expect((await leave("shopLead", "FULL", "shopLead")).body.status).toBe("PENDING")
+        expect((await leave("awayPc", "FULL", "shopLead")).status).toBe(403)
+
+        const asked = (await leave("keyHolder", "FULL", "keyHolder")).body.status
+        expect(asked).toBe("PENDING")
+        const told = async () => (await db.select({ id: notifications.id }).from(notifications).where(and(eq(notifications.recipientId, people.shopLead.id), eq(notifications.type, "LEAVE_REQUESTED")))).length
+        await expect.poll(told).toBeGreaterThan(0)
+    })
+
+    it("has no say at another store, and has to be a real person", async () => {
+        expect((await setManager(people.shopLead.id, otherStoreId)).status).toBe(200)
+        const { id } = (await leave("keyHolder", "FULL", "keyHolder")).body.data as { id: string }
+        expect(await rowFor("shopLead", id)).toBeUndefined()
+        expect((await as("shopLead").post(`/leave/${id}/decline`).send({})).status).toBe(403)
+        expect((await setManager(null, otherStoreId)).status).toBe(200)
+        expect((await setManager(createId())).status).toBe(400)
     })
 })
 

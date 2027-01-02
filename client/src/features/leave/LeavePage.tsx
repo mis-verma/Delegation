@@ -21,7 +21,7 @@ import { useOpenRecord } from '../workPage/useOpenRecord';
 import { SplitView, WorkPage } from '../workPage/WorkPage';
 import { WorkToolbar } from '../workPage/WorkToolbar';
 import { AwayWeek } from './AwayWeek';
-import { useLeaveQuery, useRefreshAfterLeave, useRejectLeaveMutation, useRemoveLeaveMutation } from './hook';
+import { useLeaveQuery, useRefreshAfterLeave, useRejectLeaveMutation, useRemoveLeaveMutation, useStoreManagers } from './hook';
 import { LeaveDetail, type LeaveActions } from './LeaveDetail';
 import { LeaveForm } from './LeaveForm';
 import { LeaveRow } from './LeaveRow';
@@ -50,8 +50,9 @@ export const LeavePage = ({ scope }: { scope: PageTabsProps<'leave' | 'holidays'
   const now = useSharedNow();
   const { user } = useAuth();
   const isViewer = useIsReadOnlyViewer();
+  const { managedStoreIds } = useStoreManagers();
   const readOnly = isViewer || user?.role === 'OWNER';
-  const seesTeam = readOnly || (!!user && LEAVE_RECORDER_ROLES.includes(user.role));
+  const seesTeam = readOnly || (!!user && (LEAVE_RECORDER_ROLES.includes(user.role) || managedStoreIds.length > 0));
   const createLabel = seesTeam ? 'Add leave' : 'Ask for leave';
 
   const { data = NO_LEAVE, isPending, isError, refetch } = useLeaveQuery();

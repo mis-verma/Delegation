@@ -1,16 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ExternalLink } from 'lucide-react';
 import { Input, Modal, InlineError, WeekdayPicker } from '../../../components';
 import { useCreateStoreMutation, useUpdateStoreMutation } from '../hook';
-import { useStoresQuery } from '../../tickets/hook';
+import { useAssignableUsersQuery, useStoresQuery } from '../../tickets/hook';
+import { AssigneeField } from '../../assignees/AssigneeField';
 import { isDuplicateName } from '../orgCounts';
 import { useDiscardGuard } from '../useDiscardGuard';
 import { useFinePointer } from '../../../lib/useMediaQuery';
 import { FormField, FormGroup } from '../../../components/form';
 import type { Store } from '../../../api/stores';
+import type { AssignableUser } from '../../../api/users';
 
 const buildStoreSchema = (existing: Store[] | undefined, ignoreId: string | undefined) =>
   z.object({
@@ -27,6 +29,7 @@ const buildStoreSchema = (existing: Store[] | undefined, ignoreId: string | unde
     code: z.string().trim().toUpperCase().max(32, 'Keep the code under 32 characters'),
     address: z.string().trim().max(500, 'Keep the address under 500 characters'),
     weekOffDays: z.array(z.number()).max(6, 'Leave at least one working day'),
+    managerId: z.string().nullable(),
   });
 
 type StoreFields = z.infer<ReturnType<typeof buildStoreSchema>>;
@@ -58,6 +61,8 @@ export const StoreForm = ({ onClose, store, onCreated, prefillName }: StoreFormP
   const mutation = isEditing ? updateMutation : createMutation;
 
   const { data: stores } = useStoresQuery();
+  const { data: people, isPending: peoplePending } = useAssignableUsersQuery();
+  const storeNameOf = useCallback((person: AssignableUser) => stores?.find((s) => s.id === person.storeId)?.name ?? 'No store', [stores]);
   const schema = useMemo(() => buildStoreSchema(stores, store?.id), [stores, store?.id]);
   const takenCodes = useMemo(
     () => new Set((stores ?? []).filter((s) => s.id !== store?.id && s.code).map((s) => (s.code ?? '').toUpperCase())),
@@ -76,7 +81,7 @@ export const StoreForm = ({ onClose, store, onCreated, prefillName }: StoreFormP
     formState: { errors, isDirty },
   } = useForm<StoreFields>({
     resolver: zodResolver(schema),
-    defaultValues: { name: store?.name || prefillName || '', code: initialCode, address: store?.address || '', weekOffDays: store?.weekOffDays ? [...store.weekOffDays] : [] },
+    defaultValues: { name: store?.name || prefillName || '', code: initialCode, address: store?.address || '', weekOffDays: store?.weekOffDays ? [...store.weekOffDays] : [], managerId: store?.managerId ?? null },
   });
 
   const [codeValue, addressValue] = useWatch({ control, name: ['code', 'address'] });
@@ -101,12 +106,12 @@ export const StoreForm = ({ onClose, store, onCreated, prefillName }: StoreFormP
   const onSubmit = (data: StoreFields) => {
     if (isEditing && store) {
       updateMutation.mutate(
-        { id: store.id, payload: { name: data.name, code: data.code, address: data.address, weekOffDays: data.weekOffDays } },
+        { id: store.id, payload: { name: data.name, code: data.code, address: data.address, weekOffDays: data.weekOffDays, managerId: data.managerId } },
         { onSuccess: onClose }
       );
     } else {
       createMutation.mutate(
-        { name: data.name, code: data.code || undefined, address: data.address || undefined, weekOffDays: data.weekOffDays.length > 0 ? data.weekOffDays : undefined },
+        { name: data.name, code: data.code || undefined, address: data.address || undefined, weekOffDays: data.weekOffDays.length > 0 ? data.weekOffDays : undefined, managerId: data.managerId },
         { onSuccess: (created) => { onCreated?.(created); onClose(); } }
       );
     }
@@ -147,6 +152,25 @@ export const StoreForm = ({ onClose, store, onCreated, prefillName }: StoreFormP
           </FormGroup>
 
           <FormGroup>
+            <FormField stack label="Store manager" hint="Sees, approves and rejects the leave of everyone who works at this store.">
+              <Controller
+                control={control}
+                name="managerId"
+                render={({ field }) => (
+                  <AssigneeField
+                    single
+                    hideLabel
+                    allowCreate={false}
+                    selectedIds={field.value ? [field.value] : []}
+                    onChange={(ids) => field.onChange(ids[0] ?? null)}
+                    users={people}
+                    isLoading={peoplePending}
+                    hintFor={storeNameOf}
+                    pickerTitle="Who manages this store?"
+                  />
+                )}
+              />
+            </FormField>
             <FormField stack label="Weekly days off" error={errors.weekOffDays?.message}>
               <Controller
                 control={control}

@@ -85,6 +85,17 @@ describe("canManageLeave", () => {
         expect(canManageLeave({ ...head, role: "USER" }, person)).toBe(false)
         expect(canManageLeave(head, { ...person, departmentId: "d3" })).toBe(false)
     })
+    it("lets a store manager manage everyone at their store, whatever their own role, not Admin, PC or themselves", () => {
+        const shopLead = { sub: "m", role: "USER", departmentId: "d9", managedStoreIds: ["s1"] }
+        const worker = { id: "u1", role: "USER", departmentId: "d1", storeId: "s1", isActive: true }
+        expect(canManageLeave(shopLead, worker)).toBe(true)
+        expect(canManageLeave(shopLead, { ...worker, role: "MANAGER" })).toBe(true)
+        expect(canManageLeave(shopLead, { ...worker, storeId: "s2" })).toBe(false)
+        expect(canManageLeave(shopLead, { ...worker, storeId: null })).toBe(false)
+        expect(canManageLeave(shopLead, { ...worker, role: "PC" })).toBe(false)
+        expect(canManageLeave(shopLead, { ...worker, id: "m" })).toBe(false)
+        expect(awaitsHodDecision(worker, "PENDING", null, [{ id: "m", role: "USER", departmentId: "d9", managedStoreIds: ["s1"] }])).toBe(true)
+    })
     it("keeps everyone else out", () => {
         expect(canManageLeave({ sub: "u", role: "USER", departmentId: "d1" }, person)).toBe(false)
         expect(canManageLeave({ sub: "a", role: "ADMIN", departmentId: null }, { ...person, role: "OWNER" })).toBe(false)

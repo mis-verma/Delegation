@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Link } from 'react-router';
-import { Building2, CalendarOff, CircleOff, CirclePower, Hash, MapPin, Store as StoreIcon, Users } from 'lucide-react';
+import { Building2, CalendarOff, CircleOff, CirclePower, Hash, MapPin, Store as StoreIcon, UserCog, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   AvatarStack, BadgeIconTile, CardFact, CardFacts, CompactCard, CompactCardSkeleton, COMPACT_CARD_ACTION, COMPACT_CARD_TITLE,
@@ -21,6 +21,7 @@ interface StoreCardProps {
   /** This store's departments, A-Z; undefined while they load. */
   departments: readonly Department[] | undefined;
   faces: Face[] | undefined;
+  managerName: string | undefined;
   score: ExplorerRow | null | undefined;
   scoreWindow: { from: string; to: string; failed: boolean };
   isUpdating: boolean;
@@ -33,7 +34,7 @@ interface StoreCardProps {
 const tabHref = (tab: string, storeId: string) => `?${new URLSearchParams({ tab, store: storeId }).toString()}`;
 
 export const StoreCard = memo(({
-  store, activeCount, inactiveCount, departments, faces, score, scoreWindow,
+  store, activeCount, inactiveCount, departments, faces, managerName, score, scoreWindow,
   isUpdating, isDeleting, onToggleActive, onEdit, onDelete,
 }: StoreCardProps) => {
   const staffText = typeof activeCount === 'number' ? `${activeCount} staff` : undefined;
@@ -83,6 +84,7 @@ export const StoreCard = memo(({
   >
     <CardFacts>
       <CardFact wide icon={MapPin} name="Address" quiet={!store.address} title={store.address || undefined}>{store.address || 'No address'}</CardFact>
+      <CardFact wide icon={UserCog} name="Store manager" quiet={!managerName} title={managerName}>{managerName ?? 'No store manager'}</CardFact>
       <CardFact icon={Hash} name="Store code" quiet={!store.code}>{store.code || 'No code'}</CardFact>
       <CardFact icon={CalendarOff} name="Weekly day off" quiet={!store.weekOffDays?.length}>{store.weekOffDays?.length ? `Off ${formatWeekdays(store.weekOffDays)}` : 'No day off'}</CardFact>
     </CardFacts>
@@ -91,4 +93,4 @@ export const StoreCard = memo(({
 });
 StoreCard.displayName = 'StoreCard';
 
-export const StoreCardSkeleton = () => <CompactCardSkeleton small square facts={3} />;
+export const StoreCardSkeleton = () => <CompactCardSkeleton small square facts={4} />;

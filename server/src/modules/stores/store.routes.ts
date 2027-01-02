@@ -2,6 +2,7 @@ import { z } from "zod"
 import { normalizeWeekOff, refreshAfterOrgWeekOffChange, sameWeekOff } from "../users/orgWeekOff.js"
 import { and, eq, isNull, ne, sql } from "drizzle-orm"
 import { createLookupRouter, describeBlockers } from "../../utils/lookupModule.js";
+import { AppError } from "../../utils/AppError.js"
 import { MAX_STORE_NAME } from "../../utils/departmentName.js"
 import { departmentService } from "../departments/department.service.js"
 import { emitOrgChanged } from "../../sockets/socket.js"
@@ -22,7 +23,14 @@ const storeBodySchema = z.object({
     address: z.string().trim().max(500).optional(),
     isActive: z.boolean().optional(),
     weekOffDays: z.array(z.number().int().min(0).max(6)).max(6, "Leave at least one working day").optional(),
+    managerId: z.string().min(1).max(191).nullable().optional(),
 })
+
+const checkManager = async ({ managerId }: Record<string, unknown>) => {
+    if (typeof managerId !== "string") return
+    const [person] = await db.select({ id: users.id }).from(users).where(and(eq(users.id, managerId), eq(users.isActive, true), ne(users.role, "OWNER"))).limit(1)
+    if (!person) throw AppError.badRequest("Pick someone who is active as the store manager.")
+}
 
 const countOf = async (query: Promise<{ n: number }[]>) => Number((await query)[0]?.n ?? 0)
 
@@ -51,6 +59,7 @@ export const StoreRouter = createLookupRouter(stores, storeBodySchema, {
     entityType: "Store",
     deleteBlockers: storeBlockers,
     normalize: normalizeWeekOff,
+    check: checkManager,
     onChanged: (id) => emitOrgChanged("store", id),
     afterChange: async (before, after) => {
         if (before && before.name !== after.name) await departmentService.renameForStore(after.id, String(after.name))
